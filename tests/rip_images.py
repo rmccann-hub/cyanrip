@@ -9879,7 +9879,13 @@ def sc_accuraterip_lookup_failed():
     if not shim or not Path(shim).exists():
         fail(f"accuraterip_lookup_failed: the shim was not built or not passed ({shim!r})")
         return
-    for mode, code in (("perform", 7), ("content-type", 48)):
+    # `init` and `errorbuffer` are US-42 (our round 42 lap 1 S28): with no
+    # handle, every call went to libcurl on NULL and the failure printed the
+    # uninitialised error buffer, measured on `.35` as part of the DiscID
+    # left on the stack; and the buffer is read even where libcurl never
+    # held it, which memcheck sees below.
+    for mode, code in (("perform", 7), ("content-type", 48), ("init", 2),
+                       ("errorbuffer", 7)):
         out = WORK / f"out_arfail_{mode}"
         shutil.rmtree(out, ignore_errors=True)
         env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_FAIL=mode,
@@ -9915,6 +9921,30 @@ def sc_accuraterip_lookup_failed():
         if header != ["AccurateRip:    error"]:
             fail(f"accuraterip_lookup_failed: {mode}: the log's header says "
                  f"{header}, want ['AccurateRip:    error']")
+
+    # The error buffer's state, which no line shows whenever the stack
+    # happens to hold zeros there: memcheck reads it. -I runs the lookup and
+    # rips nothing, 3 s under memcheck here.
+    valgrind = shutil.which("valgrind")
+    if SANITIZED or not valgrind:
+        unprobed("accuraterip_lookup_failed: the error buffer's initial state "
+                 "needs memcheck, and " + ("this build carries a sanitizer"
+                                           if SANITIZED else "valgrind is not installed"))
+        return
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_FAIL="errorbuffer")
+    r = subprocess.run([valgrind, "--error-exitcode=99", "--track-origins=yes", CRIP,
+                        "-d", str(WORK / "basic.cue"), "-N", "-U", "-s", "0", "-P", "0",
+                        "-I"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       env=env, timeout=100)
+    text = r.stdout.decode(errors="replace")
+    summary = re.search(r"ERROR SUMMARY: (\d+) errors", text)
+    if r.returncode != 0 or not summary or summary.group(1) != "0" or \
+       "Unable to get AccuRIP DB data: " not in text:
+        report = [ln for ln in text.splitlines() if "uninitialised" in ln
+                  or "crip_fill_accurip" in ln][:6]
+        fail(f"accuraterip_lookup_failed: under memcheck, with the error buffer "
+             f"kept from libcurl: exit {r.returncode}, "
+             f"{summary.group(0) if summary else 'no ERROR SUMMARY'}: {report}")
 
 
 def sc_reread_until_accuraterip():
