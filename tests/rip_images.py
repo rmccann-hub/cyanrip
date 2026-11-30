@@ -2085,8 +2085,8 @@ def sc_cover_files_saved():
         got = probe(pic, "-select_streams", "v", "-show_entries",
                     "stream=codec_name") if pic.exists() else ""
         if got != codec:
-            print(f"UNPROBED: cover_files_saved: this ffmpeg made {got!r} for "
-                  f"p.{ext}, not {codec!r}")
+            unprobed(f"cover_files_saved: this ffmpeg made {got!r} for "
+                     f"p.{ext}, not {codec!r}")
             continue
         made += 1
         out = WORK / f"out_cover_file_{ext}"
@@ -2143,8 +2143,8 @@ def sc_cover_files_saved():
         got = probe(pic, "-select_streams", "v", "-show_entries",
                     "stream=codec_name") if pic.exists() and pic.stat().st_size else ""
         if got != codec:
-            print(f"UNPROBED: cover_files_saved: no {codec} cover was made "
-                  f"(ffprobe reads {got!r}); libx265 may be missing")
+            unprobed(f"cover_files_saved: no {codec} cover was made "
+                     f"(ffprobe reads {got!r}); libx265 may be missing")
             continue
         r = subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(pic), "-c", "copy",
                             "-frames:v", "1", str(pics / f"Front.{ext}")],
