@@ -94,6 +94,11 @@ FAIL_MECHANISMS = (
     (r"\bexit\s*\(\s*[1-9]",             "exit(non-zero)",        "**ends the process**"),
     (r"\breturn\s+AVERROR",               "return AVERROR(...)",   "**ends the function** with an FFmpeg error"),
     (r"total_error_count\s*(\+\+|\+=)",   "total_error_count++",   "increments a counter; **transfers no control by itself**"),
+    # From `.36` every increment names its cause through this one function
+    # (our round 43 lap 1 S7), and the line before it is the same diagnostic
+    # total_error_count++ followed: without it P5 lost `Frame read failed at
+    # LSN %i!` and `Sector EDC mismatch at LSN %i!`.
+    (r"\bcrip_count_error\s*\(",          "crip_count_error()",    "increments a counter; **transfers no control by itself**"),
     (r"\berr\s*=\s*[1-9]",                "err = N",               "sets a local flag; **transfers no control by itself**"),
     (r"\bret\s*=\s*[1-9]\s*;",           "ret = N;",              "sets a local flag; **transfers no control by itself**"),
 )
@@ -111,11 +116,17 @@ def exit_class_names():
     binary still printed each, and a consumer builds its error matcher from
     those two tables. A class added to the enum is recognised here without an
     edit, and one valued 0 is not taken for a failure."""
-    path = os.path.join(SRC, "cyanrip_main.h")
-    m = re.search(r"enum\s+CRIPExitCode\s*\{(.*?)\};",
+    return enum_nonzero("cyanrip_main.h", "CRIPExitCode")
+
+
+def enum_nonzero(header, name):
+    """The enumerators of `enum <name>` in src/<header> given a non-zero
+    value, each written `NAME = value`."""
+    path = os.path.join(SRC, header)
+    m = re.search(rf"enum\s+{name}\s*\{{(.*?)\}};",
                   open(path, encoding="utf-8").read(), re.S)
     if not m:
-        raise SystemExit(f"{path}: no `enum CRIPExitCode`, so P5 cannot tell "
+        raise SystemExit(f"{path}: no `enum {name}`, so P5 cannot tell "
                          "which returns end a failure path")
     return tuple(n for n, v in re.findall(r"\b([A-Z][A-Z0-9_]*)\s*=\s*(-?\d+)",
                                           m.group(1)) if int(v) != 0)
@@ -137,6 +148,17 @@ def fail_mechanisms():
              "**ends the process** with a P4 exit class"),
             (rf"->exit_class\s*=\s*(?:{alt})\s*;", "->exit_class = CRIP_EXIT_<class>;",
              "sets the run's exit class; **transfers no control by itself**"),
+        ))
+        # How a MusicBrainz lookup stopped, from `.36` (UX F2): musicbrainz.c
+        # sets and returns these where it set and returned 1, so without them
+        # P5 lost `Release ID %s not found on MusicBrainz!` and five more.
+        # Read from the enum, as the exit classes are.
+        mb = "|".join(enum_nonzero("musicbrainz.h", "CRIPMbResult"))
+        _FAIL.extend((
+            (rf"\breturn\s+(?:{mb})\s*;", "return CRIP_MB_<stop>;",
+             "**ends the function** non-zero"),
+            (rf"\bret\s*=\s*(?:{mb})\s*;", "ret = CRIP_MB_<stop>;",
+             "sets a local flag; **transfers no control by itself**"),
         ))
     return _FAIL
 
@@ -391,9 +413,11 @@ INTTYPES = {
     "PRId8":  "hhd", "PRIu8":  "hhu", "PRIx8":  "hhx", "PRIi8":  "hhi",
 }
 
+# The literals after the macro may be none: a format can end in one, as
+# `Ripping errors:`'s count does, `"%" PRIu64`, which was read as a bare `%`.
 INTTYPE_RUN = re.compile(
     r'[\s\\]*(PRI[diux](?:8|16|32|64))[\s\\]*'
-    r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)+)')
+    r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)*)')
 
 
 def render_literal(raw):
@@ -2099,9 +2123,17 @@ def emit(binary):
     w("bare `%s` with none of its wordings, in the document whose whole purpose is")
     w("that the contract cannot describe behaviour we do not have.")
     w("")
-    for src_name in ("cyanrip_main.c", "cache_probe.c"):
+    # Every source file, not a list of two: `.36`'s `Ripping errors:` is
+    # composed in cyanrip_log.c, which the list left out, and the row read a
+    # bare `%s`. A row whose pieces cannot be derived is published only with
+    # no prefix, the one shape the warning below is true of: one with a
+    # prefix is already P2's row under that prefix, and a buffer that
+    # matches every line is the hazard the warning exists for.
+    for src_name in sorted(n for n in os.listdir(SRC) if n.endswith(".c")):
         src_text = open(os.path.join(SRC, src_name), encoding="utf-8").read()
         for emit_line, to_log, prefix, parts, ok in composed(src_text):
+            if not ok and prefix:
+                continue
             w(f"**`{src_name}:{emit_line}`** - reaches logfile: "
               f"{reaches_cell(to_log)}")
             w("")

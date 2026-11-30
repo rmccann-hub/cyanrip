@@ -21,13 +21,15 @@
 #include <cyanrip_main.h>
 
 /* How a MusicBrainz lookup ended, which decides the exit code (UX F2: our
- * round 42 lap 1 S17, which Platterpus's lap 2 S10 accepted) */
+ * round 42 lap 1 S17, which Platterpus's lap 2 S10 accepted). Each is given
+ * its value, which the provider contract's generator reads to tell a stop
+ * from going on. */
 enum CRIPMbResult {
-    CRIP_MB_OK = 0,   /* go on: metadata found, or not needed */
-    CRIP_MB_FAILED,   /* the lookup itself failed, so nothing is known: exit 1 */
-    CRIP_MB_UNUSABLE, /* MusicBrainz answered, and the run cannot go on
-                       * without -a or -t, -N or -R: not found, a stub,
-                       * several releases, a refused -R: exit 64 */
+    CRIP_MB_OK       = 0, /* go on: metadata found, or not needed */
+    CRIP_MB_FAILED   = 1, /* the lookup itself failed, so nothing is known: exit 1 */
+    CRIP_MB_UNUSABLE = 2, /* MusicBrainz answered, and the run cannot go on
+                           * without -a or -t, -N or -R: not found, a stub,
+                           * several releases, a refused -R: exit 64 */
 };
 
 /* Returns an enum CRIPMbResult */

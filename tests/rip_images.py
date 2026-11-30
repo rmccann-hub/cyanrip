@@ -10655,6 +10655,32 @@ def sc_contract_composed():
              "and P2's structural claim is wrong; none means the segment table "
              "no longer describes what the binary writes.")
 
+    # `.36`'s `Ripping errors:` is composed a part at a time in cyanrip_log.c
+    # (our round 43 lap 1 S7), which the generator's two-file list left out,
+    # so P2 read a bare `%s`. Its row, found by its prefix, must give the
+    # count and then S7's thirteen parts in S7's order, each written at an
+    # offset, singular with its `%s` empty and plural with it `s`: held to
+    # the lap's table above, not to the source.
+    start = re.search(r"^Fixed prefix: `Ripping errors: `$", contract, re.M)
+    if not start:
+        fail("contract_composed: P2a has no composed `Ripping errors: ` row")
+        return
+    rest = contract[start.end():]
+    end = re.search(r"^(\*\*`\S+\.c:\d+`\*\*|## )", rest, re.M)
+    row = rest[:end.start()] if end else rest
+    segs = re.findall(r"^\| \d+ \| `(.+?)` \|$", row, re.M)
+    names = [re.sub(r"^%s%(?:i|llu) ", "", s) for s in segs[1:-1]]
+    got = [(n.replace("%s", ""), n.replace("%s", "s")) for n in names]
+    if segs[:1] != ["%llu"] or segs[-1:] != [")"] or \
+            got != list(RIPPING_ERROR_PARTS):
+        fail(f"contract_composed: the `Ripping errors: ` row's segments are "
+             f"{segs!r}, not the count, S7's thirteen parts in order, and `)`")
+    want = (f"**Mixed: segment(s) 0 replace the buffer, "
+            f"{', '.join(str(i) for i in range(1, len(segs)))} extend it.**")
+    if want not in row.splitlines():
+        fail(f"contract_composed: the `Ripping errors: ` row does not say "
+             f"{want!r}: the count writes the buffer, and each part extends it")
+
 
 def sc_diag_repeated_flag():
     """A repeated `-j` writes ONE record, to the last path, and says so.
