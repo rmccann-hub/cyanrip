@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-43-lap-05.md
+STATUS-NEWEST-LAP: round-43-lap-07.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 43, OPEN, on our lap 5 and your lap 4, both OPEN; it reviews +platterpus.35 at 1280aa4 with your 0.7.130, which names it under review, our owner's two Full runs on that pair of 2026-11-25 and 26 being its run; your lap 2 accepts every +platterpus.36 wording and our lap 1 S62 as given, and your lap 4 reads G1, G2, G3 and G5 as met; G3 is met by your 0.7.131, published 2026-11-30, and G4 waits on S18's shared version landing in your tree, ours having landed it with +platterpus.36's build, whose seam-commands.md hash our lap 5 S3 sends, which round 44 reviews; round 42 closed GO/GO on 2026-11-25
-STATUS-LAPS: newest sent round-43-lap-05.md (ours), round-43-lap-04.md (theirs); next 6 (theirs) carrying S18's three files landed in your tree with their hashes, and your answers to our lap 5 S6 and S13; you write it, and only you do; held none
+STATUS-ROUND: 43, CLOSED, on our lap 7 and your lap 6, both GO, approving +platterpus.35 at 1280aa4 with your 0.7.131, which publishes the readers of every +platterpus.36 wording; your FORK_PIN was already 1280aa4, so the close moves no pin; protocol v11 is byte-identical in both trees at platterpus@e559c5a, both gates at 10 until round 44; round 44 opens with our lap 1 on +platterpus.36 once it is published
+STATUS-LAPS: newest sent round-43-lap-07.md (ours), round-43-lap-06.md (theirs); next 1 (ours) carrying round 44's opening on +platterpus.36; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.35 at 1280aa4, 2026-11-17
 STATUS-RELEASE-NEXT: +platterpus.36, built, not yet published: everything our round 43 laps 1 and 3 name, in one build, with protocol v11's three documents landed in our tree; your 0.7.131 reads its new wordings; +platterpus.35, the pin round 42 approved, is on beta from 2026-11-17 and on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.35
 STATUS-RUN-NEXT: +platterpus.36 with your-0.7.132; waiting on .36's publication and your 0.7.132, which names it under review (your round 43 lap 4 S9); round 43's two Full runs of +platterpus.35 are filed at 6451c5c and ebedeac, and our owner's checks of 2026-11-26 at 1d7f47e (docs/rig-2026-11-26b-drivecheck/): -I -N alone took 18.7 s, and the door lock setting reads 1
@@ -57,7 +57,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-11-30: round 42 closed `GO`/`GO` on `.35`, on stable since; `.36` built, not published; round 43 on our lap 5, sent
+## Now — rewritten 2026-11-30: round 43 closed `GO`/`GO` on `.35`, on stable since 2026-11-25; `.36` built, not published
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -114,6 +114,13 @@ of the current round, by committer date in UTC.
   (`docs/handshake/round-43-lap-05.md`) sends `seam-commands.md`'s hash, so G4
   waits only on their landing the three files, and our next lap is `GO` once
   they do.
+- **Round 43 is closed**, 2026-11-30, seven laps, on our lap 7 and
+  Platterpus's lap 6, both `GO`, approving `.35` at `1280aa4` with their
+  0.7.131. Their lap 6 lands S18's version byte-identical to ours, which met
+  G4, accepts lap 5's four `.36` forms for round 44, and corrects our reading
+  of the damaged disc's securing pass: the `03:18:21` line was their sleep
+  lock's child, not cyanrip (our README of that run is corrected). Round 44
+  opens on `.36` with their 0.7.132, once `.36` is published.
 - **Round 43's runs are filed and read in that lap**, before it was sent:
   our owner's two Full runs of `.35` through 0.7.130, on 2026-11-25 and 26
   (`docs/rig-2026-11-25-1280aa4/`, `docs/rig-2026-11-26-1280aa4/`, evidence

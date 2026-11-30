@@ -39,9 +39,10 @@
    - **The app log**, whose times carry their offset (−5):
      - `03:14:46` local: `signalling the ripper to stop (SIGTERM, user cancel)`.
      - `03:14:52`: a device-scoped SIGTERM to pid 45156, which held `/dev/sr0`.
-     - `03:17:00`: `the securing pass's -j record is missing: … it was not there when the temporary folder was cleared`.
-     - `03:18:21`: `child terminated`.
-   - **So** the log and record were collected about 80 s before the process exited, and the record, written at exit, was never collected.
+     - `03:14:52`: `… has no completion footer yet — waiting up to 128s for the ripper to finish writing it`.
+     - `03:17:00`: the log `still carried no completion footer 128.0s after the ripper's host-side wrapper exited, so whether the ripper finished writing it is NOT DETERMINED`, and `the securing pass's -j record is missing: … it was not there when the temporary folder was cleared`.
+   - ~~`03:18:21`: `child terminated`.~~ ~~**So** the log and record were collected about 80 s before the process exited, and the record, written at exit, was never collected.~~ **Corrected 2026-11-30**, after filing at `77ec2f8`, on Platterpus's round 43 lap 6 S7: the `03:18:21` line is `platterpus.sleep_inhibit: sleep inhibitor: lock released (child terminated)` (`session/artifacts/02platterpus/log.txt:9614`), their sleep lock's child, not cyanrip. Dumbass filing read a line's last two words and not its logger.
+   - **So** the log and record were collected at 03:17:00, after cyanrip's host-side wrapper exited and with the log still unfinished. No line says when cyanrip itself exited, so whether it wrote its footer or its record later is not known.
 4. **The `-j` record's positions are as our round 43 lap 3 S11 says, on a drive.** The first rip's record (`cyanrip-diagnostics/14`):
    - **Track 18:** `SKIP` 2,622 in `paranoia_all_reads`, 1,000 `error_positions` on 337 distinct sectors, and `error_positions_dropped` 1,622. So 1,000 + 1,622 = 2,622.
    - **Track 17:** 124 skips, 124 positions on 63 distinct sectors: one entry per report.
@@ -49,7 +50,7 @@
 
 ## What it does not establish
 
-- **Why the securing pass took over two minutes to stop.** Whether the 80 s before it exited were a read cyanrip could not leave on this disc, or the two signals, needs the process's own log, which was not kept.
+- **When cyanrip stopped, and why it took that long** (corrected 2026-11-30, as point 3). It had not finished its log 128 s after its wrapper exited. Whether that was a read it could not leave on this disc, or the two signals, needs the process's own log, which was not kept.
 - **Whether the disc has changed** since 2026-10-21.
 
 ## Questions, gaps and next time
