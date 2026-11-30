@@ -1156,6 +1156,7 @@ rip_scenarios = [
     'album_loudness_unknown',
     'progress_clause',
     'progress_rate',
+    'contract_progress_row',
 ]
 
 # The scenarios are told which build configuration they are testing, because

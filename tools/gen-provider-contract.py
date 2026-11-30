@@ -35,7 +35,6 @@ SRC = "src"
 # emitted by cyanrip_log() is treated as stable API. Keeping this list short and
 # explicit is the point: an unlisted line is a promise.
 UNSTABLE_SUBSTRINGS = (
-    "progress - ",            # \r-redrawn progress, stdout only
     "Flushing encoders",      # stdout only
     "Trying to quit",         # stdout only
     "Force quitting",         # stdout only
@@ -375,9 +374,16 @@ STRINGIFY_RUN = re.compile(
 # progress bar and ETA, and asked (round 5 A1) for it to be declared rather than
 # hidden behind "%s". Derive the pieces from the snprintf formats that build the
 # buffer, in source order, so the shape stays generated rather than described.
+#
+# The buffer may be a struct's member, `p->line` or `s.line`: the progress
+# line's is, since the upstream sync of 2026-10-12 moved it into a struct
+# (`CRIPRipProgress`). A bare identifier was all this read until then, so the
+# progress line's row left P2a at `92256ddc` with nothing saying it had, and
+# P3's `\r` and `%s` were all a consumer could find (our US-43).
 COMPOSED_EMIT = re.compile(
     r'cyanrip_log\s*\(\s*(?P<target>[A-Za-z_][A-Za-z0-9_>\-\.]*)\s*,\s*\d+\s*,\s*'
-    r'(?P<lit>"(?:[^"\\]|\\.)*")\s*,\s*(?P<buf>[a-z_][a-z0-9_]*)\s*\)')
+    r'(?P<lit>"(?:[^"\\]|\\.)*")\s*,\s*'
+    r'(?P<buf>[a-z_][a-z0-9_]*(?:\s*(?:->|\.)\s*[a-z_][a-z0-9_]*)?)\s*\)')
 
 # The literal must be a fixed prefix (possibly empty) followed by one %s and
 # nothing else -- `"%s"` or `"Cache probe:    %s\n"`. Anything with a second
@@ -414,7 +420,9 @@ INTTYPES = {
 }
 
 # The literals after the macro may be none: a format can end in one, as
-# `Ripping errors:`'s count does, `"%" PRIu64`, which was read as a bare `%`.
+# `Ripping errors:`'s count does, `"%" PRIu64`, and the progress line's
+# `", errors - %" PRIu64`. Requiring one read the first as a bare `%` and
+# published the second's segment as `, errors - %`.
 INTTYPE_RUN = re.compile(
     r'[\s\\]*(PRI[diux](?:8|16|32|64))[\s\\]*'
     r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)*)')
@@ -554,6 +562,85 @@ def snprintf_parts(text, buf, lo, hi):
     return parts
 
 
+def is_char_buffer(text, buf, lo, hi):
+    """Whether `buf`, as an emit in text[lo:hi] names it, is a char array.
+
+    A bare name must be declared `char buf[...]` in the emitting function. A
+    member, `base->member` or `base.member`, must belong to a struct whose
+    definition in this file declares `char member[...]`, `base` being
+    declared in the emitting function, its parameters included, as a pointer
+    to that struct for `->` and as one for `.`. Read from the declarations,
+    never from the names, so a member that is not a char array is not taken
+    for a buffer (US-43)."""
+    m = re.fullmatch(r"([a-z_]\w*)(->|\.)([a-z_]\w*)", buf)
+    if not m:
+        return bool(re.search(r'\bchar\s+' + re.escape(buf) + r'\s*\[',
+                              text[lo:hi]))
+    base, op, member = m.groups()
+    decl = re.search(r'\b(?:struct\s+)?([A-Za-z_]\w*)\s*'
+                     + (r'\*\s*' if op == "->" else r'\s')
+                     + re.escape(base) + r'\s*[,);=]', text[lo:hi])
+    if not decl:
+        return False
+    typ = decl.group(1)
+    blank = blank_noncode(text)
+    for sm in re.finditer(r'\bstruct\s+(?:([A-Za-z_]\w*)\s*)?\{', blank):
+        end = _block_end(blank, sm.end() - 1)
+        tail = re.match(r'\s*([A-Za-z_]\w*)\s*;', blank[end:])
+        if sm.group(1) != typ and not (tail and tail.group(1) == typ):
+            continue
+        if re.search(r'\bchar\s+' + re.escape(member) + r'\s*\[',
+                     blank[sm.end():end]):
+            return True
+    return False
+
+
+def progress_rate():
+    """(interval in ms, [actions]) of the progress line, read from
+    cyanrip_main.c: the redraw interval its report function keeps, and the
+    literal actions its callers pass. Refuses rather than publish a rate or
+    an action the source no longer has."""
+    text = open(os.path.join(SRC, "cyanrip_main.c"), encoding="utf-8").read()
+    m = re.search(r"^#define\s+CRIP_PROGRESS_INTERVAL_US\s+(\d+)\b", text, re.M)
+    if not m:
+        sys.exit("gen-provider-contract: no CRIP_PROGRESS_INTERVAL_US in "
+                 "cyanrip_main.c, so P2a cannot state the progress line's rate")
+    actions = []
+    for call in re.finditer(r"\bcrip_progress_report\s*\(", text):
+        # The call's third argument, split at the commas outside brackets
+        # and literals.
+        depth, i, args, cur = 1, call.end(), [], ""
+        while i < len(text) and depth:
+            c = text[i]
+            if c == '"':
+                j = i + 1
+                while j < len(text) and text[j] != '"':
+                    j += 2 if text[j] == "\\" else 1
+                cur += text[i:j + 1]
+                i = j + 1
+                continue
+            if c in "([":
+                depth += 1
+            elif c in ")]":
+                depth -= 1
+            if c == "," and depth == 1:
+                args.append(cur)
+                cur = ""
+            elif depth:
+                cur += c
+            i += 1
+        args.append(cur)
+        if len(args) < 3:
+            continue
+        for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', args[2]):
+            if lit not in actions:
+                actions.append(lit)
+    if not actions:
+        sys.exit("gen-provider-contract: no literal action passed to "
+                 "crip_progress_report() in cyanrip_main.c")
+    return int(m.group(1)) // 1000, actions
+
+
 def composed(text):
     """Reconstruct buffer-composed log lines.
 
@@ -585,7 +672,7 @@ def composed(text):
         if not lit_m:
             continue
         prefix = lit_m.group(1).replace("\\n", "").replace("\\t", " ")
-        buf = m.group("buf")
+        buf = re.sub(r"\s+", "", m.group("buf"))
         emit_line = text[:m.start()].count("\n") + 1
         lo = func_start(text, m.start())
 
@@ -598,8 +685,7 @@ def composed(text):
         # buffer is a char array declared in the emitting function; that is
         # the discriminator, and it is read from the source rather than
         # guessed from the name.
-        if not re.search(r'\bchar\s+' + re.escape(buf) + r'\s*\[',
-                         text[lo:m.start()]):
+        if not is_char_buffer(text, buf, lo, m.start()):
             continue
 
         parts = snprintf_parts(text, buf, lo, m.start())
@@ -2186,6 +2272,21 @@ def emit(binary):
                 w("see rather than guessing at the branches around them. In")
                 w("particular it does NOT claim any segment is unconditional.")
             w("")
+
+    ms, actions = progress_rate()
+    w("**The progress line is stable from `.36`** (our round 43 lap 1 S11 and")
+    w("round 42 lap 1 S25, accepted in Platterpus's round 42 lap 2 S14): the")
+    w("`cyanrip_main.c` row above whose segment 0 is the line's head. Its `%s` is")
+    w(", ".join(f"`{a}`" for a in actions[:-1])
+      + (f" or `{actions[-1]}`" if len(actions) > 1 else f"`{actions[-1]}`")
+      + ", and the clause after the")
+    w("percentage is the time to read the rest of the rip once at the recent")
+    w("rate, which restarts with each `-Z` pass. It goes to stdout only and is")
+    w(f"redrawn over itself with `\\r` (P3): at most every {ms} ms, and always on a")
+    w("read's first and last frame and where an interrupt stopped it, on a")
+    w("terminal and a pipe alike. Builds before `.36` redrew it on every frame and")
+    w("said `, ETA - ` where it now says `, rest of rip read once - `.")
+    w("")
 
     w("## P3 - Unstable wording, and stdout-only routing")
     w("")

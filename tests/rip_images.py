@@ -11634,6 +11634,100 @@ def sc_progress_rate():
         unprobed("progress_rate: audio: no stop landed between two lines")
 
 
+def _fmt_regex(fmt):
+    """A printf format as a regex matching what it prints."""
+    out, i = "", 0
+    for m in re.finditer(r"%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|j|t)?[dius%f]", fmt):
+        out += re.escape(fmt[i:m.start()])
+        conv = m.group(0)
+        out += ("%" if conv == "%%" else r"\d+\.\d+" if conv.endswith("f")
+                else r"[^,]+" if conv.endswith("s") else r"-?\d+")
+        i = m.end()
+    return out + re.escape(fmt[i:])
+
+
+def sc_contract_progress_row():
+    """THE PROGRESS LINE'S COMPOSED ROW IS BACK IN P2a, AND DESCRIBES THE BINARY.
+
+    Our US-43, round 43 lap 1 S61: P2a published the progress line's
+    pieces until `92256ddc` of 2026-10-12, when the upstream sync moved its
+    buffer into a struct, `p->line`, which the generator's emit pattern
+    could not follow; the row went, and nothing said so. The generator now
+    reads a member's struct for the char array, and a format that ends in
+    a length macro, so `, errors - %` is `, errors - %llu`.
+
+    Asserted against the generator's own composer, run on the source, and
+    then against the binary: every line a rip draws must be the row's
+    segment 0, with its `%s` one of the actions the generator found the
+    callers passing, followed by extending segments in source order, as
+    P2a says a mixed row combines. A row that no longer described the
+    line, or a line the row could not produce, fails.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "gpc_progress", ROOT / "tools" / "gen-provider-contract.py")
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    was = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        text = (ROOT / "src" / "cyanrip_main.c").read_text(encoding="utf-8")
+        rows = [r for r in g.composed(text)
+                if r[4] and any("progress - " in p for p, _ in r[3])]
+        ms, actions = g.progress_rate()
+    finally:
+        os.chdir(was)
+    if len(rows) != 1:
+        fail(f"contract_progress_row: the composer finds {len(rows)} progress "
+             f"row(s) in cyanrip_main.c, not one")
+        return
+    _line, to_log, _prefix, parts, _ok = rows[0]
+    segs = [p for p, _ in parts]
+    for want in (", rest of rip read once - %ih %im",
+                 ", rest of rip read once - %im",
+                 ", rest of rip read once - %llds",
+                 ", errors - %llu"):
+        if want not in segs:
+            fail(f"contract_progress_row: the row has no segment {want!r}: {segs}")
+    if to_log or not parts[0][1] or any(whole for _, whole in parts[1:]):
+        fail("contract_progress_row: the row is not stdout-only with segment 0 "
+             "the only one replacing the buffer")
+    if ms != 250 or not actions:
+        fail(f"contract_progress_row: the generator reads a rate of {ms} ms "
+             f"and actions {actions}")
+
+    head = _fmt_regex(segs[0]).replace(r"[^,]+", "(?:%s)" % "|".join(
+        re.escape(a) for a in actions), 1)
+    tail = "".join(f"(?:{_fmt_regex(s)})?" for s in segs[1:])
+    shape = re.compile(head + tail)
+
+    needs_preload_shim("contract_progress_row")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"contract_progress_row: the shim was not built or not passed ({shim!r})")
+        return
+    seen = []
+    for name, extra in (("plain", ()), ("z", ("-Z", "1"))):
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="mixed.bin",
+                   CRIP_BAD_SECTOR="200", ASAN_OPTIONS=os.environ.get(
+                       "ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        _ec, out = crip("-d", WORK / "mixed.cue", "-N", "-A", "-U", "-s", "0",
+                        "-P", "0", "-r", "1", "-o", "pcm", "-D",
+                        WORK / f"out_progress_row_{name}", "-F", "{track}",
+                        "-L", "log", *extra, env=env)
+        seen += _progress_draws(out)
+    odd = [ln for ln in seen if not shape.fullmatch(ln)]
+    if not seen or odd:
+        fail(f"contract_progress_row: {len(odd)} of {len(seen)} lines drawn do "
+             f"not fit the row, the first {odd[:1]}")
+    for a in actions:
+        if not any(ln.startswith(a + " track ") for ln in seen):
+            unprobed(f"contract_progress_row: no line drawn with action {a!r}")
+    if not any(", errors - " in ln for ln in seen):
+        fail("contract_progress_row: no line drawn with `, errors - N`, so the "
+             "row's last segment was not checked")
+
+
 def _check_every_scenario_is_reachable():
     src = Path(__file__).read_text(encoding="utf-8")
     mb = (ROOT / "tests" / "meson.build").read_text(encoding="utf-8")
