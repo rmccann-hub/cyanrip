@@ -197,11 +197,11 @@
         },
         {
           "name": "cyanrip-fork:ci-action",
-          "value": "astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 (v10.3.3)"
+          "value": "astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d (v10.4.0)"
         },
         {
           "name": "cyanrip-fork:ci-action",
-          "value": "msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e (v2.33.0)"
+          "value": "msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c (v2.34.0)"
         },
         {
           "name": "cyanrip-fork:ci-pinned-clone",
@@ -221,7 +221,7 @@
         },
         {
           "name": "cyanrip-fork:ci-pinned-clone",
-          "value": "https://github.com/FFmpeg/FFmpeg.git@946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2)"
+          "value": "https://github.com/FFmpeg/FFmpeg.git@74e4393595cf2b5857f0da925c4e0dd74ea306e5 (n9.1)"
         },
         {
           "name": "cyanrip-fork:ci-pinned-tarball",
@@ -233,7 +233,7 @@
         },
         {
           "name": "cyanrip-fork:ci-uv",
-          "value": "0.13.6"
+          "value": "0.13.10"
         },
         {
           "name": "cyanrip-fork:ci-python",
@@ -1430,5 +1430,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:413158e1-c718-5269-bd42-aa0a1b0fbaa5"
+  "serialNumber": "urn:uuid:9790d2eb-4d72-5e39-b312-f208cdf7022a"
 }
