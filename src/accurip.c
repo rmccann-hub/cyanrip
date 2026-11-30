@@ -389,6 +389,12 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     if (res != CURLE_OK) {
         cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
                     curl_easy_strerror(res));
+        /* The query was made and failed, as above: the status was left at
+         * the zero the context starts with, CYANRIP_ACCUDB_DISABLED, so the
+         * header said `AccurateRip:    disabled`, as for -A, while each
+         * track said `not found` (our round 42 lap 1 S27, which
+         * Platterpus's lap 2 S16 accepted; upstream report 33) */
+        ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
     }
 

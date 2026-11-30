@@ -9864,10 +9864,10 @@ def curl_strerror(code):
 
 
 def sc_accuraterip_lookup_failed():
-    """A FAILED ACCURATERIP LOOKUP SAYS WHY ON ONE LINE.
+    """A FAILED ACCURATERIP LOOKUP SAYS WHY ON ONE LINE, AND THE LOG `error`.
 
-    Our round 42 lap 1 S26, which Platterpus's lap 2 S16 accepted; upstream
-    report 33. `Unable to get AccuRIP DB data: %s` was followed by a line
+    Our round 42 lap 1 S26 and S27, which Platterpus's lap 2 S16 accepted;
+    upstream report 33. `Unable to get AccuRIP DB data: %s` was followed by a line
     holding only `!` where the transfer failed with nothing in its error
     buffer, and wherever the Content-Type could not be read. No network
     fails so on demand: tests/fakear.c's CRIP_FAKEAR_FAIL makes each failure
@@ -9909,6 +9909,12 @@ def sc_accuraterip_lookup_failed():
             fail(f"accuraterip_lookup_failed: {mode}: a line holding only `!` "
                  f"follows {lines[at[0]]!r}, on stdout "
                  f"{'and in the log' if '!' in log else 'alone'}")
+        # The query was made and failed, so the header says `error`; a failed
+        # Content-Type left `disabled`, -A's word (our round 42 lap 1 S27)
+        header = [ln for ln in log if ln.startswith("AccurateRip:")]
+        if header != ["AccurateRip:    error"]:
+            fail(f"accuraterip_lookup_failed: {mode}: the log's header says "
+                 f"{header}, want ['AccurateRip:    error']")
 
 
 def sc_reread_until_accuraterip():
