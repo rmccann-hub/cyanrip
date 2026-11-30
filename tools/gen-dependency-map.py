@@ -139,7 +139,8 @@ PROGRAMS = {
     "ruff": "the Python lint gate: Pyflakes's rules over tools/ and tests/, "
             "pinned in CI",
     "valgrind": "memcheck over one rip of the basic image, which sees inside "
-                "the libraries as built",
+                "the libraries as built, and over the refusal of a track end "
+                "libcdio cannot place, for the teardown no line reports",
     "clang": "links a probe to learn whether it ignores an argument, then "
              "sets up a scratch build with it to check the hardening flags "
              "survive; skipped where it is missing",
