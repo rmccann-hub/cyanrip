@@ -1,5 +1,13 @@
 Unreleased
 ==========
+**The records for `.36`'s build** (its version is set in the next commit).
+
+- **Eighteen open items close:** R41-2, R41-3, R43-1, R43-2, R43-5, US-21, US-29, US-30, US-38, US-42, US-43 and US-46 to US-50, US-54 and US-55. HW-21 and HW-23 keep the two drive reads `.36` adds, which no image reaches.
+- **US-32** names what `.36` builds of round 42's choice, and **US-45** says v11 lands in our tree with `.36`.
+- **`KNOWN-ISSUES.md`**'s double count under `-K` says it is fixed, by `b3c14fa1`.
+- **Upstream reports 33 and 34** now say what the fork did, and `issues-to-file.md` is regenerated from them. Filing them stays our owner's (OW-8).
+- **The jab.** Dumbass session that filed #145 added HW-22 and left `STATUS.md`'s hardware line at HW-21. It now reads HW-1 to HW-23, slice D's new row having taken 23.
+
 **Every pin at its newest release again, on our owner's word of 2026-11-30** (`docs/DEPENDENCY-PLAN.md`, *Again on 2026-11-30*): *"Make sure you are running on the most up to date, secure, and stable release of all dependencies."*
 
 - **Moved,** each out past the three-day wait: setup-uv v10.4.0, setup-msys2 v2.34.0, uv 0.13.10, ruff 0.17.6, zizmor 1.33.1 by hash, and the Windows build's FFmpeg n9.1. FFmpeg n9.0.3, of 2026-11-28, is inside the wait and older than n9.1 anyway.

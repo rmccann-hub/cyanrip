@@ -206,6 +206,8 @@ probe that evening, `.34`, which gives 95 in the other, read from its transcript
 
 ### One encoder write failure counts twice in `Ripping errors:`, beside `Encoder errors: not applicable`
 
+**Fixed in `.36`** by `b3c14fa1` ("Count one encoder failure under -K once"), as our round 43 lap 1 S9 words it. The same run now ends `Ripping errors: 1 (1 encoder failed)`, `Encoder errors: 1 track failed (1), read not completed; no whole track was encoded` and `Partial files:  1 track (1), read not completed; encoder failures: 1`, exit 1, and the record's `ripping_errors` is 1 (`encoder_failure_counted_once`). Upstream's has it still.
+
 **Found 2026-11-18**, counting the sources of `Ripping errors:` for round 42 (`docs/OPEN-ITEMS.md` R41-3, US-41).
 
 **Reproduced** on `71430d40`'s build with a two-track BIN/CUE image of 21,168,000 bytes, `-K -o flac` and a 64 KiB file-size limit (`RLIMIT_FSIZE`, `SIGXFSZ` ignored), which makes the first FLAC write fail. Among the log's lines, in order, are:

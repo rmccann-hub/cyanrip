@@ -167,8 +167,8 @@ commit on 2026-11-17, and `tools/upstream-delta.py` is how to check again.
 **Thirty-five defects this fork found in upstream's code are drafted; the
 first twenty-three are filed there, as upstream issue 167**, by our operator
 on 2026-10-16, and 24 to 35 wait for our operator to add them as one comment
-(`docs/OPEN-ITEMS.md` OW-8). The fork has report 33's defect too, unfixed
-until a round agrees the change (US-32), and part of report 34's (US-54).
+(`docs/OPEN-ITEMS.md` OW-8). The fork had report 33's defect too, and part
+of report 34's; `.36` fixes both, as each report now says.
 Three more found here and in upstream's code are not yet drafted (UP-5 to
 UP-7).
 The issue's existence is our operator's word: this session cannot open
