@@ -1,5 +1,11 @@
 Unreleased
 ==========
+**Protocol v11 and its two documents land in our tree** (US-45), as our round 43 lap 3 S5 sent them: `PROTOCOL.md` v11 and `seam-rules.md` v10 byte for byte, sha256 `31057b3c…0bfe8` and `505ba476…c1fb1`.
+
+- **`seam-commands.md`'s generated block** comes from `.36`'s build, `g055e269`, as lap 3 said it would. Its rows were already the draft's, so the one changed line is the block's header, which named `.27` and called three rows drafted. Its sha256 is `4ffe9d77452b78f51d4cc6808914674ca95621584d6b94cd3c1b8c779ff9a307`, for our next lap to send.
+- **The gate stays at 10.** Under v11 §19 neither side implements 11 until the files are byte-identical in both trees, as `1989c762` held 9 for v10. Until Platterpus lands the same three files, `tools/seam-sync-check.py` reads them as disagreeing.
+- **`docs/handshake/draft-shared-v11/` is removed.** Its `CHANGES.md` stays in history at `055e2698`, where the laps that cite it can find it.
+
 **`+platterpus.36` is built: every wording round 43's laps 1 and 3 promised, in one build.** Platterpus's 0.7.131, tagged `v0.7.131` at `platterpus@b1b9a393` on 2026-11-30, reads them (round 43's G3). It is not yet published; `release-manifest.json` names it only once its artifacts agree.
 
 - **Counts and exits** (lap 1 S5 to S9):
