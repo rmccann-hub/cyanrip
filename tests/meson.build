@@ -1154,6 +1154,7 @@ rip_scenarios = [
     'ripping_errors_name_their_cause',
     'encoder_failure_counted_once',
     'album_loudness_unknown',
+    'progress_clause',
 ]
 
 # The scenarios are told which build configuration they are testing, because

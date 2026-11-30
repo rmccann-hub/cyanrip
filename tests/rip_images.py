@@ -11330,6 +11330,117 @@ def sc_album_loudness_unknown():
                  f"{pat!r} with track 1 finished")
 
 
+def _first_progress_line(argv, env, timeout=60):
+    """Start a rip, return the first progress line it draws, then kill it.
+
+    The line is complete once the next redraw's `\\r` follows it, so stdout
+    is read to there. Returns (line, None), or (None, why)."""
+    p = subprocess.Popen([CRIP, *map(str, argv)], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, env=env, cwd=WORK)
+    buf = b""
+    deadline = time.monotonic() + timeout
+    try:
+        while time.monotonic() < deadline:
+            c = p.stdout.read(1)
+            if not c:
+                return None, f"stdout ended, exit {p.wait()}: {buf[-300:]!r}"
+            buf += c
+            at = buf.find(b", progress - ")
+            if at >= 0 and buf.endswith(b"\r"):
+                start = buf.rfind(b"\n", 0, at) + 1
+                return buf[start:-1].decode(errors="replace").rstrip(), None
+        return None, f"no second redraw within {timeout} s: {buf[-300:]!r}"
+    finally:
+        p.kill()
+        p.wait()
+
+
+def sc_progress_clause():
+    """THE PROGRESS LINE SAYS WHAT ITS ESTIMATE COVERS, IN ALL THREE FORMS.
+
+    UX F20's clause, our round 43 lap 1 S11, which Platterpus's round 42
+    lap 2 S14 accepted: `, ETA - 1h 5m`, `, ETA - 3m` and `, ETA - 45s`
+    become `, rest of rip read once - 1h 5m`, `3m` and `45s`, the head and
+    `, errors - N` unchanged, as `Ripping and encoding track 3, progress -
+    42.00%, rest of rip read once - 3m, errors - 2`.
+
+    An image reads so fast that only the seconds form is reached, so the
+    other two come from a data track of 8000 sectors read through
+    tests/badsector.c's delay, one sector a read: the estimate after its
+    first frame is the 7999 left at that frame's time, so 50 ms a sector
+    gives minutes (6m) and 600 ms hours (1h 20m), with margin either side
+    for a slow runner. Each such run is killed once its first line is
+    drawn. A data track, since the open checks an audio track's byte order
+    by reading it, through the same delay; its sectors carry a sync
+    pattern and mode 0, so none fails the EDC check and is retried.
+    Each line is matched whole, from its start to its end, against the
+    lap's words; the seconds form is every line of a whole rip, one with a
+    bad sector so `, errors - N` follows the clause.
+    """
+    needs_preload_shim("progress_clause")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"progress_clause: the shim was not built or not passed ({shim!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    clause = ", rest of rip read once - "
+
+    sec, n = 2352, 8000
+    sync = bytes([0] + [0xff] * 10 + [0])
+    with open(WORK / "long.bin", "wb") as f:
+        for i in range(n):
+            f.seek(i * sec)
+            f.write(sync)
+        f.seek(n * sec)
+        f.write((FIX / "cdda.bin").read_bytes()[:300 * sec])
+    m, s = divmod(n // 75, 60)
+    (WORK / "long.cue").write_text(
+        'FILE "long.bin" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n'
+        f'  TRACK 02 AUDIO\n    INDEX 01 {m:02d}:{s:02d}:{n % 75:02d}\n',
+        encoding="utf-8")
+    for delay_us, form, what in (
+            (50000, r"\d+m", "minutes"),
+            (600000, r"\d+h \d+m", "hours")):
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="long.bin",
+                   CRIP_READ_DELAY_US=str(delay_us), ASAN_OPTIONS=asan)
+        line, why = _first_progress_line(
+            ["-d", "long.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-l", "1",
+             "-o", "pcm", "-D", WORK / f"out_long_{what}", "-F", "{track}",
+             "-L", "log"], env)
+        if line is None:
+            fail(f"progress_clause: {what}: no first progress line: {why}")
+            continue
+        want = (rf"Ripping track 1, progress - {re.escape(f'{100 / n:.2f}')}%"
+                + re.escape(clause) + form)
+        if not re.fullmatch(want, line):
+            fail(f"progress_clause: {what}: the first line reads {line!r}, "
+                 f"not {want!r}")
+
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_BAD_SECTOR="400", ASAN_OPTIONS=asan)
+    ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                   "-P", "0", "-r", "1", "-o", "pcm", "-D",
+                   WORK / "out_progress_clause", "-F", "{track}", "-L", "log",
+                   env=env)
+    drawn = [seg.split("\n")[0].rstrip() for seg in re.split(r"[\r\n]", out)
+             if ", progress - " in seg]
+    if not drawn:
+        fail(f"progress_clause: seconds: exit {ec}, and no progress line drawn")
+        return
+    head = r"Ripping and encoding track [12], progress - \d+\.\d\d%"
+    plain = [ln for ln in drawn
+             if re.fullmatch(head + re.escape(clause) + r"\d+s", ln)]
+    erred = [ln for ln in drawn
+             if re.fullmatch(head + re.escape(clause) + r"\d+s, errors - [1-9]\d*", ln)]
+    odd = [ln for ln in drawn if ln not in plain and ln not in erred]
+    if odd or not plain or not erred:
+        fail(f"progress_clause: seconds: {len(plain)} line(s) in the plain "
+             f"form, {len(erred)} with `, errors - N`, and {len(odd)} in "
+             f"neither, the first {odd[:1]}")
+    if "ETA" in out:
+        fail("progress_clause: `ETA` is still printed")
+
+
 def _check_every_scenario_is_reachable():
     src = Path(__file__).read_text(encoding="utf-8")
     mb = (ROOT / "tests" / "meson.build").read_text(encoding="utf-8")

@@ -1466,15 +1466,20 @@ static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
         minutes = 0;
     }
 
+    /* What the estimate covers, in the line: the frames left to read in
+     * the whole rip, each read once at the recent rate. It restarts with
+     * each -Z pass and counts no re-read, so `ETA` claimed an arrival it
+     * does not know (UX F20; our round 43 lap 1 S11, Platterpus's round 42
+     * lap 2 S14). */
     if (hours)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", ETA - %ih %im", hours, minutes);
+                                ", rest of rip read once - %ih %im", hours, minutes);
     else if (minutes)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", ETA - %im", minutes);
+                                ", rest of rip read once - %im", minutes);
     else
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", ETA - %" PRId64 "s", seconds);
+                                ", rest of rip read once - %" PRId64 "s", seconds);
 
     if (errors)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
