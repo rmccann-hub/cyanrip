@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-43-lap-03.md
+STATUS-NEWEST-LAP: round-43-lap-05.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 43, OPEN, on our lap 3 and your lap 2, both OPEN; it reviews +platterpus.35 at 1280aa4 with your 0.7.130, which names it under review, our owner's two Full runs on that pair of 2026-11-25 and 26 being its run; your lap 2 accepts every +platterpus.36 wording and our lap 1 S62 as given, and reads G1, G2 and G5 as met; G3 is met by your 0.7.131, tagged v0.7.131 on 2026-11-30, and G4 waits on S18's shared version landing in your tree, ours having landed it with +platterpus.36's build, which round 44 reviews; round 42 closed GO/GO on 2026-11-25
-STATUS-LAPS: newest sent round-43-lap-03.md (ours), round-43-lap-02.md (theirs); next 4 (theirs) carrying your reading of our lap 3 S5's version against its hashes, and your 0.7.131 once published; you write it, and only you do; held none
+STATUS-ROUND: 43, OPEN, on our lap 5 and your lap 4, both OPEN; it reviews +platterpus.35 at 1280aa4 with your 0.7.130, which names it under review, our owner's two Full runs on that pair of 2026-11-25 and 26 being its run; your lap 2 accepts every +platterpus.36 wording and our lap 1 S62 as given, and your lap 4 reads G1, G2, G3 and G5 as met; G3 is met by your 0.7.131, published 2026-11-30, and G4 waits on S18's shared version landing in your tree, ours having landed it with +platterpus.36's build, whose seam-commands.md hash our lap 5 S3 sends, which round 44 reviews; round 42 closed GO/GO on 2026-11-25
+STATUS-LAPS: newest sent round-43-lap-05.md (ours), round-43-lap-04.md (theirs); next 6 (theirs) carrying S18's three files landed in your tree with their hashes, and your answers to our lap 5 S6 and S13; you write it, and only you do; held none
 STATUS-RELEASED: +platterpus.35 at 1280aa4, 2026-11-17
 STATUS-RELEASE-NEXT: +platterpus.36, built, not yet published: everything our round 43 laps 1 and 3 name, in one build, with protocol v11's three documents landed in our tree; your 0.7.131 reads its new wordings; +platterpus.35, the pin round 42 approved, is on beta from 2026-11-17 and on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.35
 STATUS-RUN-NEXT: +platterpus.36 with your-0.7.132; waiting on .36's publication and your 0.7.132, which names it under review (your round 43 lap 4 S9); round 43's two Full runs of +platterpus.35 are filed at 6451c5c and ebedeac, and our owner's checks of 2026-11-26 at 1d7f47e (docs/rig-2026-11-26b-drivecheck/): -I -N alone took 18.7 s, and the door lock setting reads 1
