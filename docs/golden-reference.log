@@ -1,6 +1,6 @@
-cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g93422c9)
+cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-gb20a92a)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 2 -G -F {track} -L reference -M sheet -P 0 --consumer platterpus/0.6.4b12 -t 1=isrc=AAAAA0000001 -t 2=isrc=BBBBB0000002 -t 3=isrc=CCCCC0000003 -D o --diagnostics reference.diagnostics.json
-Handshake:      round 43 lap 3 OPEN, verdict OPEN -- NOT a released build
+Handshake:      round 43 lap 5 OPEN, verdict OPEN -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.4b12
                 (reported by the caller, not verified by cyanrip)
@@ -84,9 +84,9 @@ Summary:
     True peak level:   0.0 dBFS
     Integrated loudness (R128): -7.7 LUFS
     Loudness range (R128):      20.0 LU (-27.7 to -7.7 LUFS)
-    Extraction speed:  458.2x
-    Elapsed:            0.07 s
-    Kept read began:    2026-11-30T02:45:06Z
+    Extraction speed:  609.6x
+    Elapsed:            0.08 s
+    Kept read began:    2026-11-30T03:19:59Z
     Pregap LSN:  0 (duration: 00:04.00)
     Pregap length: 300 frames
     Pregap source: TOC
@@ -111,7 +111,7 @@ Summary:
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          AAAAA0000001
-    CREATION_TIME:                 2026-11-30T02:45:06+00:00
+    CREATION_TIME:                 2026-11-30T03:19:59+00:00
     REPLAYGAIN_TRACK_GAIN:         -10.29 dB
     R128_TRACK_GAIN:               -1355
     REPLAYGAIN_TRACK_RANGE:        20.00 dB
@@ -161,9 +161,9 @@ Summary:
     True peak level:   0.3 dBFS
     Integrated loudness (R128): -6.8 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  275.3x
-    Elapsed:            0.04 s
-    Kept read began:    2026-11-30T02:45:06Z
+    Extraction speed:  399.4x
+    Elapsed:            0.05 s
+    Kept read began:    2026-11-30T03:19:59Z
     Pregap LSN:  300 (duration: 00:01.00)
     Pregap length: 75 frames
     Pregap source: TOC
@@ -187,7 +187,7 @@ Summary:
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          BBBBB0000002
-    CREATION_TIME:                 2026-11-30T02:45:06+00:00
+    CREATION_TIME:                 2026-11-30T03:19:59+00:00
     REPLAYGAIN_TRACK_GAIN:         -11.19 dB
     R128_TRACK_GAIN:               -1584
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -237,9 +237,9 @@ Summary:
     True peak level:   -11.3 dBFS
     Integrated loudness (R128): -22.6 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  225.6x
+    Extraction speed:  344.2x
     Elapsed:            0.03 s
-    Kept read began:    2026-11-30T02:45:06Z
+    Kept read began:    2026-11-30T03:19:59Z
     Pregap LSN:  unknown (sub-channel unreadable)
     Pregap search: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off; LSN 376 to 524 undecided
     Start LSN:   525
@@ -262,7 +262,7 @@ Summary:
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          CCCCC0000003
-    CREATION_TIME:                 2026-11-30T02:45:06+00:00
+    CREATION_TIME:                 2026-11-30T03:19:59+00:00
     REPLAYGAIN_TRACK_GAIN:         4.63 dB
     R128_TRACK_GAIN:               2465
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -306,5 +306,5 @@ Ripping errors: 0
 Encoder errors: none; 3 tracks encoded
 Read stalls:    none (no read exceeded 10s)
 Rip completed:  yes (3 of 3 tracks)
-Ripping finished at 2026-11-30T02:45:06+00:00
-Log FUN512: JID_jmC.sW6Nr71i4nnbsazD5jNIQwuP.UeU0Oeho_ezCeYl1_10vweTitZxNFNa2By7x.0YujjylWqxwfom7Q
+Ripping finished at 2026-11-30T03:19:59+00:00
+Log FUN512: LU80ZDcgWPOLBmIt_N6l1bxsFnx1oyk7AHaQuUIqz4s830ZRVj.LBi9A6IOiUOeYo_Eaj3_iHqK8jLmT3cEWxA
