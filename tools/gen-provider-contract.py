@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1829,6 +1830,85 @@ def write_cdtext_image(td):
         f.write(toc)
 
 
+CDTEXT_FIXTURE = os.path.join("tests", "fixtures", "cdtext.toc")
+
+
+def cdtext_lines(binary):
+    """What the `CD-TEXT:` lines print for tests/fixtures/cdtext.toc, beside
+    what the .toc gives, for P2b (our round 43 lap 1 S17, Platterpus's audit
+    F7).
+
+    Returns (keys, summary, printed, given): keys as cdtext.h's table lists
+    them, [(key, "cdtext.h:N")]; the `CD-TEXT:` line the run printed;
+    printed[level] = [(key, value, value column)] in the order printed; and
+    given[level] = {key: value} from the .toc. A level is "disc" or a track
+    number. Refuses, rather than describe a run it could not make."""
+    keys = [k for k in diag_source_keys() if k[1].startswith("cdtext.h:")]
+    toc = open(CDTEXT_FIXTURE, encoding="utf-8").read()
+
+    def norm(name):
+        return name.lower().replace("_", "")
+    by_norm = {norm(k): k for k, _ in keys}
+    given = {}
+    for i, part in enumerate(re.split(r"^TRACK\b", toc, flags=re.M)):
+        level = "disc" if i == 0 else i
+        for name, value in re.findall(r'^\s*([A-Z_]+)\s+"((?:[^"\\]|\\.)*)"\s*$',
+                                      part, re.M):
+            if norm(name) not in by_norm:
+                sys.exit(f"gen-provider-contract: {CDTEXT_FIXTURE} sets {name}, "
+                         f"which cdtext.h's table does not read")
+            given.setdefault(level, {})[by_norm[norm(name)]] = value
+
+    with tempfile.TemporaryDirectory() as td:
+        shutil.copy(CDTEXT_FIXTURE, td)
+        with open(os.path.join(td, "cdtext.bin"), "wb") as f:
+            f.write(bytes(600 * 2352))
+        # cwd: libcdio's cdrdao driver opens a .toc's FILE by its raw relative
+        # path, so the image loads only from its own directory.
+        r = subprocess.run([os.path.abspath(binary), "-d", "cdtext.toc", "-I",
+                            "-N", "-A", "-U", "-P", "0"], cwd=td,
+                           capture_output=True, timeout=60, env=OFFLINE)
+    lines = r.stdout.decode("utf-8", errors="replace").splitlines()
+    summary = [ln for ln in lines if ln.startswith("CD-TEXT:")]
+    if r.returncode != 0 or len(summary) != 1:
+        sys.exit(f"gen-provider-contract: -I on {CDTEXT_FIXTURE} exited "
+                 f"{r.returncode} with {len(summary)} `CD-TEXT:` line(s)")
+    printed, level, track = {}, None, None
+    for ln in lines:
+        m = re.match(r"^Track (\d+) info:$", ln)
+        if m:
+            track = int(m.group(1))
+        if ln.startswith("CD-TEXT:"):
+            level = "disc"
+            continue
+        if ln == "  CD-TEXT:":
+            level = track
+            continue
+        m = re.match(r"^    ([a-z_]+): +(.*)$", ln)
+        if level is not None and m:
+            printed.setdefault(level, []).append(
+                (m.group(1), m.group(2), len(ln) - len(m.group(2))))
+            continue
+        level = None
+    # What P2b says of every block, checked here rather than described.
+    order = [k for k, _ in keys]
+    for lv, rows in printed.items():
+        if len({col for _, _, col in rows}) != 1:
+            sys.exit(f"gen-provider-contract: the {lv} CD-TEXT block's values "
+                     f"are not aligned: {rows}")
+        if rows[0][2] != max(len(k) for k, _, _ in rows) + 6:
+            sys.exit(f"gen-provider-contract: the {lv} CD-TEXT block's values "
+                     f"do not start one space after its longest key's colon")
+        at = [order.index(k) for k, _, _ in rows]
+        if at != sorted(at):
+            sys.exit(f"gen-provider-contract: the {lv} CD-TEXT block is not in "
+                     f"cdtext.h's order: {[k for k, _, _ in rows]}")
+    if set(printed) != set(given):
+        sys.exit(f"gen-provider-contract: CD-TEXT was printed for {sorted(printed, key=str)} "
+                 f"and the .toc sets it for {sorted(given, key=str)}")
+    return keys, summary[0], printed, given
+
+
 def diag_records(binary):
     """Three real records, covering the three shapes the emitter has.
 
@@ -2286,6 +2366,76 @@ def emit(binary):
     w("read's first and last frame and where an interrupt stopped it, on a")
     w("terminal and a pipe alike. Builds before `.36` redrew it on every frame and")
     w("said `, ETA - ` where it now says `, rest of rip read once - `.")
+    w("")
+
+    keys, summary, printed, given = cdtext_lines(binary)
+    rows = [(name, line, s) for name, line, s, _ in stable if s.startswith("CD-TEXT:")]
+    w("### P2b - The `CD-TEXT:` lines")
+    w("")
+    head_rows = [r for r in rows if r[2] != "CD-TEXT:"]
+    block_rows = [r for r in rows if r[2] == "CD-TEXT:"]
+    w("What a disc's CD-TEXT prints, field by field (our round 43 lap 1 S17,")
+    w("Platterpus's audit F7). The header's `CD-TEXT:` line is P2's "
+      + " or ".join(f"`{name}:{line}`, `{s}`" for name, line, s in head_rows)
+      + "; its language is `unknown language` for a cdrdao `.toc` and a CUE")
+    w("sheet's own CD-TEXT lines, whose language libcdio 2.1.0 does not take")
+    w("from the source (`cdtext.c`), and libcdio's name for it otherwise."
+      + "".join(f" A track block's heading is `{name}:{line}`, `  CD-TEXT:`."
+                for name, line, _ in block_rows))
+    w("Beneath the header's line, the disc's fields, each `    <key>: <value>`;")
+    w("in a track's block, after its metadata, `  CD-TEXT:` and that track's")
+    w("fields the same way. Within a block the values start one space after the")
+    w("longest key's colon, and the fields come in libcdio's field order, which")
+    w("is the order of `cdtext.h`'s table below. A field the disc does not")
+    w("carry, or carries empty, is not printed; a track that carries none has no")
+    w("`  CD-TEXT:` block, and the header's line counts the tracks that do.")
+    w("")
+    w("**Stable:** the `CD-TEXT:` line in both forms, the keys as listed, the")
+    w("indentation, the alignment and the order. **Not wording:** each value,")
+    w("which is the disc's own text as libcdio returns it, written escaped as P2")
+    w("says, so a control character or a byte that is not UTF-8 shows as")
+    w("`<U+XXXX>` or `<0xHH>`.")
+    w("")
+    w(f"The columns are one `-I` run on `{CDTEXT_FIXTURE}`, a cdrdao image, by")
+    w("the build named at the top of this file, beside the values the `.toc`")
+    w(f"gives. Its line read `{summary}`.")
+    w("")
+    levels = ["disc"] + sorted(lv for lv in given if lv != "disc")
+    head = "| Key | Named at | " + " | ".join(
+        "Disc" if lv == "disc" else f"Track {lv}" for lv in levels) + " |"
+    w(head)
+    w("|---" * (2 + len(levels)) + "|")
+    for key, where in keys:
+        cells = []
+        for lv in levels:
+            want = given.get(lv, {}).get(key)
+            got = next((v for k, v, _ in printed.get(lv, []) if k == key), None)
+            if want is None and got is None:
+                cells.append("not in the `.toc`")
+            elif got is None:
+                cells.append("in the `.toc`, **not returned**")
+            elif got == want:
+                cells.append("returned as the `.toc` gives it")
+            else:
+                cells.append(f"returned as `{md_cell(got)}`, the `.toc` giving "
+                             f"`{md_cell(want)}`")
+        w(f"| `{key}` | `{where}` | " + " | ".join(cells) + " |")
+    w("")
+    asc = all(v.isascii() for lv in given.values() for v in lv.values())
+    w("**Character set.** libcdio 2.1.0's `cdio/cdtext.h` documents")
+    w("`cdtext_get_const()`, which cyanrip reads every field with, as returning")
+    w("UTF-8; cyanrip converts nothing. "
+      + ("Every value this fixture gives is ASCII, so the run shows bytes passed "
+         "through, not a conversion." if asc else
+         "This fixture gives values beyond ASCII; the columns say how each came "
+         "back."))
+    w("")
+    w("**Unverified on a disc** (`docs/OPEN-ITEMS.md` HW-4): CD-TEXT from a")
+    w("disc's lead-in reaches libcdio from the drive as binary packs, in a")
+    w("character code the disc declares, a path no `.toc`, CUE sheet or NRG")
+    w("image takes, and no drive here has read one. Which fields a pressed disc")
+    w("carries, the language libcdio names for it and the bytes it returns for")
+    w("text beyond ASCII are not known from any run.")
     w("")
 
     w("## P3 - Unstable wording, and stdout-only routing")

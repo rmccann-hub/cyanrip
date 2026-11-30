@@ -11970,6 +11970,55 @@ def sc_offset_silence():
                          f"{want[0]} samples of silence over {want[1]} frames")
 
 
+def sc_contract_cdtext_row():
+    """P2b's `CD-TEXT:` TABLE IS READ FROM A RUN, AND AGREES WITH THE FIXTURE.
+
+    Our round 43 lap 1 S17, Platterpus's audit F7: the contract listed the
+    `CD-TEXT:` lines, not their fields, character set or stable form. P2b
+    now gives them from one -I run on tests/fixtures/cdtext.toc, which the
+    generator's cdtext_lines() makes. Checked here against the .toc itself,
+    read independently, line by line: each value it sets, at the disc's
+    level and each track's, must be what the run printed under that level,
+    and nothing the .toc does not set may be printed.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "gpc_cdtext", ROOT / "tools" / "gen-provider-contract.py")
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    was = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        _keys, summary, printed, _given = g.cdtext_lines(CRIP)
+    finally:
+        os.chdir(was)
+    toc = (FIX / "cdtext.toc").read_text(encoding="utf-8").splitlines()
+    want, level = {}, None
+    names = {"TITLE": "title", "PERFORMER": "performer", "SONGWRITER": "songwriter",
+             "COMPOSER": "composer", "ARRANGER": "arranger", "MESSAGE": "message",
+             "DISC_ID": "discid", "UPC_EAN": "upc_ean", "GENRE": "genre",
+             "ISRC": "isrc"}
+    tracks = 0
+    for ln in toc:
+        if ln.startswith("CD_TEXT"):
+            level = "disc" if not tracks else tracks
+        elif ln.startswith("TRACK "):
+            tracks += 1
+        m = re.fullmatch(r'\s+([A-Z_]+) "(.*)"', ln)
+        if m:
+            want.setdefault(level, {})[names[m.group(1)]] = m.group(2)
+    got = {lv: {k: v for k, v, _ in rows} for lv, rows in printed.items()}
+    if not want or got != want:
+        fail(f"contract_cdtext_row: the run printed {got}, and the .toc sets {want}")
+    m = re.fullmatch(r"CD-TEXT:        present \(unknown language, (\d+) disc "
+                     r"fields?, (\d+) of (\d+) tracks tagged\)", summary)
+    if not m or (int(m.group(1)), int(m.group(2)), int(m.group(3))) != (
+            len(want.get("disc", {})), len(want) - ("disc" in want), tracks):
+        fail(f"contract_cdtext_row: the summary line {summary!r} does not count "
+             f"the .toc's {len(want.get('disc', {}))} disc fields over "
+             f"{tracks} tracks")
+
+
 def _check_every_scenario_is_reachable():
     src = Path(__file__).read_text(encoding="utf-8")
     mb = (ROOT / "tests" / "meson.build").read_text(encoding="utf-8")
