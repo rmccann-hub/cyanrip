@@ -199,11 +199,13 @@ static void test_track_fields(void)
     av_dict_set(&t->meta, "isrc", "YYYYY0000002", 0);
     t->isrc_disc_reason = "libcdio returned none";
 
-    /* 3: pre-emphasis in the TOC, de-emphasised. */
+    /* 3: pre-emphasis in the TOC, de-emphasised; the sub-code read and
+     * saying none, which `toc` does not tell from a sub-code not read. */
     t = &ctx->tracks[2];
     t->extra_read = 1;
     t->audio_ripped = 1;
-    t->preemphasis = 1;
+    t->preemphasis = t->preemphasis_in_toc = 1;
+    t->preemphasis_subcode_read = 1;
     t->isrc_disc_reason = "libcdio returned an empty ISRC";
 
     /* 4: a data track whose sectors were copied: no extra read, the reason
@@ -290,6 +292,32 @@ static void test_deemphasis_forced(void)
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
                      "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null}", "forced");
+    free(out);
+}
+
+/* `both`, .36's value (our round 43 lap 1 S14, Platterpus's lap 2 S7): the
+ * TOC and the sub-code each flag the track, which .35 never asked, since it
+ * read the sub-code only where the TOC's flag was off. Without -W, so
+ * nothing was de-emphasised. */
+static void test_preemphasis_both(void)
+{
+    cyanrip_ctx *ctx = new_ctx();
+    ctx->tracks[0].extra_read = 1;
+    ctx->tracks[0].preemphasis = 1;
+    ctx->tracks[0].preemphasis_in_toc = 1;
+    ctx->tracks[0].preemphasis_in_subcode = 1;
+    ctx->tracks[0].preemphasis_subcode_read = 1;
+    ctx->nb_tracks = 1;
+
+    char *out = write_record(ctx, "diagrecord_both.json");
+    free_ctx(ctx);
+    if (!out)
+        return;
+    expect_line(out, "{\"number\":1,\"cd_track\":1,\"repeats\":0,\"audio_ripped\":false,"
+                     "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
+                     "\"preemphasis\":\"both\",\"deemphasis_applied\":false,"
+                     "\"isrc_written\":null,\"isrc_disc\":null,"
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null}", "both");
     free(out);
 }
 
@@ -828,6 +856,7 @@ int main(void)
 {
     test_track_fields();
     test_deemphasis_forced();
+    test_preemphasis_both();
     test_isrc_disc_malformed();
     test_block_crcs();
     test_reads();

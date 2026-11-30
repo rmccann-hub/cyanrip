@@ -613,14 +613,23 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                  * from `none`: track_read_extra() reads pre-emphasis and the
                  * disc's ISRC, and an -I run or a data track never calls it.
                  *
-                 * `preemphasis` is what the log's `Preemphasis:` line says,
-                 * and `deemphasis_applied` is the one predicate behind both
-                 * `(deemphasis applied)` and the cue's FLAGS PRE. */
+                 * `preemphasis` is which flags the log's `Preemphasis:` line
+                 * says are set, and `deemphasis_applied` is the one predicate
+                 * behind both `(deemphasis applied)` and the cue's FLAGS PRE.
+                 *
+                 * `both` is .36's, since the sub-code is read whatever the
+                 * TOC says (our round 43 lap 1 S14, Platterpus's lap 2 S7): a
+                 * value added to a field, as `isrc_disc_reason` gained one at
+                 * /9 (72a7a8b1), so the schema stays. `toc` no longer says
+                 * the sub-code was not read; the log's line says whether it
+                 * was. */
                 av_bprintf(&b, ",\"preemphasis\":");
                 if (!t->extra_read)
                     av_bprintf(&b, "null");
                 else
                     diag_json_str(&b, !t->preemphasis ? "none" :
+                                      t->preemphasis_in_toc &&
+                                      t->preemphasis_in_subcode ? "both" :
                                       t->preemphasis_in_subcode ? "subcode" : "toc");
                 av_bprintf(&b, ",\"deemphasis_applied\":%s",
                            !t->extra_read ? "null" :

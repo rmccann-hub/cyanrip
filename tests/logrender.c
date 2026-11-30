@@ -1174,26 +1174,42 @@ static void test_cue_undecided_pregap(void)
  * rendered.
  * ===================================================================== */
 
+/* .36's six forms, each with and without its suffix, word for word our
+ * round 43 lap 1 S14, which Platterpus's lap 2 S7 accepted. A drive's
+ * sub-code read is the only way to four of them and no image has one, so
+ * the state is built here; `preemphasis` is set as track_read_extra() sets
+ * it, either flag. A data track is read for neither flag and keeps .35's
+ * line. */
 static void test_preemphasis_states(void)
 {
     const struct {
-        int preemph, in_subcode, deemph, force;
+        int toc, sub, sub_read, data, deemph, force;
         const char *want;
     } cases[] = {
-        { 0, 0, 0, 0, "  Preemphasis:   none detected" },
-        { 0, 0, 0, 1, "  Preemphasis:   none detected (deemphasis forced)" },
-        { 1, 0, 0, 0, "  Preemphasis:   present (TOC)" },
-        { 1, 1, 0, 0, "  Preemphasis:   present (subcode)" },
-        { 1, 0, 1, 0, "  Preemphasis:   present (TOC) (deemphasis applied)" },
-        { 1, 1, 0, 1, "  Preemphasis:   present (subcode) (deemphasis applied)" },
+        { 0, 0, 1, 0, 0, 0, "  Preemphasis:   none detected" },
+        { 0, 0, 1, 0, 0, 1, "  Preemphasis:   none detected (deemphasis forced)" },
+        { 0, 0, 0, 0, 0, 0, "  Preemphasis:   none detected (TOC; subcode not read)" },
+        { 0, 0, 0, 0, 0, 1, "  Preemphasis:   none detected (TOC; subcode not read) (deemphasis forced)" },
+        { 1, 1, 1, 0, 0, 0, "  Preemphasis:   present (TOC and subcode)" },
+        { 1, 1, 1, 0, 1, 0, "  Preemphasis:   present (TOC and subcode) (deemphasis applied)" },
+        { 1, 0, 1, 0, 0, 0, "  Preemphasis:   present (TOC; subcode says none)" },
+        { 1, 0, 1, 0, 1, 0, "  Preemphasis:   present (TOC; subcode says none) (deemphasis applied)" },
+        { 0, 1, 1, 0, 0, 0, "  Preemphasis:   present (subcode; TOC says none)" },
+        { 0, 1, 1, 0, 0, 1, "  Preemphasis:   present (subcode; TOC says none) (deemphasis applied)" },
+        { 1, 0, 0, 0, 0, 0, "  Preemphasis:   present (TOC; subcode not read)" },
+        { 1, 0, 0, 0, 1, 0, "  Preemphasis:   present (TOC; subcode not read) (deemphasis applied)" },
+        { 0, 0, 0, 1, 0, 0, "  Preemphasis:   none detected" },
     };
 
     for (size_t i = 0; i < sizeof(cases)/sizeof(*cases); i++) {
         cyanrip_ctx *ctx = new_ctx();
         cyanrip_track t;
         base_track(&t);
-        t.preemphasis = cases[i].preemph;
-        t.preemphasis_in_subcode = cases[i].in_subcode;
+        t.preemphasis_in_toc = cases[i].toc;
+        t.preemphasis_in_subcode = cases[i].sub;
+        t.preemphasis_subcode_read = cases[i].sub_read;
+        t.preemphasis = cases[i].toc || cases[i].sub;
+        t.track_is_data = cases[i].data;
         ctx->settings.deemphasis = cases[i].deemph;
         ctx->settings.force_deemphasis = cases[i].force;
 

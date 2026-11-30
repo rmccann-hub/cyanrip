@@ -1391,27 +1391,36 @@ static void track_read_extra(cyanrip_ctx *ctx, cyanrip_track *t)
             av_dict_set(&t->meta, "isrc", disc_isrc_usable, 0);
 
         /* TOC preemphasis flag*/
-        t->preemphasis = cdio_cddap_track_preemp(ctx->drive, t->cd_track_number);
+        t->preemphasis_in_toc = !!cdio_cddap_track_preemp(ctx->drive, t->cd_track_number);
 
-        /* Subcode preemphasis flag. The subchannel is given for wherever the
-         * drive last read, so read from inside the track first, and only
-         * take it if it's this track's (upstream's 59b3f2d). No image driver
-         * implements this read. */
-        if (!t->preemphasis && (ctx->rcap & CDIO_DRIVE_CAP_READ_ISRC) &&
-            !crip_is_image_driver(ctx)) {
+        /* Subcode preemphasis flag, read on every audio track since .36,
+         * whatever the TOC's says, so the log can give both (our round 43
+         * lap 1 S14, Platterpus's lap 2 S7); .35 read it only where the TOC's
+         * was off. The subchannel is given for wherever the drive last read,
+         * so read from inside the track first, and only take it if it's this
+         * track's (upstream's 59b3f2d): an answer for another track is not
+         * this track's flag read. No image driver implements this read.
+         * Named to the stall watchdog, as the ISRC read above is. */
+        t->preemphasis_in_subcode = 0;
+        t->preemphasis_subcode_read = 0;
+        if ((ctx->rcap & CDIO_DRIVE_CAP_READ_ISRC) && !crip_is_image_driver(ctx)) {
             uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
             cdio_subchannel_t subchannel_data = { 0 };
             lsn_t lsn = cdio_get_track_lsn(ctx->cdio, t->cd_track_number) + 75;
+            crip_wait_begin_track("the pre-emphasis sub-code read", t->number);
             driver_return_code_t ret = cdio_read_audio_sectors(ctx->cdio, frame, lsn, 1);
             if (ret == DRIVER_OP_SUCCESS)
                 ret = cdio_audio_read_subchannel(ctx->cdio, &subchannel_data);
+            crip_stall_wait_end();
             if (ret != DRIVER_OP_SUCCESS) {
                 cyanrip_log(ctx, 0, "Unable to read track %i subchannel info!\n", t->number);
             } else if (subchannel_data.track == t->cd_track_number ||
                        subchannel_data.track == cdio_to_bcd8(t->cd_track_number)) {
-                t->preemphasis = t->preemphasis_in_subcode = subchannel_data.control & 0x01;
+                t->preemphasis_subcode_read = 1;
+                t->preemphasis_in_subcode = subchannel_data.control & 0x01;
             }
         }
+        t->preemphasis = t->preemphasis_in_toc || t->preemphasis_in_subcode;
 
         t->extra_read = 1;
     }

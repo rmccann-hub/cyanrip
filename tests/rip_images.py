@@ -1279,11 +1279,14 @@ def sc_filters():
     # track: the flag, no claim of de-emphasis, and FLAGS PRE telling a
     # player the file still needs it. Read from the logfile and the cue, the
     # two artifacts that persist; sc_deemph_with_hdcd covers -H -W.
+    # From .36 the line says whether the sub-code was read, and an image has
+    # none to read (our round 43 lap 1 S14, Platterpus's lap 2 S7).
     off_log = (WORK / "out_off" / "log.log").read_text(encoding="utf-8")
     emph = re.findall(r"^  Preemphasis:   (.*)$", off_log, re.M)
-    if emph != ["present (TOC)", "present (TOC)"]:
+    if emph != ["present (TOC; subcode not read)"] * 2:
         fail(f"-W: the logfile's Preemphasis lines are {emph}, wanted "
-             "'present (TOC)' on both flagged tracks and nothing after it")
+             "'present (TOC; subcode not read)' on both flagged tracks and "
+             "nothing after it")
     off_cue = (WORK / "out_off" / "sheet.cue").read_text(encoding="utf-8")
     if off_cue.count("    FLAGS PRE\n") != 2:
         fail("-W: the cue does not flag both pre-emphasised tracks PRE")
@@ -3615,6 +3618,74 @@ def sc_rip_index_checked_first():
                  "-D", WORK / "out_rip_index_cue")
     if ec != 0:
         fail(f"rip_index_checked_first: -J ignores -l, and exited {ec}")
+
+
+def _cue_track_flags(cue):
+    """Each TRACK of a cue sheet, in order, and whether FLAGS PRE follows it
+    before the next: the fixture's own declaration of its TOC flags."""
+    flags = []
+    for line in cue.read_text(encoding="utf-8").splitlines():
+        words = line.split()
+        if words[:1] == ["TRACK"]:
+            flags.append(False)
+        elif words[:1] == ["FLAGS"] and flags:
+            flags[-1] = "PRE" in words[1:]
+    return flags
+
+
+def sc_preemphasis_on_images():
+    """THE PRE-EMPHASIS FORMS AN IMAGE CAN REACH, .36's WORDS (R43-2).
+
+    Our round 43 lap 1 S14, which Platterpus's lap 2 S7 accepted: the
+    sub-code's flag is read on every track, and the line says both. An image
+    has no sub-code, so every track of one reads `(TOC; subcode not read)`,
+    and the TOC's half comes from the cue sheet's FLAGS PRE, read here from
+    the fixture rather than from anything cyanrip printed. Each form is taken
+    at its track's position, with the suffix the run asked for: the default
+    de-emphasises a flagged track, -W does not, and -E forces it on one that
+    is not flagged. The record's `preemphasis` says `toc` or `none` beside
+    it. The four forms that need the sub-code read, `both` among them, are
+    built in tests/logrender.c and tests/diagrecord.c; a drive's read of it
+    is HW-23 in docs/OPEN-ITEMS.md.
+    """
+    for img, extra, applied, forced in (("preemph.cue", [], True, False),
+                                        ("preemph.cue", ["-W"], False, False),
+                                        ("basic.cue", [], False, False),
+                                        ("basic.cue", ["-E"], True, True),
+                                        ("cdda.nrg", [], False, False)):
+        name = f"pe_{img.split('.')[0]}_{''.join(extra).strip('-') or 'def'}"
+        if img.endswith(".cue"):
+            flags = _cue_track_flags(WORK / img)
+        else:
+            flags = [False, False]   # gen_fixtures.py's NRG carries no flag
+        rec = WORK / f"{name}.json"
+        rip(name, img, "--diagnostics", rec, *extra)
+        text = (WORK / f"out_{name}" / "log.log").read_text(encoding="utf-8")
+        got = re.findall(r"^  Preemphasis:   (.*)$", text, re.M)
+        want = []
+        for pre in flags:
+            v = ("present (TOC; subcode not read)" if pre
+                 else "none detected (TOC; subcode not read)")
+            if pre and applied:
+                v += " (deemphasis applied)"
+            elif not pre and forced:
+                v += " (deemphasis forced)"
+            want.append(v)
+        if not any(flags) and img == "preemph.cue":
+            fail("preemphasis_on_images: preemph.cue flags no track, so "
+                 "nothing here reaches a present form")
+        if got != want:
+            fail(f"preemphasis_on_images: {img} {extra}: the track blocks' "
+                 f"lines are {got}, want {want}")
+        try:
+            states = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"]
+        except Exception as exc:
+            fail(f"preemphasis_on_images: {img} {extra}: no record: {exc}")
+            continue
+        vals = [s["preemphasis"] for s in states]
+        if vals != ["toc" if pre else "none" for pre in flags]:
+            fail(f"preemphasis_on_images: {img} {extra}: the record's "
+                 f"preemphasis is {vals} for TOC flags {flags}")
 
 
 def sc_toc_starts_increase():

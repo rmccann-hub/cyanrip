@@ -846,19 +846,33 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
                                t->nb_samples / (CDIO_CD_FRAMESIZE_RAW >> 2),
                                length);
 
+    /* Both flags, since .36 reads the sub-code's on every audio track (our
+     * round 43 lap 1 S14, Platterpus's lap 2 S7, whose reader takes a value
+     * starting `none` as no pre-emphasis). A bare `none detected` is both
+     * read and neither set; `(TOC; subcode not read)` is an image, a drive
+     * that does not report reading the sub-channel, a read that failed, or
+     * one that answered for another track. A data track's line is .35's: it
+     * is read for neither flag. */
     cyanrip_log(ctx, 0, "  Preemphasis:   ");
     if (!t->preemphasis) {
-        cyanrip_log(ctx, 0, "none detected");
+        if (t->preemphasis_subcode_read || t->track_is_data)
+            cyanrip_log(ctx, 0, "none detected");
+        else
+            cyanrip_log(ctx, 0, "none detected (TOC; subcode not read)");
 
         if (ctx->settings.force_deemphasis)
             cyanrip_log(ctx, 0, " (deemphasis forced)\n");
         else
             cyanrip_log(ctx, 0, "\n");
     } else {
-        if (t->preemphasis_in_subcode)
-            cyanrip_log(ctx, 0, "present (subcode)");
+        if (t->preemphasis_in_toc && t->preemphasis_in_subcode)
+            cyanrip_log(ctx, 0, "present (TOC and subcode)");
+        else if (t->preemphasis_in_toc && t->preemphasis_subcode_read)
+            cyanrip_log(ctx, 0, "present (TOC; subcode says none)");
+        else if (t->preemphasis_in_toc)
+            cyanrip_log(ctx, 0, "present (TOC; subcode not read)");
         else
-            cyanrip_log(ctx, 0, "present (TOC)");
+            cyanrip_log(ctx, 0, "present (subcode; TOC says none)");
 
         if (crip_deemphasis_active(ctx, t))
             cyanrip_log(ctx, 0, " (deemphasis applied)\n");

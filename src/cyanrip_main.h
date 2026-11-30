@@ -391,8 +391,17 @@ typedef struct cyanrip_track {
 
     int track_is_data;
     int data_mode; /* Sector mode of a data track, 1 or 2 */
+    /* Pre-emphasis as the TOC flags it and as the sub-code does, both read
+     * for every audio track since .36 (our round 43 lap 1 S14, Platterpus's
+     * lap 2 S7): .35 read the sub-code only where the TOC's flag was off.
+     * `preemphasis` is either, which de-emphasis and the cue's FLAGS PRE act
+     * on as before; `preemphasis_subcode_read` is whether the sub-code's flag
+     * was read for this track at all, so `says none` and `not read` are two
+     * claims. An image has no sub-code to read. */
     int preemphasis;
+    int preemphasis_in_toc;
     int preemphasis_in_subcode;
+    int preemphasis_subcode_read;
     /* Whether track_read_extra() ran for this track, so the -j record can say
      * `null` for a pre-emphasis and an ISRC nobody read rather than `none`. */
     int extra_read;
