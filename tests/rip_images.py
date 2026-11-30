@@ -5980,8 +5980,16 @@ def sc_golden_reference_matches_a_fresh_rip():
     at = next((i for i, l in enumerate(lines) if l.startswith("Handshake:")),
               None)
     if at is not None and lines[at].endswith(" -- released build"):
+        # Where the recorded argv put the record, which is beside `o` from
+        # `.36`: inside it, a folder the rip makes, the path is refused
+        # before the drive opens (UX F16)
+        if "--diagnostics" not in args[:-1]:
+            fail("golden_shape: the log says released build and the "
+                 "reference's argv writes no record to ask")
+            return
+        rec = args[args.index("--diagnostics") + 1]
         try:
-            declared = json.loads((WORK / "o" / "reference.diagnostics.json")
+            declared = json.loads((WORK / rec)
                                   .read_text(encoding="utf-8"))["cyanrip"][
                                       "released_build_declared"]
         except (OSError, ValueError, KeyError, TypeError) as e:
