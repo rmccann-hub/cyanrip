@@ -107,6 +107,20 @@ static char *cue_str(cyanrip_ctx *ctx, const char *str)
     return ret;
 }
 
+/* A metadata key's byte as a REM line's key: a letter in capitals, a digit or
+ * `_` as it is, and any other byte as `_`. The key reached the sheet raw, so
+ * `-a 'we"ird<newline>key=v1'` wrote `REM WE"IRD` and then a line `KEY "v1"`
+ * (US-49, from the outside audit; our round 43 lap 1 S61). That set is what
+ * Platterpus's REM reader takes; every key cyanrip sets itself is in it. */
+static char cue_key_byte(char c)
+{
+    if (c >= 'a' && c <= 'z')
+        return c - 'a' + 'A';
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')
+        return c;
+    return '_';
+}
+
 #define CLOG(FORMAT, DICT, TAG)                                                \
     do {                                                                       \
         const char *raw = dict_get(DICT, TAG);                                 \
@@ -135,7 +149,7 @@ void cyanrip_cue_start(cyanrip_ctx *ctx)
                 char *val = cue_str(ctx, d->value);
                 if (tmp && val) {
                     for (int i = 0; tmp[i]; i++)
-                        tmp[i] = av_toupper(tmp[i]);
+                        tmp[i] = cue_key_byte(tmp[i]);
                     cue_printf(ctx, Z, "REM %s \"%s\"\n", tmp, val);
                 } else {
                     cue_lost(ctx, Z);

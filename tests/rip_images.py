@@ -1697,6 +1697,50 @@ def raw_tags(path):
     return None
 
 
+def sc_cue_rem_keys():
+    """A METADATA KEY'S OTHER BYTES ARE WRITTEN AS `_` IN THE CUE'S REM KEY.
+
+    US-49, from the outside audit; our round 43 lap 1 S61. The key reached the
+    sheet raw, uppercased: `-a 'we"ird<newline>key=v1'` wrote `REM WE"IRD`
+    and then a line `KEY "v1"`. Each byte that is not a letter, a digit or `_`
+    is now `_`, the set Platterpus's REM reader takes
+    (platterpus@728d4f9e:src/platterpus/cue_validate.py:254-256), whose key
+    pattern is applied here to every REM line. A rip given no -a is the
+    record of the keys cyanrip sets itself: each of its REM lines must be in
+    this sheet unchanged.
+    """
+    def sheet(name, *extra):
+        out = WORK / f"out_{name}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                     "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                     "-M", "sheet", *extra)
+        path = out / "sheet.cue"
+        if ec != 0 or not path.exists():
+            fail(f"cue_rem_keys: {name}: exit {ec}, sheet {'written' if path.exists() else 'missing'}")
+            return []
+        return path.read_bytes().decode("utf-8", errors="replace").splitlines()
+
+    plain = sheet("cue_keys_plain")
+    keyed = sheet("cue_keys", "-a", 'we"ird\nkey=v1:clé=v2:my key=v3')
+    if not plain or not keyed:
+        return
+    for want in ('REM WE_IRD_KEY "v1"', 'REM CL__ "v2"', 'REM MY_KEY "v3"'):
+        if want not in keyed:
+            fail(f"cue_rem_keys: no line {want!r} in the sheet: {keyed}")
+    if 'KEY "v1"' in keyed:
+        fail("cue_rem_keys: a key's newline still starts a line of its own")
+    rems = [ln for ln in keyed if ln.startswith("REM ")]
+    bad = [ln for ln in rems if not re.match(r'^REM [A-Za-z0-9_]{1,64} "[^"]*"$', ln)]
+    if len(rems) < 3 or bad:
+        fail(f"cue_rem_keys: {len(rems)} REM line(s), of which these have a key "
+             f"Platterpus's reader does not take: {bad}")
+    ours = [ln for ln in plain if ln.startswith("REM ")]
+    if len(ours) < 2 or any(ln not in keyed for ln in ours):
+        fail(f"cue_rem_keys: cyanrip's own REM lines {ours} are not all in the "
+             f"sheet unchanged: {rems}")
+
+
 def sc_tag_keys_in_capitals():
     """Every tag key we write is in capitals, and DISCTOTAL and TOTALDISCS are
     written as a pair. Platterpus's operator's ruling, their round 28 lap 6

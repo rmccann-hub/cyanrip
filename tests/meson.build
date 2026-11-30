@@ -1161,6 +1161,7 @@ rip_scenarios = [
     'media_query_failed',
     'offset_silence',
     'contract_cdtext_row',
+    'cue_rem_keys',
 ]
 
 # The scenarios are told which build configuration they are testing, because
