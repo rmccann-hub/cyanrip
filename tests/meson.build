@@ -1140,6 +1140,7 @@ rip_scenarios = [
     'session_gap_assumed',
     'album_folder_mode',
     'rip_index_checked_first',
+    'invalid_end_lsn_tears_down',
 ]
 
 # The scenarios are told which build configuration they are testing, because

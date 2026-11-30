@@ -664,7 +664,11 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         if ((i == (ctx->nb_cd_tracks - 1)) && (t->end_lsn == CDIO_INVALID_LSN)) {
             t->end_lsn = ctx->end_lsn;
         } else if (t->end_lsn == CDIO_INVALID_LSN) {
+            /* Torn down as its neighbours are, which also closes the drive:
+             * it returned bare, so the context and the open device were
+             * left behind (US-30, our round 43 lap 1 S61) */
             cyanrip_log(ctx, 0, "CDIO returned invalid track %i end LSN\n", t->index);
+            cyanrip_ctx_end(&ctx);
             return AVERROR(EINVAL);
         }
 

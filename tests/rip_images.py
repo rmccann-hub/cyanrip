@@ -10738,6 +10738,83 @@ def sc_contract_diagnostics():
         fail(f"contract_diagnostics: the record says schema "
              f"{record.get('schema')!r} and P8a says {m.group(1)!r}")
 
+
+def sc_invalid_end_lsn_tears_down():
+    """`CDIO returned invalid track N end LSN` tears the context down (US-30).
+
+    Our round 43 lap 1 S61. The refusal in cyanrip_ctx_init()'s track loop
+    returned bare, where `Invalid number of tracks:`, `Invalid TOC:` and both
+    `Invalid pregap:` lines call cyanrip_ctx_end() first, which frees the
+    context and closes the drive. No image libcdio reads gives a track other
+    than the last an end it cannot place, so tests/imagecap.c answers
+    cdio_get_track_last_lsn() for track 1 with CDIO_INVALID_LSN.
+
+    The refusal's line and its exit, 74, are the same before and after; what
+    changed is the teardown, which no line reports, so it is read from the
+    memory checker. Memcheck on a build of `.35`'s source, 2026-11-30: 651,920
+    bytes definitely lost in one block, the context, and none with the
+    teardown. LeakSanitizer in an ASan build; UNPROBED with neither.
+    """
+    needs_preload_shim("invalid_end_lsn_tears_down")
+    shim = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"invalid_end_lsn_tears_down: the shim was not built or not "
+             f"passed ({shim!r})")
+        return
+    out = WORK / "out_end_lsn"
+    argv = ["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-o", "flac",
+            "-D", out, "-L", "log", "-M", "sheet"]
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_INVALID_END_LSN="1",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    want = "CDIO returned invalid track 1 end LSN"
+
+    ec, log = crip(*argv, env=env)
+    lines = log.splitlines()
+    if want not in lines:
+        fail(f"invalid_end_lsn_tears_down: no line {want!r}, so the shim did "
+             f"not reach the refusal and nothing below is tested")
+        return
+    if ec != 74:
+        fail(f"invalid_end_lsn_tears_down: exit {ec}, where the drive's other "
+             f"refusals in cyanrip_ctx_init() exit 74")
+    if out.exists():
+        fail("invalid_end_lsn_tears_down: the refusal made the output folder")
+
+    binary = Path(CRIP).read_bytes()
+    if SANITIZED:
+        if "LeakSanitizer" in log:
+            fail("invalid_end_lsn_tears_down: LeakSanitizer reports a leak on "
+                 "the refusal, so the context was not torn down: "
+                 f"{[ln for ln in lines if 'Sanitizer' in ln][:2]}")
+        return
+    if b"__tsan_init" in binary or not shutil.which("valgrind"):
+        unprobed("invalid_end_lsn_tears_down: the teardown is read from a "
+                 "memory checker, and this build has neither ASan nor a "
+                 "valgrind beside it that can run it")
+        return
+    r = subprocess.run(["valgrind", "--leak-check=full",
+                        "--errors-for-leak-kinds=definite",
+                        "--error-exitcode=99", CRIP, *map(str, argv)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       env=env, timeout=300)
+    vout = r.stdout.decode(errors="replace")
+    verr = r.stderr.decode(errors="replace")
+    if want not in vout.splitlines() or "ERROR SUMMARY" not in verr:
+        fail("invalid_end_lsn_tears_down: under memcheck the run did not "
+             f"reach the refusal, exit {r.returncode}: "
+             f"{verr.splitlines()[-3:]}")
+        return
+    lost = re.search(r"definitely lost: ([\d,]+) bytes", verr)
+    if r.returncode == 99 or (lost and lost.group(1) != "0") or \
+            (not lost and "no leaks are possible" not in verr):
+        fail(f"invalid_end_lsn_tears_down: memcheck finds "
+             f"{lost.group(0) if lost else 'no leak summary'} on the refusal "
+             f"(exit {r.returncode}), so the context was left behind, and "
+             f"with it the open drive")
+    elif r.returncode != 74:
+        fail(f"invalid_end_lsn_tears_down: exit {r.returncode} under memcheck")
+
 # EVERY SCENARIO MUST BE REACHABLE, checked on every scenario run.
 #
 # A `sc_<name>()` added here does nothing until it is listed in

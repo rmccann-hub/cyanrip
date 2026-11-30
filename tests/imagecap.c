@@ -37,6 +37,7 @@
  *   CRIP_IMAGE_MCN      what cdio_get_mcn() returns for an image: a code,
  *                       thirteen zeros, or "" for an empty one; see below
  *   CRIP_IMAGE_MCN_OUT  a file to create when it does, as CRIP_IMAGE_CAP_OUT
+ *   CRIP_INVALID_END_LSN  a track whose end libcdio cannot place; see below
  */
 
 #define _GNU_SOURCE
@@ -163,4 +164,21 @@ char *cdio_get_mcn(const CdIo_t *p_cdio)
         }
     }
     return strdup(v);
+}
+
+/* CRIP_INVALID_END_LSN: answer cdio_get_track_last_lsn() for this track with
+ * CDIO_INVALID_LSN, as libcdio does when it cannot place a track's end, so
+ * `CDIO returned invalid track N end LSN` is reached on an image: no image
+ * libcdio reads gives a track other than the last an end it cannot place.
+ * The refusal tears the context down from `.36`, as its neighbours do
+ * (US-30, our round 43 lap 1 S61). */
+lsn_t cdio_get_track_last_lsn(const CdIo_t *p_cdio, track_t i_track)
+{
+    static lsn_t (*real)(const CdIo_t *, track_t);
+    const char *v = getenv("CRIP_INVALID_END_LSN");
+    if (v && atoi(v) == i_track)
+        return CDIO_INVALID_LSN;
+    if (!real)
+        real = (lsn_t (*)(const CdIo_t *, track_t))dlsym(RTLD_NEXT, "cdio_get_track_last_lsn");
+    return real(p_cdio, i_track);
 }
