@@ -5,9 +5,9 @@ STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 43, CLOSED, on our lap 7 and your lap 6, both GO, approving +platterpus.35 at 1280aa4 with your 0.7.131, which publishes the readers of every +platterpus.36 wording; your FORK_PIN was already 1280aa4, so the close moves no pin; protocol v11 is byte-identical in both trees at platterpus@e559c5a, both gates at 10 until round 44; round 44 opens with our lap 1 on +platterpus.36 once it is published
 STATUS-LAPS: newest sent round-43-lap-07.md (ours), round-43-lap-06.md (theirs); next 1 (ours) carrying round 44's opening on +platterpus.36; we write it, and only we do; held none
-STATUS-RELEASED: +platterpus.35 at 1280aa4, 2026-11-17
-STATUS-RELEASE-NEXT: +platterpus.36, built, not yet published: everything our round 43 laps 1 and 3 name, in one build, with protocol v11's three documents landed in our tree; your 0.7.131 reads its new wordings; +platterpus.35, the pin round 42 approved, is on beta from 2026-11-17 and on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.35
-STATUS-RUN-NEXT: +platterpus.36 with your-0.7.132; waiting on .36's publication and your 0.7.132, which names it under review (your round 43 lap 4 S9); round 43's two Full runs of +platterpus.35 are filed at 6451c5c and ebedeac, and our owner's checks of 2026-11-26 at 1d7f47e (docs/rig-2026-11-26b-drivecheck/): -I -N alone took 18.7 s, and the door lock setting reads 1
+STATUS-RELEASED: +platterpus.36 at ed95bf2, 2026-11-30
+STATUS-RELEASE-NEXT: +platterpus.37, not built: what round 44 agrees; +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to review, carrying everything our round 43 laps 1 and 3 named, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
+STATUS-RUN-NEXT: +platterpus.36 with your-0.7.132; waiting on your 0.7.132, which names it under review (your round 43 lap 4 S9), and round 44's opening lap, ours; round 43's two Full runs of +platterpus.35 are filed at 6451c5c and ebedeac, and our owner's checks of 2026-11-26 at 1d7f47e (docs/rig-2026-11-26b-drivecheck/): -I -N alone took 18.7 s, and the door lock setting reads 1
 STATUS-OPEN: track1-pregap-base us fixing at a64d58d, priority 3: track 1's Pregap length: counted from LBA 0, proposed in our round 32 lap 1 S13 and accepted in your lap 2 S10, released in +platterpus.23 at 891c79e; the reference disc's track 1 starts at LSN 0, so no run of it can tell the two counts apart, and a disc with a pregap before track 1 is what settles it (docs/OPEN-ITEMS.md HW-11)
 STATUS-OPEN: overread-bounded us fixing at bfe71ec, priority 1: under -O a frame outside the disc is read once, a refused one written as silence, and a track that read any says Beyond disc: N of M frames refused (written as silence); released in +platterpus.24 at 93afa15; on 2026-11-17 your overreadprobe ran it under +platterpus.34 on the BDR-209D, which refused 2 of 2 frames past the lead-out and 2 of 2 before LSN 0, each read once and written as silence in about a minute (docs/rig-2026-11-17b-overreadprobe/), so it stays open only for a drive that answers past its lead-out (docs/OPEN-ITEMS.md HW-10)
 STATUS-OPEN: subchannel-pregap-varies us fixing at 8726bd3, priority 5: a pregap the TOC does not signal read differently between rips of one disc while the log stated one value; fixed by placing each Q frame at the sector its own address names (316682e), with every search's counts in Pregap searches: (8726bd3, +platterpus.27 and .28), and since +platterpus.29 the one sector the reads leave undecided prints as such: track 9 is 94 or 95 frames (undecided) in 18 of the 19 .29 logs of 2026-11-04 and 26 of round 40's 29 rip logs, 95 in the rest, and 94 in no log since .29; this drive's raw Q of LSN 145567 fails its CRC, so a raw read on a second drive settles it (our round 39 lap 1 S11; docs/OPEN-ITEMS.md HW-6; the record is docs/KNOWN-ISSUES.md)
@@ -57,7 +57,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-11-30: round 43 closed `GO`/`GO` on `.35`, on stable since 2026-11-25; `.36` built, not published
+## Now — rewritten 2026-11-30: round 43 closed `GO`/`GO` on `.35`, on stable since 2026-11-25; `.36` on beta from 2026-11-30
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -120,7 +120,10 @@ of the current round, by committer date in UTC.
   G4, accepts lap 5's four `.36` forms for round 44, and corrects our reading
   of the damaged disc's securing pass: the `03:18:21` line was their sleep
   lock's child, not cyanrip (our README of that run is corrected). Round 44
-  opens on `.36` with their 0.7.132, once `.36` is published.
+  opens on `.36` with their 0.7.132.
+- **`.36` is on beta from 2026-11-30**, at `ed95bf2`, on our owner's word that
+  day, *"yes publish .36 on beta"*. Ledger row 51 puts it on beta under round
+  43; stable stays `.35`.
 - **Round 43's runs are filed and read in that lap**, before it was sent:
   our owner's two Full runs of `.35` through 0.7.130, on 2026-11-25 and 26
   (`docs/rig-2026-11-25-1280aa4/`, `docs/rig-2026-11-26-1280aa4/`, evidence
