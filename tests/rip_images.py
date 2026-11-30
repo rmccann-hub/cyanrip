@@ -9847,6 +9847,104 @@ def sc_offset_search():
                      f"{[str(first + i) for i in range(3)]}, the disc's own numbers")
 
 
+def sc_offset_search_frame_edge():
+    """-f'S SCAN STAYS INSIDE ITS BUFFER, AND FINDS AN OFFSET IN ITS LAST FRAME.
+
+    US-55, our round 43 lap 3 S4. Each scan step checksums a frame, 588
+    samples read forward from the step, out to the radius from the middle of
+    a buffer of twice the radius, so for an offset above (radius - 1) * 588
+    samples the forward scan read up to 2348 bytes past the buffer: on `.35`,
+    memcheck reported `Invalid read of size 16` in search_for_offset(). The
+    scan now stops where its frame would leave the buffer, and an offset in
+    that last frame is found at the next radius. The disc and entry are
+    sc_offset_search()'s, through tests/fakear.c, at the first radius, 6
+    frames: +2940 is the last offset whose frame is inside, +2941 the first
+    in the last frame, and -3527 the backward scan's last, which ends at the
+    middle. Every forward scan that finds nothing runs to its end, so the
+    -3527 and +2941 searches each pass over the edge.
+
+    The over-read itself returns no offset either way, so only a checker
+    sees it: ASan in a sanitized build, where it ends the run, and memcheck
+    over the +2941 search in any other.
+    """
+    needs_preload_shim("offset_search_frame_edge")
+    shim = os.environ.get("CYANRIP_FAKEAR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"offset_search_frame_edge: the shim was not built or not passed ({shim!r})")
+        return
+    music = (FIX / "cdda.bin").read_bytes()
+    sectors = len(music) // 2352
+    (WORK / "edge.bin").write_bytes(music * 3)
+    lines = ['FILE "edge.bin" BINARY']
+    for i in range(3):
+        lsn = sectors * i
+        lines += [f"  TRACK {1 + i:02d} AUDIO",
+                  "    INDEX 01 %02d:%02d:%02d" % (lsn // 4500, lsn // 75 % 60, lsn % 75)]
+    (WORK / "edge.cue").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    retry = ("Was not able to find drive offset with a radius of 6 frames, "
+             "trying again with a larger radius...")
+    memcheck = None
+    for shift, radii in ((2940, 1), (2941, 2), (-3527, 1)):
+        urls = WORK / f"edge{shift}.urls"
+        body = WORK / f"edge{shift}.dbar"
+        urls.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_URL=str(urls),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        out = WORK / f"out_edge{shift}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, text = crip("-d", WORK / "edge.cue", "-N", "-U", "-s", str(shift),
+                        "-o", "wav", "-D", out, "-L", "log", env=env)
+        crcs = re.findall(r"^\s*Accurip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
+        url = urls.read_text(encoding="utf-8") if urls.exists() else ""
+        ids = re.findall(r"dBAR-(\d{3})-([0-9a-f]{8})-([0-9a-f]{8})-([0-9a-f]{8})\.bin", url)
+        if ec != 0 or len(crcs) != 3 or len(set(crcs)) != 1 or crcs[0] == "00000000" \
+           or len(ids) != 1:
+            fail(f"offset_search_frame_edge: -s {shift}: the rip exited {ec}, printed "
+                 f"{crcs} as its 450-frame checksums and asked {ids}")
+            continue
+        count, id1, id2, cddb = ids[0]
+        body.write_bytes(bytes([int(count)])
+                         + struct.pack("<III", int(id1, 16), int(id2, 16), int(cddb, 16))
+                         + b"".join(bytes([5]) + struct.pack("<II", 0x11111111, int(c, 16))
+                                    for c in crcs))
+        env["CRIP_FAKEAR_BODY"] = str(body)
+        if shift == 2941:
+            memcheck = env
+        ec, text = crip("-d", WORK / "edge.cue", "-f", env=env)
+        lines = text.splitlines()
+        want = f"Drive offset of {shift:+d} found (confidence: 3)!"
+        loaded = re.findall(r"^Loading data for track (\d+)\.\.\.$", text, re.M)
+        if ec != 0 or want not in lines or "AddressSanitizer" in text:
+            got = [ln for ln in lines if "ffset" in ln or "Sanitizer" in ln][:6]
+            fail(f"offset_search_frame_edge: {shift:+d}: -f exited {ec}; want 0 "
+                 f"and {want!r}; got {got}")
+        if (retry in lines) != (radii == 2) or loaded != ["1", "2", "3"] * radii:
+            fail(f"offset_search_frame_edge: {shift:+d}: loaded tracks {loaded}, "
+                 f"{'with' if retry in lines else 'without'} the larger radius; "
+                 f"want it found at radius {6 * radii}")
+
+    valgrind = shutil.which("valgrind")
+    if SANITIZED or not valgrind or not memcheck:
+        if not SANITIZED:
+            unprobed("offset_search_frame_edge: whether the scan reads past its "
+                     "buffer needs memcheck or ASan, and "
+                     + ("valgrind is not installed" if not valgrind
+                        else "the +2941 entry was not made"))
+        return
+    r = subprocess.run([valgrind, "--error-exitcode=99", CRIP, "-d", str(WORK / "edge.cue"),
+                        "-f"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       env=memcheck, timeout=100)
+    text = r.stdout.decode(errors="replace")
+    summary = re.search(r"ERROR SUMMARY: (\d+) errors", text)
+    if r.returncode != 0 or not summary or summary.group(1) != "0" or \
+       "Drive offset of +2941 found (confidence: 3)!" not in text.splitlines():
+        report = [ln for ln in text.splitlines() if "Invalid read" in ln
+                  or "search_for_offset" in ln][:4]
+        fail(f"offset_search_frame_edge: +2941 under memcheck: exit {r.returncode}, "
+             f"{summary.group(0) if summary else 'no ERROR SUMMARY'}: {report}")
+
+
 def curl_strerror(code):
     """libcurl's own text for a CURLcode, asked of libcurl, or None"""
     import ctypes

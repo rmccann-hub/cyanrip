@@ -1078,7 +1078,18 @@ static int search_for_offset(cyanrip_track *t, int *offset_found,
         }
     }
 
-    for (int byte_off = ((dir < 0) * 4); byte_off < bytes; byte_off += 4) {
+    /* Each window is a frame, 588 samples read forward from where it starts,
+     * and mem is the buffer's middle, `bytes` from either end. Forward, the
+     * scan stops where the window would leave the buffer: it ran on to
+     * `bytes`, so for an offset above (radius - 1) * 588 samples it read up
+     * to 2348 bytes past the buffer, which valgrind reports (US-55; our
+     * round 43 lap 3 S4; upstream's 648b1dd too). An offset in that last
+     * frame is tested at the next radius, twice as wide, and no read of the
+     * drive changes. Backward, every window ends at or before the middle.
+     * The guess above is an offset this radius's scans found, so its window
+     * is inside the buffer too. */
+    const int last = dir > 0 ? bytes - CDIO_CD_FRAMESIZE_RAW : bytes - 4;
+    for (int byte_off = ((dir < 0) * 4); byte_off <= last; byte_off += 4) {
         if (quit_now)
             return 0;
 

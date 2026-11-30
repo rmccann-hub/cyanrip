@@ -1164,6 +1164,7 @@ rip_scenarios = [
     'cue_rem_keys',
     'cover_files_saved',
     'accuraterip_lookup_failed',
+    'offset_search_frame_edge',
 ]
 
 # The scenarios are told which build configuration they are testing, because
