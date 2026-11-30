@@ -1079,16 +1079,36 @@ static void test_pregap_undecided(void)
  * INDEX 00 is the earlier bound, under the previous track's FILE, the
  * longer length before INDEX 01 (our round 38 lap 1 S8, Platterpus's lap 2
  * S5). Track 8 starts at LSN 130000, so 145567 is 15567 frames into its
- * file, 03:27:42. Before `.29` the track had no INDEX 00. */
+ * file, 03:27:42. Before `.29` the track had no INDEX 00.
+ *
+ * Since `.36` the TRACK block says so before INDEX 00, in the log's words:
+ * `    REM PREGAP_UNDECIDED "94 or 95 frames"`, our round 43 lap 1 S13, which
+ * Platterpus's lap 2 S6 accepted, written out there for the reference
+ * disc's track 9, these numbers. The REM's lengths are also held against
+ * the `Pregap length:` line cyanrip_log_track_end() prints for the same
+ * track, and a pregap the search decided, at the same LSN, writes none. */
+static void cue_track_text(cyanrip_ctx *ctx, cyanrip_track *t, char *cue,
+                           size_t size)
+{
+    ctx->cuefile[0] = tmpfile();
+    cue[0] = '\0';
+    if (!ctx->cuefile[0]) {
+        FAIL("cue/undecided: no tmpfile");
+        return;
+    }
+    stub_track_path = "09.flac";
+    cyanrip_cue_track(ctx, t);
+    stub_track_path = NULL;
+    rewind(ctx->cuefile[0]);
+    size_t n = fread(cue, 1, size - 1, ctx->cuefile[0]);
+    cue[n] = '\0';
+    fclose(ctx->cuefile[0]);
+    ctx->cuefile[0] = NULL;
+}
+
 static void test_cue_undecided_pregap(void)
 {
     cyanrip_ctx *ctx = new_ctx();
-    ctx->cuefile[0] = tmpfile();
-    if (!ctx->cuefile[0]) {
-        FAIL("cue/undecided: no tmpfile");
-        free_ctx(ctx);
-        return;
-    }
     cyanrip_track pt, t;
     base_track(&pt);
     base_track(&t);
@@ -1105,20 +1125,45 @@ static void test_cue_undecided_pregap(void)
     t.pregap_stats = (struct cyanrip_pregap_stats){ .searched = 1, .asked = 412,
                                                     .left = 145566, .right = 145568 };
 
-    stub_track_path = "09.flac";
-    cyanrip_cue_track(ctx, &t);
-    stub_track_path = NULL;
-
-    char cue[1024] = { 0 };
-    rewind(ctx->cuefile[0]);
-    size_t n = fread(cue, 1, sizeof(cue) - 1, ctx->cuefile[0]);
-    cue[n] = '\0';
-    const char *want = "  TRACK 09 AUDIO\n    INDEX 00 03:27:42\n"
+    char cue[1024];
+    cue_track_text(ctx, &t, cue, sizeof(cue));
+    const char *want = "  TRACK 09 AUDIO\n"
+                       "    REM PREGAP_UNDECIDED \"94 or 95 frames\"\n"
+                       "    INDEX 00 03:27:42\n"
                        "FILE \"09.flac\" WAVE\n    INDEX 01 00:00:00\n";
     if (strcmp(cue, want))
         FAIL("cue/undecided: the cue reads\n%s\nnot\n%s", cue, want);
-    fclose(ctx->cuefile[0]);
-    ctx->cuefile[0] = NULL;
+
+    /* The REM's value is the log's own: the track block's `Pregap length:`
+     * less its ` (undecided)` */
+    cyanrip_log_track_end(ctx, &t);
+    const char *log = drain(ctx);
+    const char *len = strstr(log, "\n    Pregap length: ");
+    const char *rem = strstr(cue, "    REM PREGAP_UNDECIDED \"");
+    if (!len || !rem) {
+        FAIL("cue/undecided: the log %s a Pregap length: line and the cue %s "
+             "a REM PREGAP_UNDECIDED line", len ? "has" : "lacks",
+             rem ? "has" : "lacks");
+    } else {
+        len += strlen("\n    Pregap length: ");
+        rem += strlen("    REM PREGAP_UNDECIDED \"");
+        const char *len_end = strstr(len, " (undecided)\n");
+        const char *rem_end = strstr(rem, "\"\n");
+        if (!len_end || !rem_end || len_end - len != rem_end - rem ||
+            memcmp(len, rem, len_end - len))
+            FAIL("cue/undecided: the REM's lengths are not the log's "
+                 "Pregap length: line's");
+    }
+
+    /* Decided at the same LSN: INDEX 00 there, and no REM */
+    t.pregap_source = CYANRIP_PREGAP_SRC_SUBCHANNEL;
+    t.pregap_lsn = 145567;
+    t.pregap_stats = (struct cyanrip_pregap_stats){ 0 };
+    cue_track_text(ctx, &t, cue, sizeof(cue));
+    want = "  TRACK 09 AUDIO\n    INDEX 00 03:27:42\n"
+           "FILE \"09.flac\" WAVE\n    INDEX 01 00:00:00\n";
+    if (strcmp(cue, want))
+        FAIL("cue/decided: the cue reads\n%s\nnot\n%s", cue, want);
     free_ctx(ctx);
 }
 

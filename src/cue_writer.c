@@ -196,6 +196,19 @@ void cyanrip_cue_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * any INDEX line, so it goes above the INDEX 00 written just below. */
         CLOG("    ISRC %s\n", t->meta, "isrc");
 
+        /* INDEX 00 at the earlier bound of an undecided pregap says nothing
+         * of the other bound, so the TRACK block says it is undecided, in the
+         * two lengths the log's `Pregap length:` gives for the track, the
+         * shorter first: our round 43 lap 1 S13, which Platterpus's lap 2 S6
+         * accepted. Their cue reader keeps a REM whose key is letters, digits
+         * and `_` as metadata. Only beside the INDEX 00 it qualifies. */
+        const lsn_t undecided = crip_pregap_undecided_lsn(t);
+        if (t->pregap_lsn == CDIO_INVALID_LSN && undecided != CDIO_INVALID_LSN)
+            for (int Z = 0; Z < ctx->settings.outputs_num; Z++)
+                cue_printf(ctx, Z, "    REM PREGAP_UNDECIDED \"%i or %i frames\"\n",
+                           t->start_lsn_sig - (undecided + 1),
+                           t->start_lsn_sig - undecided);
+
         cyanrip_frames_to_cue(pregap_lsn - t->pt->start_lsn_sig, time_00);
         for (int Z = 0; Z < ctx->settings.outputs_num; Z++)
             cue_printf(ctx, Z, "    INDEX 00 %s\n", time_00);
