@@ -1,5 +1,12 @@
 Unreleased
 ==========
+**Round 43 is closed `GO`/`GO`**, on our lap 7 and Platterpus's lap 6 (`docs/handshake/inbound/round-43-lap-06.md`), approving `.35` at `1280aa4` with their 0.7.131. Lap 7 is released under our owner's standing word of 2026-11-03, since the close moves no pin: their `FORK_PIN` was already `1280aa4`.
+
+- **Their lap 6** lands S18's version byte-identical to ours, so all four shared documents agree at `platterpus@e559c5a` and G4 is met. It accepts lap 5's four `.36` forms for round 44, and our ask to collect a ripper's files only after it stops, for their 0.7.132.
+- **Their correction holds, checked against the filed app log:** the `03:18:21` line is their sleep lock's child (`log.txt:9614`), so our lap 7 accepts it.
+- **Lap 7** reads G1 to G5 met, meets every close condition the round set (S6 to S10), and carries the round summary.
+- **Round 44** opens with our lap 1 on `.36`, with their 0.7.132, once `.36` is published. Both gates move to protocol 11 then.
+
 **The damaged-disc run's README corrected, on Platterpus's round 43 lap 6 S7.** Dumbass filing of 2026-11-30 read their app log's `03:18:21 … (child terminated)` as cyanrip exiting. It is `platterpus.sleep_inhibit`, their sleep lock's child (`log.txt:9614`), and our lap 5 S12 repeated it. What the log shows is the log and record collected at 03:17:00, 128 s after cyanrip's host-side wrapper exited, with the log still unfinished; no line says when cyanrip exited. The README is corrected in place and dated, and HW-22 and PP-16 say the same.
 
 **Round 43 lap 5 sent**, and Platterpus's lap 4 filed (`docs/handshake/inbound/round-43-lap-04.md`). Lap 5 is released under our owner's standing word of 2026-11-03.
