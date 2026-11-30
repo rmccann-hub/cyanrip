@@ -433,6 +433,86 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
                     ptruncated ? ", list truncated" : "");
 }
 
+/* `Ripping errors:`, the count, then each part of it that is not zero, in one
+ * order, plural, and singular at 1: `Ripping errors: 0`, `Ripping errors:
+ * 2614 (28 frame reads with errors, 2586 paranoia skips)`. Our round 43 lap 1
+ * S7, which Platterpus's round 42 lap 2 S7 and S8 accepted; round 41's five
+ * parts (our round 41 lap 1 S16) did not sum to the count, and these do, since
+ * every increment names its cause (crip_count_error()). `.35` printed only the
+ * skips, `(including N paranoia skips)`.
+ *
+ * `disc lookups failed` keeps its place with nothing to feed it: MusicBrainz
+ * no longer counts (UX F2), and AccurateRip's lookup returns no error (our
+ * round 43 lap 1 S8). So it never prints today.
+ *
+ * Each part is its own write, so the provider contract's composed row (P2a)
+ * shows every name. 13 parts of at most 2 + 20 + 1 + 24 bytes and a count of
+ * at most 20 fill under 640 bytes, so the line is never cut. */
+static void print_ripping_errors(cyanrip_ctx *ctx)
+{
+    const int *p = ctx->error_parts;
+    const uint64_t skips = ctx->paranoia_skips;
+    char line[1024];
+    int parts = 0;
+    int len = snprintf(line, sizeof(line), "%" PRIu64, crip_ripping_errors(ctx));
+
+    if (p[CRIP_ERR_FRAME_READ])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i frame read%s with errors",
+                        parts++ ? ", " : " (", p[CRIP_ERR_FRAME_READ],
+                        p[CRIP_ERR_FRAME_READ] == 1 ? "" : "s");
+    if (p[CRIP_ERR_EDC])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i sector%s failing EDC",
+                        parts++ ? ", " : " (", p[CRIP_ERR_EDC],
+                        p[CRIP_ERR_EDC] == 1 ? "" : "s");
+    if (skips)
+        len += snprintf(line + len, sizeof(line) - len, "%s%" PRIu64 " paranoia skip%s",
+                        parts++ ? ", " : " (", skips, skips == 1 ? "" : "s");
+    if (p[CRIP_ERR_TRACK_UNFINISHED])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i track%s not finished",
+                        parts++ ? ", " : " (", p[CRIP_ERR_TRACK_UNFINISHED],
+                        p[CRIP_ERR_TRACK_UNFINISHED] == 1 ? "" : "s");
+    if (p[CRIP_ERR_DISC_LOOKUP])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i disc lookup%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_DISC_LOOKUP],
+                        p[CRIP_ERR_DISC_LOOKUP] == 1 ? "" : "s");
+    if (p[CRIP_ERR_DISC_ID])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i disc ID%s not computed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_DISC_ID],
+                        p[CRIP_ERR_DISC_ID] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ARGUMENT])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i argument%s refused",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ARGUMENT],
+                        p[CRIP_ERR_ARGUMENT] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ALLOCATION])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i allocation%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ALLOCATION],
+                        p[CRIP_ERR_ALLOCATION] == 1 ? "" : "s");
+    if (p[CRIP_ERR_COVER_LOAD])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i cover art load%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_COVER_LOAD],
+                        p[CRIP_ERR_COVER_LOAD] == 1 ? "" : "s");
+    if (p[CRIP_ERR_COVER_WRITE])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i cover art write%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_COVER_WRITE],
+                        p[CRIP_ERR_COVER_WRITE] == 1 ? "" : "s");
+    if (p[CRIP_ERR_DECODER_SETUP])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i decoder setup%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_DECODER_SETUP],
+                        p[CRIP_ERR_DECODER_SETUP] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ENCODER_SETUP])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i encoder setup%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ENCODER_SETUP],
+                        p[CRIP_ERR_ENCODER_SETUP] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ENCODER])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i encoder%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ENCODER],
+                        p[CRIP_ERR_ENCODER] == 1 ? "" : "s");
+    if (parts)
+        snprintf(line + len, sizeof(line) - len, ")");
+
+    cyanrip_log(ctx, 0, "Ripping errors: %s\n", line);
+}
+
 static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
                                  const char *indent)
 {
@@ -1517,21 +1597,12 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "  none\n");
     cyanrip_log(ctx, 0, "\n");
 
-    /* FROM ROUND 30 THIS COUNTS PARANOIA'S SKIPS, and says so when there are
-     * any (crip_ripping_errors()). The suffix is what lets a reader tell the
-     * two meanings apart: a log with no suffix counts no skips, whichever
-     * build wrote it, because an earlier build never counted them and this
-     * one prints the suffix whenever it does. The number it gives is the
-     * disc block's `SKIP:` directly above. The leading count is unchanged in
-     * form, and Platterpus's pattern is a prefix match
-     * (platterpus@bd508bf1:src/platterpus/parsers/cyanrip_log.py:542, 2470). */
+    /* FROM ROUND 30 THIS COUNTS PARANOIA'S SKIPS (crip_ripping_errors()).
+     * The leading count is unchanged in form, and Platterpus's pattern is a
+     * prefix match (platterpus@bd508bf1:src/platterpus/parsers/cyanrip_log.py:542,
+     * 2470). */
     print_secure_reread_summary(ctx);
-    if (ctx->paranoia_skips)
-        cyanrip_log(ctx, 0, "Ripping errors: %" PRIu64 " (including %" PRIu64 " paranoia skip%s)\n",
-                    crip_ripping_errors(ctx), ctx->paranoia_skips,
-                    ctx->paranoia_skips == 1 ? "" : "s");
-    else
-        cyanrip_log(ctx, 0, "Ripping errors: %i\n", ctx->total_error_count);
+    print_ripping_errors(ctx);
 
     /* Directly below `Ripping errors:`, because since round 21 that count
      * INCLUDES encoder failures and this is the breakdown of that part of it.

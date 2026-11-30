@@ -1051,7 +1051,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         data = silent_frame;
     }
 
-    ctx->total_error_count += err;
+    crip_count_error(ctx, CRIP_ERR_FRAME_READ, err);
 
     return data;
 }
@@ -1793,7 +1793,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
         if (err) {
             cyanrip_log(ctx, 0, "\nFrame read failed at LSN %i!\n", t->start_lsn + i);
             memset(data, 0, CDIO_CD_FRAMESIZE_RAW);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_FRAME_READ, 1);
         } else {
             if (data[15] == 1 || data[15] == 2)
                 nb_mode[data[15]]++;
@@ -1803,7 +1803,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
             if (!edc) {
                 cyanrip_log(ctx, 0, "\nSector EDC mismatch at LSN %i!\n", t->start_lsn + i);
                 t->edc_errors++;
-                ctx->total_error_count++;
+                crip_count_error(ctx, CRIP_ERR_EDC, 1);
             }
         }
 
@@ -1862,7 +1862,7 @@ end:
     av_free(data);
 
     if (ret)
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_TRACK_UNFINISHED, 1);
 
     return ret;
 }
@@ -2642,7 +2642,7 @@ end:
          * `Partial files:`, and a read error inside the track still counts
          * where it happened. Our round 38 lap 1 S6 (c), which Platterpus's
          * lap 2 S3 accepted: nothing of theirs relied on the one. */
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_TRACK_UNFINISHED, 1);
     }
 
     return ret;
@@ -4140,7 +4140,7 @@ static int cyanrip_run(int argc, char **argv)
 
     /* Fill discid */
     if (crip_fill_discid(ctx)) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_DISC_ID, 1);
         goto end;
     }
 
@@ -4244,13 +4244,13 @@ static int cyanrip_run(int argc, char **argv)
 
     /* Album cover art (down)loading, and DB quering */
     if (crip_fill_coverart(ctx, ctx->settings.print_info_only) < 0) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_COVER_LOAD, 1);
         goto end;
     }
 
     /* Fill in accurip data */
     if (crip_fill_accurip(ctx)) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_DISC_LOOKUP, 1);
         goto end;
     }
 
@@ -4286,7 +4286,7 @@ static int cyanrip_run(int argc, char **argv)
         if (!copy) {
             cyanrip_log(ctx, 0, "Error reading album tags: %s\n",
                         av_err2str(AVERROR(ENOMEM)));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ALLOCATION, 1);
             goto end;
         }
 
@@ -4296,7 +4296,7 @@ static int cyanrip_run(int argc, char **argv)
         if (err) {
             cyanrip_log(ctx, 0, "Error reading album tags: %s\n",
                         av_err2str(err));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4450,7 +4450,7 @@ static int cyanrip_run(int argc, char **argv)
         if (track_idx >= ctx->nb_tracks) {
             cyanrip_log(ctx, 0, "Invalid track number %i for pregap, list has "
                         "%i tracks!\n", pregap_idx_seen[i], ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4472,7 +4472,7 @@ static int cyanrip_run(int argc, char **argv)
         if (track_idx >= ctx->nb_tracks) {
             cyanrip_log(ctx, 0, "Invalid track number %lli, list has %i tracks!\n",
                         u_nb, ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4482,7 +4482,7 @@ static int cyanrip_run(int argc, char **argv)
             cyanrip_log(ctx, 0, "Invalid track number %.*s, list has %i tracks!\n",
                         (int)(end - track_metadata_ptr[i]), track_metadata_ptr[i],
                         ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4496,7 +4496,7 @@ static int cyanrip_run(int argc, char **argv)
         if (*end != '=') {
             cyanrip_log(ctx, 0, "Missing \"=\" in track metadata \"%s\"\n",
                         track_metadata_ptr[i]);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4510,7 +4510,7 @@ static int cyanrip_run(int argc, char **argv)
         if (!copy) {
             cyanrip_log(ctx, 0, "Error reading track tags: %s\n",
                         av_err2str(AVERROR(ENOMEM)));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ALLOCATION, 1);
             goto end;
         }
 
@@ -4521,7 +4521,7 @@ static int cyanrip_run(int argc, char **argv)
         if (err) {
             cyanrip_log(ctx, 0, "Error reading track tags: %s\n",
                         av_err2str(err));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4570,7 +4570,7 @@ static int cyanrip_run(int argc, char **argv)
         if (track_idx >= ctx->nb_tracks) {
             cyanrip_log(ctx, 0, "Invalid track number %i, list has %i tracks!\n",
                         idx, ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4580,12 +4580,12 @@ static int cyanrip_run(int argc, char **argv)
 
     /* Track cover art (down)loading */
     if (crip_fill_track_coverart(ctx, ctx->settings.print_info_only) < 0) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_COVER_LOAD, 1);
         goto end;
     }
 
     if (crip_refuse_unheld_covers(ctx)) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
         ctx->exit_class = CRIP_EXIT_USAGE;
         goto end;
     }
@@ -4605,7 +4605,7 @@ static int cyanrip_run(int argc, char **argv)
                     int err = crip_save_art(ctx, &ctx->cover_arts[i],
                                             &crip_fmt_info[ctx->settings.outputs[f]]);
                     if (err) {
-                        ctx->total_error_count++;
+                        crip_count_error(ctx, CRIP_ERR_COVER_WRITE, 1);
                         goto end;
                     }
                 }
@@ -4680,7 +4680,7 @@ static int cyanrip_run(int argc, char **argv)
                     int ret = cyanrip_create_dec_ctx(ctx, &t->dec_ctx, t);
                     if (ret < 0) {
                         cyanrip_log(ctx, 0, "Error initializing decoder: %s\n", av_err2str(ret));
-                        ctx->total_error_count++;
+                        crip_count_error(ctx, CRIP_ERR_DECODER_SETUP, 1);
                         goto end;
                     }
 
@@ -4689,7 +4689,7 @@ static int cyanrip_run(int argc, char **argv)
                                                           ctx->settings.outputs[j]);
                         if (ret < 0) {
                             cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
-                            ctx->total_error_count++;
+                            crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
                             goto end;
                         }
                     }
@@ -4757,7 +4757,7 @@ static int cyanrip_run(int argc, char **argv)
             if (j >= ctx->nb_tracks) {
                 cyanrip_log(ctx, 0, "Invalid rip index %i, list has %i tracks!\n",
                             idx, ctx->nb_tracks);
-                ctx->total_error_count++;
+                crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
                 ctx->exit_class = CRIP_EXIT_USAGE;
                 goto end;
             }
@@ -4827,7 +4827,7 @@ static int cyanrip_run(int argc, char **argv)
                 ret = cyanrip_create_dec_ctx(ctx, &t->dec_ctx, t);
                 if (ret < 0) {
                     cyanrip_log(ctx, 0, "Error initializing decoder: %s\n", av_err2str(ret));
-                    ctx->total_error_count++;
+                    crip_count_error(ctx, CRIP_ERR_DECODER_SETUP, 1);
                     goto end;
                 }
 
@@ -4836,7 +4836,7 @@ static int cyanrip_run(int argc, char **argv)
                                                       ctx->settings.outputs[j]);
                     if (ret < 0) {
                         cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
-                        ctx->total_error_count++;
+                        crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
                         goto end;
                     }
                 }
@@ -4929,7 +4929,7 @@ end:
             if (t->enc_ctx[j])
                 had_encoder = 1;
             if (cyanrip_end_track_encoding(&t->enc_ctx[j]) < 0) {
-                ctx->total_error_count++;
+                crip_count_error(ctx, CRIP_ERR_ENCODER, 1);
                 /* WHICH track, not just how many -- the same ask that put
                  * `Interrupted at:` in the footer. Without this the count is a
                  * disc-level total and a reader holding the log cannot tell

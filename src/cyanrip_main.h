@@ -254,6 +254,29 @@ enum CRIPExitCode {
     CRIP_EXIT_SIGNAL_BASE = 128, /* plus N: a run stopped by signal N, after its log and footer were written */
 };
 
+/* WHAT CAUSED EACH ERROR `Ripping errors:` COUNTS: the parts the line names
+ * after its count (our round 43 lap 1 S7, which Platterpus's round 42
+ * lap 2 S7 and S8 accepted). Every increment of total_error_count goes through
+ * crip_count_error() with one of these, so the parts sum to the count by
+ * construction. Paranoia's skips are the line's third part and are counted
+ * apart, in paranoia_skips. In the line's order; the line names each part
+ * that is not zero. */
+enum CRIPErrorCause {
+    CRIP_ERR_FRAME_READ = 0,    /* frame reads with errors: libcdio reported an error, or returned no data */
+    CRIP_ERR_EDC,               /* sectors failing EDC, on a data track */
+    CRIP_ERR_TRACK_UNFINISHED,  /* tracks not finished: a track's read failed outright */
+    CRIP_ERR_DISC_LOOKUP,       /* disc lookups failed: nothing feeds it since UX F2 (S8) */
+    CRIP_ERR_DISC_ID,           /* disc IDs not computed */
+    CRIP_ERR_ARGUMENT,          /* arguments refused, once the disc is known */
+    CRIP_ERR_ALLOCATION,        /* allocations failed */
+    CRIP_ERR_COVER_LOAD,        /* cover art loads failed */
+    CRIP_ERR_COVER_WRITE,       /* cover art writes failed */
+    CRIP_ERR_DECODER_SETUP,     /* decoder setups failed */
+    CRIP_ERR_ENCODER_SETUP,     /* encoder setups failed */
+    CRIP_ERR_ENCODER,           /* encoders failed */
+    CRIP_ERR_NB,
+};
+
 /* One position paranoia's status callback reported, as the sector it names:
  * the callback passes a position in 16-bit words, which cd-paranoia itself
  * divides by CD_FRAMEWORDS. */
@@ -626,7 +649,10 @@ typedef struct cyanrip_ctx {
     /* State */
     int success;
     int separate_writeout; /* Files are only written once the disc is ripped */
+    /* Never incremented directly: crip_count_error() moves it and its cause's
+     * part in error_parts together */
     int total_error_count;
+    int error_parts[CRIP_ERR_NB];
     /* Frames read outside the disc under -O, and those refused, over the
      * whole run; a track's share is taken as a delta. overread_resync makes
      * the next read inside the disc seek paranoia first, because a frame
@@ -902,6 +928,13 @@ static inline int crip_track_asked(const cyanrip_ctx *ctx, const cyanrip_track *
 static inline uint64_t crip_ripping_errors(const cyanrip_ctx *ctx)
 {
     return (uint64_t)ctx->total_error_count + ctx->paranoia_skips;
+}
+
+/* The one way an error reaches `Ripping errors:`: n of them, of one cause */
+static inline void crip_count_error(cyanrip_ctx *ctx, enum CRIPErrorCause cause, int n)
+{
+    ctx->total_error_count += n;
+    ctx->error_parts[cause] += n;
 }
 
 /* ISO 3901: a country code of two letters, a registrant of three letters or

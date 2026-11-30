@@ -1982,6 +1982,106 @@ static void test_encoder_failure_counts_say_one_and_many(void)
 }
 
 /* =====================================================================
+ * `Ripping errors:` and the parts of its count.
+ *
+ * Our round 43 lap 1 S7, which Platterpus's round 42 lap 2 S7 and S8
+ * accepted: the count, then each part that is not zero, in one order,
+ * plural, and singular at 1. Every expected line is written out from S7's
+ * list, not built from the table the writer uses, so a name, a plural or a
+ * place that drifts from the lap fails here. No disc image reaches most of
+ * the thirteen causes, so the counts are set as the counting leaves them:
+ * total_error_count the sum of error_parts, the skips apart.
+ * ===================================================================== */
+
+static void set_parts(cyanrip_ctx *ctx, int n, uint64_t skips)
+{
+    ctx->total_error_count = 0;
+    for (int i = 0; i < CRIP_ERR_NB; i++) {
+        ctx->error_parts[i] = n;
+        ctx->total_error_count += n;
+    }
+    ctx->paranoia_skips = skips;
+}
+
+static void test_ripping_errors_names_every_part(void)
+{
+    cyanrip_ctx *ctx = new_ctx();
+    setup_disc(ctx, 1);
+
+    /* Nothing counted: the count alone */
+    cyanrip_log_finish_report(ctx);
+    const char *out = drain(ctx);
+    expect_line(out, "Ripping errors: 0", "ripping-errors/zero");
+
+    /* Every part at 1: each singular, in S7's order */
+    set_parts(ctx, 1, 1);
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 13 (1 frame read with errors, "
+                     "1 sector failing EDC, 1 paranoia skip, 1 track not finished, "
+                     "1 disc lookup failed, 1 disc ID not computed, "
+                     "1 argument refused, 1 allocation failed, "
+                     "1 cover art load failed, 1 cover art write failed, "
+                     "1 decoder setup failed, 1 encoder setup failed, "
+                     "1 encoder failed)", "ripping-errors/every-singular");
+
+    /* Every part at 2: each plural */
+    set_parts(ctx, 2, 2);
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 26 (2 frame reads with errors, "
+                     "2 sectors failing EDC, 2 paranoia skips, 2 tracks not finished, "
+                     "2 disc lookups failed, 2 disc IDs not computed, "
+                     "2 arguments refused, 2 allocations failed, "
+                     "2 cover art loads failed, 2 cover art writes failed, "
+                     "2 decoder setups failed, 2 encoder setups failed, "
+                     "2 encoders failed)", "ripping-errors/every-plural");
+
+    /* S7's own examples, word for word */
+    set_parts(ctx, 0, 2586);
+    ctx->error_parts[CRIP_ERR_FRAME_READ] = 28;
+    ctx->total_error_count = 28;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 2614 (28 frame reads with errors, "
+                     "2586 paranoia skips)", "ripping-errors/s7-example-1");
+    /* `.35`'s skip suffix is gone, not printed beside the parts */
+    if (strstr(out, "(including"))
+        FAIL("ripping-errors: `(including N paranoia skips)` is still written");
+
+    set_parts(ctx, 0, 0);
+    ctx->error_parts[CRIP_ERR_FRAME_READ] = 1;
+    ctx->total_error_count = 1;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 1 (1 frame read with errors)",
+                "ripping-errors/s7-example-2");
+
+    set_parts(ctx, 0, 0);
+    ctx->error_parts[CRIP_ERR_ENCODER] = 1;
+    ctx->total_error_count = 1;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 1 (1 encoder failed)",
+                "ripping-errors/s7-example-3");
+
+    /* A part between two others keeps its place: `disc lookups failed`
+     * after `tracks not finished` and before `disc IDs not computed`, the
+     * place S8 keeps for a source not yet fed */
+    set_parts(ctx, 0, 0);
+    ctx->error_parts[CRIP_ERR_TRACK_UNFINISHED] = 1;
+    ctx->error_parts[CRIP_ERR_DISC_LOOKUP] = 3;
+    ctx->error_parts[CRIP_ERR_DISC_ID] = 1;
+    ctx->total_error_count = 5;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 5 (1 track not finished, 3 disc lookups "
+                     "failed, 1 disc ID not computed)", "ripping-errors/s8-place");
+
+    free_ctx(ctx);
+}
+
+/* =====================================================================
  * Embedded cover art: which art is described, and whether any is.
  *
  * NOT covered, and deliberately: cyanrip_log.c:626 `art->pkt && art->params`
@@ -2292,6 +2392,7 @@ int main(void)
     test_disc_tally_skips_an_interrupted_track();
 
     test_encoder_failure_counts_say_one_and_many();
+    test_ripping_errors_names_every_part();
 
     test_embedded_cover_art_picks_front();
     test_embedded_cover_art_gating();

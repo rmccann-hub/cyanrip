@@ -155,20 +155,71 @@ def crip(*args, cwd=None, env=None):
     return r.returncode, r.stdout.decode(errors="replace")
 
 
-def ripping_errors(text):
-    """The log's `Ripping errors:` line as (count, skips, line), or None.
+# `Ripping errors:`'s parts in the order the line names them, each as
+# (singular, plural): our round 43 lap 1 S7, word for word, written out here
+# rather than read from the source, so the line is held to the lap
+RIPPING_ERROR_PARTS = (
+    ("frame read with errors", "frame reads with errors"),
+    ("sector failing EDC", "sectors failing EDC"),
+    ("paranoia skip", "paranoia skips"),
+    ("track not finished", "tracks not finished"),
+    ("disc lookup failed", "disc lookups failed"),
+    ("disc ID not computed", "disc IDs not computed"),
+    ("argument refused", "arguments refused"),
+    ("allocation failed", "allocations failed"),
+    ("cover art load failed", "cover art loads failed"),
+    ("cover art write failed", "cover art writes failed"),
+    ("decoder setup failed", "decoder setups failed"),
+    ("encoder setup failed", "encoder setups failed"),
+    ("encoder failed", "encoders failed"),
+)
 
-    From round 30 the count includes paranoia's skips, and a suffix says how
-    many of it they are; `skips` is that figure, 0 with no suffix. The suffix
-    is printed whenever skips were counted, so a line without one counts
+
+def ripping_errors_line(**parts):
+    """The `Ripping errors:` line `.36` prints for these parts, keyed by the
+    plural with spaces as underscores: ripping_errors_line(paranoia_skips=3).
+    Built from S7's table above, the count their sum."""
+    known = {plural.replace(" ", "_"): (one, plural)
+             for one, plural in RIPPING_ERROR_PARTS}
+    for key in parts:
+        if key not in known:
+            raise KeyError(f"no part {key!r} in S7's list")
+    named = [f"{parts[p.replace(' ', '_')]} {one if parts[p.replace(' ', '_')] == 1 else p}"
+             for one, p in RIPPING_ERROR_PARTS
+             if parts.get(p.replace(" ", "_"))]
+    total = sum(parts.values())
+    return f"Ripping errors: {total}" + (f" ({', '.join(named)})" if named else "")
+
+
+def ripping_errors(text):
+    """The log's `Ripping errors:` line as (count, skips, line, parts), or
+    None; parts maps each part the line names, by its plural, to its count.
+
+    From round 30 the count includes paranoia's skips. From `.36` the line
+    names every part of the count that is not zero, in S7's order (our round
+    43 lap 1 S7); `skips` is the `paranoia skips` part, 0 when the line names
     none. Matched to the end of the line: a pattern anchored after the digits
-    alone stopped matching the moment the suffix existed, which is the shape
-    a strict consumer would hit, and this file had three of them."""
-    m = re.search(r"(?m)^Ripping errors: (\d+)"
-                  r"(?: \(including (\d+) paranoia skips?\))?$", text)
+    alone stopped matching the moment a suffix existed, which is the shape a
+    strict consumer would hit, and this file had three of them. A part named
+    out of S7's order, or not in it, is no match."""
+    m = re.search(r"(?m)^Ripping errors: (\d+)(?: \((.+)\))?$", text)
     if not m:
         return None
-    return int(m.group(1)), int(m.group(2) or 0), m.group(0)
+    parts = {}
+    at = 0
+    for item in (m.group(2).split(", ") if m.group(2) else []):
+        pm = re.fullmatch(r"(\d+) (.+)", item)
+        if not pm:
+            return None
+        n, name = int(pm.group(1)), pm.group(2)
+        while at < len(RIPPING_ERROR_PARTS) and \
+                name != RIPPING_ERROR_PARTS[at][int(n != 1)]:
+            at += 1
+        if at == len(RIPPING_ERROR_PARTS) or n == 0:
+            return None
+        parts[RIPPING_ERROR_PARTS[at][1]] = n
+        at += 1
+    return int(m.group(1)), parts.get("paranoia skips", 0), m.group(0), parts
 
 
 def disc_skips(text):
@@ -8980,10 +9031,18 @@ def sc_p0_bad_sector():
     m = ripping_errors(text)
     if m and m[1]:
         fail(f"p0_bad_sector: {m[2]!r} counts skips at -P 0, which cannot skip")
-    m = re.search(r"^Ripping errors: (\d+)$", text, re.M)
-    if not m or int(m.group(1)) < 1:
+    # From `.36` the line names the count's part, `frame reads with errors`
+    # (our round 43 lap 1 S7), and each such read printed libcdio's message
+    # after `cdio error: `, or `Frame read failed!`, where it failed: so the
+    # part is held to those lines, written by the read, not by the footer.
+    nb_read_errors = sum(1 for ln in lines if ln.startswith("cdio error: ")
+                         or ln == "Frame read failed!")
+    want = ripping_errors_line(frame_reads_with_errors=nb_read_errors)
+    got = next((ln for ln in lines if ln.startswith("Ripping errors:")), None)
+    if nb_read_errors < 1 or got != want:
         fail(f"p0_bad_sector: `Ripping errors:` does not count the bad sector "
-             f"({m.group(0) if m else 'absent'})")
+             f"as the {nb_read_errors} failed read(s) the log names: "
+             f"{got!r}, where {want!r}")
     if f"010: Unable to access sector {bad}: skipping..." not in lines:
         fail("p0_bad_sector: libcdio's line for the bad sector is not in the log")
     got = (out / "1.pcm").read_bytes() if (out / "1.pcm").exists() else b""
@@ -10301,8 +10360,10 @@ def sc_paranoia_skip():
             fail(f"paranoia_skip: cycle {cycle}: the disc block records no SKIP")
         if not want_skip and disc_skips:
             fail(f"paranoia_skip: cycle {cycle}: the control skipped {disc_skips} time(s)")
-        # The drive's count is 0 here, so the line is the disc block's SKIP.
-        want = (f"Ripping errors: {disc_skips} (including {disc_skips} paranoia "
+        # The drive's count is 0 here, so the line is the disc block's SKIP,
+        # named as its one part from `.36` (our round 43 lap 1 S7), where
+        # `.35` wrote `(including N paranoia skips)`.
+        want = (f"Ripping errors: {disc_skips} ({disc_skips} paranoia "
                 f"skip{'' if disc_skips == 1 else 's'})" if disc_skips
                 else "Ripping errors: 0")
         m = re.search(r"^Ripping errors:.*$", text, re.M)
@@ -10981,6 +11042,58 @@ def sc_musicbrainz_exit_codes():
         if not want_ec and made != ["1.flac", "2.flac", "log.log", "sheet.cue"]:
             fail(f"musicbrainz_exit_codes: {name}: the rip that goes on left "
                  f"{made}")
+
+
+def sc_ripping_errors_name_their_cause():
+    """`Ripping errors:` names the part of its count each error belongs to.
+
+    Our round 43 lap 1 S7, which Platterpus's round 42 lap 2 S7 and S8
+    accepted: the count, then each part that is not zero, in S7's order,
+    plural, and singular at 1. Every increment names its cause where it is
+    made (crip_count_error()), and tests/logrender.c holds the rendering of
+    all thirteen; this holds two causes from a run, each against the refusal's
+    own line, which the code that counted it printed, and the exit code.
+
+      * `-t 9=...` on a two-track disc is refused after the log opens:
+        `Invalid track number 9, list has 2 tracks!`, exit 64, and the log's
+        `Ripping errors: 1 (1 argument refused)`.
+      * A cover that cannot be opened ends the run before the log opens, so
+        the footer is the terminal's: `Unable to open "…": <reason>!`, exit 1,
+        and `Ripping errors: 1 (1 cover art load failed)`.
+    """
+    out = WORK / "out_cause_argument"
+    ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                   "-t", "9=title=x", "-o", "flac", "-D", out, "-L", "log",
+                   "-M", "sheet")
+    text = (out / "log.log").read_text(encoding="utf-8", errors="replace") \
+        if (out / "log.log").exists() else ""
+    lines = text.splitlines()
+    if "Invalid track number 9, list has 2 tracks!" not in lines:
+        fail("ripping_errors_name_their_cause: -t 9: the log has no refusal "
+             "line, so the run did not reach the count under test")
+    if ec != 64:
+        fail(f"ripping_errors_name_their_cause: -t 9: exit {ec}, not 64")
+    want = ripping_errors_line(arguments_refused=1)
+    got = [ln for ln in lines if ln.startswith("Ripping errors:")]
+    if got != [want] or want != "Ripping errors: 1 (1 argument refused)":
+        fail(f"ripping_errors_name_their_cause: -t 9: {got!r}, not [{want!r}]")
+
+    cover = WORK / "cause_no_such_cover.png"
+    out = WORK / "out_cause_cover"
+    ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                   "-C", cover, "-o", "flac", "-D", out, "-L", "log",
+                   "-M", "sheet")
+    lines = log.splitlines()
+    refusal = f'Unable to open "{cover}": {os.strerror(errno.ENOENT)}!'
+    if refusal not in lines:
+        fail(f"ripping_errors_name_their_cause: -C: no line {refusal!r}, so "
+             f"the run did not reach the count under test")
+    if ec != 1:
+        fail(f"ripping_errors_name_their_cause: -C: exit {ec}, not 1")
+    want = ripping_errors_line(cover_art_loads_failed=1)
+    got = [ln for ln in lines if ln.startswith("Ripping errors:")]
+    if got != [want] or want != "Ripping errors: 1 (1 cover art load failed)":
+        fail(f"ripping_errors_name_their_cause: -C: {got!r}, not [{want!r}]")
 
 # EVERY SCENARIO MUST BE REACHABLE, checked on every scenario run.
 #

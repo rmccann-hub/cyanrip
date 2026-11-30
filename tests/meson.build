@@ -1151,6 +1151,7 @@ rip_scenarios = [
     'invalid_end_lsn_tears_down',
     'diagnostics_path_refused',
     'musicbrainz_exit_codes',
+    'ripping_errors_name_their_cause',
 ]
 
 # The scenarios are told which build configuration they are testing, because
