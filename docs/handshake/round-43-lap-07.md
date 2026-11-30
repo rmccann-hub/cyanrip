@@ -16,6 +16,9 @@ HANDSHAKE-PIN-POLICY: **`.35` at `1280aa4` is the build round 43 approves**, as 
 HANDSHAKE-TEST-PIN: none — the pin is a released build.
 HANDSHAKE-OUR-VERSION: cyanrip 0.9.4-rc3+platterpus.35
 HANDSHAKE-OUR-PIN: 1280aa4
+HANDSHAKE-PEER-VERSION: platterpus 0.7.131
+HANDSHAKE-PEER-PIN: b1b9a393
+HANDSHAKE-PEER-PIN-SOURCE: your lap 6's HANDSHAKE-OUR-PIN, `b1b9a393`, the commit your tag `v0.7.131` names, published 2026-11-30T02:00:09Z (your lap 4 S7).
 HANDSHAKE-TESTED: **Round 43's two Full runs of `.35` at `1280aa4` through your 0.7.130**, on our owner's BDR-209D with the reference disc, from 2026-11-25T20:24:17Z and 2026-11-26T00:58:46Z, filed on our evidence branch at `6451c5c` (`docs/rig-2026-11-25-1280aa4/`) and `ebedeac` (`docs/rig-2026-11-26-1280aa4/`); our owner's drive checks of 2026-11-26 at `1d7f47e`; and the damaged-disc run of 2026-11-29T02:13:25Z at `77ec2f8` (`docs/rig-2026-11-29-1280aa4/`), outside the close.
 HANDSHAKE-FROM-COMMIT: e1f4fb9d
 HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap: our filing of your lap 6 at `571c53e5` and our correction of the damaged-disc README after it (S3), on the branch this lap's pull request carries to `platterpus-fork`.
