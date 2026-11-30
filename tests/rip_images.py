@@ -2058,8 +2058,9 @@ def sc_cover_art_formats():
 
 
 def sc_cover_files_saved():
-    """A TARGA, JPEG 2000, SUN RASTER OR JPEG-LS COVER IS SAVED, BYTE FOR BYTE.
+    """A COVER IS SAVED AS A FILE A MUXER TAKES, OR REFUSED WHEN IT IS LOADED.
 
+    A Targa, JPEG 2000, Sun Raster or JPEG-LS cover is saved, byte for byte.
     US-54, our round 43 lap 3 S4; upstream report 34. The fallback named
     each by its codec, `Front.targa`, `Front.jpeg2000`, `Front.sunrast` and
     `Front.jpegls`, which FFmpeg 6.1.1's image muxer does not take, so the
@@ -2107,6 +2108,65 @@ def sc_cover_files_saved():
     if not made:
         fail("cover_files_saved: this ffmpeg made none of the four pictures, so "
              "nothing was saved")
+
+    # A cover no muxer can save is refused when it is loaded, before any read,
+    # on the path a cover that cannot be read takes: a missing one's exit and
+    # footer, no folder, and the codec named as ffprobe names it, in capitals
+    # (US-29, our round 43 lap 1 S61; US-54, our lap 3 S4). An HEVC cover,
+    # which `.35` named Front.heif, is made with libx265 where this ffmpeg has
+    # it; an XPM cover, which falls to its codec's name, by hand, since ffmpeg
+    # reads XPM and writes none. Whether a muxer takes the name is ffmpeg's own
+    # answer for a copy to it: where it takes one, the cover must be saved.
+    def refusal_run(name, pic):
+        out = WORK / f"out_cover_refused_{name}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                        "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                        "-C", f"Front={pic}")
+        return out, ec, text.splitlines()
+
+    _, lost_ec, lost = refusal_run("missing", pics / "nosuch.png")
+    footer = [ln for ln in lost if ln.startswith(("Ripping errors:", "Rip completed:"))]
+    if lost_ec == 0 or len(footer) != 2:
+        fail(f"cover_files_saved: a missing cover exited {lost_ec} with footer "
+             f"{footer}; the refusal is held against that path")
+        return
+    xpm = pics / "p.xpm"
+    xpm.write_text('/* XPM */\nstatic char *p[] = {\n"2 2 2 1",\n"a c #FF0000",\n'
+                   '"b c #0000FF",\n"ab",\n"ba"\n};\n', encoding="ascii")
+    hevc = pics / "p.hevc"
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(FIX / "art.png"),
+                    "-vf", "scale=64:64", "-frames:v", "1", "-c:v", "libx265",
+                    "-x265-params", "log-level=error", str(hevc)],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    for pic, ext, codec in ((hevc, "heif", "hevc"), (xpm, "xpm", "xpm")):
+        got = probe(pic, "-select_streams", "v", "-show_entries",
+                    "stream=codec_name") if pic.exists() and pic.stat().st_size else ""
+        if got != codec:
+            print(f"UNPROBED: cover_files_saved: no {codec} cover was made "
+                  f"(ffprobe reads {got!r}); libx265 may be missing")
+            continue
+        r = subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(pic), "-c", "copy",
+                            "-frames:v", "1", str(pics / f"Front.{ext}")],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
+        unsavable = "Unable to choose an output format" in r.stderr.decode(errors="replace")
+        out, ec, lines = refusal_run(ext, pic)
+        line = f"Unsupported cover image: {codec.upper()}, which this build cannot save as a file!"
+        if not unsavable:
+            saved = sorted(p.name for p in out.glob("Front.*")) if out.is_dir() else []
+            if ec != 0 or saved != [f"Front.{ext}"] or line in lines:
+                fail(f"cover_files_saved: this ffmpeg muxes Front.{ext}, and a "
+                     f"{codec} cover exited {ec} saving {saved}")
+            continue
+        read = [ln for ln in lines if "Ripping and encoding" in ln
+                or ln == "Cover art destination(s):"]
+        if ec != lost_ec or line not in lines or out.exists() or read or \
+           [ln for ln in lines if ln.startswith(("Ripping errors:", "Rip completed:"))] != footer:
+            fail(f"cover_files_saved: a {codec} cover, which ffmpeg cannot mux as "
+                 f"Front.{ext}: exit {ec} (a missing cover's is {lost_ec}), "
+                 f"{'the' if line in lines else 'no'} line {line!r}, folder "
+                 f"{'made' if out.exists() else 'not made'}, {len(read)} line(s) "
+                 f"of reading or saving")
 
 
 def sc_art_local_name():

@@ -455,6 +455,35 @@ end:
     return ret;
 }
 
+/* A cover saved beside the tracks needs a muxer for its file's name:
+ * crip_save_art() opens one by the name alone, and a name no muxer takes
+ * failed there, `Unable to init lavf context: Invalid argument!`, ending the
+ * rip at exit 1 before its first track. Asked of FFmpeg as that open asks it,
+ * when the cover is loaded, so such a cover is refused before any read, on
+ * the path a cover that cannot be read takes. An HEVC cover is named
+ * `Front.heif`, which FFmpeg 6.1.1 has no muxer for (US-29; our round 43 lap
+ * 1 S61), and any codec the list above does not name falls to its codec's
+ * name (US-54; our round 43 lap 3 S4). A track's own cover is embedded and
+ * never saved, so it is not asked. */
+static int refuse_unsavable_art(cyanrip_ctx *ctx, const CRIPArt *art)
+{
+    char name[96];
+    /* No extension only when its copy failed for want of memory, which the
+     * save reports as it always has */
+    if (!art->extension)
+        return 0;
+    snprintf(name, sizeof(name), "Front.%s", art->extension);
+    if (av_guess_format(NULL, name, NULL))
+        return 0;
+
+    char codec[32];
+    const char *article;
+    crip_picture_name(art->params->codec_id, codec, sizeof(codec), &article);
+    cyanrip_log(ctx, 0, "Unsupported cover image: %s, which this build cannot "
+                "save as a file!\n", codec);
+    return AVERROR(EINVAL);
+}
+
 static int string_is_url(const char *src)
 {
     /* Each scheme's whole prefix, "://" included: a local file whose name
@@ -543,6 +572,8 @@ int crip_fill_coverart(cyanrip_ctx *ctx, int info_only)
         /* If we don't have to download it, or we have data */
         if (!is_url || !info_only) {
             if ((err = demux_image(ctx, &ctx->cover_arts[i], info_only)) < 0)
+                goto end;
+            if ((err = refuse_unsavable_art(ctx, &ctx->cover_arts[i])) < 0)
                 goto end;
         }
     }
