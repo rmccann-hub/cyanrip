@@ -132,7 +132,10 @@ static int crip_is_image_driver(cyanrip_ctx *ctx);
  * libcdio's negative error code when the query failed. Every answer but 0
  * and unsupported stopped the rip as `Drive media changed`, a change the
  * drive never reported; the stop is kept and says which it was (our round
- * 36 lap 12 S11 (d), accepted by Platterpus's lap 13 S5). */
+ * 36 lap 12 S11 (d), accepted by Platterpus's lap 13 S5). A failed query's
+ * four stops say the drive stopped answering and nothing more is read,
+ * where they said only `stopping!` and a lost drive read as a query that
+ * failed (US-38; our round 43 lap 1 S16, Platterpus's lap 2 S9). */
 static int get_media_changed(cyanrip_ctx *ctx) {
     const int64_t now = av_gettime_relative();
     if (ctx->last_media_check && now - ctx->last_media_check < MEDIA_CHECK_INTERVAL_US)
@@ -1827,7 +1830,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
             ret = AVERROR(EIO);
             goto end;
         } else if (changed < 0) {
-            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i), stopping!\n", changed);
+            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
             ctx->exit_class = CRIP_EXIT_IOERR;
             ret = AVERROR(EIO);
             goto end;
@@ -2091,7 +2094,7 @@ repeat_ripping:;
             ret = AVERROR(EIO);
             goto fail;
         } else if (changed < 0) {
-            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i), stopping!\n", changed);
+            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
             ctx->exit_class = CRIP_EXIT_IOERR;
             ret = AVERROR(EIO);
             goto fail;
@@ -4727,7 +4730,7 @@ static int cyanrip_run(int argc, char **argv)
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 } else if (changed < 0) {
-                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i), stopping!\n", changed);
+                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 }
@@ -4853,7 +4856,7 @@ static int cyanrip_run(int argc, char **argv)
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 } else if (changed < 0) {
-                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i), stopping!\n", changed);
+                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 }

@@ -10108,7 +10108,9 @@ def sc_drive_answers_as_answers():
     # (d) The media-change query: a change, and a query that failed, each
     # stopping the rip with exit 74 and its own line.
     for answer, line in (("1", "Drive media changed, stopping!"),
-                         ("-1", "Drive media change query failed (libcdio error -1), stopping!")):
+                         ("-1", "Drive media change query failed (libcdio error -1): "
+                                "the drive stopped answering, so nothing more is "
+                                "read; stopping!")):
         env = dict(os.environ, LD_PRELOAD=f"{cap} {bad}", CRIP_MEDIA_CHANGED=answer,
                    CRIP_BAD_PATH="basic.bin", CRIP_READ_DELAY_US="3000",
                    ASAN_OPTIONS=asan)
@@ -11758,6 +11760,71 @@ def sc_drive_speed_line():
             or lines[hits[0]] != "Drive speed:    unknown (image)":
         fail(f"drive_speed_line: the rip's log has {len(hits)} Drive speed: "
              f"line(s), {[lines[i - 1:i + 1] for i in hits]}")
+
+
+def sc_media_query_failed():
+    """ALL FOUR STOPS ON A FAILED MEDIA-CHANGE QUERY SAY THE DRIVE STOPPED.
+
+    US-38, our round 43 lap 1 S16, which Platterpus's round 43 lap 2 S9
+    accepted: where the drive stops answering the media-change query, the
+    stop said `Drive media change query failed (libcdio error N),
+    stopping!`, so a lost drive read as a query that failed. Each of the
+    four sites, in an audio track's read, a data track's read, and after a
+    track's block under -I with and without -l, now says the lap's words.
+
+    tests/imagecap.c answers the query with -1 on an image, which never
+    fails one, and makes the first query, which cyanrip discards, take
+    1.1 s, so the next is past its one-second throttle wherever it is. Each
+    run is told apart by what precedes its stop, which only its site
+    prints, so a site left with the old words cannot hide behind another.
+    """
+    needs_preload_shim("media_query_failed")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"media_query_failed: the shim was not built or not passed ({cap!r})")
+        return
+    # Word for word from our round 43 lap 1 S16, N being the shim's -1.
+    line = ("Drive media change query failed (libcdio error -1): the drive "
+            "stopped answering, so nothing more is read; stopping!")
+    env = dict(os.environ, LD_PRELOAD=cap, CRIP_MEDIA_CHANGED="-1",
+               CRIP_MEDIA_CHANGED_WAIT_US="1100000",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+
+    def before(lines, i):
+        """The last non-empty line above line i."""
+        return next((ln for ln in reversed(lines[:i]) if ln.strip()), None)
+
+    def last_info(lines, i):
+        return next((ln for ln in reversed(lines[:i])
+                     if re.fullmatch(r"Track \d+ info:", ln)), None)
+
+    runs = [
+        ("audio read", ["-d", WORK / "basic.cue", "-o", "pcm", "-D",
+                        WORK / "out_mq_audio", "-F", "{track}", "-L", "log"],
+         lambda ls, i: before(ls, i) == "Tracks:"
+         and ls[i + 1:i + 2] == ["Error ripping: " + os.strerror(errno.EIO)]),
+        ("data read", ["-d", WORK / "mixed.cue", "-l", "1", "-o", "pcm", "-D",
+                       WORK / "out_mq_data", "-F", "{track}", "-L", "log"],
+         lambda ls, i: before(ls, i) == "Track 1 is data:"),
+        ("-I", ["-d", WORK / "basic.cue", "-I"],
+         lambda ls, i: last_info(ls, i) == "Track 1 info:"
+         and "Tracks to rip:  all" in ls),
+        ("-I -l", ["-d", WORK / "basic.cue", "-I", "-l", "2"],
+         lambda ls, i: last_info(ls, i) == "Track 2 info:"
+         and "Track 1 info:" not in ls),
+    ]
+    for name, argv, here in runs:
+        ec, out = crip(*argv, "-N", "-A", "-U", "-s", "0", "-P", "0", env=env)
+        lines = out.splitlines()
+        said = [i for i, ln in enumerate(lines) if "media change" in ln.lower()]
+        if ec != 74 or len(said) != 1 or lines[said[0]] != line:
+            fail(f"media_query_failed: {name}: exit {ec}, lines "
+                 f"{[lines[i] for i in said]}; want 74 and [{line!r}]")
+            continue
+        if not here(lines, said[0]):
+            fail(f"media_query_failed: {name}: the stop is not where this run's "
+                 f"site prints it: {lines[max(0, said[0] - 3):said[0] + 2]}")
 
 
 def _check_every_scenario_is_reachable():
