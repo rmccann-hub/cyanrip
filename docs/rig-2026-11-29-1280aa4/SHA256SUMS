@@ -1,0 +1,45 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+246e9781e708d4391df1bb9e7b72cea0c2f2e7e7dbdc74538663b2eaf40a890d  DIAGNOSTICS.txt
+895ca533276a94e5a838c31c962b471c4e2eb732ad1670c1fa49cbf1d9352e52  MANIFEST.txt
+9effc385a56c779a291b7534d1f823c6fe2639a81ea0be9c9ae6c4d5141ea0ad  SOURCES.txt
+ccc26358cdf47e9300acbff37c4e177699b1c1a87c279f1c5713d4fcf33c83d1  album/full acceptance∶ angle‹bracket 20261129t021325 platterpus-fork-g1280aa4 CD1 (EAC-compatible).log
+b7895cafd443f7e6547412e2436abc5ed2c2d3ea11edc08b998a7e39fa541108  album/full acceptance∶ angle‹bracket 20261129t021325 platterpus-fork-g1280aa4 CD1.cue
+c6b199330217d7757813e84749206acb7e07f3f9951597d6f915f95b7e31bcde  album/full acceptance∶ angle‹bracket 20261129t021325 platterpus-fork-g1280aa4 CD1.log
+#   -Y on the bundle's bytes: verifies
+83c9e9f1e30c7c8772d353b7c1a7118b5a788d473ccff671f10b82e6224b1b3d  album/full acceptance∶ angle‹bracket 20261129t021325 platterpus-fork-g1280aa4 CD1.platterpus-securing-pass.txt
+0d37549460e321665e04519e18479365cceb48ee738131a58ffc0ee5fa252595  ripperdiagnostics/cyanrip-diagnostics-20261129T021446Z.json
+76d3823da02f62d8b68e05d317e5ddb7f41a77907674c02863a1a688cebd2fc0  session/artifacts/02platterpus/log.txt
+0a0b060639fa19b04784347d1c332bb0cc40f2317a1d78a2952c555cb28e3375  session/run/report.json
+f6d08f1802fb84563840e955a4074ce38846bd8aed133bf13f53f0ccf18614e6  session/run/transcript.txt
+f6d08f1802fb84563840e955a4074ce38846bd8aed133bf13f53f0ccf18614e6  session/transcript.txt
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+11636bcea8e100fa7ce7873a4830f8cc367f08b50f748107376966021f4f12bf  (not filed) COMPONENTS.json
+40d4d8f55577ee67c22eddb7c59b377aaf9807895d3d080fb32bc7d81ffaea07  (not filed) SETTINGS.json
+78fd3d055b44756cdd260a57dfcc33df6a0357cc78a1cbda5f85180b0f6787dd  (not filed) album/full acceptance∶ angle‹bracket 20261129t021325 platterpus-fork-g1280aa4 CD1.platterpus.json
+8031a3bf727268aecca9b73574084f9e599572701f71d7291e56e7e0f8ef8a10  (not filed) session/artifacts/03platterpus/config.toml
+bc0292c45350634b8f0e7ae2a8cdf35c16fef82b894b8c9e11522c05283a154c  (not filed) session/run/dialogdependencies-1-Dependency-check-complete.png
+8048e38f12a95b3f9002580354814620d19c3a9629a1e1917ed7a974a7b11f14  (not filed) session/run/dialogdependencies-2-Run-test-script.png
+8016007e725f210af29d663695fabf31bf9006b9a53d9f7a70d4078dc7777830  (not filed) session/run/dialogdependencies.png
+9fead6336fd451a5d229a64bbcdaabb7f029f9a6fb3dea8b557937c1a74c05a9  (not filed) session/run/dialogdiagnostics-1-Diagnostics.png
+c4101de17a6fa5ddd43017ba5154409793c4aa3e0c616e6ba879177ec7fd97cc  (not filed) session/run/dialogdiagnostics-2-Run-test-script.png
+8016007e725f210af29d663695fabf31bf9006b9a53d9f7a70d4078dc7777830  (not filed) session/run/dialogdiagnostics.png
+62697bf536e0a07d0d2024d0b5d846f69f64ba2a9185f2267aa085bbee120f7f  (not filed) session/run/dialogdrive-1-Set-up-drive.png
+6e3851e4c808a9bfbd003964afcf5cdf2be4265b153c5771bc34728dc5d04075  (not filed) session/run/dialogdrive-2-Run-test-script.png
+9a4f57a831347d7ac62e92ee85836e37653717666c0631003b377c5998c923dd  (not filed) session/run/dialogdrive.png
+e462c701448265a2851d02d72ce6dd3e0858feb9783cd55040f168b03fda6cb3  (not filed) session/run/dialogsettings-1-Settings.png
+fb251a7294ae01abbc886c1f77cad60a26551468b3d1e4b2435c18a987048592  (not filed) session/run/dialogsettings-2-Run-test-script.png
+9a4f57a831347d7ac62e92ee85836e37653717666c0631003b377c5998c923dd  (not filed) session/run/dialogsettings.png
+e462c701448265a2851d02d72ce6dd3e0858feb9783cd55040f168b03fda6cb3  (not filed) session/run/dialogsettingsok-1-Settings.png
+235714aea6bfe8f7f6b76fad1fe9a0fe768fae39e782edeee7e19b6d5c5fca37  (not filed) session/run/dialogsettingsok-2-Run-test-script.png
+8016007e725f210af29d663695fabf31bf9006b9a53d9f7a70d4078dc7777830  (not filed) session/run/dialogsettingsok.png
+
+# The archive as delivered.
+7a7b9b1efbe7f873db6160ddc279a393b9015953a693a17a7f50f84e2a645fc0  (not filed) 3c379eea-platterpusbundle20261129t021325z.tar.gz
