@@ -7928,6 +7928,15 @@ def sc_interrupt_deadlock():
     premise assertion needs F_GETPIPE_SZ and FIONREAD to establish that the
     pipe really is full before the signal is sent. A version of this that just
     slept would pass on a build where the writer was never blocked at all.
+
+    THE PIPE IS 8 KiB, set with F_SETPIPE_SZ. It was the default 64 KiB while
+    the progress line was redrawn on every frame, some 24 KiB a -Z pass, so it
+    filled in the first passes. Redrawn at most every 250 ms from `.36` (our
+    round 42 lap 1 S25), a pass on an image writes two lines and its
+    `Repeating ripping` line, about 230 bytes, and on a loaded machine the
+    default pipe held 34927 bytes after 30 s with the writer never blocked.
+    The premise is unchanged: the main thread parked in write(2) inside a -Z
+    pass, log_lock held. Only the bytes it takes to get there are fewer.
     """
     if not sys.platform.startswith("linux"):
         skip("interrupt_deadlock: needs Linux pipe introspection to assert "
@@ -7938,9 +7947,11 @@ def sc_interrupt_deadlock():
     import termios
     import threading
 
+    F_SETPIPE_SZ = 1031
     F_GETPIPE_SZ = 1032
 
     rfd, wfd = os.pipe()
+    fcntl.fcntl(wfd, F_SETPIPE_SZ, 8192)
     out = WORK / "out_deadlock"
     p = subprocess.Popen(
         [CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U", "-s", "0",
@@ -7971,14 +7982,14 @@ def sc_interrupt_deadlock():
             level = buffered()
             if level != last:
                 last, steady_since = level, time.monotonic()
-            elif (level > capacity - 8192 and
+            elif (level > capacity - 1024 and
                   time.monotonic() - steady_since > 1.0):
                 break
             if p.poll() is not None:
                 break
             time.sleep(0.02)
 
-        if p.poll() is not None or level <= capacity - 8192:
+        if p.poll() is not None or level <= capacity - 1024:
             p.kill(), p.wait()
             fail(f"interrupt_deadlock: the writer never blocked on the pipe "
                  f"({level} of {capacity} bytes buffered, exit {p.poll()}) -- "
@@ -11439,6 +11450,188 @@ def sc_progress_clause():
              f"neither, the first {odd[:1]}")
     if "ETA" in out:
         fail("progress_clause: `ETA` is still printed")
+
+
+def _progress_draws(text):
+    """Each progress line drawn, in order, trailing padding dropped."""
+    return [seg.rstrip() for seg in re.split(r"[\r\n]", text)
+            if ", progress - " in seg]
+
+
+def _rip_and_stop(argv_for, env, after_s, tries=3):
+    """Run a rip, argv_for(attempt) its arguments, and send SIGTERM `after_s`
+    seconds after its first progress line; yields (attempt, stdout) for
+    each attempt the signal was sent in, up to `tries`."""
+    for attempt in range(tries):
+        p = subprocess.Popen([CRIP, *map(str, argv_for(attempt))],
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=env, cwd=WORK)
+        os.set_blocking(p.stdout.fileno(), False)
+        buf, seen, sent = b"", None, False
+        deadline = time.monotonic() + 60
+        while p.poll() is None and time.monotonic() < deadline:
+            chunk = p.stdout.read()
+            if chunk:
+                buf += chunk
+            if seen is None and b", progress - " in buf:
+                seen = time.monotonic()
+            if seen is not None and not sent and time.monotonic() - seen >= after_s:
+                p.send_signal(signal.SIGTERM)
+                sent = True
+            time.sleep(0.002)
+        if p.poll() is None:
+            p.kill()
+        p.wait()
+        buf += p.stdout.read() or b""
+        if sent:
+            yield attempt, buf.decode(errors="replace")
+
+
+def sc_progress_rate():
+    """THE PROGRESS LINE IS REDRAWN AT MOST EVERY 250 MS, AND WHERE IT MATTERS.
+
+    UX F20, our round 42 lap 1 S24 and S25, which Platterpus's lap 2 S14
+    accepted: the line was redrawn on every frame read, 300 times for a
+    4-second track on an image. Now at most every 250 ms, and always on a
+    read's first and last frame and where an interrupt stopped it, on a
+    terminal and a pipe alike.
+
+    The rate, through a pipe and a pseudo-terminal: basic.cue read through
+    tests/badsector.c's delay, so its two reads take over a second; each
+    read's first line is its first frame and its last 100.00%; the lines
+    number at most two a read plus one for each 250 ms the whole run took,
+    measured here, plus one; and more than two a read, so the line still
+    moves during a read.
+
+    The interrupt, against what the read wrote: a data track's sectors are
+    written to its .bin one at a time before the line counts them, so the
+    partial file's size is the frames read where the signal stopped it,
+    and the last line must say exactly that. An audio track's partial file
+    holds at most the frames read, since its encoder may stop before its
+    queue is drained, so its last line must say at least that. Each is
+    counted only when the file holds frames read after the last line drawn
+    before the signal, so a missing redraw would show; a run where it does
+    not is tried again, up to three times.
+    """
+    needs_preload_shim("progress_rate")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"progress_rate: the shim was not built or not passed ({shim!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_READ_DELAY_US="2000", ASAN_OPTIONS=asan)
+    argv = [CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U", "-s", "0",
+            "-P", "0", "-o", "pcm", "-F", "{track}", "-L", "log"]
+    tracks, frames = 2, 300
+    first = f"{100 / frames:.2f}%"
+
+    for how in ("pipe", "terminal"):
+        out_dir = WORK / f"out_progress_rate_{how}"
+        start = time.monotonic()
+        if how == "pipe":
+            r = subprocess.run(argv + ["-D", str(out_dir)], env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               timeout=60)
+            ec, text = r.returncode, r.stdout.decode(errors="replace")
+        else:
+            import pty
+            master, slave = pty.openpty()
+            p = subprocess.Popen(argv + ["-D", str(out_dir)], env=env,
+                                 stdout=slave, stderr=slave)
+            os.close(slave)
+            chunks = []
+            while True:
+                try:
+                    chunk = os.read(master, 65536)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            ec = p.wait(timeout=60)
+            os.close(master)
+            text = b"".join(chunks).decode(errors="replace")
+        took = time.monotonic() - start
+        drawn = _progress_draws(text)
+        if ec != 0 or not drawn:
+            fail(f"progress_rate: {how}: exit {ec}, {len(drawn)} line(s) drawn")
+            continue
+        for n in range(1, tracks + 1):
+            mine = [ln for ln in drawn if ln.startswith(
+                f"Ripping and encoding track {n}, progress - ")]
+            pct = [re.search(r"progress - ([\d.]+%)", ln).group(1) for ln in mine]
+            if not pct or pct[0] != first or pct[-1] != "100.00%":
+                fail(f"progress_rate: {how}: track {n}'s lines run "
+                     f"{pct[:1]} to {pct[-1:]}, not {first} to 100.00%")
+        bound = 2 * tracks + int(took / 0.25) + 1
+        if not 2 * tracks < len(drawn) <= bound:
+            fail(f"progress_rate: {how}: {len(drawn)} lines drawn in "
+                 f"{took:.2f} s, outside {2 * tracks + 1} to {bound}")
+
+    def stopped_at(text, total):
+        """(frames at the last line drawn before the signal, frames at the
+        last line drawn before the stop line), or None."""
+        stop = text.find("Stopping, ripping incomplete!")
+        quit_at = text.find("Trying to quit")
+        if stop < 0 or quit_at < 0:
+            return None
+        before = _progress_draws(text[:quit_at])
+        last = _progress_draws(text[:stop])
+        if not before or not last:
+            return None
+
+        def at(ln):
+            return round(float(re.search(r"progress - ([\d.]+)%", ln)
+                               .group(1)) * total / 100)
+        return at(before[-1]), at(last[-1])
+
+    # A data track: exact.
+    data_env = dict(env, CRIP_BAD_PATH="mixed.bin", CRIP_READ_DELAY_US="5000")
+    counted = False
+    for i, text in _rip_and_stop(lambda i: [
+            "-d", "mixed.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-l", "1",
+            "-o", "pcm", "-D", WORK / f"out_rate_data_{i}", "-F", "{track}",
+            "-L", "log"], data_env, 0.2):
+        got = stopped_at(text, 150)
+        part = WORK / f"out_rate_data_{i}" / "1.bin"
+        wrote = part.stat().st_size // 2352 if part.exists() else None
+        if got is None or wrote is None:
+            fail(f"progress_rate: data: no stop, no line or no partial file "
+                 f"({got}, {wrote})")
+            break
+        if wrote <= got[0]:
+            continue
+        counted = True
+        if got[1] != wrote:
+            fail(f"progress_rate: data: the read stopped after {wrote} frames "
+                 f"of 150, by its .bin, and the last line says {got[1]}")
+        break
+    if not counted:
+        unprobed("progress_rate: data: no stop landed between two lines")
+
+    # An audio track: at least.
+    counted = False
+    for i, text in _rip_and_stop(lambda i: [
+            "-d", "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+            "-o", "pcm", "-D", WORK / f"out_rate_audio_{i}", "-F", "{track}",
+            "-L", "log"], dict(env, CRIP_READ_DELAY_US="3000"), 0.3):
+        got = stopped_at(text, frames)
+        part = WORK / f"out_rate_audio_{i}" / "1.pcm"
+        wrote = part.stat().st_size // 2352 if part.exists() else None
+        if got is None or wrote is None:
+            fail(f"progress_rate: audio: no stop, no line or no partial file "
+                 f"({got}, {wrote})")
+            break
+        if wrote <= got[0]:
+            continue
+        counted = True
+        if got[1] < wrote:
+            fail(f"progress_rate: audio: the partial file holds {wrote} "
+                 f"frames of {frames} and the last line says {got[1]}")
+        break
+    if not counted:
+        unprobed("progress_rate: audio: no stop landed between two lines")
 
 
 def _check_every_scenario_is_reachable():

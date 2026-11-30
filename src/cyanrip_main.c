@@ -1409,7 +1409,25 @@ typedef struct CRIPRipProgress {
     int line_len;
     int max_line_len;
     int64_t frame_last_read;
+    /* The newest frame's state, drawn or not, and when a line was last
+     * drawn: 0 before the first */
+    const char *action;
+    int track_number;
+    int done;
+    int total;
+    uint64_t errors;
+    int64_t eta_us;
+    int pending;
+    int64_t last_drawn;
 } CRIPRipProgress;
+
+/* THE LINE IS REDRAWN AT MOST EVERY 250 MS, and always on a read's first and
+ * last frame and where an interrupt stopped it, on a terminal and a pipe
+ * alike (UX F20; our round 42 lap 1 S25, Platterpus's lap 2 S14, our round
+ * 43 lap 1 S5). It was redrawn on every frame read: 300 redraws for a
+ * 4-second track on an image, 75 a second from a drive, to a reader that
+ * sees a few. The estimate is still taken on every frame. */
+#define CRIP_PROGRESS_INTERVAL_US 250000
 
 static void crip_progress_init(CRIPRipProgress *p)
 {
@@ -1417,11 +1435,8 @@ static void crip_progress_init(CRIPRipProgress *p)
     p->frame_last_read = av_gettime_relative();
 }
 
-/* Reprints the progress line for a track that has just read frame "done" out
- * of "total". ctx->frames_read must already account for the frame. */
-static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
-                                 const char *action, int track_number,
-                                 int done, int total, uint64_t errors)
+/* Draws the newest state, over the line last drawn */
+static void crip_progress_draw(CRIPRipProgress *p)
 {
     if (p->line_len > 0) {
         cyanrip_log(NULL, 0, "\r");
@@ -1430,17 +1445,10 @@ static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
 
     p->line_len += snprintf(p->line, sizeof(p->line),
                             "%s track %i, progress - %0.2f%%",
-                            action, track_number, ((double)done/total)*100.0f);
+                            p->action, p->track_number,
+                            ((double)p->done/p->total)*100.0f);
 
-    int64_t cur_time   = av_gettime_relative();
-    int64_t frame_diff = cur_time - p->frame_last_read;
-    p->frame_last_read = cur_time;
-
-    int64_t diff = cr_sliding_win(&ctx->eta_ctx, frame_diff, cur_time,
-                                  av_make_q(1, 1000000),
-                                  1000000LL * 1200LL, 1);
-
-    int64_t seconds = (ctx->frames_to_read - ctx->frames_read) * diff;
+    int64_t seconds = p->eta_us;
 
     int hours = 0;
     while (seconds >= (3600LL * 1000000LL)) {
@@ -1481,15 +1489,54 @@ static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
                                 ", rest of rip read once - %" PRId64 "s", seconds);
 
-    if (errors)
+    if (p->errors)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", errors - %" PRIu64, errors);
+                                ", errors - %" PRIu64, p->errors);
 
     p->max_line_len = FFMAX(p->line_len, p->max_line_len);
     for (int c = p->line_len; c < p->max_line_len; c++)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len, " ");
 
     cyanrip_log(NULL, 0, "%s", p->line);
+
+    p->pending = 0;
+    p->last_drawn = av_gettime_relative();
+}
+
+/* Notes that a track has just read frame "done" out of "total", and redraws
+ * the progress line when it is due. ctx->frames_read must already account
+ * for the frame. */
+static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
+                                 const char *action, int track_number,
+                                 int done, int total, uint64_t errors)
+{
+    int64_t cur_time   = av_gettime_relative();
+    int64_t frame_diff = cur_time - p->frame_last_read;
+    p->frame_last_read = cur_time;
+
+    int64_t diff = cr_sliding_win(&ctx->eta_ctx, frame_diff, cur_time,
+                                  av_make_q(1, 1000000),
+                                  1000000LL * 1200LL, 1);
+
+    p->action       = action;
+    p->track_number = track_number;
+    p->done         = done;
+    p->total        = total;
+    p->errors       = errors;
+    p->eta_us       = (ctx->frames_to_read - ctx->frames_read) * diff;
+    p->pending      = 1;
+
+    if (done == 1 || done == total || !p->last_drawn ||
+        cur_time - p->last_drawn >= CRIP_PROGRESS_INTERVAL_US)
+        crip_progress_draw(p);
+}
+
+/* Where an interrupt stopped a read: the frames it read since the line was
+ * last drawn, drawn, so the line ends where the read did. */
+static void crip_progress_stopped(CRIPRipProgress *p)
+{
+    if (p->pending)
+        crip_progress_draw(p);
 }
 
 static double sample_peak_rel_amp(const uint8_t *data, const int bytes)
@@ -1817,6 +1864,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * Platterpus's lap 2 S3): a sector that failed still counts where it
          * failed, and `Rip completed:` says the rip was interrupted. */
         if (quit_now) {
+            crip_progress_stopped(&prog);
             cyanrip_log(ctx, 0, "\nStopping, ripping incomplete!\n");
             goto end;
         }
@@ -2075,8 +2123,10 @@ repeat_ripping:;
 
         /* Stop now if requested. The line saying so is printed at `fail:`,
          * which every signal exit from this read reaches. */
-        if (quit_now)
+        if (quit_now) {
+            crip_progress_stopped(&prog);
             break;
+        }
 
         /* Update checksums */
         crip_process_checksums(&checksum_ctx, data, bytes);
