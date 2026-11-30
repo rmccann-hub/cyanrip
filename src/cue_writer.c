@@ -156,6 +156,14 @@ void cyanrip_cue_track(cyanrip_ctx *ctx, cyanrip_track *t)
     char time_00[16];
     char time_01[16];
 
+    /* -X writes no file for a data track, so the sheet names none: it wrote
+     * `FILE "1 - Unknown track.bin" BINARY` and the track's TRACK line for a
+     * file the rip never wrote (US-46; our round 43 lap 1 S5). -J's sheet is
+     * the one the same rip writes, so it leaves the track out too. Its FILE
+     * never being written, no next track's INDEX 00 is placed in it. */
+    if (t->track_is_data && ctx->settings.disable_data_tracks)
+        return;
+
     /* Finish over the pregap which has been appended to the last track */
     const lsn_t pregap_lsn = crip_cue_pregap_lsn(t);
     int write_appended_pregap = crip_track_has_appended_pregap(

@@ -898,6 +898,21 @@ def sc_mixed():
     rip("nodata", "mixed.cue", "-X")
     expect("nodata", "2.flac:2", "3.flac:2", "log.log", "sheet.cue")
 
+    # ...and its CUE sheet names only the files the rip wrote, read from the
+    # rip's folder: `.35`'s named the data track's `1.bin`, which -X never
+    # writes, under a TRACK 01 (US-46, our round 43 lap 1 S5). -J's sheet is
+    # the one the same rip writes, so it is held against the same folder.
+    written = sorted(p.name for p in (WORK / "out_nodata").glob("*.flac"))
+    rip("nodata_cue", "mixed.cue", "-X", "-J")
+    for name in ("nodata", "nodata_cue"):
+        sheet = (WORK / f"out_{name}" / "sheet.cue").read_text(encoding="utf-8").splitlines()
+        named = [m.group(1) for m in (re.match(r'^FILE "(.*)" \S+$', ln) for ln in sheet) if m]
+        tracks = [ln.split()[1] for ln in sheet if ln.startswith("  TRACK ")]
+        if written != ["2.flac", "3.flac"] or named != written or tracks != ["02", "03"]:
+            fail(f"mixed: -X{' -J' if name.endswith('_cue') else ''}: the CUE sheet "
+                 f"names files {named} and tracks {tracks}; the -X rip wrote "
+                 f"{written}, and want tracks 02 and 03 alone")
+
     # Every sector's EDC is checked, so a damaged one is caught even when the
     # read itself succeeds
     if "Sector EDC:    all 150 sectors match" not in (WORK / "mixed.log").read_text(encoding="utf-8"):
