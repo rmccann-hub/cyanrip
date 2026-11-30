@@ -11728,6 +11728,38 @@ def sc_contract_progress_row():
              "row's last segment was not checked")
 
 
+def sc_drive_speed_line():
+    """`Drive speed:` FOLLOWS `Speed:` AT COLUMN 0, AND ON AN IMAGE SAYS SO.
+
+    R41-2, our round 43 lap 1 S12, which Platterpus's round 42 lap 2 S17
+    accepted: the read speed the drive declares, in the header after
+    `Speed:`, and on an image `unknown (image)`, as `C2 errors:` reads
+    there. tests/drivecaps.c holds the drive's forms on built replies; this
+    holds the line's place and the image form through each image driver,
+    the CUE sheet's, NRG's and cdrdao's, on -I and in a rip's log.
+    """
+    runs = [("cue", ["-d", WORK / "basic.cue"], None),
+            ("nrg", ["-d", WORK / "cdda.nrg"], None),
+            ("toc", ["-d", "cdtext.toc"], WORK)]
+    for name, dev, cwd in runs:
+        ec, out = crip(*dev, "-I", "-N", "-A", "-U", "-P", "0", cwd=cwd)
+        lines = out.splitlines()
+        at = [i for i, ln in enumerate(lines) if ln.startswith("Speed:")]
+        if ec != 0 or len(at) != 1 or lines[at[0] + 1:at[0] + 3] != [
+                "Drive speed:    unknown (image)",
+                "C2 errors:      unknown (image)"]:
+            fail(f"drive_speed_line: {name} -I: exit {ec}, the lines after "
+                 f"Speed: are {[lines[i + 1:i + 3] for i in at]}")
+    rip("drive_speed", "basic.cue")
+    log = WORK / "out_drive_speed" / "log.log"
+    lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    hits = [i for i, ln in enumerate(lines) if ln.startswith("Drive speed:")]
+    if len(hits) != 1 or not lines[hits[0] - 1].startswith("Speed:          ") \
+            or lines[hits[0]] != "Drive speed:    unknown (image)":
+        fail(f"drive_speed_line: the rip's log has {len(hits)} Drive speed: "
+             f"line(s), {[lines[i - 1:i + 1] for i in hits]}")
+
+
 def _check_every_scenario_is_reachable():
     src = Path(__file__).read_text(encoding="utf-8")
     mb = (ROOT / "tests" / "meson.build").read_text(encoding="utf-8")

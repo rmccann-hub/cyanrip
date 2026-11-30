@@ -187,6 +187,52 @@ int crip_performance_take(const uint8_t *buf, size_t len, CripPerformance *out,
     return n;
 }
 
+const char *crip_drive_speed_text(char *buf, size_t size, int is_image,
+                                  const CripReply *r)
+{
+    CripPerformance d[CRIP_PERFORMANCE_DESCRIPTORS];
+
+    if (is_image) {
+        snprintf(buf, size, "unknown (image)");
+        return buf;
+    }
+    if (!r->asked) {
+        snprintf(buf, size, "unknown (GET PERFORMANCE not asked)");
+        return buf;
+    }
+    if (!r->answered) {
+        snprintf(buf, size, "not declared (GET PERFORMANCE not answered)");
+        return buf;
+    }
+    int n = crip_performance_take(r->bytes, r->nb_bytes, d,
+                                  CRIP_PERFORMANCE_DESCRIPTORS);
+    if (n > CRIP_PERFORMANCE_DESCRIPTORS)
+        n = CRIP_PERFORMANCE_DESCRIPTORS;
+    if (n < 1) {
+        snprintf(buf, size, "not declared (GET PERFORMANCE answered with no descriptor)");
+        return buf;
+    }
+
+    uint32_t lo = UINT32_MAX, hi = 0;
+    for (int i = 0; i < n; i++) {
+        const uint32_t kb[2] = { d[i].start_kb_per_s, d[i].end_kb_per_s };
+        for (int j = 0; j < 2; j++) {
+            lo = kb[j] < lo ? kb[j] : lo;
+            hi = kb[j] > hi ? kb[j] : hi;
+        }
+    }
+
+    char low[32], high[32];
+    snprintf(low, sizeof(low), "%.1fx", lo / 176.4);
+    snprintf(high, sizeof(high), "%.1fx", hi / 176.4);
+    if (!strcmp(low, high))
+        snprintf(buf, size, "%s declared by drive (GET PERFORMANCE), not measured", low);
+    else
+        snprintf(buf, size, "%s to %s declared by drive (GET PERFORMANCE), not measured",
+                 low, high);
+    return buf;
+}
+
 int crip_feature_take(const uint8_t *buf, size_t len, unsigned code,
                       CripDeclared *out)
 {

@@ -1157,6 +1157,7 @@ rip_scenarios = [
     'progress_clause',
     'progress_rate',
     'contract_progress_row',
+    'drive_speed_line',
 ]
 
 # The scenarios are told which build configuration they are testing, because

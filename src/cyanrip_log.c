@@ -1408,6 +1408,13 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
     cyanrip_log(ctx, 0, "Speed:          %s\n",
                 crip_speed_text(speed, sizeof(speed), ctx->settings.speed,
                                 ctx->is_image, ctx->speed_failed));
+    /* What the drive declares it reads at, after any -S was sent, beside
+     * what was asked of it; never a measurement, which is `Extraction
+     * speed:` (crip_drive_speed_text()). */
+    char drive_speed[96];
+    cyanrip_log(ctx, 0, "Drive speed:    %s\n",
+                crip_drive_speed_text(drive_speed, sizeof(drive_speed),
+                                      ctx->is_image, &ctx->drive_performance));
     cyanrip_log(ctx, 0, "C2 errors:      %s\n",
                 crip_c2_text(ctx->is_image,
                              !!(ctx->rcap & CDIO_DRIVE_CAP_ERROR),
