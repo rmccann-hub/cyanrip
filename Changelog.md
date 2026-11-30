@@ -1,5 +1,16 @@
 Unreleased
 ==========
+**A Full run of `.35` on the damaged disc filed and read** (`docs/rig-2026-11-29-1280aa4/`, evidence `77ec2f8`, 14 files and rows). Our owner ran it on 2026-11-29 from 02:13:25Z, outside round 43's laps.
+
+- **The rip read all 18 tracks.**
+  - **Errors:** `Ripping errors: 2748`, all paranoia skips.
+  - **AccurateRip:** 11 tracks verified, and tracks 12 to 18 matched on one frame only.
+  - **Against `.26` on the same disc,** 2026-10-21: 10 tracks verified and 2,106 skips then.
+- **The run did not pass.** Platterpus's six-hour wait ran out on its securing pass.
+  - **Its log and record were collected before the ripper exited:** about 80 s before, by their own app log. So the securing log has no footer and fails `-Y`, and its record is missing (PP-16).
+  - **How long cyanrip took to stop on that disc** becomes HW-22.
+- **The record's positions behave as round 43 lap 3 S11 says,** on a drive. Track 18's 2,622 skips are 1,000 listed and 1,622 dropped, and track 17's 124 entries cover 63 sectors.
+
 **Round 43 lap 3 sent**, and Platterpus's lap 2 filed (`docs/handshake/inbound/round-43-lap-02.md`). Lap 3 is released under our owner's standing word of 2026-11-03.
 
 - **Their lap 2 accepts everything lap 1 asked:** every `.36` wording, S4's order of releases, R1's amendment, R11, and S62 as given. It reads G1, G2 and G5 as met.
