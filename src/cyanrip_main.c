@@ -3544,8 +3544,11 @@ static int cyanrip_run(int argc, char **argv)
                 "Identify the calling program in the log (recorded verbatim, not verified)");
     GEN_OPT_ONE(opts_list, char *,  diagnostics, "", 1, 1, NULL, 0, 0,
                 "Write a machine-readable diagnostics record to this path (JSON)");
+    /* `is always used` said more than the rip does: a code the disc returned
+     * that is not an ISO 3901 code is written to no file (US-47; our round
+     * 43 lap 1 S5) */
     GEN_OPT_ONE(opts_list, bool,    prefer_disc_isrc, "", 0, 0, 0, 0, 0,
-                "Accepted and ignored: since .35 a track's ISRC read from the disc is always used over one given with -t or CD-TEXT");
+                "Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with -t or CD-TEXT");
     GEN_OPT_ONE(opts_list, bool,    prefer_accuraterip_match, "", 0, 0, 0, 0, 0,
                 "At the -Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does");
     GEN_OPT_ONE(opts_list, int32_t, reread_time_limit, "", 1, 1, 0, 1, INT32_MAX,

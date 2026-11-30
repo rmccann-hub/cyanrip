@@ -5406,6 +5406,13 @@ def sc_disc_isrc_line():
     if results.get("plain") != results.get("prefer"):
         fail(f"disc_isrc_line: --prefer-disc-isrc, a no-op since .35, changed "
              f"what the files carry ({results})")
+    # Its help says so, the qualifier the malformed codes above need: `is
+    # always used` was more than the rip does (US-47, our round 43 lap 1 S5)
+    _, helptext = crip("--help")
+    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--prefer-disc-isrc")]
+    if len(rows) != 1 or "where it is valid ISO 3901" not in rows[0] or "always" in rows[0]:
+        fail(f"disc_isrc_line: --help's --prefer-disc-isrc row is {rows}; want one "
+             f"saying the disc's ISRC is used where it is valid ISO 3901, not always")
     if not any(passed.get(n) and usable.get(n) and passed[n] != usable[n]
                and results.get("plain", {}).get(n) == usable[n]
                for n in tracks):
