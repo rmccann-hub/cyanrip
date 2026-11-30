@@ -1152,6 +1152,7 @@ rip_scenarios = [
     'diagnostics_path_refused',
     'musicbrainz_exit_codes',
     'ripping_errors_name_their_cause',
+    'encoder_failure_counted_once',
 ]
 
 # The scenarios are told which build configuration they are testing, because

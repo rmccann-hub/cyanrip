@@ -11095,6 +11095,91 @@ def sc_ripping_errors_name_their_cause():
     if got != [want] or want != "Ripping errors: 1 (1 cover art load failed)":
         fail(f"ripping_errors_name_their_cause: -C: {got!r}, not [{want!r}]")
 
+
+def sc_encoder_failure_counted_once():
+    """Under -K, one encoder write that fails is one error (US-41).
+
+    Our round 42 lap 1 S15, which Platterpus's lap 2 S9 accepted, and our
+    round 43 lap 1 S9's wording. -K turns ReplayGain off, so each track is
+    encoded as it is read, and a write that fails stops the read. `.35`
+    counted it twice, a track not finished and an encoder failure, and its
+    footer read, as docs/KNOWN-ISSUES.md records:
+
+        Ripping errors: 2
+        Encoder errors: not applicable; no whole track was encoded
+        Partial files:  1 track (1), read not completed; encoder failures: 1
+
+    `.36` counts it once, as the encoder's, and `Encoder errors:` counts a
+    partial track's failure too; `Partial files:` is unchanged.
+
+    The write fails as in sc_encode_failure_reaches_the_log(): a file-size
+    limit, SIGXFSZ ignored. Here 64 KiB, as KNOWN-ISSUES measured, over two
+    20-second tracks of noise, which FLAC cannot shrink, so the limit is
+    reached in the first half second of track 1 and the read is far from its
+    end when the encoder fails. One file on disk is the limit's length, and
+    that is the one fault the count is held to.
+    """
+    import random
+    import resource
+
+    sec = 2352
+    rng = random.Random(41)
+    (WORK / "noise.bin").write_bytes(rng.randbytes(2 * 20 * 75 * sec))
+    (WORK / "noise.cue").write_text(
+        'FILE "noise.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n'
+        '  TRACK 02 AUDIO\n    INDEX 01 00:20:00\n', encoding="utf-8")
+    out = WORK / "out_us41"
+    rec = WORK / "us41.json"
+    limit = 65536
+
+    def cap():
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+
+    r = subprocess.run([CRIP, "-d", str(WORK / "noise.cue"), "-N", "-A", "-U",
+                        "-s", "0", "-K", "-o", "flac", "-D", str(out),
+                        "-F", "{track}", "-L", "log", "-M", "sheet",
+                        "--diagnostics", str(rec)],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       timeout=60, preexec_fn=cap)
+    capped = sorted(f.name for f in out.glob("*.flac")
+                    if f.stat().st_size == limit) if out.exists() else []
+    text = (out / "log.log").read_text(encoding="utf-8", errors="replace") \
+        if (out / "log.log").exists() else ""
+    lines = text.splitlines()
+    # VACUITY: the limit cut track 1's file, and the read stopped for it
+    if capped != ["1.flac"] or \
+            not any(ln.startswith("Error in decoding/sending frame:") for ln in lines):
+        fail(f"encoder_failure_counted_once: the files the limit cut are "
+             f"{capped}, and the read "
+             f"{'stopped' if 'Error ripping:' in text else 'did not stop'}; "
+             f"one encoder failing track 1 mid-read is the case under test")
+        return
+    if r.returncode != 1:
+        fail(f"encoder_failure_counted_once: exit {r.returncode}, not 1")
+
+    at = next((i for i, ln in enumerate(lines)
+               if ln.startswith("Ripping errors:")), None)
+    want = ["Ripping errors: 1 (1 encoder failed)",
+            "Encoder errors: 1 track failed (1), read not completed; no whole "
+            "track was encoded",
+            "Partial files:  1 track (1), read not completed; encoder failures: 1"]
+    got = lines[at:at + 3] if at is not None else []
+    if got != want:
+        fail(f"encoder_failure_counted_once: the footer reads {got!r}, where "
+             f"{want!r}: one fault, one file cut, counted once")
+    m = ripping_errors(text)
+    if not m or m[0] != len(capped):
+        fail(f"encoder_failure_counted_once: `Ripping errors:` counts "
+             f"{m[0] if m else None} for the {len(capped)} file(s) the limit cut")
+    try:
+        got = json.loads(rec.read_text(encoding="utf-8"))["rip"]["ripping_errors"]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        got = f"unreadable ({e})"
+    if got != 1:
+        fail(f"encoder_failure_counted_once: the record's ripping_errors is "
+             f"{got!r}, not 1")
+
 # EVERY SCENARIO MUST BE REACHABLE, checked on every scenario run.
 #
 # A `sc_<name>()` added here does nothing until it is listed in

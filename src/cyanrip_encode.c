@@ -691,8 +691,12 @@ static int push_frame_to_encs(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
     for (int i = 0; i < num_enc; i++) {
         int status = atomic_load(&enc_ctx[i]->status);
-        if (status < 0)
+        if (status < 0) {
+            /* The read stops on this encoder's own failure, which the
+             * collection loop counts once when it joins it (US-41) */
+            enc_ctx[i]->t->encoder_stopped_read = 1;
             return status;
+        }
 
         ret = cr_frame_fifo_push(enc_ctx[i]->fifo, frame);
         if (ret < 0) {

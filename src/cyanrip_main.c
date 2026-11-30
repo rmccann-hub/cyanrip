@@ -2641,8 +2641,15 @@ end:
          * is reported by `Rip completed:  no (interrupted by ...)` and
          * `Partial files:`, and a read error inside the track still counts
          * where it happened. Our round 38 lap 1 S6 (c), which Platterpus's
-         * lap 2 S3 accepted: nothing of theirs relied on the one. */
-        crip_count_error(ctx, CRIP_ERR_TRACK_UNFINISHED, 1);
+         * lap 2 S3 accepted: nothing of theirs relied on the one.
+         *
+         * Nor is one an encoder's failure stopped. That failure is the
+         * encoder's, and the collection loop counts it when it joins the
+         * encoder, as `encoders failed`: under -K one write that failed read
+         * `Ripping errors: 2` for one fault, this one and that one (US-41,
+         * our round 42 lap 1 S15, which Platterpus's lap 2 S9 accepted). */
+        if (!t->encoder_stopped_read)
+            crip_count_error(ctx, CRIP_ERR_TRACK_UNFINISHED, 1);
     }
 
     return ret;

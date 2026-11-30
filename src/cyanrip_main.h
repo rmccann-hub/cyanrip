@@ -559,6 +559,12 @@ typedef struct cyanrip_track {
      * and `Partial files:` names the second; counting both as "tracks encoded"
      * read an interrupted track's partial file as a whole one. */
     int had_encoder;
+    /* Set by the read, when handing a frame to an encoder returned that
+     * encoder's own failure and the read stopped for it. That track's failure
+     * is then counted once, as an encoder failure where the encoder is joined,
+     * and not again as a track not finished (US-41: our round 42 lap 1 S15,
+     * which Platterpus's lap 2 S9 accepted). */
+    int encoder_stopped_read;
 
     struct cyanrip_dec_ctx *dec_ctx;
     struct cyanrip_enc_ctx *enc_ctx[CYANRIP_FORMATS_NB];

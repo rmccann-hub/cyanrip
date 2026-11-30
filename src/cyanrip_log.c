@@ -353,13 +353,23 @@ static void print_secure_reread_summary(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "Secure re-reads: every track converged\n");
 }
 
+/* FROM `.36` IT COUNTS A FAILED PARTIAL TRACK TOO (US-41: our round 42 lap 1
+ * S15, which Platterpus's lap 2 S9 accepted). Under -K the encoder writes as
+ * the track is read, so one write that fails stops the read, and `.35` printed
+ * `Encoder errors: not applicable; no whole track was encoded` over the
+ * encoder that failed, which only `Partial files:` named. Now `Encoder errors:
+ * 1 track failed (1), read not completed; no whole track was encoded`: the
+ * failed tracks, whole or not, then, where any read was not completed, which.
+ * The population after the `;` is unchanged, the whole tracks encoded, and so
+ * is `Partial files:`, which still names every partial file. */
 static void print_encode_failure_summary(cyanrip_ctx *ctx)
 {
-    char tracks[512], partial[512];
+    char tracks[512], partial[512], partial_failed[512];
     int nb_whole = 0, nb_failed = 0, len = 0, truncated = 0;
     int nb_partial = 0, nb_partial_failed = 0, plen = 0, ptruncated = 0;
+    int pflen = 0, pftruncated = 0;
 
-    tracks[0] = partial[0] = '\0';
+    tracks[0] = partial[0] = partial_failed[0] = '\0';
 
     for (int i = 0; i < ctx->nb_tracks; i++) {
         const cyanrip_track *t = &ctx->tracks[i];
@@ -367,10 +377,15 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
             continue;
         if (!t->audio_ripped) {
             nb_partial++;
-            if (t->encode_failures)
-                nb_partial_failed++;
             append_track(partial, sizeof(partial), &plen, &ptruncated,
                          t->number);
+            if (t->encode_failures) {
+                nb_partial_failed++;
+                append_track(tracks, sizeof(tracks), &len, &truncated,
+                             t->number);
+                append_track(partial_failed, sizeof(partial_failed), &pflen,
+                             &pftruncated, t->number);
+            }
             continue;
         }
         nb_whole++;
@@ -380,20 +395,45 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
         append_track(tracks, sizeof(tracks), &len, &truncated, t->number);
     }
 
-    if (!nb_whole) {
+    const int nb_any_failed = nb_failed + nb_partial_failed;
+    if (!nb_any_failed && !nb_whole) {
         /* Two zero arms, because "no track was encoded" is false the moment a
          * partial file exists, and it is kept verbatim where it is true. */
         cyanrip_log(ctx, 0, "Encoder errors: not applicable; no %strack was "
                             "encoded\n", nb_partial ? "whole " : "");
-    } else if (!nb_failed) {
+    } else if (!nb_any_failed) {
         cyanrip_log(ctx, 0, "Encoder errors: none; %i track%s encoded\n",
                     nb_whole, nb_whole == 1 ? "" : "s");
-    } else {
+    } else if (!nb_partial_failed) {
         cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s); "
                             "%i track%s encoded\n",
                     nb_failed, nb_failed == 1 ? "" : "s",
                     tracks, truncated ? ", list truncated" : "",
                     nb_whole, nb_whole == 1 ? "" : "s");
+    } else if (!nb_failed && !nb_whole) {
+        cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s), read not "
+                            "completed; no whole track was encoded\n",
+                    nb_any_failed, nb_any_failed == 1 ? "" : "s",
+                    tracks, truncated ? ", list truncated" : "");
+    } else if (!nb_failed) {
+        cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s), read not "
+                            "completed; %i track%s encoded\n",
+                    nb_any_failed, nb_any_failed == 1 ? "" : "s",
+                    tracks, truncated ? ", list truncated" : "",
+                    nb_whole, nb_whole == 1 ? "" : "s");
+    } else {
+        /* Some failed over a whole read and some over a partial one, so the
+         * partial ones are named; a wording no lap has written out yet */
+        cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s), read not "
+                            "completed for track%s %s%s; %i track%s encoded\n",
+                    nb_any_failed, nb_any_failed == 1 ? "" : "s",
+                    tracks, truncated ? ", list truncated" : "",
+                    nb_partial_failed == 1 ? "" : "s", partial_failed,
+                    pftruncated ? ", list truncated" : "",
+                    nb_whole, nb_whole == 1 ? "" : "s");
+    }
+
+    if (nb_failed) {
         /* Each file a failed encoder left, by path. A track block's File(s):
          * prints before the encoders are joined, so it is the request and
          * names a path whatever happened to it; only here is the outcome

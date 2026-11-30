@@ -1934,7 +1934,10 @@ static void set_encoded(cyanrip_track *t, int read_done, int nb_failures)
 static void test_encoder_failure_counts_say_one_and_many(void)
 {
     /* One of each: track 1 whole and failed, track 2 whole and clean, track 3
-     * partial and failed, track 4 never given an encoder. */
+     * partial and failed, track 4 never given an encoder. From `.36` the
+     * partial track's failure is counted too (US-41), and named as the one
+     * whose read did not complete; this mix is a wording no lap has written
+     * out. */
     cyanrip_ctx *ctx = new_ctx();
     setup_disc(ctx, 4);
     set_encoded(&ctx->tracks[0], 1, 1);
@@ -1943,7 +1946,8 @@ static void test_encoder_failure_counts_say_one_and_many(void)
 
     cyanrip_log_finish_report(ctx);
     const char *out = drain(ctx);
-    expect_line(out, "Encoder errors: 1 track failed (1); 2 tracks encoded",
+    expect_line(out, "Encoder errors: 2 tracks failed (1, 3), read not completed "
+                     "for track 3; 2 tracks encoded",
                 "encoder-summary/one-failed");
     expect_line(out, "Partial files:  1 track (3), read not completed; "
                      "encoder failures: 1", "encoder-summary/one-partial");
@@ -1959,10 +1963,50 @@ static void test_encoder_failure_counts_say_one_and_many(void)
 
     cyanrip_log_finish_report(ctx);
     out = drain(ctx);
-    expect_line(out, "Encoder errors: 1 track failed (3); 1 track encoded",
+    expect_line(out, "Encoder errors: 3 tracks failed (1, 2, 3), read not "
+                     "completed for tracks 1, 2; 1 track encoded",
                 "encoder-summary/one-whole");
     expect_line(out, "Partial files:  2 tracks (1, 2), read not completed; "
                      "encoder failures: 2", "encoder-summary/two-partial");
+    free_ctx(ctx);
+
+    /* US-41's case, our round 43 lap 1 S9 word for word: under -K one write
+     * failed track 1 mid-read, and no track was read whole. */
+    ctx = new_ctx();
+    setup_disc(ctx, 2);
+    set_encoded(&ctx->tracks[0], 0, 1);
+
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Encoder errors: 1 track failed (1), read not completed; "
+                     "no whole track was encoded", "encoder-summary/us-41");
+    expect_line(out, "Partial files:  1 track (1), read not completed; "
+                     "encoder failures: 1", "encoder-summary/us-41-partial");
+    free_ctx(ctx);
+
+    /* The same failure after a whole track: S9's clause, then the whole
+     * tracks as the population, as every other arm counts them. */
+    ctx = new_ctx();
+    setup_disc(ctx, 2);
+    set_encoded(&ctx->tracks[0], 1, 0);
+    set_encoded(&ctx->tracks[1], 0, 1);
+
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Encoder errors: 1 track failed (2), read not completed; "
+                     "1 track encoded", "encoder-summary/partial-after-whole");
+    free_ctx(ctx);
+
+    /* Two partial failures, and none whole */
+    ctx = new_ctx();
+    setup_disc(ctx, 2);
+    set_encoded(&ctx->tracks[0], 0, 1);
+    set_encoded(&ctx->tracks[1], 0, 1);
+
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Encoder errors: 2 tracks failed (1, 2), read not completed; "
+                     "no whole track was encoded", "encoder-summary/two-partial-only");
     free_ctx(ctx);
 
     /* Two failed out of two whole. */
