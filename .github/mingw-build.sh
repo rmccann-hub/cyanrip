@@ -16,6 +16,9 @@ set -euo pipefail
 # on 2026-10-16. Resolved with `git ls-remote` on 2026-10-16; FFmpeg moved
 # from n8.1.3 to n9.0.2 on 2026-10-20, when the other four were still their
 # newest. n8.1.3 is the newer tag by date and an older branch by version.
+# FFmpeg moved to n9.1, released 2026-11-20, on 2026-11-30, the other four
+# still their newest by `git ls-remote` that day; n9.0.3, of 2026-11-28, was
+# inside the three-day wait the weekly dependency check keeps.
 # LAME keeps its sources in Subversion, so its release tarball is pinned by
 # its SHA-256 instead: 4.0's, the one MSYS2's own package of 4.0 checks
 # (its PKGBUILD's sha256sums, read 2026-11-02), as we downloaded it.
@@ -23,7 +26,7 @@ CURL_COMMIT=3163ec065643ba20709f190111f42c3e1fe95273
 NEON_COMMIT=170c36704bfc2ac8b0e5607c3e1fdd4c159674db
 LIBMUSICBRAINZ_COMMIT=2398b8765ed8fa2644bdcef70f764ce6ec209431
 LIBQRENCODE_COMMIT=715e29fd4cd71b6e452ae0f4e36d917b43122ce8
-FFMPEG_COMMIT=946fcce07b6dcd0331c8cc609192aeff5e1924f8
+FFMPEG_COMMIT=74e4393595cf2b5857f0da925c4e0dd74ea306e5
 LAME_SHA256=3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb
 
 buildCyanrip() {
@@ -232,7 +235,7 @@ build_libqrencode() {
 }
 
 build_ffmpeg() {
-    cyan_do_vcs "https://github.com/FFmpeg/FFmpeg.git" "$FFMPEG_COMMIT" n9.0.2 &&
+    cyan_do_vcs "https://github.com/FFmpeg/FFmpeg.git" "$FFMPEG_COMMIT" n9.1 &&
     cyan_do_separate_confmakeinstall --pkg-config-flags=--static \
         --disable-{programs,devices,filters,decoders,hwaccels,encoders,muxers} \
         --disable-{debug,protocols,demuxers,parsers,doc,swscale,network} \
