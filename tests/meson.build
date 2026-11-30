@@ -345,14 +345,22 @@ fakear_shim = shared_module('fakear',
     name_prefix: '',
     dependencies: [ dependency('dl'), dependency('libcurl') ],
 )
+## A MusicBrainz answer without the network, so how a lookup ends can be
+## run: every other scenario passes -N. See its header.
+fakemb_shim = shared_module('fakemb',
+    sources: [ 'fakemb.c' ],
+    name_prefix: '',
+    dependencies: [ dependency('dl'), dependency('libmusicbrainz5') ],
+)
 shim_env += [ 'CYANRIP_BADSECTOR_SHIM=' + badsector_shim.full_path(),
               'CYANRIP_RAISESIG_SHIM=' + raisesig_shim.full_path(),
               'CYANRIP_IMAGECAP_SHIM=' + imagecap_shim.full_path(),
               'CYANRIP_LOSEWRITE_SHIM=' + losewrite_shim.full_path(),
               'CYANRIP_SLOWCALL_SHIM=' + slowcall_shim.full_path(),
-              'CYANRIP_FAKEAR_SHIM=' + fakear_shim.full_path() ]
+              'CYANRIP_FAKEAR_SHIM=' + fakear_shim.full_path(),
+              'CYANRIP_FAKEMB_SHIM=' + fakemb_shim.full_path() ]
 shim_deps = [ badsector_shim, raisesig_shim, imagecap_shim, losewrite_shim,
-              slowcall_shim, fakear_shim ]
+              slowcall_shim, fakear_shim, fakemb_shim ]
 endif
 
 json_test = executable('json_test',
@@ -1142,6 +1150,7 @@ rip_scenarios = [
     'rip_index_checked_first',
     'invalid_end_lsn_tears_down',
     'diagnostics_path_refused',
+    'musicbrainz_exit_codes',
 ]
 
 # The scenarios are told which build configuration they are testing, because

@@ -333,38 +333,45 @@ static int mb_release(cyanrip_ctx *ctx, Mb5Release release, const char *discid,
     return mb_tracks(ctx, release, discid, discnumber);
 }
 
-/* A release given via -R, which the DiscID doesn't lead to */
+/* A release given via -R, which the DiscID doesn't lead to. Returns an enum
+ * CRIPMbResult: an -R MusicBrainz answered for and the run cannot use is
+ * unusable, and a lookup that never got an answer failed. */
 static int mb_release_by_id(cyanrip_ctx *ctx, Mb5Query query, const char *release_str,
                             const char *discid, int discnumber)
 {
     tQueryResult res;
     Mb5Metadata metadata = mb_query(ctx, query, "release", release_str, &res);
     if (!metadata) {
-        if (res == eQuery_ResourceNotFound)
+        if (res == eQuery_ResourceNotFound) {
             cyanrip_log(ctx, 0, "Release ID %s not found on MusicBrainz!\n", release_str);
-        return 1;
+            return CRIP_MB_UNUSABLE;
+        }
+        return CRIP_MB_FAILED;
     }
 
-    int ret = 1;
+    int ret = CRIP_MB_UNUSABLE;
     Mb5Release release = mb5_metadata_get_release(metadata);
     if (release) {
         cyanrip_log(ctx, 0, "Using release %s as given, its tracks matched to the disc's in order\n",
                     release_str);
-        ret = mb_release(ctx, release, discid, discnumber);
+        ret = mb_release(ctx, release, discid, discnumber) ? CRIP_MB_UNUSABLE : CRIP_MB_OK;
     }
 
     mb5_metadata_delete(metadata);
     return ret;
 }
 
+/* Returns an enum CRIPMbResult. Every way MusicBrainz answered and the run
+ * still cannot go on is CRIP_MB_UNUSABLE, and every way no answer came is
+ * CRIP_MB_FAILED; the lines each prints are as they were. */
 static int mb_metadata(cyanrip_ctx *ctx, int manual_metadata_specified, int release_idx, char *release_str, int discnumber)
 {
-    int ret = 0, notfound = 0, possible_stub = 0, not_listed = 0;
+    int ret = CRIP_MB_OK, notfound = 0, possible_stub = 0, not_listed = 0;
     const char *ua = "cyanrip/" PROJECT_VERSION_STRING " ( https://github.com/cyanreg/cyanrip )";
     Mb5Query query = mb5_query_new(ua, NULL, 0);
     if (!query) {
         cyanrip_log(ctx, 0, "Could not connect to MusicBrainz.\n");
-        return 1;
+        return CRIP_MB_FAILED;
     }
 
     tQueryResult res;
@@ -386,7 +393,7 @@ static int mb_metadata(cyanrip_ctx *ctx, int manual_metadata_specified, int rele
                         "or disable it via -N\n");
         }
 
-        ret = 1;
+        ret = CRIP_MB_FAILED;
         goto end;
     }
 
@@ -447,12 +454,12 @@ static int mb_metadata(cyanrip_ctx *ctx, int manual_metadata_specified, int rele
         }
         cyanrip_log(ctx, 0, "\n");
         cyanrip_log(ctx, 0, "Please specify which release to use by adding the -R argument with an index or ID.\n");
-        ret = 1;
+        ret = CRIP_MB_UNUSABLE;
         goto end_meta;
     } else if (release_idx >= 0) { /* Release index specified */
         if ((release_idx < 1) || (release_idx > num_releases)) {
             cyanrip_log(ctx, 0, "Invalid release index %i specified, only have %i releases!\n", release_idx, num_releases);
-            ret = 1;
+            ret = CRIP_MB_UNUSABLE;
             goto end_meta;
         }
         release = mb5_release_list_item(release_list, release_idx - 1);
@@ -487,7 +494,8 @@ end_meta:
     /* The release can be used without the DiscID leading to it, e.g. for
      * discs not on MusicBrainz yet, or for pseudo-releases */
     if (release_str && (notfound || not_listed) && !quit_now) {
-        if (!mb_release_by_id(ctx, query, release_str, discid, discnumber)) {
+        const int by_id = mb_release_by_id(ctx, query, release_str, discid, discnumber);
+        if (by_id == CRIP_MB_OK) {
             ctx->mb_release_forced = 1;
             /* Printing the info prints the URL anyway */
             if (notfound && ctx->mb_submission_url) {
@@ -500,7 +508,7 @@ end_meta:
                 }
             }
         } else {
-            ret = 1;
+            ret = by_id;
         }
         notfound = 0;
     }
@@ -512,15 +520,15 @@ end:
         if (possible_stub) {
             cyanrip_log(ctx, 0, "MusicBrainz lookup failed, but DiscID has a matching stub, "
                         "consider verifying the data and creating a release here:\n");
-            ret = 1;
+            ret = CRIP_MB_UNUSABLE;
         } else if (!manual_metadata_specified) {
             cyanrip_log(ctx, 0, "Unable to find release info for this CD, "
                         "and metadata hasn't been manually added!\n");
-            ret = 1;
+            ret = CRIP_MB_UNUSABLE;
         } else {
             cyanrip_log(ctx, 0, "Unable to find metadata for this CD, but "
                         "metadata has been manually specified, continuing.\n");
-            ret = 0;
+            ret = CRIP_MB_OK;
         }
 
         if (!possible_stub && ctx->mb_submission_url) {

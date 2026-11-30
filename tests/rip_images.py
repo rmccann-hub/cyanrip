@@ -10899,6 +10899,89 @@ def sc_diagnostics_path_refused():
         fail("diagnostics_path_refused: /dev/full: the run did not open the "
              "drive, so the check refused a path that opens")
 
+
+def sc_musicbrainz_exit_codes():
+    """How a MusicBrainz lookup ends decides the exit code, and neither way
+    of stopping is a ripping error (UX F2).
+
+    Our round 42 lap 1 S16 and S17, which Platterpus's lap 2 S10 accepted.
+    `.35` ended every one of these at exit 1 with `Ripping errors: 1`, though
+    nothing was read. Now a disc MusicBrainz answered for and the run cannot
+    use without -a or -t, -N or -R is refused at 64, as `Offset is unset!`
+    is, and a lookup that failed exits 1; each prints `Ripping errors: 0`, and
+    every line of the lookup's stays word for word.
+
+    Every other scenario passes -N, so tests/fakemb.c answers here, with no
+    network: `notfound` as MusicBrainz's 404 for the DiscID, `stub` as an
+    answer holding no disc, and `fail` as a lookup that reached nothing. The
+    exit code is the operating system's, not a line of ours; the marker file
+    says the shim answered, so a run that never asked proves nothing. And a
+    control: not found with -a given goes on, as it did, and rips.
+    """
+    needs_preload_shim("musicbrainz_exit_codes")
+    shim = os.environ.get("CYANRIP_FAKEMB_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"musicbrainz_exit_codes: the shim was not built or not passed "
+             f"({shim!r})")
+        return
+    cases = (
+        ("notfound", (), 64,
+         ["Unable to find release info for this CD, and metadata hasn't been "
+          "manually added!",
+          "To continue add metadata via -a or -t, or ignore via -N!"]),
+        ("stub", (), 64,
+         ["MusicBrainz lookup failed, but DiscID has a matching stub, consider "
+          "verifying the data and creating a release here:",
+          "To continue add metadata via -a or -t, or ignore via -N!"]),
+        ("fail", (), 1,
+         ["MusicBrainz query failed: no network (tests/fakemb.c)",
+          "MusicBrainz lookup failed, try again later, or disable it via -N"]),
+        ("notfound", ("-a", "album=Kept"), 0,
+         ["Unable to find metadata for this CD, but metadata has been "
+          "manually specified, continuing."]),
+    )
+    for mode, extra, want_ec, want_lines in cases:
+        name = f"{mode}{' with -a' if extra else ''}"
+        out = WORK / f"out_mb_{mode}_{len(extra)}"
+        rec = WORK / f"mb_{mode}_{len(extra)}.json"
+        mark = WORK / f"mb_{mode}_{len(extra)}.mark"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEMB=mode,
+                   CRIP_FAKEMB_OUT=str(mark),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, log = crip("-d", WORK / "basic.cue", "-A", "-U", "-s", "0",
+                       *extra, "-o", "flac", "-D", out, "-F", "{track}",
+                       "-L", "log", "-M", "sheet", "--diagnostics", rec, env=env)
+        lines = log.splitlines()
+        if not mark.exists():
+            fail(f"musicbrainz_exit_codes: {name}: the shim answered no query, "
+                 f"so nothing below is tested")
+            continue
+        if ec != want_ec:
+            fail(f"musicbrainz_exit_codes: {name}: exit {ec}, not {want_ec}")
+        for want in want_lines:
+            if want not in lines:
+                fail(f"musicbrainz_exit_codes: {name}: no line {want!r}")
+        errs = [ln for ln in lines if ln.startswith("Ripping errors:")]
+        if errs != ["Ripping errors: 0"]:
+            fail(f"musicbrainz_exit_codes: {name}: {errs!r}; nothing was read, "
+                 f"so `Ripping errors: 0`")
+        try:
+            got = json.loads(rec.read_text(encoding="utf-8"))
+            got = (got["exit_code"], got["rip"]["ripping_errors"])
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            got = f"unreadable ({e})"
+        if got != (ec, 0):
+            fail(f"musicbrainz_exit_codes: {name}: the record says "
+                 f"(exit_code, ripping_errors) {got!r}, the run ({ec}, 0)")
+        made = sorted(p.name for p in out.iterdir()) if out.exists() else []
+        if want_ec and made:
+            fail(f"musicbrainz_exit_codes: {name}: a refusal before any read "
+                 f"left {made}")
+        if not want_ec and made != ["1.flac", "2.flac", "log.log", "sheet.cue"]:
+            fail(f"musicbrainz_exit_codes: {name}: the rip that goes on left "
+                 f"{made}")
+
 # EVERY SCENARIO MUST BE REACHABLE, checked on every scenario run.
 #
 # A `sc_<name>()` added here does nothing until it is listed in

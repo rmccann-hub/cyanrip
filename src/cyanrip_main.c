@@ -4212,11 +4212,20 @@ static int cyanrip_run(int argc, char **argv)
     for (int i = 0; i < ctx->nb_tracks; i++)
         av_dict_set(&ctx->meta, "title", "Unknown track", 0);
 
-    /* Fill musicbrainz metadata */
-    if (crip_fill_metadata(ctx,
-                           !!album_metadata_ptr || track_metadata_ptr_cnt,
-                           mb_release_idx, mb_release_str, discnumber)) {
-        ctx->total_error_count++;
+    /* Fill musicbrainz metadata. Neither way of stopping here is a ripping
+     * error, since nothing was read (UX F2: our round 42 lap 1 S16 and S17,
+     * which Platterpus's lap 2 S10 accepted). A disc MusicBrainz answered for
+     * that the run cannot use without -a or -t, -N or -R is refused as an
+     * argument is, at 64, as `Offset is unset!` is; a lookup that failed
+     * exits 1. Each counted one in `Ripping errors:` and exited 1 until
+     * `.36`. */
+    const int mb_ret = crip_fill_metadata(ctx,
+                                          !!album_metadata_ptr || track_metadata_ptr_cnt,
+                                          mb_release_idx, mb_release_str, discnumber);
+    if (mb_ret) {
+        fatal_abort = 1;
+        if (mb_ret == CRIP_MB_UNUSABLE)
+            ctx->exit_class = CRIP_EXIT_USAGE;
         goto end;
     }
 
