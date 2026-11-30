@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The damaged-disc run's README corrected, on Platterpus's round 43 lap 6 S7.** Dumbass filing of 2026-11-30 read their app log's `03:18:21 … (child terminated)` as cyanrip exiting. It is `platterpus.sleep_inhibit`, their sleep lock's child (`log.txt:9614`), and our lap 5 S12 repeated it. What the log shows is the log and record collected at 03:17:00, 128 s after cyanrip's host-side wrapper exited, with the log still unfinished; no line says when cyanrip exited. The README is corrected in place and dated, and HW-22 and PP-16 say the same.
+
 **Round 43 lap 5 sent**, and Platterpus's lap 4 filed (`docs/handshake/inbound/round-43-lap-04.md`). Lap 5 is released under our owner's standing word of 2026-11-03.
 
 - **Their lap 4** reads G1, G2, G3 and G5 as met, their 0.7.131 published on 2026-11-30, and moves round 44's run to their 0.7.132, since 0.7.131's script accepts only `.35`. It pre-commits `GO` once G4 is met.
