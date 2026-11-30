@@ -592,6 +592,26 @@ static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
     return printed;
 }
 
+/* THE SILENCE A TRACK'S READ WRITES OUTSIDE THE DISC, in samples, for the
+ * `frames` frames its offset reached before LSN 0 or past the last audio
+ * sector. `Prepended:` and `Appended:` counted those frames and called them
+ * silence: at +667 samples the offset reaches 2 frames past the last audio
+ * sector, and the silence is 667 samples, 1 frame and 79, the earlier of the
+ * two frames holding 509 samples of disc audio (US-50; our round 43 lap 1
+ * S60, Platterpus's lap 2 S11). Worked out from cyanrip_rip_track()'s two
+ * fill loops as they are written, not from the offset: each writes a whole
+ * frame of silence for every frame but one, and for that one, the first
+ * before the disc and the last after it, the partial frame's bytes, -offs
+ * before the disc and offs after it, or a whole frame when offs is 0. offs
+ * is t->partial_frame_byte_offs, which setup_track_lsn() leaves in (-2352,
+ * 0) for a negative offset and (0, 2352] for a positive one. */
+static long crip_silence_samples(int frames, ptrdiff_t offs, int before)
+{
+    const long whole = CDIO_CD_FRAMESIZE_RAW;
+    const long part = offs ? (before ? -offs : offs) : whole;
+    return ((frames - 1) * whole + part) / 4;
+}
+
 static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
 {
     if (t->pregap_lsn != CDIO_INVALID_LSN) {
@@ -702,8 +722,13 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
                     st->harder ? "; 200-retry pass ran" : "", undecided);
     }
 
-    if (t->frames_before_disc_start)
-        cyanrip_log(ctx, 0, "    Prepended:   %i frames of silence\n", t->frames_before_disc_start);
+    if (t->frames_before_disc_start) {
+        const long n = crip_silence_samples(t->frames_before_disc_start,
+                                            t->partial_frame_byte_offs, 1);
+        cyanrip_log(ctx, 0, "    Prepended:   %li %s of silence (%i %s before LSN 0, not read)\n",
+                    n, n == 1 ? "sample" : "samples", t->frames_before_disc_start,
+                    t->frames_before_disc_start == 1 ? "frame" : "frames");
+    }
     cyanrip_log(ctx, 0,     "    Start LSN:   %i", t->start_lsn_sig);
     if (t->start_lsn != t->start_lsn_sig)
         cyanrip_log(ctx, 0, " (with offset: %i)\n", t->start_lsn);
@@ -745,8 +770,13 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
         cyanrip_log(ctx, 0, "    Session gap: not determined (the last-session query failed; "
                             "%i frames cut by assumption)\n", t->end_lsn_session_gap);
 
-    if (t->frames_after_disc_end)
-        cyanrip_log(ctx, 0, "    Appended:    %i frames of silence\n", t->frames_after_disc_end);
+    if (t->frames_after_disc_end) {
+        const long n = crip_silence_samples(t->frames_after_disc_end,
+                                            t->partial_frame_byte_offs, 0);
+        cyanrip_log(ctx, 0, "    Appended:    %li %s of silence (%i %s past the last audio sector, not read)\n",
+                    n, n == 1 ? "sample" : "samples", t->frames_after_disc_end,
+                    t->frames_after_disc_end == 1 ? "frame" : "frames");
+    }
 
     /* Under -O, the frames this track read outside the disc, each read once,
      * and how many the drive refused (round 35). Not `Overread:`, which is the

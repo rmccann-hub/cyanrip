@@ -1420,24 +1420,44 @@ static void test_end_lsn_suffixes_name_their_cause(void)
     free_ctx(ctx);
 }
 
-/* The lead-in/lead-out padding lines, which say how many frames of the file
- * are silence this program inserted rather than audio it read. Neither has
- * ever appeared in a committed artifact. */
+/* The lead-in/lead-out padding lines, which say how many samples of the file
+ * are silence this program wrote rather than audio it read, and how many
+ * frames the offset reached outside the disc (US-50; our round 43 lap 1 S60,
+ * word for word, with `sample` and `frame` for a count of 1 by its lap 3
+ * S3). The byte offsets are setup_track_lsn()'s for -667 and +667 samples,
+ * -2668 + 2352 and 2668 - 2352, and for -1 and +1, -4 and 4; the rips that
+ * write them are sc_offset_silence(). */
 static void test_padding_lines(void)
 {
-    cyanrip_ctx *ctx = new_ctx();
-    cyanrip_track t;
-    base_track(&t);
-    t.frames_before_disc_start = 1;
-    t.frames_after_disc_end = 2;
-    t.pregap_source = CYANRIP_PREGAP_SRC_TOC;
-    t.pregap_lsn = 300;
+    static const struct {
+        int before, after;
+        ptrdiff_t offs;
+        const char *want, *what;
+    } cases[] = {
+        { 2, 0, -316, "    Prepended:   667 samples of silence (2 frames before LSN 0, not read)",
+          "padding/before" },
+        { 0, 2, 316, "    Appended:    667 samples of silence (2 frames past the last audio sector, not read)",
+          "padding/after" },
+        { 1, 0, -4, "    Prepended:   1 sample of silence (1 frame before LSN 0, not read)",
+          "padding/before, one" },
+        { 0, 1, 4, "    Appended:    1 sample of silence (1 frame past the last audio sector, not read)",
+          "padding/after, one" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        base_track(&t);
+        t.frames_before_disc_start = cases[i].before;
+        t.frames_after_disc_end = cases[i].after;
+        t.partial_frame_byte_offs = cases[i].offs;
+        t.pregap_source = CYANRIP_PREGAP_SRC_TOC;
+        t.pregap_lsn = 300;
 
-    cyanrip_log_track_end(ctx, &t);
-    const char *out = drain(ctx);
-    expect_line(out, "    Prepended:   1 frames of silence", "padding/before");
-    expect_line(out, "    Appended:    2 frames of silence", "padding/after");
-    free_ctx(ctx);
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        expect_line(out, cases[i].want, cases[i].what);
+        free_ctx(ctx);
+    }
 }
 
 /* A data track is never decoded, so it reports its size and stops. The

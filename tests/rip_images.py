@@ -8870,11 +8870,12 @@ def sc_enhanced_cd():
     if not re.search(r"^    End LSN:     11999 \(less 11400 frame CD-Extra "
                      r"session gap, read to: 599\)\n    Session gap: not "
                      r"determined \(the last-session query failed; 11400 frames "
-                     r"cut by assumption\)\n    Appended:    1 frames "
-                     r"of silence$", olog, re.M):
+                     r"cut by assumption\)\n    Appended:    6 samples "
+                     r"of silence \(1 frame past the last audio sector, not "
+                     r"read\)$", olog, re.M):
         fail("enhanced_cd/offset: track 2's block does not say it read to 599, "
-             "that the cut was assumed, and that it appended one frame of "
-             "silence")
+             "that the cut was assumed, and that it appended 6 samples of "
+             "silence, one frame past the last audio sector")
     if "read with errors" in olog:
         fail("enhanced_cd/offset: a track read with errors at +6 samples")
 
@@ -11870,6 +11871,103 @@ def sc_media_query_failed():
         if not here(lines, said[0]):
             fail(f"media_query_failed: {name}: the stop is not where this run's "
                  f"site prints it: {lines[max(0, said[0] - 3):said[0] + 2]}")
+
+
+def sc_offset_silence():
+    """`Appended:` AND `Prepended:` COUNT THE SILENCE WRITTEN, AND THE FRAMES.
+
+    US-50, our round 43 lap 1 S60, which Platterpus's lap 2 S11 accepted,
+    with `sample` and `frame` for a count of 1 (our lap 3 S3): the lines
+    counted the frames the read offset reached outside the disc and called
+    them silence, so at +667 samples `2 frames of silence` stood for 667
+    samples of silence, 509 of the earlier frame's samples being disc
+    audio. Now `    Appended:    667 samples of silence (2 frames past the
+    last audio sector, not read)` and `    Prepended:   667 samples of
+    silence (2 frames before LSN 0, not read)`.
+
+    Asserted against the image, not the program: a track at offset o holds
+    the disc's bytes from its start plus 4o, so the bytes it holds from
+    beyond the disc are those positions outside it, counted from the
+    track's length and the disc's; the file must hold the disc's bytes up
+    to there and zeros after, and the line must give that count in samples
+    and the sectors it spans as frames. basic.cue's last track ends at the
+    disc's end and its first starts at LSN 0; trailing.cue's track 1 does
+    too, before a data track. Each offset is a partial frame, a whole
+    frame, two whole frames and one sample, either way; a track the offset
+    does not take outside the disc must print neither line.
+    """
+    sec = 2352
+    pat = {
+        "Appended": re.compile(r"^    Appended:    (\d+) (samples?) of silence "
+                               r"\((\d+) (frames?) past the last audio sector, "
+                               r"not read\)$", re.M),
+        "Prepended": re.compile(r"^    Prepended:   (\d+) (samples?) of silence "
+                                r"\((\d+) (frames?) before LSN 0, not read\)$", re.M),
+    }
+    # (image, its disc audio as the image holds it, tracks as (number, first
+    # sector, sectors), the sector after the last audio sector)
+    discs = {
+        "basic": ("basic.cue", (FIX / "cdda.bin").read_bytes()[:600 * sec],
+                  [(1, 0, 300), (2, 300, 300)], 600),
+        "trailing": ("trailing.cue", (WORK / "trailing.bin").read_bytes()[:300 * sec],
+                     [(1, 0, 150)], 300),
+    }
+    runs = [("basic", o) for o in (667, 588, 1176, 1, -667, -588, -1176, -1)]
+    runs += [("trailing", o) for o in (-667, -1)]
+    for disc, off in runs:
+        img, audio, tracks, end = discs[disc]
+        if audio[:4] == bytes(4) or audio[-8:-4] == bytes(4):
+            fail(f"offset_silence: {disc}'s audio is silent at an edge, so "
+                 f"silence written there could not be told from it")
+            continue
+        name = f"offsil_{disc}_{off}".replace("-", "m")
+        out = WORK / f"out_{name}"
+        ec, _ = crip("-d", WORK / img, "-N", "-A", "-U", "-s", str(off), "-P", "0",
+                     "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log")
+        log = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+        if ec != 0 or not log:
+            fail(f"offset_silence: {disc} at {off:+d}: exit {ec}")
+            continue
+        blocks = re.split(r"^(?=Track \d+ (?:read|is data))", log, flags=re.M)
+        for number, first, count in tracks:
+            pcm = out / f"{number}.pcm"
+            got = pcm.read_bytes() if pcm.exists() else b""
+            if len(got) != count * sec:
+                fail(f"offset_silence: {disc} at {off:+d}: track {number} is "
+                     f"{len(got)} bytes, not {count * sec}")
+                continue
+            begin = first * sec + 4 * off
+            outside_before = max(0, -begin)
+            outside_after = max(0, begin + count * sec - end * sec)
+            inside = audio[max(0, begin):min(end * sec, begin + count * sec)]
+            want_pcm = bytes(outside_before) + inside + bytes(outside_after)
+            if got != want_pcm:
+                fail(f"offset_silence: {disc} at {off:+d}: track {number}'s file "
+                     f"is not the disc's bytes from {begin} with "
+                     f"{outside_before + outside_after} bytes of silence")
+                continue
+            block = next((b for b in blocks
+                          if re.match(rf"Track {number} read", b)), "")
+            for label, silent in (("Prepended", outside_before),
+                                  ("Appended", outside_after)):
+                hits = pat[label].findall(block)
+                if not silent:
+                    if hits or f"    {label}:" in block:
+                        fail(f"offset_silence: {disc} at {off:+d}: track "
+                             f"{number} says {label}: with nothing outside the disc")
+                    continue
+                want = (silent // 4, -(-silent // sec))
+                if len(hits) != 1:
+                    fail(f"offset_silence: {disc} at {off:+d}: track {number} "
+                         f"has {len(hits)} {label}: lines in S60's form; "
+                         f"want {want[0]} samples over {want[1]} frames")
+                    continue
+                n, nw, f, fw = hits[0]
+                if (int(n), int(f)) != want or (nw == "sample") != (int(n) == 1) \
+                        or (fw == "frame") != (int(f) == 1):
+                    fail(f"offset_silence: {disc} at {off:+d}: track {number} "
+                         f"says {label}: {n} {nw}, {f} {fw}; the file holds "
+                         f"{want[0]} samples of silence over {want[1]} frames")
 
 
 def _check_every_scenario_is_reachable():

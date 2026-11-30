@@ -1159,6 +1159,7 @@ rip_scenarios = [
     'contract_progress_row',
     'drive_speed_line',
     'media_query_failed',
+    'offset_silence',
 ]
 
 # The scenarios are told which build configuration they are testing, because
