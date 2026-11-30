@@ -1153,6 +1153,7 @@ rip_scenarios = [
     'musicbrainz_exit_codes',
     'ripping_errors_name_their_cause',
     'encoder_failure_counted_once',
+    'album_loudness_unknown',
 ]
 
 # The scenarios are told which build configuration they are testing, because

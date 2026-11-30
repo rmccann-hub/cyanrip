@@ -11231,6 +11231,105 @@ def sc_encoder_failure_counted_once():
 # is fine -- sc_reference() calls sc_golden_reference_is_from_a_clean_build() --
 # so the rule is "listed in meson.build OR called from somewhere in this file",
 # which makes it a reachability check and not a naming convention.
+def sc_album_loudness_unknown():
+    """WHEN NO AUDIO TRACK FINISHED, THE ALBUM ROWS SAY SO, AND NOTHING ELSE.
+
+    UX F7, our round 43 lap 1 S10, which Platterpus's round 42 lap 2 S13
+    accepted: the four album rows printed what the filter held whatever was
+    fed, `-70.0 LUFS` and peaks of 0.0 dBFS for a rip interrupted under -Z
+    before anything reached it (our round 42 lap 1 S22, docs/sample-
+    interrupted.log of `.35`), and a measurement of a partial read without
+    -Z. Now neither `Album Loudness` nor libavfilter's block prints, and the
+    four rows read as S10 quotes them, at column 0.
+
+    tests/raisesig.c stops each rip at a named line, so where it stops is
+    not a timer's. Whether an audio track finished is read from the run's
+    own record (`audio_ripped`), not from the log under test. Three runs:
+    under -Z on track 1's first progress line, nothing fed; without -Z
+    there, one frame fed; and on track 2's, after track 1 finished, where
+    the rows must still be measurements, so the change is not "always
+    unknown".
+    """
+    needs_preload_shim("album_loudness_unknown")
+    shim = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"album_loudness_unknown: the shim was not built or not passed "
+             f"({shim!r})")
+        return
+    # Word for word from our round 43 lap 1 S10.
+    rows = ["Album integrated loudness (R128): unknown (no audio track finished)",
+            "Album loudness range (R128):      unknown (no audio track finished)",
+            "Album sample peak level:          unknown (no audio track finished)",
+            "Album true peak level:            unknown (no audio track finished)"]
+
+    def run(name, raise_on, *extra):
+        out = WORK / f"out_{name}"
+        rec = WORK / f"{name}.json"
+        marker = WORK / f"{name}.raised"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_RAISE_ON=raise_on,
+                   CRIP_RAISE_OUT=str(marker),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, _ = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0",
+                     "-P", "0", "-o", "pcm", "-D", out, "-F", "{track}",
+                     "-L", "log", "--diagnostics", rec, *extra, env=env)
+        if not marker.exists():
+            fail(f"album_loudness_unknown: {name}: the shim never raised the "
+                 f"signal on {raise_on!r}, so nothing below is tested")
+            return None
+        if ec != 128 + signal.SIGTERM:
+            fail(f"album_loudness_unknown: {name}: exited {ec}, expected "
+                 f"{128 + signal.SIGTERM}")
+        try:
+            lines = (out / "log.log").read_text(encoding="utf-8").splitlines()
+            states = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"]
+            finished = [t["number"] for t in states if t["audio_ripped"]]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            fail(f"album_loudness_unknown: {name}: no log or record: {e}")
+            return None
+        return lines, finished
+
+    for name, extra in (("unfed", ("-Z", "2")), ("fed", ())):
+        got = run(f"loudness_{name}", "progress - ", *extra)
+        if got is None:
+            continue
+        lines, finished = got
+        if finished:
+            fail(f"album_loudness_unknown: {name}: the record says track(s) "
+                 f"{finished} finished, so this run is not the case under test")
+            continue
+        at = [i for i, ln in enumerate(lines) if ln.startswith((
+            "Album integrated loudness", "Album loudness range",
+            "Album sample peak level", "Album true peak level",
+            "Album Loudness"))]
+        if not at or lines[at[0]:at[0] + 4] != rows or len(at) != 4:
+            fail(f"album_loudness_unknown: {name}: the album rows read "
+                 f"{[lines[i] for i in at]}, not S10's four, consecutive")
+        if any(ln.strip() in ("Integrated loudness:", "Loudness range:",
+                              "Sample peak:", "True peak:") for ln in lines):
+            fail(f"album_loudness_unknown: {name}: libavfilter's loudness "
+                 f"block printed with no audio track finished")
+
+    got = run("loudness_finished", "track 2, progress - ")
+    if got is None:
+        return
+    lines, finished = got
+    if finished != [1]:
+        fail(f"album_loudness_unknown: finished: the record says {finished} "
+             f"finished, not track 1 alone, so this run is not the case")
+        return
+    if "Album Loudness Summary:" not in lines:
+        fail("album_loudness_unknown: finished: with track 1 finished the "
+             "album's libavfilter block did not print")
+    for pat in (r"Album integrated loudness \(R128\): -?\d+\.\d LUFS",
+                r"Album loudness range \(R128\):      -?\d+\.\d LU \(.*\)",
+                r"Album sample peak level:          -?\d+\.\d dBFS",
+                r"Album true peak level:            -?\d+\.\d dBFS"):
+        if sum(1 for ln in lines if re.fullmatch(pat, ln)) != 1:
+            fail(f"album_loudness_unknown: finished: no one row matches "
+                 f"{pat!r} with track 1 finished")
+
+
 def _check_every_scenario_is_reachable():
     src = Path(__file__).read_text(encoding="utf-8")
     mb = (ROOT / "tests" / "meson.build").read_text(encoding="utf-8")
