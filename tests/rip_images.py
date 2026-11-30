@@ -9847,6 +9847,70 @@ def sc_offset_search():
                      f"{[str(first + i) for i in range(3)]}, the disc's own numbers")
 
 
+def curl_strerror(code):
+    """libcurl's own text for a CURLcode, asked of libcurl, or None"""
+    import ctypes
+    import ctypes.util
+    name = ctypes.util.find_library("curl")
+    if not name:
+        return None
+    try:
+        lib = ctypes.CDLL(name)
+    except OSError:
+        return None
+    lib.curl_easy_strerror.restype = ctypes.c_char_p
+    lib.curl_easy_strerror.argtypes = [ctypes.c_int]
+    return lib.curl_easy_strerror(code).decode()
+
+
+def sc_accuraterip_lookup_failed():
+    """A FAILED ACCURATERIP LOOKUP SAYS WHY ON ONE LINE.
+
+    Our round 42 lap 1 S26, which Platterpus's lap 2 S16 accepted; upstream
+    report 33. `Unable to get AccuRIP DB data: %s` was followed by a line
+    holding only `!` where the transfer failed with nothing in its error
+    buffer, and wherever the Content-Type could not be read. No network
+    fails so on demand: tests/fakear.c's CRIP_FAKEAR_FAIL makes each failure
+    as that report's preload library did. The reason is libcurl's own text
+    for the code the shim returns, asked of libcurl here.
+    """
+    needs_preload_shim("accuraterip_lookup_failed")
+    shim = os.environ.get("CYANRIP_FAKEAR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"accuraterip_lookup_failed: the shim was not built or not passed ({shim!r})")
+        return
+    for mode, code in (("perform", 7), ("content-type", 48)):
+        out = WORK / f"out_arfail_{mode}"
+        shutil.rmtree(out, ignore_errors=True)
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_FAIL=mode,
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-U", "-s", "0", "-P", "0",
+                        "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                        env=env)
+        lines = text.splitlines()
+        log = ((out / "log.log").read_text(encoding="utf-8", errors="replace")
+               if (out / "log.log").exists() else "").splitlines()
+        head = "Unable to get AccuRIP DB data: "
+        at = [i for i, ln in enumerate(lines) if ln.startswith(head)]
+        if ec != 0 or len(at) != 1 or not log:
+            fail(f"accuraterip_lookup_failed: {mode}: exit {ec}, {len(at)} line(s) "
+                 f"starting {head!r}, log {'written' if log else 'missing'}; want "
+                 f"0, one, and the rip's log")
+            continue
+        why = curl_strerror(code)
+        if why is None:
+            unprobed(f"accuraterip_lookup_failed: {mode}: libcurl could not be "
+                     f"loaded to ask its text for code {code}")
+        elif lines[at[0]] != head + why:
+            fail(f"accuraterip_lookup_failed: {mode}: {lines[at[0]]!r}, want "
+                 f"{head + why!r}")
+        if "!" in lines or "!" in log:
+            fail(f"accuraterip_lookup_failed: {mode}: a line holding only `!` "
+                 f"follows {lines[at[0]]!r}, on stdout "
+                 f"{'and in the log' if '!' in log else 'alone'}")
+
+
 def sc_reread_until_accuraterip():
     """--reread-until-accuraterip ACTS ONLY WITH -Z, AND NOT WITHOUT ACCURATERIP.
 

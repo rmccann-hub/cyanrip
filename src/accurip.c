@@ -373,7 +373,11 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
         if (len)
             cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n", errbuf);
         else
-            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n!\n",
+            /* One line, as the branch above prints: this format and the
+             * Content-Type one below ended `\n!\n`, so each was followed by
+             * a line holding only `!` (our round 42 lap 1 S26, which
+             * Platterpus's lap 2 S16 accepted; upstream report 33) */
+            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
                         curl_easy_strerror(res));
         ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
@@ -383,7 +387,7 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     char *content_type = NULL;
     res = curl_easy_getinfo(curl_ctx, CURLINFO_CONTENT_TYPE, &content_type);
     if (res != CURLE_OK) {
-        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n!\n",
+        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
                     curl_easy_strerror(res));
         goto end;
     }

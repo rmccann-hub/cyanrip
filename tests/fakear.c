@@ -28,6 +28,19 @@
  *   CRIP_FAKEAR_BODY  a file served as the body, with Content-Type
  *                     application/octet-stream; without it, or if it cannot
  *                     be opened, the transfer fails as a 404 would
+ *   CRIP_FAKEAR_FAIL  one of the failures no network gives on demand, as
+ *                     upstream report 33's preload library made them:
+ *       perform       the transfer fails CURLE_COULDNT_CONNECT, with the
+ *                     error buffer emptied, as libcurl since 7.60.0 does
+ *                     before a transfer when it has no detail to give
+ *       content-type  an 8-byte body arrives, and the Content-Type cannot
+ *                     be read: CURLE_UNKNOWN_OPTION
+ *       init          curl_easy_init() makes no handle, so every call on
+ *                     the NULL it returns goes to libcurl, which refuses it
+ *       errorbuffer   the error buffer never reaches libcurl, and the
+ *                     transfer fails CURLE_COULDNT_CONNECT without touching
+ *                     it, so it holds what cyanrip put there: the state a
+ *                     handle that took no option leaves it in
  *
  * Found by the review of 2026-11-16's audit candidates, whose scratch shim
  * this is: the search could not find an offset of 0, and numbered tracks by
@@ -39,6 +52,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* curl.h otherwise defines both functions below as type-checking macros */
 #define CURL_DISABLE_TYPECHECK
@@ -46,6 +60,21 @@
 
 static curl_write_callback write_fn;
 static void *write_data;
+static char *error_buffer;
+
+static int failing(const char *mode)
+{
+    const char *f = getenv("CRIP_FAKEAR_FAIL");
+    return f && !strcmp(f, mode);
+}
+
+CURL *curl_easy_init(void)
+{
+    static CURL *(*real)(void);
+    if (!real)
+        real = (CURL *(*)(void))dlsym(RTLD_NEXT, "curl_easy_init");
+    return failing("init") ? NULL : real();
+}
 
 CURLcode curl_easy_setopt(CURL *c, CURLoption opt, ...)
 {
@@ -58,7 +87,11 @@ CURLcode curl_easy_setopt(CURL *c, CURLoption opt, ...)
      * passed in one register on the platforms the shims are built for */
     void *arg = va_arg(ap, void *);
     va_end(ap);
-    if (opt == CURLOPT_WRITEFUNCTION)
+    if (opt == CURLOPT_ERRORBUFFER) {
+        error_buffer = arg;
+        if (failing("errorbuffer"))
+            return CURLE_OK;
+    } else if (opt == CURLOPT_WRITEFUNCTION)
         write_fn = (curl_write_callback)arg;
     else if (opt == CURLOPT_WRITEDATA)
         write_data = arg;
@@ -74,7 +107,22 @@ CURLcode curl_easy_setopt(CURL *c, CURLoption opt, ...)
 
 CURLcode curl_easy_perform(CURL *c)
 {
-    (void)c;
+    if (!c) {
+        CURLcode (*real)(CURL *) =
+            (CURLcode (*)(CURL *))dlsym(RTLD_NEXT, "curl_easy_perform");
+        return real(c);
+    }
+    if (failing("perform") || failing("errorbuffer")) {
+        if (failing("perform") && error_buffer)
+            error_buffer[0] = '\0';
+        return CURLE_COULDNT_CONNECT;
+    }
+    if (failing("content-type")) {
+        static char body[] = "fakebody";
+        const size_t n = sizeof(body) - 1;
+        return write_fn && write_fn(body, 1, n, write_data) == n ?
+               CURLE_OK : CURLE_WRITE_ERROR;
+    }
     const char *path = getenv("CRIP_FAKEAR_BODY");
     FILE *f = path ? fopen(path, "rb") : NULL;
     if (!f || !write_fn) {
@@ -99,6 +147,8 @@ CURLcode curl_easy_getinfo(CURL *c, CURLINFO info, ...)
     va_start(ap, info);
     void *arg = va_arg(ap, void *);
     va_end(ap);
+    if (info == CURLINFO_CONTENT_TYPE && failing("content-type"))
+        return CURLE_UNKNOWN_OPTION;
     if (info == CURLINFO_CONTENT_TYPE) {
         *(const char **)arg = "application/octet-stream";
         return CURLE_OK;

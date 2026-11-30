@@ -1163,6 +1163,7 @@ rip_scenarios = [
     'contract_cdtext_row',
     'cue_rem_keys',
     'cover_files_saved',
+    'accuraterip_lookup_failed',
 ]
 
 # The scenarios are told which build configuration they are testing, because
