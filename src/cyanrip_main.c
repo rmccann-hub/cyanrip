@@ -3596,6 +3596,14 @@ static int cyanrip_run(int argc, char **argv)
                 "Comma separated list of tracks to rip (default: all)");
     GEN_OPT_ONE(opts_list, char *,  sanitize, "T", 1, 1, NULL, 0, 0,
                 "Filename sanitation: simple, os_simple, unicode, os_unicode");
+    /* UX F24's first step (the outside UX review of 2026-11-17): accepted and
+     * ignored, since every rip overwrites what it writes, so a caller can
+     * send it before a later build refuses to overwrite without it. Our
+     * round 42 lap 1 S21, which Platterpus's lap 2 S12 accepted; the help is
+     * our round 43 lap 1 S6's, word for word. Long-only, as every option
+     * this fork adds (CLAUDE.md, "Watching upstream"). */
+    GEN_OPT_ONE(opts_list, bool,    overwrite_existing, "", 0, 0, 0, 0, 0,
+                "Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it");
 
     GEN_OPT_SEC(opts_list, "Metadata options");
     GEN_OPT_ONE(opts_list, bool,    info, "I", 0, 0, 0, 0, 0,

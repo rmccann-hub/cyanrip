@@ -1697,6 +1697,48 @@ def raw_tags(path):
     return None
 
 
+def sc_overwrite_existing_accepted():
+    """--overwrite-existing IS ACCEPTED, LONG-ONLY, AND CHANGES NOTHING.
+
+    UX F24's first step, our round 42 lap 1 S21, which Platterpus's lap 2 S12
+    accepted: every rip overwrites what it writes, so the flag is a no-op a
+    caller can send before a later build refuses to overwrite without it.
+    Its `--help` text is our round 43 lap 1 S6's, word for word, held here
+    against that lap's wording. A second rip into the first's folder, with
+    the flag, leaves the same files with the same audio and sheet, and its
+    own log, which names the flag where the first's does not.
+    """
+    text = ("Overwrite files this rip would write that already exist, which every "
+            "rip does now; accepted so a caller can ask for it")
+    _, helptext = crip("--help")
+    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--overwrite-existing")]
+    if len(rows) != 1 or not re.fullmatch(r"    --overwrite-existing: +" + re.escape(text)
+                                          + r" \(default: false\)", rows[0]):
+        fail(f"overwrite_existing_accepted: --help's row is {rows}, want one, "
+             f"long-only, reading {text!r}")
+    out = WORK / "out_overwrite"
+    shutil.rmtree(out, ignore_errors=True)
+    args = ["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-l", "1",
+            "-o", "wav", "-D", out, "-F", "{track}", "-L", "log", "-M", "sheet"]
+    ec1, _ = crip(*args)
+    first = {p.name: p.read_bytes() for p in out.iterdir()} if out.is_dir() else {}
+    ec2, _ = crip(*args, "--overwrite-existing")
+    second = {p.name: p.read_bytes() for p in out.iterdir()} if out.is_dir() else {}
+    if ec1 != 0 or ec2 != 0 or sorted(first) != ["1.wav", "log.log", "sheet.cue"] \
+       or sorted(second) != sorted(first):
+        fail(f"overwrite_existing_accepted: exits {ec1} and {ec2}, files "
+             f"{sorted(first)} then {sorted(second)}; want 0, 0 and the same three")
+        return
+    for name in ("1.wav", "sheet.cue"):
+        if first[name] != second[name]:
+            fail(f"overwrite_existing_accepted: {name} differs with the flag")
+    named = [b"--overwrite-existing" in first["log.log"],
+             b"--overwrite-existing" in second["log.log"]]
+    if named != [False, True]:
+        fail(f"overwrite_existing_accepted: the flag is named in the first and "
+             f"second logs {named}; want only the second, the log it rewrote")
+
+
 def sc_cue_rem_keys():
     """A METADATA KEY'S OTHER BYTES ARE WRITTEN AS `_` IN THE CUE'S REM KEY.
 
