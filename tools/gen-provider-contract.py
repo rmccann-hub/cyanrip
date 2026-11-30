@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -35,7 +36,6 @@ SRC = "src"
 # emitted by cyanrip_log() is treated as stable API. Keeping this list short and
 # explicit is the point: an unlisted line is a promise.
 UNSTABLE_SUBSTRINGS = (
-    "progress - ",            # \r-redrawn progress, stdout only
     "Flushing encoders",      # stdout only
     "Trying to quit",         # stdout only
     "Force quitting",         # stdout only
@@ -94,6 +94,11 @@ FAIL_MECHANISMS = (
     (r"\bexit\s*\(\s*[1-9]",             "exit(non-zero)",        "**ends the process**"),
     (r"\breturn\s+AVERROR",               "return AVERROR(...)",   "**ends the function** with an FFmpeg error"),
     (r"total_error_count\s*(\+\+|\+=)",   "total_error_count++",   "increments a counter; **transfers no control by itself**"),
+    # From `.36` every increment names its cause through this one function
+    # (our round 43 lap 1 S7), and the line before it is the same diagnostic
+    # total_error_count++ followed: without it P5 lost `Frame read failed at
+    # LSN %i!` and `Sector EDC mismatch at LSN %i!`.
+    (r"\bcrip_count_error\s*\(",          "crip_count_error()",    "increments a counter; **transfers no control by itself**"),
     (r"\berr\s*=\s*[1-9]",                "err = N",               "sets a local flag; **transfers no control by itself**"),
     (r"\bret\s*=\s*[1-9]\s*;",           "ret = N;",              "sets a local flag; **transfers no control by itself**"),
 )
@@ -111,11 +116,17 @@ def exit_class_names():
     binary still printed each, and a consumer builds its error matcher from
     those two tables. A class added to the enum is recognised here without an
     edit, and one valued 0 is not taken for a failure."""
-    path = os.path.join(SRC, "cyanrip_main.h")
-    m = re.search(r"enum\s+CRIPExitCode\s*\{(.*?)\};",
+    return enum_nonzero("cyanrip_main.h", "CRIPExitCode")
+
+
+def enum_nonzero(header, name):
+    """The enumerators of `enum <name>` in src/<header> given a non-zero
+    value, each written `NAME = value`."""
+    path = os.path.join(SRC, header)
+    m = re.search(rf"enum\s+{name}\s*\{{(.*?)\}};",
                   open(path, encoding="utf-8").read(), re.S)
     if not m:
-        raise SystemExit(f"{path}: no `enum CRIPExitCode`, so P5 cannot tell "
+        raise SystemExit(f"{path}: no `enum {name}`, so P5 cannot tell "
                          "which returns end a failure path")
     return tuple(n for n, v in re.findall(r"\b([A-Z][A-Z0-9_]*)\s*=\s*(-?\d+)",
                                           m.group(1)) if int(v) != 0)
@@ -137,6 +148,17 @@ def fail_mechanisms():
              "**ends the process** with a P4 exit class"),
             (rf"->exit_class\s*=\s*(?:{alt})\s*;", "->exit_class = CRIP_EXIT_<class>;",
              "sets the run's exit class; **transfers no control by itself**"),
+        ))
+        # How a MusicBrainz lookup stopped, from `.36` (UX F2): musicbrainz.c
+        # sets and returns these where it set and returned 1, so without them
+        # P5 lost `Release ID %s not found on MusicBrainz!` and five more.
+        # Read from the enum, as the exit classes are.
+        mb = "|".join(enum_nonzero("musicbrainz.h", "CRIPMbResult"))
+        _FAIL.extend((
+            (rf"\breturn\s+(?:{mb})\s*;", "return CRIP_MB_<stop>;",
+             "**ends the function** non-zero"),
+            (rf"\bret\s*=\s*(?:{mb})\s*;", "ret = CRIP_MB_<stop>;",
+             "sets a local flag; **transfers no control by itself**"),
         ))
     return _FAIL
 
@@ -353,9 +375,16 @@ STRINGIFY_RUN = re.compile(
 # progress bar and ETA, and asked (round 5 A1) for it to be declared rather than
 # hidden behind "%s". Derive the pieces from the snprintf formats that build the
 # buffer, in source order, so the shape stays generated rather than described.
+#
+# The buffer may be a struct's member, `p->line` or `s.line`: the progress
+# line's is, since the upstream sync of 2026-10-12 moved it into a struct
+# (`CRIPRipProgress`). A bare identifier was all this read until then, so the
+# progress line's row left P2a at `92256ddc` with nothing saying it had, and
+# P3's `\r` and `%s` were all a consumer could find (our US-43).
 COMPOSED_EMIT = re.compile(
     r'cyanrip_log\s*\(\s*(?P<target>[A-Za-z_][A-Za-z0-9_>\-\.]*)\s*,\s*\d+\s*,\s*'
-    r'(?P<lit>"(?:[^"\\]|\\.)*")\s*,\s*(?P<buf>[a-z_][a-z0-9_]*)\s*\)')
+    r'(?P<lit>"(?:[^"\\]|\\.)*")\s*,\s*'
+    r'(?P<buf>[a-z_][a-z0-9_]*(?:\s*(?:->|\.)\s*[a-z_][a-z0-9_]*)?)\s*\)')
 
 # The literal must be a fixed prefix (possibly empty) followed by one %s and
 # nothing else -- `"%s"` or `"Cache probe:    %s\n"`. Anything with a second
@@ -391,9 +420,13 @@ INTTYPES = {
     "PRId8":  "hhd", "PRIu8":  "hhu", "PRIx8":  "hhx", "PRIi8":  "hhi",
 }
 
+# The literals after the macro may be none: a format can end in one, as
+# `Ripping errors:`'s count does, `"%" PRIu64`, and the progress line's
+# `", errors - %" PRIu64`. Requiring one read the first as a bare `%` and
+# published the second's segment as `, errors - %`.
 INTTYPE_RUN = re.compile(
     r'[\s\\]*(PRI[diux](?:8|16|32|64))[\s\\]*'
-    r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)+)')
+    r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)*)')
 
 
 def render_literal(raw):
@@ -530,6 +563,85 @@ def snprintf_parts(text, buf, lo, hi):
     return parts
 
 
+def is_char_buffer(text, buf, lo, hi):
+    """Whether `buf`, as an emit in text[lo:hi] names it, is a char array.
+
+    A bare name must be declared `char buf[...]` in the emitting function. A
+    member, `base->member` or `base.member`, must belong to a struct whose
+    definition in this file declares `char member[...]`, `base` being
+    declared in the emitting function, its parameters included, as a pointer
+    to that struct for `->` and as one for `.`. Read from the declarations,
+    never from the names, so a member that is not a char array is not taken
+    for a buffer (US-43)."""
+    m = re.fullmatch(r"([a-z_]\w*)(->|\.)([a-z_]\w*)", buf)
+    if not m:
+        return bool(re.search(r'\bchar\s+' + re.escape(buf) + r'\s*\[',
+                              text[lo:hi]))
+    base, op, member = m.groups()
+    decl = re.search(r'\b(?:struct\s+)?([A-Za-z_]\w*)\s*'
+                     + (r'\*\s*' if op == "->" else r'\s')
+                     + re.escape(base) + r'\s*[,);=]', text[lo:hi])
+    if not decl:
+        return False
+    typ = decl.group(1)
+    blank = blank_noncode(text)
+    for sm in re.finditer(r'\bstruct\s+(?:([A-Za-z_]\w*)\s*)?\{', blank):
+        end = _block_end(blank, sm.end() - 1)
+        tail = re.match(r'\s*([A-Za-z_]\w*)\s*;', blank[end:])
+        if sm.group(1) != typ and not (tail and tail.group(1) == typ):
+            continue
+        if re.search(r'\bchar\s+' + re.escape(member) + r'\s*\[',
+                     blank[sm.end():end]):
+            return True
+    return False
+
+
+def progress_rate():
+    """(interval in ms, [actions]) of the progress line, read from
+    cyanrip_main.c: the redraw interval its report function keeps, and the
+    literal actions its callers pass. Refuses rather than publish a rate or
+    an action the source no longer has."""
+    text = open(os.path.join(SRC, "cyanrip_main.c"), encoding="utf-8").read()
+    m = re.search(r"^#define\s+CRIP_PROGRESS_INTERVAL_US\s+(\d+)\b", text, re.M)
+    if not m:
+        sys.exit("gen-provider-contract: no CRIP_PROGRESS_INTERVAL_US in "
+                 "cyanrip_main.c, so P2a cannot state the progress line's rate")
+    actions = []
+    for call in re.finditer(r"\bcrip_progress_report\s*\(", text):
+        # The call's third argument, split at the commas outside brackets
+        # and literals.
+        depth, i, args, cur = 1, call.end(), [], ""
+        while i < len(text) and depth:
+            c = text[i]
+            if c == '"':
+                j = i + 1
+                while j < len(text) and text[j] != '"':
+                    j += 2 if text[j] == "\\" else 1
+                cur += text[i:j + 1]
+                i = j + 1
+                continue
+            if c in "([":
+                depth += 1
+            elif c in ")]":
+                depth -= 1
+            if c == "," and depth == 1:
+                args.append(cur)
+                cur = ""
+            elif depth:
+                cur += c
+            i += 1
+        args.append(cur)
+        if len(args) < 3:
+            continue
+        for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', args[2]):
+            if lit not in actions:
+                actions.append(lit)
+    if not actions:
+        sys.exit("gen-provider-contract: no literal action passed to "
+                 "crip_progress_report() in cyanrip_main.c")
+    return int(m.group(1)) // 1000, actions
+
+
 def composed(text):
     """Reconstruct buffer-composed log lines.
 
@@ -561,7 +673,7 @@ def composed(text):
         if not lit_m:
             continue
         prefix = lit_m.group(1).replace("\\n", "").replace("\\t", " ")
-        buf = m.group("buf")
+        buf = re.sub(r"\s+", "", m.group("buf"))
         emit_line = text[:m.start()].count("\n") + 1
         lo = func_start(text, m.start())
 
@@ -574,8 +686,7 @@ def composed(text):
         # buffer is a char array declared in the emitting function; that is
         # the discriminator, and it is read from the source rather than
         # guessed from the name.
-        if not re.search(r'\bchar\s+' + re.escape(buf) + r'\s*\[',
-                         text[lo:m.start()]):
+        if not is_char_buffer(text, buf, lo, m.start()):
             continue
 
         parts = snprintf_parts(text, buf, lo, m.start())
@@ -1719,6 +1830,85 @@ def write_cdtext_image(td):
         f.write(toc)
 
 
+CDTEXT_FIXTURE = os.path.join("tests", "fixtures", "cdtext.toc")
+
+
+def cdtext_lines(binary):
+    """What the `CD-TEXT:` lines print for tests/fixtures/cdtext.toc, beside
+    what the .toc gives, for P2b (our round 43 lap 1 S17, Platterpus's audit
+    F7).
+
+    Returns (keys, summary, printed, given): keys as cdtext.h's table lists
+    them, [(key, "cdtext.h:N")]; the `CD-TEXT:` line the run printed;
+    printed[level] = [(key, value, value column)] in the order printed; and
+    given[level] = {key: value} from the .toc. A level is "disc" or a track
+    number. Refuses, rather than describe a run it could not make."""
+    keys = [k for k in diag_source_keys() if k[1].startswith("cdtext.h:")]
+    toc = open(CDTEXT_FIXTURE, encoding="utf-8").read()
+
+    def norm(name):
+        return name.lower().replace("_", "")
+    by_norm = {norm(k): k for k, _ in keys}
+    given = {}
+    for i, part in enumerate(re.split(r"^TRACK\b", toc, flags=re.M)):
+        level = "disc" if i == 0 else i
+        for name, value in re.findall(r'^\s*([A-Z_]+)\s+"((?:[^"\\]|\\.)*)"\s*$',
+                                      part, re.M):
+            if norm(name) not in by_norm:
+                sys.exit(f"gen-provider-contract: {CDTEXT_FIXTURE} sets {name}, "
+                         f"which cdtext.h's table does not read")
+            given.setdefault(level, {})[by_norm[norm(name)]] = value
+
+    with tempfile.TemporaryDirectory() as td:
+        shutil.copy(CDTEXT_FIXTURE, td)
+        with open(os.path.join(td, "cdtext.bin"), "wb") as f:
+            f.write(bytes(600 * 2352))
+        # cwd: libcdio's cdrdao driver opens a .toc's FILE by its raw relative
+        # path, so the image loads only from its own directory.
+        r = subprocess.run([os.path.abspath(binary), "-d", "cdtext.toc", "-I",
+                            "-N", "-A", "-U", "-P", "0"], cwd=td,
+                           capture_output=True, timeout=60, env=OFFLINE)
+    lines = r.stdout.decode("utf-8", errors="replace").splitlines()
+    summary = [ln for ln in lines if ln.startswith("CD-TEXT:")]
+    if r.returncode != 0 or len(summary) != 1:
+        sys.exit(f"gen-provider-contract: -I on {CDTEXT_FIXTURE} exited "
+                 f"{r.returncode} with {len(summary)} `CD-TEXT:` line(s)")
+    printed, level, track = {}, None, None
+    for ln in lines:
+        m = re.match(r"^Track (\d+) info:$", ln)
+        if m:
+            track = int(m.group(1))
+        if ln.startswith("CD-TEXT:"):
+            level = "disc"
+            continue
+        if ln == "  CD-TEXT:":
+            level = track
+            continue
+        m = re.match(r"^    ([a-z_]+): +(.*)$", ln)
+        if level is not None and m:
+            printed.setdefault(level, []).append(
+                (m.group(1), m.group(2), len(ln) - len(m.group(2))))
+            continue
+        level = None
+    # What P2b says of every block, checked here rather than described.
+    order = [k for k, _ in keys]
+    for lv, rows in printed.items():
+        if len({col for _, _, col in rows}) != 1:
+            sys.exit(f"gen-provider-contract: the {lv} CD-TEXT block's values "
+                     f"are not aligned: {rows}")
+        if rows[0][2] != max(len(k) for k, _, _ in rows) + 6:
+            sys.exit(f"gen-provider-contract: the {lv} CD-TEXT block's values "
+                     f"do not start one space after its longest key's colon")
+        at = [order.index(k) for k, _, _ in rows]
+        if at != sorted(at):
+            sys.exit(f"gen-provider-contract: the {lv} CD-TEXT block is not in "
+                     f"cdtext.h's order: {[k for k, _, _ in rows]}")
+    if set(printed) != set(given):
+        sys.exit(f"gen-provider-contract: CD-TEXT was printed for {sorted(printed, key=str)} "
+                 f"and the .toc sets it for {sorted(given, key=str)}")
+    return keys, summary[0], printed, given
+
+
 def diag_records(binary):
     """Three real records, covering the three shapes the emitter has.
 
@@ -2020,16 +2210,28 @@ def emit(binary):
     w("- **`Ripping errors:` - what it counts.** Reads the drive failed or")
     w("  returned no data for, encoder failures, and operational errors, over")
     w("  every read of the run, **and from round 30 paranoia's skips** - the")
-    w("  disc block's `SKIP:` directly above it, every `-Z` read included. When")
-    w("  any skip is counted the line says how many of the count they are,")
-    w("  `Ripping errors: N (including M paranoia skips)`, so **a line with no")
-    w("  suffix counts no skips, whichever build wrote it**: no earlier build")
-    w("  counted them. The `--diagnostics` record's `rip.ripping_errors` is the same N and")
-    w("  `rip.paranoia_skips` is M. **The exit code does not follow the skips**:")
-    w("  it is `1` when N less M is non-zero or the run aborted, so a rip whose")
-    w("  only errors are skips prints a non-zero count and exits `0`, which no")
-    w("  build before round 30 did. The progress line's `errors - N` counts the")
-    w("  same things for the read in progress.")
+    w("  disc block's `SKIP:` directly above it, every `-Z` read included.")
+    w("  **From `.36` the line names every part of N that is not zero**, after")
+    w("  the count, in one order, plural, and singular at 1 (our round 43 lap 1")
+    w("  S7): `frame reads with errors`, `sectors failing EDC`, `paranoia")
+    w("  skips`, `tracks not finished`, `disc lookups failed`, `disc IDs not")
+    w("  computed`, `arguments refused`, `allocations failed`, `cover art loads")
+    w("  failed`, `cover art writes failed`, `decoder setups failed`, `encoder")
+    w("  setups failed` and `encoders failed`; so `Ripping errors: 0`, and")
+    w("  `Ripping errors: 2614 (28 frame reads with errors, 2586 paranoia")
+    w("  skips)`. The parts sum to N, since every error is counted with its")
+    w("  cause. Nothing feeds `disc lookups failed` yet, so it never prints.")
+    w("  Builds `.30` to `.35` named the skips alone, `Ripping errors: N")
+    w("  (including M paranoia skips)`, and builds before them no part. A")
+    w("  MusicBrainz lookup that stops the run is not counted from `.36` (UX")
+    w("  F2), and one encoder failure under `-K` counts once, as `encoders")
+    w("  failed` (US-41). The `--diagnostics` record's `rip.ripping_errors` is")
+    w("  the same N and `rip.paranoia_skips` is M, the skips part. **The exit")
+    w("  code does not follow the skips**: it is `1` when N less M is non-zero")
+    w("  or the run aborted, so a rip whose only errors are skips prints a")
+    w("  non-zero count and exits `0`, which no build before round 30 did. The")
+    w("  progress line's `errors - N` counts the same things for the read in")
+    w("  progress.")
     w("")
 
     w("## P2 - Outputs: stable log lines (the API)")
@@ -2087,9 +2289,17 @@ def emit(binary):
     w("bare `%s` with none of its wordings, in the document whose whole purpose is")
     w("that the contract cannot describe behaviour we do not have.")
     w("")
-    for src_name in ("cyanrip_main.c", "cache_probe.c"):
+    # Every source file, not a list of two: `.36`'s `Ripping errors:` is
+    # composed in cyanrip_log.c, which the list left out, and the row read a
+    # bare `%s`. A row whose pieces cannot be derived is published only with
+    # no prefix, the one shape the warning below is true of: one with a
+    # prefix is already P2's row under that prefix, and a buffer that
+    # matches every line is the hazard the warning exists for.
+    for src_name in sorted(n for n in os.listdir(SRC) if n.endswith(".c")):
         src_text = open(os.path.join(SRC, src_name), encoding="utf-8").read()
         for emit_line, to_log, prefix, parts, ok in composed(src_text):
+            if not ok and prefix:
+                continue
             w(f"**`{src_name}:{emit_line}`** - reaches logfile: "
               f"{reaches_cell(to_log)}")
             w("")
@@ -2142,6 +2352,91 @@ def emit(binary):
                 w("see rather than guessing at the branches around them. In")
                 w("particular it does NOT claim any segment is unconditional.")
             w("")
+
+    ms, actions = progress_rate()
+    w("**The progress line is stable from `.36`** (our round 43 lap 1 S11 and")
+    w("round 42 lap 1 S25, accepted in Platterpus's round 42 lap 2 S14): the")
+    w("`cyanrip_main.c` row above whose segment 0 is the line's head. Its `%s` is")
+    w(", ".join(f"`{a}`" for a in actions[:-1])
+      + (f" or `{actions[-1]}`" if len(actions) > 1 else f"`{actions[-1]}`")
+      + ", and the clause after the")
+    w("percentage is the time to read the rest of the rip once at the recent")
+    w("rate, which restarts with each `-Z` pass. It goes to stdout only and is")
+    w(f"redrawn over itself with `\\r` (P3): at most every {ms} ms, and always on a")
+    w("read's first and last frame and where an interrupt stopped it, on a")
+    w("terminal and a pipe alike. Builds before `.36` redrew it on every frame and")
+    w("said `, ETA - ` where it now says `, rest of rip read once - `.")
+    w("")
+
+    keys, summary, printed, given = cdtext_lines(binary)
+    rows = [(name, line, s) for name, line, s, _ in stable if s.startswith("CD-TEXT:")]
+    w("### P2b - The `CD-TEXT:` lines")
+    w("")
+    head_rows = [r for r in rows if r[2] != "CD-TEXT:"]
+    block_rows = [r for r in rows if r[2] == "CD-TEXT:"]
+    w("What a disc's CD-TEXT prints, field by field (our round 43 lap 1 S17,")
+    w("Platterpus's audit F7). The header's `CD-TEXT:` line is P2's "
+      + " or ".join(f"`{name}:{line}`, `{s}`" for name, line, s in head_rows)
+      + "; its language is `unknown language` for a cdrdao `.toc` and a CUE")
+    w("sheet's own CD-TEXT lines, whose language libcdio 2.1.0 does not take")
+    w("from the source (`cdtext.c`), and libcdio's name for it otherwise."
+      + "".join(f" A track block's heading is `{name}:{line}`, `  CD-TEXT:`."
+                for name, line, _ in block_rows))
+    w("Beneath the header's line, the disc's fields, each `    <key>: <value>`;")
+    w("in a track's block, after its metadata, `  CD-TEXT:` and that track's")
+    w("fields the same way. Within a block the values start one space after the")
+    w("longest key's colon, and the fields come in libcdio's field order, which")
+    w("is the order of `cdtext.h`'s table below. A field the disc does not")
+    w("carry, or carries empty, is not printed; a track that carries none has no")
+    w("`  CD-TEXT:` block, and the header's line counts the tracks that do.")
+    w("")
+    w("**Stable:** the `CD-TEXT:` line in both forms, the keys as listed, the")
+    w("indentation, the alignment and the order. **Not wording:** each value,")
+    w("which is the disc's own text as libcdio returns it, written escaped as P2")
+    w("says, so a control character or a byte that is not UTF-8 shows as")
+    w("`<U+XXXX>` or `<0xHH>`.")
+    w("")
+    w(f"The columns are one `-I` run on `{CDTEXT_FIXTURE}`, a cdrdao image, by")
+    w("the build named at the top of this file, beside the values the `.toc`")
+    w(f"gives. Its line read `{summary}`.")
+    w("")
+    levels = ["disc"] + sorted(lv for lv in given if lv != "disc")
+    head = "| Key | Named at | " + " | ".join(
+        "Disc" if lv == "disc" else f"Track {lv}" for lv in levels) + " |"
+    w(head)
+    w("|---" * (2 + len(levels)) + "|")
+    for key, where in keys:
+        cells = []
+        for lv in levels:
+            want = given.get(lv, {}).get(key)
+            got = next((v for k, v, _ in printed.get(lv, []) if k == key), None)
+            if want is None and got is None:
+                cells.append("not in the `.toc`")
+            elif got is None:
+                cells.append("in the `.toc`, **not returned**")
+            elif got == want:
+                cells.append("returned as the `.toc` gives it")
+            else:
+                cells.append(f"returned as `{md_cell(got)}`, the `.toc` giving "
+                             f"`{md_cell(want)}`")
+        w(f"| `{key}` | `{where}` | " + " | ".join(cells) + " |")
+    w("")
+    asc = all(v.isascii() for lv in given.values() for v in lv.values())
+    w("**Character set.** libcdio 2.1.0's `cdio/cdtext.h` documents")
+    w("`cdtext_get_const()`, which cyanrip reads every field with, as returning")
+    w("UTF-8; cyanrip converts nothing. "
+      + ("Every value this fixture gives is ASCII, so the run shows bytes passed "
+         "through, not a conversion." if asc else
+         "This fixture gives values beyond ASCII; the columns say how each came "
+         "back."))
+    w("")
+    w("**Unverified on a disc** (`docs/OPEN-ITEMS.md` HW-4): CD-TEXT from a")
+    w("disc's lead-in reaches libcdio from the drive as binary packs, in a")
+    w("character code the disc declares, a path no `.toc`, CUE sheet or NRG")
+    w("image takes, and no drive here has read one. Which fields a pressed disc")
+    w("carries, the language libcdio names for it and the bytes it returns for")
+    w("text beyond ASCII are not known from any run.")
+    w("")
 
     w("## P3 - Unstable wording, and stdout-only routing")
     w("")

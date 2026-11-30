@@ -47,6 +47,12 @@ struct cyanrip_ctx;
  * printed before the command line has been parsed. */
 void crip_diag_enable(const char *path);
 
+/* Whether the path crip_diag_enable() was given can be opened for writing,
+ * asked before the drive opens: 0, or the errno that says why not. Nothing
+ * already at the path is changed, and a file the check made is removed. 0
+ * when no path was given. */
+int crip_diag_check_path(void);
+
 /* Every cyanrip_log() message, before it is routed anywhere. */
 void crip_diag_record(const char *format, va_list args) av_printf_format(1, 0);
 

@@ -155,20 +155,71 @@ def crip(*args, cwd=None, env=None):
     return r.returncode, r.stdout.decode(errors="replace")
 
 
-def ripping_errors(text):
-    """The log's `Ripping errors:` line as (count, skips, line), or None.
+# `Ripping errors:`'s parts in the order the line names them, each as
+# (singular, plural): our round 43 lap 1 S7, word for word, written out here
+# rather than read from the source, so the line is held to the lap
+RIPPING_ERROR_PARTS = (
+    ("frame read with errors", "frame reads with errors"),
+    ("sector failing EDC", "sectors failing EDC"),
+    ("paranoia skip", "paranoia skips"),
+    ("track not finished", "tracks not finished"),
+    ("disc lookup failed", "disc lookups failed"),
+    ("disc ID not computed", "disc IDs not computed"),
+    ("argument refused", "arguments refused"),
+    ("allocation failed", "allocations failed"),
+    ("cover art load failed", "cover art loads failed"),
+    ("cover art write failed", "cover art writes failed"),
+    ("decoder setup failed", "decoder setups failed"),
+    ("encoder setup failed", "encoder setups failed"),
+    ("encoder failed", "encoders failed"),
+)
 
-    From round 30 the count includes paranoia's skips, and a suffix says how
-    many of it they are; `skips` is that figure, 0 with no suffix. The suffix
-    is printed whenever skips were counted, so a line without one counts
+
+def ripping_errors_line(**parts):
+    """The `Ripping errors:` line `.36` prints for these parts, keyed by the
+    plural with spaces as underscores: ripping_errors_line(paranoia_skips=3).
+    Built from S7's table above, the count their sum."""
+    known = {plural.replace(" ", "_"): (one, plural)
+             for one, plural in RIPPING_ERROR_PARTS}
+    for key in parts:
+        if key not in known:
+            raise KeyError(f"no part {key!r} in S7's list")
+    named = [f"{parts[p.replace(' ', '_')]} {one if parts[p.replace(' ', '_')] == 1 else p}"
+             for one, p in RIPPING_ERROR_PARTS
+             if parts.get(p.replace(" ", "_"))]
+    total = sum(parts.values())
+    return f"Ripping errors: {total}" + (f" ({', '.join(named)})" if named else "")
+
+
+def ripping_errors(text):
+    """The log's `Ripping errors:` line as (count, skips, line, parts), or
+    None; parts maps each part the line names, by its plural, to its count.
+
+    From round 30 the count includes paranoia's skips. From `.36` the line
+    names every part of the count that is not zero, in S7's order (our round
+    43 lap 1 S7); `skips` is the `paranoia skips` part, 0 when the line names
     none. Matched to the end of the line: a pattern anchored after the digits
-    alone stopped matching the moment the suffix existed, which is the shape
-    a strict consumer would hit, and this file had three of them."""
-    m = re.search(r"(?m)^Ripping errors: (\d+)"
-                  r"(?: \(including (\d+) paranoia skips?\))?$", text)
+    alone stopped matching the moment a suffix existed, which is the shape a
+    strict consumer would hit, and this file had three of them. A part named
+    out of S7's order, or not in it, is no match."""
+    m = re.search(r"(?m)^Ripping errors: (\d+)(?: \((.+)\))?$", text)
     if not m:
         return None
-    return int(m.group(1)), int(m.group(2) or 0), m.group(0)
+    parts = {}
+    at = 0
+    for item in (m.group(2).split(", ") if m.group(2) else []):
+        pm = re.fullmatch(r"(\d+) (.+)", item)
+        if not pm:
+            return None
+        n, name = int(pm.group(1)), pm.group(2)
+        while at < len(RIPPING_ERROR_PARTS) and \
+                name != RIPPING_ERROR_PARTS[at][int(n != 1)]:
+            at += 1
+        if at == len(RIPPING_ERROR_PARTS) or n == 0:
+            return None
+        parts[RIPPING_ERROR_PARTS[at][1]] = n
+        at += 1
+    return int(m.group(1)), parts.get("paranoia skips", 0), m.group(0), parts
 
 
 def disc_skips(text):
@@ -847,6 +898,21 @@ def sc_mixed():
     rip("nodata", "mixed.cue", "-X")
     expect("nodata", "2.flac:2", "3.flac:2", "log.log", "sheet.cue")
 
+    # ...and its CUE sheet names only the files the rip wrote, read from the
+    # rip's folder: `.35`'s named the data track's `1.bin`, which -X never
+    # writes, under a TRACK 01 (US-46, our round 43 lap 1 S5). -J's sheet is
+    # the one the same rip writes, so it is held against the same folder.
+    written = sorted(p.name for p in (WORK / "out_nodata").glob("*.flac"))
+    rip("nodata_cue", "mixed.cue", "-X", "-J")
+    for name in ("nodata", "nodata_cue"):
+        sheet = (WORK / f"out_{name}" / "sheet.cue").read_text(encoding="utf-8").splitlines()
+        named = [m.group(1) for m in (re.match(r'^FILE "(.*)" \S+$', ln) for ln in sheet) if m]
+        tracks = [ln.split()[1] for ln in sheet if ln.startswith("  TRACK ")]
+        if written != ["2.flac", "3.flac"] or named != written or tracks != ["02", "03"]:
+            fail(f"mixed: -X{' -J' if name.endswith('_cue') else ''}: the CUE sheet "
+                 f"names files {named} and tracks {tracks}; the -X rip wrote "
+                 f"{written}, and want tracks 02 and 03 alone")
+
     # Every sector's EDC is checked, so a damaged one is caught even when the
     # read itself succeeds
     if "Sector EDC:    all 150 sectors match" not in (WORK / "mixed.log").read_text(encoding="utf-8"):
@@ -1213,11 +1279,14 @@ def sc_filters():
     # track: the flag, no claim of de-emphasis, and FLAGS PRE telling a
     # player the file still needs it. Read from the logfile and the cue, the
     # two artifacts that persist; sc_deemph_with_hdcd covers -H -W.
+    # From .36 the line says whether the sub-code was read, and an image has
+    # none to read (our round 43 lap 1 S14, Platterpus's lap 2 S7).
     off_log = (WORK / "out_off" / "log.log").read_text(encoding="utf-8")
     emph = re.findall(r"^  Preemphasis:   (.*)$", off_log, re.M)
-    if emph != ["present (TOC)", "present (TOC)"]:
+    if emph != ["present (TOC; subcode not read)"] * 2:
         fail(f"-W: the logfile's Preemphasis lines are {emph}, wanted "
-             "'present (TOC)' on both flagged tracks and nothing after it")
+             "'present (TOC; subcode not read)' on both flagged tracks and "
+             "nothing after it")
     off_cue = (WORK / "out_off" / "sheet.cue").read_text(encoding="utf-8")
     if off_cue.count("    FLAGS PRE\n") != 2:
         fail("-W: the cue does not flag both pre-emphasised tracks PRE")
@@ -1631,6 +1700,92 @@ def raw_tags(path):
     return None
 
 
+def sc_overwrite_existing_accepted():
+    """--overwrite-existing IS ACCEPTED, LONG-ONLY, AND CHANGES NOTHING.
+
+    UX F24's first step, our round 42 lap 1 S21, which Platterpus's lap 2 S12
+    accepted: every rip overwrites what it writes, so the flag is a no-op a
+    caller can send before a later build refuses to overwrite without it.
+    Its `--help` text is our round 43 lap 1 S6's, word for word, held here
+    against that lap's wording. A second rip into the first's folder, with
+    the flag, leaves the same files with the same audio and sheet, and its
+    own log, which names the flag where the first's does not.
+    """
+    text = ("Overwrite files this rip would write that already exist, which every "
+            "rip does now; accepted so a caller can ask for it")
+    _, helptext = crip("--help")
+    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--overwrite-existing")]
+    if len(rows) != 1 or not re.fullmatch(r"    --overwrite-existing: +" + re.escape(text)
+                                          + r" \(default: false\)", rows[0]):
+        fail(f"overwrite_existing_accepted: --help's row is {rows}, want one, "
+             f"long-only, reading {text!r}")
+    out = WORK / "out_overwrite"
+    shutil.rmtree(out, ignore_errors=True)
+    args = ["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-l", "1",
+            "-o", "wav", "-D", out, "-F", "{track}", "-L", "log", "-M", "sheet"]
+    ec1, _ = crip(*args)
+    first = {p.name: p.read_bytes() for p in out.iterdir()} if out.is_dir() else {}
+    ec2, _ = crip(*args, "--overwrite-existing")
+    second = {p.name: p.read_bytes() for p in out.iterdir()} if out.is_dir() else {}
+    if ec1 != 0 or ec2 != 0 or sorted(first) != ["1.wav", "log.log", "sheet.cue"] \
+       or sorted(second) != sorted(first):
+        fail(f"overwrite_existing_accepted: exits {ec1} and {ec2}, files "
+             f"{sorted(first)} then {sorted(second)}; want 0, 0 and the same three")
+        return
+    for name in ("1.wav", "sheet.cue"):
+        if first[name] != second[name]:
+            fail(f"overwrite_existing_accepted: {name} differs with the flag")
+    named = [b"--overwrite-existing" in first["log.log"],
+             b"--overwrite-existing" in second["log.log"]]
+    if named != [False, True]:
+        fail(f"overwrite_existing_accepted: the flag is named in the first and "
+             f"second logs {named}; want only the second, the log it rewrote")
+
+
+def sc_cue_rem_keys():
+    """A METADATA KEY'S OTHER BYTES ARE WRITTEN AS `_` IN THE CUE'S REM KEY.
+
+    US-49, from the outside audit; our round 43 lap 1 S61. The key reached the
+    sheet raw, uppercased: `-a 'we"ird<newline>key=v1'` wrote `REM WE"IRD`
+    and then a line `KEY "v1"`. Each byte that is not a letter, a digit or `_`
+    is now `_`, the set Platterpus's REM reader takes
+    (platterpus@728d4f9e:src/platterpus/cue_validate.py:254-256), whose key
+    pattern is applied here to every REM line. A rip given no -a is the
+    record of the keys cyanrip sets itself: each of its REM lines must be in
+    this sheet unchanged.
+    """
+    def sheet(name, *extra):
+        out = WORK / f"out_{name}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                     "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                     "-M", "sheet", *extra)
+        path = out / "sheet.cue"
+        if ec != 0 or not path.exists():
+            fail(f"cue_rem_keys: {name}: exit {ec}, sheet {'written' if path.exists() else 'missing'}")
+            return []
+        return path.read_bytes().decode("utf-8", errors="replace").splitlines()
+
+    plain = sheet("cue_keys_plain")
+    keyed = sheet("cue_keys", "-a", 'we"ird\nkey=v1:clé=v2:my key=v3')
+    if not plain or not keyed:
+        return
+    for want in ('REM WE_IRD_KEY "v1"', 'REM CL__ "v2"', 'REM MY_KEY "v3"'):
+        if want not in keyed:
+            fail(f"cue_rem_keys: no line {want!r} in the sheet: {keyed}")
+    if 'KEY "v1"' in keyed:
+        fail("cue_rem_keys: a key's newline still starts a line of its own")
+    rems = [ln for ln in keyed if ln.startswith("REM ")]
+    bad = [ln for ln in rems if not re.match(r'^REM [A-Za-z0-9_]{1,64} "[^"]*"$', ln)]
+    if len(rems) < 3 or bad:
+        fail(f"cue_rem_keys: {len(rems)} REM line(s), of which these have a key "
+             f"Platterpus's reader does not take: {bad}")
+    ours = [ln for ln in plain if ln.startswith("REM ")]
+    if len(ours) < 2 or any(ln not in keyed for ln in ours):
+        fail(f"cue_rem_keys: cyanrip's own REM lines {ours} are not all in the "
+             f"sheet unchanged: {rems}")
+
+
 def sc_tag_keys_in_capitals():
     """Every tag key we write is in capitals, and DISCTOTAL and TOTALDISCS are
     written as a pair. Platterpus's operator's ruling, their round 28 lap 6
@@ -1945,6 +2100,121 @@ def sc_cover_art_formats():
     if not held or not refused:
         fail(f"cover_art_formats: {held} pair(s) held and {refused} refused; a "
              "table that never says one of the two is not being tested")
+
+
+def sc_cover_files_saved():
+    """A COVER IS SAVED AS A FILE A MUXER TAKES, OR REFUSED WHEN IT IS LOADED.
+
+    A Targa, JPEG 2000, Sun Raster or JPEG-LS cover is saved, byte for byte.
+    US-54, our round 43 lap 3 S4; upstream report 34. The fallback named
+    each by its codec, `Front.targa`, `Front.jpeg2000`, `Front.sunrast` and
+    `Front.jpegls`, which FFmpeg 6.1.1's image muxer does not take, so the
+    rip ended `Unable to init lavf context: Invalid argument!`, exit 1,
+    before its first track. Each is named by an extension the muxer lists,
+    `tga`, `j2k`, `ras` and `jls`, and the saved file is held against the
+    picture it was loaded from, byte for byte. The picture's own codec is
+    ffprobe's, so a cover this ffmpeg made as something else says so.
+    """
+    if not FFPROBE or not FFMPEG:
+        skip("cover_files_saved: needs ffmpeg to make the pictures and ffprobe "
+             "to read their codecs")
+    pics = WORK / "cover_files"
+    pics.mkdir(exist_ok=True)
+    made = 0
+    for ext, codec in (("tga", "targa"), ("j2k", "jpeg2000"), ("ras", "sunrast"),
+                       ("jls", "jpegls")):
+        pic = pics / f"p.{ext}"
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(FIX / "art.png"),
+                        "-frames:v", "1", str(pic)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        got = probe(pic, "-select_streams", "v", "-show_entries",
+                    "stream=codec_name") if pic.exists() else ""
+        if got != codec:
+            unprobed(f"cover_files_saved: this ffmpeg made {got!r} for "
+                     f"p.{ext}, not {codec!r}")
+            continue
+        made += 1
+        out = WORK / f"out_cover_file_{ext}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                       "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                       "-C", f"Front={pic}")
+        saved = sorted(p.name for p in out.glob("Front.*")) if out.is_dir() else []
+        if ec != 0 or saved != [f"Front.{ext}"] or not (out / "1.wav").exists():
+            fail(f"cover_files_saved: a {codec} cover: exit {ec}, saved {saved}; "
+                 f"want exit 0, Front.{ext} and the track")
+            continue
+        if (out / f"Front.{ext}").read_bytes() != pic.read_bytes():
+            fail(f"cover_files_saved: Front.{ext} is not the {codec} picture it "
+                 f"was loaded from, byte for byte")
+        if f"    {out}/Front.{ext}" not in log.splitlines():
+            fail(f"cover_files_saved: the destination list does not name "
+                 f"{out}/Front.{ext}")
+    if not made:
+        fail("cover_files_saved: this ffmpeg made none of the four pictures, so "
+             "nothing was saved")
+
+    # A cover no muxer can save is refused when it is loaded, before any read,
+    # on the path a cover that cannot be read takes: a missing one's exit and
+    # footer, no folder, and the codec named as ffprobe names it, in capitals
+    # (US-29, our round 43 lap 1 S61; US-54, our lap 3 S4). An HEVC cover,
+    # which `.35` named Front.heif, is made with libx265 where this ffmpeg has
+    # it; an XPM cover, which falls to its codec's name, by hand, since ffmpeg
+    # reads XPM and writes none. Whether a muxer takes the name is ffmpeg's own
+    # answer for a copy to it: where it takes one, the cover must be saved.
+    def refusal_run(name, pic):
+        out = WORK / f"out_cover_refused_{name}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                        "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                        "-C", f"Front={pic}")
+        return out, ec, text.splitlines()
+
+    _, lost_ec, lost = refusal_run("missing", pics / "nosuch.png")
+    footer = [ln for ln in lost if ln.startswith(("Ripping errors:", "Rip completed:"))]
+    if lost_ec == 0 or len(footer) != 2:
+        fail(f"cover_files_saved: a missing cover exited {lost_ec} with footer "
+             f"{footer}; the refusal is held against that path")
+        return
+    xpm = pics / "p.xpm"
+    xpm.write_text('/* XPM */\nstatic char *p[] = {\n"2 2 2 1",\n"a c #FF0000",\n'
+                   '"b c #0000FF",\n"ab",\n"ba"\n};\n', encoding="ascii")
+    hevc = pics / "p.hevc"
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(FIX / "art.png"),
+                    "-vf", "scale=64:64", "-frames:v", "1", "-c:v", "libx265",
+                    "-x265-params", "log-level=error", str(hevc)],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    for pic, ext, codec in ((hevc, "heif", "hevc"), (xpm, "xpm", "xpm")):
+        got = probe(pic, "-select_streams", "v", "-show_entries",
+                    "stream=codec_name") if pic.exists() and pic.stat().st_size else ""
+        if got != codec:
+            unprobed(f"cover_files_saved: no {codec} cover was made "
+                     f"(ffprobe reads {got!r}); libx265 may be missing")
+            continue
+        r = subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(pic), "-c", "copy",
+                            "-frames:v", "1", str(pics / f"Front.{ext}")],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
+        # ffmpeg's words, not ours: single quotes keep them out of
+        # tools/message-witness.py's scan for our messages, which reads
+        # double-quoted literals
+        unsavable = 'Unable to choose an output format' in r.stderr.decode(errors="replace")
+        out, ec, lines = refusal_run(ext, pic)
+        line = f"Unsupported cover image: {codec.upper()}, which this build cannot save as a file!"
+        if not unsavable:
+            saved = sorted(p.name for p in out.glob("Front.*")) if out.is_dir() else []
+            if ec != 0 or saved != [f"Front.{ext}"] or line in lines:
+                fail(f"cover_files_saved: this ffmpeg muxes Front.{ext}, and a "
+                     f"{codec} cover exited {ec} saving {saved}")
+            continue
+        read = [ln for ln in lines if "Ripping and encoding" in ln
+                or ln == "Cover art destination(s):"]
+        if ec != lost_ec or line not in lines or out.exists() or read or \
+           [ln for ln in lines if ln.startswith(("Ripping errors:", "Rip completed:"))] != footer:
+            fail(f"cover_files_saved: a {codec} cover, which ffmpeg cannot mux as "
+                 f"Front.{ext}: exit {ec} (a missing cover's is {lost_ec}), "
+                 f"{'the' if line in lines else 'no'} line {line!r}, folder "
+                 f"{'made' if out.exists() else 'not made'}, {len(read)} line(s) "
+                 f"of reading or saving")
 
 
 def sc_art_local_name():
@@ -2485,6 +2755,14 @@ def sc_exit_codes():
         fail(f"exit_codes: a valid -I run exited {ec}, wanted 0")
 
 
+# The two qualifiers beneath `-- NOT a released build` (our round 43 lap 1
+# S54, word for word).
+UNDECLARED_QUALIFIER = ("                (not declared at build time; whether "
+                        "this commit was published is not checked by cyanrip)")
+WITHDRAWN_QUALIFIER = ("                (declared at build time, withdrawn: git "
+                       "reported changes in the tree)")
+
+
 def sc_handshake():
     # Every rip must record which pair of builds produced it. A log read months
     # later cannot otherwise tell a mutually-verified release from a mid-round
@@ -2548,6 +2826,26 @@ def sc_handshake():
                  f"declaration, so the log must disclaim, whatever the round "
                  f"state: {state!r}")
 
+        # And beneath that arm, why (US-48; our round 43 lap 1 S54, word for
+        # word, which Platterpus's lap 2 S10 accepted): not declared, or
+        # declared and withdrawn because git reported changes in the tree.
+        # Which one is the build's option and the generator's own reading of
+        # the tree, as above; the line must be the very next one.
+        if not expect_released:
+            want = ("                (declared at build time, withdrawn: git "
+                    "reported changes in the tree)" if declared else
+                    "                (not declared at build time; whether this "
+                    "commit was published is not checked by cyanrip)")
+            lines = log.splitlines()
+            at = [i for i, ln in enumerate(lines) if ln.startswith("Handshake:")]
+            nxt = lines[at[0] + 1] if at and at[0] + 1 < len(lines) else None
+            if nxt != want:
+                fail(f"handshake: the line after Handshake: is {nxt!r}, not "
+                     f"{want!r}")
+            if qualifier in log:
+                fail("handshake: an unreleased build's log carries the "
+                     f"released qualifier {qualifier!r}")
+
         # The declared rendering, which nothing tested until now -- it was
         # verified only by hand-run transcripts pasted into handshake laps.
         if expect_released:
@@ -2573,6 +2871,10 @@ def sc_handshake():
                         fail("handshake: the qualifier is not on the line "
                              f"immediately after Handshake:, it is {nxt!r}")
                     break
+            for other in ("(not declared at build time;", "withdrawn: git"):
+                if other in log:
+                    fail(f"handshake: a released build's log carries an "
+                         f"unreleased qualifier, {other!r}")
 
     # Without --consumer the log must say the caller did not identify itself,
     # rather than leaving the field absent -- a missing field prompts a
@@ -3316,6 +3618,267 @@ def sc_rip_index_checked_first():
                  "-D", WORK / "out_rip_index_cue")
     if ec != 0:
         fail(f"rip_index_checked_first: -J ignores -l, and exited {ec}")
+
+
+def _cue_track_flags(cue):
+    """Each TRACK of a cue sheet, in order, and whether FLAGS PRE follows it
+    before the next: the fixture's own declaration of its TOC flags."""
+    flags = []
+    for line in cue.read_text(encoding="utf-8").splitlines():
+        words = line.split()
+        if words[:1] == ["TRACK"]:
+            flags.append(False)
+        elif words[:1] == ["FLAGS"] and flags:
+            flags[-1] = "PRE" in words[1:]
+    return flags
+
+
+def sc_preemphasis_on_images():
+    """THE PRE-EMPHASIS FORMS AN IMAGE CAN REACH, .36's WORDS (R43-2).
+
+    Our round 43 lap 1 S14, which Platterpus's lap 2 S7 accepted: the
+    sub-code's flag is read on every track, and the line says both. An image
+    has no sub-code, so every track of one reads `(TOC; subcode not read)`,
+    and the TOC's half comes from the cue sheet's FLAGS PRE, read here from
+    the fixture rather than from anything cyanrip printed. Each form is taken
+    at its track's position, with the suffix the run asked for: the default
+    de-emphasises a flagged track, -W does not, and -E forces it on one that
+    is not flagged. The record's `preemphasis` says `toc` or `none` beside
+    it. The four forms that need the sub-code read, `both` among them, are
+    built in tests/logrender.c and tests/diagrecord.c; a drive's read of it
+    is HW-23 in docs/OPEN-ITEMS.md.
+    """
+    for img, extra, applied, forced in (("preemph.cue", [], True, False),
+                                        ("preemph.cue", ["-W"], False, False),
+                                        ("basic.cue", [], False, False),
+                                        ("basic.cue", ["-E"], True, True),
+                                        ("cdda.nrg", [], False, False)):
+        name = f"pe_{img.split('.')[0]}_{''.join(extra).strip('-') or 'def'}"
+        if img.endswith(".cue"):
+            flags = _cue_track_flags(WORK / img)
+        else:
+            flags = [False, False]   # gen_fixtures.py's NRG carries no flag
+        rec = WORK / f"{name}.json"
+        rip(name, img, "--diagnostics", rec, *extra)
+        text = (WORK / f"out_{name}" / "log.log").read_text(encoding="utf-8")
+        got = re.findall(r"^  Preemphasis:   (.*)$", text, re.M)
+        want = []
+        for pre in flags:
+            v = ("present (TOC; subcode not read)" if pre
+                 else "none detected (TOC; subcode not read)")
+            if pre and applied:
+                v += " (deemphasis applied)"
+            elif not pre and forced:
+                v += " (deemphasis forced)"
+            want.append(v)
+        if not any(flags) and img == "preemph.cue":
+            fail("preemphasis_on_images: preemph.cue flags no track, so "
+                 "nothing here reaches a present form")
+        if got != want:
+            fail(f"preemphasis_on_images: {img} {extra}: the track blocks' "
+                 f"lines are {got}, want {want}")
+        try:
+            states = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"]
+        except Exception as exc:
+            fail(f"preemphasis_on_images: {img} {extra}: no record: {exc}")
+            continue
+        vals = [s["preemphasis"] for s in states]
+        if vals != ["toc" if pre else "none" for pre in flags]:
+            fail(f"preemphasis_on_images: {img} {extra}: the record's "
+                 f"preemphasis is {vals} for TOC flags {flags}")
+
+
+def _pcm_peak(data, lo, hi):
+    """max |sample| / 32768 of the s16le bytes data[lo:hi], bytes outside
+    data counting as silence, as a rip writes the samples a read offset
+    reaches before LSN 0"""
+    lo, hi = max(lo, 0), min(hi, len(data))
+    if hi <= lo:
+        return 0.0
+    return max(abs(x) for x in struct.unpack(f"<{(hi - lo) // 2}h", data[lo:hi])) / 32768
+
+
+def _pregap_peak_line(amp):
+    db = 20 * math.log10(amp) if amp > 0 else float("-inf")
+    return "    Pregap sample peak: %.1f%% (%.1f dBFS), not ripped" % (100 * amp, db)
+
+
+def _track_block(text, num):
+    m = re.search(rf"^Track {num} read.*?(?=^Track \d+ read|\Z)", text, re.M | re.S)
+    return m.group(0) if m else ""
+
+
+def sc_pregap_sample_peak():
+    """THE SPAN BEFORE TRACK 1, MEASURED AND NOT RIPPED, since .36 (US-21).
+
+    Our round 36 lap 1 S17's wording, put for .36 in our round 43 lap 1 S60
+    and accepted in Platterpus's lap 2 S11: in a rip whose track 1 starts
+    after LSN 0, track 1's block carries the sample peak of LSN 0 to its
+    start, read with the tracks' read offset, and no other block does. Every
+    expected value is computed here from the image's bytes:
+      * pregap.cue, whose track 1 starts at 00:02:00 over cdda.bin's music;
+      * a built image whose span is a quiet tone with a louder last 667
+        samples, before the same music, ripped at -s 0, +667 and -667, so
+        each offset gives a different peak and one applied the wrong way, or
+        not at all, gives another's;
+      * the same image with a span of digital silence: `-inf dBFS`.
+    And no line where the span is ripped (`-p 1=merge`, `-p 1=track`) or
+    where track 1 starts at LSN 0 (basic.cue). At -s 0 the built image's
+    track must rip as its source bytes, since a synthetic signal can rip
+    byte-swapped (docs/KNOWN-ISSUES.md), and the span's peak read the other
+    way round must differ, so the check can tell. A drive's read of a span
+    is HW-21 in docs/OPEN-ITEMS.md: no image stands in for one.
+    """
+    fs = 2352
+    src = (FIX / "cdda.bin").read_bytes()
+
+    # pregap.cue: track 1's INDEX 01, from the sheet itself
+    m = re.search(r"TRACK 01 AUDIO\s+INDEX 00 \S+\s+INDEX 01 (\d+):(\d+):(\d+)",
+                  (WORK / "pregap.cue").read_text(encoding="utf-8"))
+    start = (int(m.group(1)) * 60 + int(m.group(2))) * 75 + int(m.group(3)) if m else 0
+    if not start:
+        fail("pregap_sample_peak: pregap.cue's track 1 does not start after "
+             "LSN 0, so it cannot show the line")
+        return
+    rip("psp_def", "pregap.cue")
+    text = (WORK / "out_psp_def" / "log.log").read_text(encoding="utf-8")
+    want = _pregap_peak_line(_pcm_peak(src, 0, start * fs))
+    lines = re.findall(r"^.*Pregap sample peak:.*$", text, re.M)
+    if lines != [want] or want not in _track_block(text, 1).splitlines():
+        fail(f"pregap_sample_peak: pregap.cue: the log's lines are {lines}, "
+             f"want only {want!r}, in track 1's block")
+
+    # No line where there is no span, or where it was ripped
+    for name, img, extra in (("psp_basic", "basic.cue", []),
+                             ("psp_merge", "pregap.cue", ["-p", "1=merge"]),
+                             ("psp_track", "pregap.cue", ["-p", "1=track"])):
+        rip(name, img, *extra)
+        text = (WORK / f"out_{name}" / "log.log").read_text(encoding="utf-8")
+        if "Pregap sample peak:" in text:
+            fail(f"pregap_sample_peak: {img} {extra}: a Pregap sample peak: "
+                 f"line printed, and the span is "
+                 f"{'ripped' if extra else 'empty'}")
+
+    # A built span: a 1 kHz tone at 12.3% for all but its last 667 samples,
+    # which are at 40%, then the music of cdda.bin from sector 150 on
+    n = 150 * 588
+    tone = [int(round((4030 if i < n - 667 else 13107) *
+                      math.sin(2 * math.pi * 1000 * i / 44100))) for i in range(n)]
+    span = b"".join(struct.pack("<hh", v, v) for v in tone)
+    sheet = ('FILE "{0}.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 00 00:00:00\n'
+             '    INDEX 01 00:02:00\n')
+    for stem, body in (("htoa", span), ("htoa_silent", bytes(len(span)))):
+        (WORK / f"{stem}.bin").write_bytes(body + src[150 * fs:])
+        (WORK / f"{stem}.cue").write_text(sheet.format(stem), encoding="utf-8")
+    image = (WORK / "htoa.bin").read_bytes()
+
+    swapped = bytes(b for i in range(0, 150 * fs, 2) for b in (image[i + 1], image[i]))
+    if _pcm_peak(swapped, 0, 150 * fs) == _pcm_peak(image, 0, 150 * fs):
+        fail("pregap_sample_peak: the built span peaks the same read either "
+             "way round, so this cannot tell a byte-swapped read")
+    expected = {}
+    for shift in (0, 667, -667):
+        expected[shift] = _pcm_peak(image, shift * 4, 150 * fs + shift * 4)
+    if len(set(expected.values())) != 3:
+        fail(f"pregap_sample_peak: the built span peaks {expected} at -s 0, "
+             f"+667 and -667, so it cannot tell the offsets apart")
+
+    for stem, shift in (("htoa", 0), ("htoa", 667), ("htoa", -667),
+                        ("htoa_silent", 0)):
+        out = WORK / f"out_psp_{stem}_{shift}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, _ = crip("-d", WORK / f"{stem}.cue", "-N", "-A", "-U", "-s", str(shift),
+                     "-P", "0", "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log")
+        text = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+        if ec != 0:
+            fail(f"pregap_sample_peak: {stem} at -s {shift}: cyanrip exited {ec}")
+            continue
+        if stem == "htoa" and shift == 0:
+            pcm = (out / "1.pcm").read_bytes() if (out / "1.pcm").exists() else b""
+            if pcm != image[150 * fs:]:
+                fail("pregap_sample_peak: htoa.cue's track 1 did not rip as its "
+                     "source bytes, so nothing here is about the audio built")
+        body = WORK / f"{stem}.bin"
+        want = _pregap_peak_line(_pcm_peak(body.read_bytes(), shift * 4,
+                                           150 * fs + shift * 4))
+        if stem == "htoa_silent" and not want.endswith("0.0% (-inf dBFS), not ripped"):
+            fail(f"pregap_sample_peak: the silent span computes {want!r}")
+        lines = re.findall(r"^.*Pregap sample peak:.*$", text, re.M)
+        if lines != [want] or want not in _track_block(text, 1).splitlines():
+            fail(f"pregap_sample_peak: {stem}.cue at -s {shift}: the log's "
+                 f"lines are {lines}, want only {want!r}, in track 1's block")
+
+
+def sc_pregap_sample_peak_unread():
+    """A SPAN THAT DOES NOT READ IS `unknown`, NAMING THE SECTOR (US-21, .36).
+
+    Our round 43 lap 1 S60's second form, which Platterpus's lap 2 S11
+    accepted: `    Pregap sample peak: unknown (<reason>)`. tests/badsector.c
+    fails every read of pregap.bin's sector 40, inside the span before track
+    1 and outside every track. At -P 0, where the rip's own reads would fill
+    such a sector with zeros and call it read, the line must say the sector
+    did not read, not give a peak; and track 1 itself still reads clean,
+    with `Ripping errors: 0`, since the span is not part of the rip.
+
+    And the read is named to the stall watchdog: tests/slowcall.c holds
+    cyanrip's first cdio_cddap_read() 12 s, past the watchdog's 10 s, which
+    on pregap.cue without -O is the span's read, and the run must name it
+    while it waits and when it returns.
+    """
+    needs_preload_shim("pregap_sample_peak_unread")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    slow = os.environ.get("CYANRIP_SLOWCALL_SHIM")
+    if not shim or not Path(shim).exists() or not slow or not Path(slow).exists():
+        fail(f"pregap_sample_peak_unread: a shim was not built or not passed "
+             f"({shim!r}, {slow!r})")
+        return
+    bad = 40
+    count = WORK / "psp_unread.count"
+    out = WORK / "out_psp_unread"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="pregap.bin",
+               CRIP_BAD_SECTOR=str(bad), CRIP_BAD_OUT=str(count),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, _ = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                 "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+    failed = int(count.read_text(encoding="utf-8").strip()) if count.exists() else 0
+    text = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+    if failed < 1:
+        fail("pregap_sample_peak_unread: the shim failed no reads, so nothing "
+             "here is about a span that does not read")
+    else:
+        want = f"    Pregap sample peak: unknown (the read of LSN {bad} failed)"
+        lines = re.findall(r"^.*Pregap sample peak:.*$", text, re.M)
+        if ec != 0 or lines != [want] or want not in _track_block(text, 1).splitlines():
+            fail(f"pregap_sample_peak_unread: exit {ec}, the log's lines are "
+                 f"{lines}; want 0 and only {want!r}, in track 1's block")
+        errs = ripping_errors(text)
+        if "Track 1 read with no error reported." not in text.splitlines() or \
+                not errs or errs[0] != 0:
+            fail(f"pregap_sample_peak_unread: the span's failed read reached "
+                 f"the rip: {errs[2] if errs else 'no Ripping errors: line'}")
+
+    marker = WORK / "psp_slow.done"
+    marker.unlink(missing_ok=True)
+    env = dict(os.environ, LD_PRELOAD=slow, CRIP_SLOW_CALL="cdio_cddap_read",
+               CRIP_SLOW_SECS="12", CRIP_SLOW_OUT=str(marker),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, text = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                    "-o", "pcm", "-D", WORK / "out_psp_slow", "-F", "{track}",
+                    "-L", "log", env=env)
+    if not marker.exists():
+        fail("pregap_sample_peak_unread: cdio_cddap_read never slept, so the "
+             "run proves nothing")
+        return
+    what = "the pregap sample peak read for track 1"
+    for want in (f"Still waiting: {what} has not returned after 10s",
+                 f"{what} returned after 12s"):
+        if ec != 0 or want not in text.splitlines():
+            got = [ln for ln in text.splitlines()
+                   if "waiting" in ln.lower() or "returned after" in ln]
+            fail(f"pregap_sample_peak_unread: exit {ec}; no line {want!r}; "
+                 f"got {got}")
 
 
 def sc_toc_starts_increase():
@@ -5110,6 +5673,13 @@ def sc_disc_isrc_line():
     if results.get("plain") != results.get("prefer"):
         fail(f"disc_isrc_line: --prefer-disc-isrc, a no-op since .35, changed "
              f"what the files carry ({results})")
+    # Its help says so, the qualifier the malformed codes above need: `is
+    # always used` was more than the rip does (US-47, our round 43 lap 1 S5)
+    _, helptext = crip("--help")
+    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--prefer-disc-isrc")]
+    if len(rows) != 1 or "where it is valid ISO 3901" not in rows[0] or "always" in rows[0]:
+        fail(f"disc_isrc_line: --help's --prefer-disc-isrc row is {rows}; want one "
+             f"saying the disc's ISRC is used where it is valid ISO 3901, not always")
     if not any(passed.get(n) and usable.get(n) and passed[n] != usable[n]
                and results.get("plain", {}).get(n) == usable[n]
                for n in tracks):
@@ -5929,8 +6499,16 @@ def sc_golden_reference_matches_a_fresh_rip():
     at = next((i for i, l in enumerate(lines) if l.startswith("Handshake:")),
               None)
     if at is not None and lines[at].endswith(" -- released build"):
+        # Where the recorded argv put the record, which is beside `o` from
+        # `.36`: inside it, a folder the rip makes, the path is refused
+        # before the drive opens (UX F16)
+        if "--diagnostics" not in args[:-1]:
+            fail("golden_shape: the log says released build and the "
+                 "reference's argv writes no record to ask")
+            return
+        rec = args[args.index("--diagnostics") + 1]
         try:
-            declared = json.loads((WORK / "o" / "reference.diagnostics.json")
+            declared = json.loads((WORK / rec)
                                   .read_text(encoding="utf-8"))["cyanrip"][
                                       "released_build_declared"]
         except (OSError, ValueError, KeyError, TypeError) as e:
@@ -5948,10 +6526,23 @@ def sc_golden_reference_matches_a_fresh_rip():
             return
         lines[at] = lines[at][:-len(" -- released build")] + \
             " -- NOT a released build"
-        del lines[at + 1]
+        lines[at + 1] = UNDECLARED_QUALIFIER
         fresh = "\n".join(lines) + "\n"
         note("golden_shape: this build is released; its two release lines "
              "were compared in the unreleased shape the reference records")
+    elif (at is not None and at + 1 < len(lines)
+          and lines[at + 1] == WITHDRAWN_QUALIFIER):
+        # Declared, and withdrawn because git reported changes: the tree's
+        # state, which sc_handshake() holds, not the log's format.
+        if os.environ.get("CYANRIP_DECLARED_RELEASED") != "1":
+            fail("golden_shape: an undeclared build says its declaration was "
+                 "withdrawn")
+            return
+        lines[at + 1] = UNDECLARED_QUALIFIER
+        fresh = "\n".join(lines) + "\n"
+        note("golden_shape: this build was declared and withdrawn on a "
+             "changed tree; its qualifier was compared in the undeclared "
+             "shape the reference records")
 
     # A `-dirty` marker is a property of the TREE, not of the log format, and
     # it is already sc_golden_reference_is_from_a_clean_build()'s job. Left in,
@@ -6818,12 +7409,15 @@ def sc_argv_probe_reads_the_record():
 
     Platterpus's round 35 lap 8 S7 asked for `--diagnostics` in
     `docs/seam-commands.md` §7, at an unwritable path and with an empty value.
-    Both exit 0 and write no record, so an exit-status probe calls them
-    accepted, the defect `sc_argv_probe_names_what_it_did_not_see()` holds for
-    header fields. Three arms, each from one real invocation or the grading
+    Until `.36` both exited 0 and wrote no record, so an exit-status probe
+    called them accepted, the defect `sc_argv_probe_names_what_it_did_not_see()`
+    holds for header fields. Each arm from one real invocation or the grading
     function itself: a writable path is `accepted` only because the record is
-    there and parses; an unwritable one is `no record` carrying cyanrip's own
-    line; and no record with no line is `ignored`, which `--gate` refuses.
+    there and parses; an unwritable one is `refused` at 64 with cyanrip's own
+    line, from `.36`, which refuses it before the drive opens (UX F16); a path
+    that opens and will not take the record, /dev/full, is `no record`
+    carrying the line the write's failure prints at exit; and no record with
+    no line is `ignored`, which `--gate` refuses.
     """
     spec = importlib.util.spec_from_file_location(
         "crip_argv_probe", ROOT / "tools" / "probe-argv-surface.py")
@@ -6839,10 +7433,23 @@ def sc_argv_probe_reads_the_record():
              f"record was found")
     rec.unlink(missing_ok=True)
     got = mod.probe(str(CRIP), image, "--diagnostics", "/nonexistent/rec.json")
-    want = 'Couldn\'t open diagnostics path "/nonexistent/rec.json" for writing!'
-    if got[0] != "no record" or got[2] != want:
+    want = ('Couldn\'t open diagnostics path "/nonexistent/rec.json" for writing: '
+            f'{os.strerror(errno.ENOENT)}! Nothing was read; name a writable '
+            f'path, or leave out --diagnostics.')
+    if got[:3] != ("refused", 64, want):
         fail(f"argv_probe: --diagnostics at an unwritable path graded {got!r}; "
-             f"it writes no record and says {want!r}")
+             f"it is refused at 64 and says {want!r}")
+    if Path("/dev/full").exists():
+        got = mod.probe(str(CRIP), image, "--diagnostics", "/dev/full")
+        want = (f'Couldn\'t write diagnostics path "/dev/full": '
+                f'{os.strerror(errno.ENOSPC)}!')
+        if got[:3] != ("no record", 0, want):
+            fail(f"argv_probe: --diagnostics /dev/full graded {got!r}; it "
+                 f"opens, so the run goes on, and its write fails at exit "
+                 f"with {want!r}")
+    else:
+        unprobed("argv_probe: no /dev/full here, so a record lost at exit is "
+                 "graded only by the function below")
     got = mod.record_outcome("", str(WORK), "never-written.json")
     if got[0] != "ignored":
         fail(f"argv_probe: no record and no line graded {got!r}; that is a "
@@ -7853,6 +8460,15 @@ def sc_interrupt_deadlock():
     premise assertion needs F_GETPIPE_SZ and FIONREAD to establish that the
     pipe really is full before the signal is sent. A version of this that just
     slept would pass on a build where the writer was never blocked at all.
+
+    THE PIPE IS 8 KiB, set with F_SETPIPE_SZ. It was the default 64 KiB while
+    the progress line was redrawn on every frame, some 24 KiB a -Z pass, so it
+    filled in the first passes. Redrawn at most every 250 ms from `.36` (our
+    round 42 lap 1 S25), a pass on an image writes two lines and its
+    `Repeating ripping` line, about 230 bytes, and on a loaded machine the
+    default pipe held 34927 bytes after 30 s with the writer never blocked.
+    The premise is unchanged: the main thread parked in write(2) inside a -Z
+    pass, log_lock held. Only the bytes it takes to get there are fewer.
     """
     if not sys.platform.startswith("linux"):
         skip("interrupt_deadlock: needs Linux pipe introspection to assert "
@@ -7863,9 +8479,11 @@ def sc_interrupt_deadlock():
     import termios
     import threading
 
+    F_SETPIPE_SZ = 1031
     F_GETPIPE_SZ = 1032
 
     rfd, wfd = os.pipe()
+    fcntl.fcntl(wfd, F_SETPIPE_SZ, 8192)
     out = WORK / "out_deadlock"
     p = subprocess.Popen(
         [CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U", "-s", "0",
@@ -7896,14 +8514,14 @@ def sc_interrupt_deadlock():
             level = buffered()
             if level != last:
                 last, steady_since = level, time.monotonic()
-            elif (level > capacity - 8192 and
+            elif (level > capacity - 1024 and
                   time.monotonic() - steady_since > 1.0):
                 break
             if p.poll() is not None:
                 break
             time.sleep(0.02)
 
-        if p.poll() is not None or level <= capacity - 8192:
+        if p.poll() is not None or level <= capacity - 1024:
             p.kill(), p.wait()
             fail(f"interrupt_deadlock: the writer never blocked on the pipe "
                  f"({level} of {capacity} bytes buffered, exit {p.poll()}) -- "
@@ -8739,11 +9357,12 @@ def sc_enhanced_cd():
     if not re.search(r"^    End LSN:     11999 \(less 11400 frame CD-Extra "
                      r"session gap, read to: 599\)\n    Session gap: not "
                      r"determined \(the last-session query failed; 11400 frames "
-                     r"cut by assumption\)\n    Appended:    1 frames "
-                     r"of silence$", olog, re.M):
+                     r"cut by assumption\)\n    Appended:    6 samples "
+                     r"of silence \(1 frame past the last audio sector, not "
+                     r"read\)$", olog, re.M):
         fail("enhanced_cd/offset: track 2's block does not say it read to 599, "
-             "that the cut was assumed, and that it appended one frame of "
-             "silence")
+             "that the cut was assumed, and that it appended 6 samples of "
+             "silence, one frame past the last audio sector")
     if "read with errors" in olog:
         fail("enhanced_cd/offset: a track read with errors at +6 samples")
 
@@ -8964,10 +9583,18 @@ def sc_p0_bad_sector():
     m = ripping_errors(text)
     if m and m[1]:
         fail(f"p0_bad_sector: {m[2]!r} counts skips at -P 0, which cannot skip")
-    m = re.search(r"^Ripping errors: (\d+)$", text, re.M)
-    if not m or int(m.group(1)) < 1:
+    # From `.36` the line names the count's part, `frame reads with errors`
+    # (our round 43 lap 1 S7), and each such read printed libcdio's message
+    # after `cdio error: `, or `Frame read failed!`, where it failed: so the
+    # part is held to those lines, written by the read, not by the footer.
+    nb_read_errors = sum(1 for ln in lines if ln.startswith("cdio error: ")
+                         or ln == "Frame read failed!")
+    want = ripping_errors_line(frame_reads_with_errors=nb_read_errors)
+    got = next((ln for ln in lines if ln.startswith("Ripping errors:")), None)
+    if nb_read_errors < 1 or got != want:
         fail(f"p0_bad_sector: `Ripping errors:` does not count the bad sector "
-             f"({m.group(0) if m else 'absent'})")
+             f"as the {nb_read_errors} failed read(s) the log names: "
+             f"{got!r}, where {want!r}")
     if f"010: Unable to access sector {bad}: skipping..." not in lines:
         fail("p0_bad_sector: libcdio's line for the bad sector is not in the log")
     got = (out / "1.pcm").read_bytes() if (out / "1.pcm").exists() else b""
@@ -9536,6 +10163,204 @@ def sc_offset_search():
                      f"{[str(first + i) for i in range(3)]}, the disc's own numbers")
 
 
+def sc_offset_search_frame_edge():
+    """-f'S SCAN STAYS INSIDE ITS BUFFER, AND FINDS AN OFFSET IN ITS LAST FRAME.
+
+    US-55, our round 43 lap 3 S4. Each scan step checksums a frame, 588
+    samples read forward from the step, out to the radius from the middle of
+    a buffer of twice the radius, so for an offset above (radius - 1) * 588
+    samples the forward scan read up to 2348 bytes past the buffer: on `.35`,
+    memcheck reported `Invalid read of size 16` in search_for_offset(). The
+    scan now stops where its frame would leave the buffer, and an offset in
+    that last frame is found at the next radius. The disc and entry are
+    sc_offset_search()'s, through tests/fakear.c, at the first radius, 6
+    frames: +2940 is the last offset whose frame is inside, +2941 the first
+    in the last frame, and -3527 the backward scan's last, which ends at the
+    middle. Every forward scan that finds nothing runs to its end, so the
+    -3527 and +2941 searches each pass over the edge.
+
+    The over-read itself returns no offset either way, so only a checker
+    sees it: ASan in a sanitized build, where it ends the run, and memcheck
+    over the +2941 search in any other.
+    """
+    needs_preload_shim("offset_search_frame_edge")
+    shim = os.environ.get("CYANRIP_FAKEAR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"offset_search_frame_edge: the shim was not built or not passed ({shim!r})")
+        return
+    music = (FIX / "cdda.bin").read_bytes()
+    sectors = len(music) // 2352
+    (WORK / "edge.bin").write_bytes(music * 3)
+    lines = ['FILE "edge.bin" BINARY']
+    for i in range(3):
+        lsn = sectors * i
+        lines += [f"  TRACK {1 + i:02d} AUDIO",
+                  "    INDEX 01 %02d:%02d:%02d" % (lsn // 4500, lsn // 75 % 60, lsn % 75)]
+    (WORK / "edge.cue").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    retry = ("Was not able to find drive offset with a radius of 6 frames, "
+             "trying again with a larger radius...")
+    memcheck = None
+    for shift, radii in ((2940, 1), (2941, 2), (-3527, 1)):
+        urls = WORK / f"edge{shift}.urls"
+        body = WORK / f"edge{shift}.dbar"
+        urls.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_URL=str(urls),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        out = WORK / f"out_edge{shift}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, text = crip("-d", WORK / "edge.cue", "-N", "-U", "-s", str(shift),
+                        "-o", "wav", "-D", out, "-L", "log", env=env)
+        crcs = re.findall(r"^\s*Accurip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
+        url = urls.read_text(encoding="utf-8") if urls.exists() else ""
+        ids = re.findall(r"dBAR-(\d{3})-([0-9a-f]{8})-([0-9a-f]{8})-([0-9a-f]{8})\.bin", url)
+        if ec != 0 or len(crcs) != 3 or len(set(crcs)) != 1 or crcs[0] == "00000000" \
+           or len(ids) != 1:
+            fail(f"offset_search_frame_edge: -s {shift}: the rip exited {ec}, printed "
+                 f"{crcs} as its 450-frame checksums and asked {ids}")
+            continue
+        count, id1, id2, cddb = ids[0]
+        body.write_bytes(bytes([int(count)])
+                         + struct.pack("<III", int(id1, 16), int(id2, 16), int(cddb, 16))
+                         + b"".join(bytes([5]) + struct.pack("<II", 0x11111111, int(c, 16))
+                                    for c in crcs))
+        env["CRIP_FAKEAR_BODY"] = str(body)
+        if shift == 2941:
+            memcheck = env
+        ec, text = crip("-d", WORK / "edge.cue", "-f", env=env)
+        lines = text.splitlines()
+        want = f"Drive offset of {shift:+d} found (confidence: 3)!"
+        loaded = re.findall(r"^Loading data for track (\d+)\.\.\.$", text, re.M)
+        if ec != 0 or want not in lines or "AddressSanitizer" in text:
+            got = [ln for ln in lines if "ffset" in ln or "Sanitizer" in ln][:6]
+            fail(f"offset_search_frame_edge: {shift:+d}: -f exited {ec}; want 0 "
+                 f"and {want!r}; got {got}")
+        if (retry in lines) != (radii == 2) or loaded != ["1", "2", "3"] * radii:
+            fail(f"offset_search_frame_edge: {shift:+d}: loaded tracks {loaded}, "
+                 f"{'with' if retry in lines else 'without'} the larger radius; "
+                 f"want it found at radius {6 * radii}")
+
+    valgrind = shutil.which("valgrind")
+    if SANITIZED or not valgrind or not memcheck:
+        if not SANITIZED:
+            unprobed("offset_search_frame_edge: whether the scan reads past its "
+                     "buffer needs memcheck or ASan, and "
+                     + ("valgrind is not installed" if not valgrind
+                        else "the +2941 entry was not made"))
+        return
+    r = subprocess.run([valgrind, "--error-exitcode=99", CRIP, "-d", str(WORK / "edge.cue"),
+                        "-f"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       env=memcheck, timeout=100)
+    text = r.stdout.decode(errors="replace")
+    summary = re.search(r"ERROR SUMMARY: (\d+) errors", text)
+    if r.returncode != 0 or not summary or summary.group(1) != "0" or \
+       "Drive offset of +2941 found (confidence: 3)!" not in text.splitlines():
+        report = [ln for ln in text.splitlines() if "Invalid read" in ln
+                  or "search_for_offset" in ln][:4]
+        fail(f"offset_search_frame_edge: +2941 under memcheck: exit {r.returncode}, "
+             f"{summary.group(0) if summary else 'no ERROR SUMMARY'}: {report}")
+
+
+def curl_strerror(code):
+    """libcurl's own text for a CURLcode, asked of libcurl, or None"""
+    import ctypes
+    import ctypes.util
+    name = ctypes.util.find_library("curl")
+    if not name:
+        return None
+    try:
+        lib = ctypes.CDLL(name)
+    except OSError:
+        return None
+    lib.curl_easy_strerror.restype = ctypes.c_char_p
+    lib.curl_easy_strerror.argtypes = [ctypes.c_int]
+    return lib.curl_easy_strerror(code).decode()
+
+
+def sc_accuraterip_lookup_failed():
+    """A FAILED ACCURATERIP LOOKUP SAYS WHY ON ONE LINE, AND THE LOG `error`.
+
+    Our round 42 lap 1 S26 and S27, which Platterpus's lap 2 S16 accepted;
+    upstream report 33. `Unable to get AccuRIP DB data: %s` was followed by a line
+    holding only `!` where the transfer failed with nothing in its error
+    buffer, and wherever the Content-Type could not be read. No network
+    fails so on demand: tests/fakear.c's CRIP_FAKEAR_FAIL makes each failure
+    as that report's preload library did. The reason is libcurl's own text
+    for the code the shim returns, asked of libcurl here.
+    """
+    needs_preload_shim("accuraterip_lookup_failed")
+    shim = os.environ.get("CYANRIP_FAKEAR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"accuraterip_lookup_failed: the shim was not built or not passed ({shim!r})")
+        return
+    # `init` and `errorbuffer` are US-42 (our round 42 lap 1 S28): with no
+    # handle, every call went to libcurl on NULL and the failure printed the
+    # uninitialised error buffer, measured on `.35` as part of the DiscID
+    # left on the stack; and the buffer is read even where libcurl never
+    # held it, which memcheck sees below.
+    for mode, code in (("perform", 7), ("content-type", 48), ("init", 2),
+                       ("errorbuffer", 7)):
+        out = WORK / f"out_arfail_{mode}"
+        shutil.rmtree(out, ignore_errors=True)
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_FAIL=mode,
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-U", "-s", "0", "-P", "0",
+                        "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                        env=env)
+        lines = text.splitlines()
+        log = ((out / "log.log").read_text(encoding="utf-8", errors="replace")
+               if (out / "log.log").exists() else "").splitlines()
+        head = "Unable to get AccuRIP DB data: "
+        at = [i for i, ln in enumerate(lines) if ln.startswith(head)]
+        if ec != 0 or len(at) != 1 or not log:
+            fail(f"accuraterip_lookup_failed: {mode}: exit {ec}, {len(at)} line(s) "
+                 f"starting {head!r}, log {'written' if log else 'missing'}; want "
+                 f"0, one, and the rip's log")
+            continue
+        why = curl_strerror(code)
+        if why is None:
+            unprobed(f"accuraterip_lookup_failed: {mode}: libcurl could not be "
+                     f"loaded to ask its text for code {code}")
+        elif lines[at[0]] != head + why:
+            fail(f"accuraterip_lookup_failed: {mode}: {lines[at[0]]!r}, want "
+                 f"{head + why!r}")
+        if "!" in lines or "!" in log:
+            fail(f"accuraterip_lookup_failed: {mode}: a line holding only `!` "
+                 f"follows {lines[at[0]]!r}, on stdout "
+                 f"{'and in the log' if '!' in log else 'alone'}")
+        # The query was made and failed, so the header says `error`; a failed
+        # Content-Type left `disabled`, -A's word (our round 42 lap 1 S27)
+        header = [ln for ln in log if ln.startswith("AccurateRip:")]
+        if header != ["AccurateRip:    error"]:
+            fail(f"accuraterip_lookup_failed: {mode}: the log's header says "
+                 f"{header}, want ['AccurateRip:    error']")
+
+    # The error buffer's state, which no line shows whenever the stack
+    # happens to hold zeros there: memcheck reads it. -I runs the lookup and
+    # rips nothing, 3 s under memcheck here.
+    valgrind = shutil.which("valgrind")
+    if SANITIZED or not valgrind:
+        unprobed("accuraterip_lookup_failed: the error buffer's initial state "
+                 "needs memcheck, and " + ("this build carries a sanitizer"
+                                           if SANITIZED else "valgrind is not installed"))
+        return
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEAR_FAIL="errorbuffer")
+    r = subprocess.run([valgrind, "--error-exitcode=99", "--track-origins=yes", CRIP,
+                        "-d", str(WORK / "basic.cue"), "-N", "-U", "-s", "0", "-P", "0",
+                        "-I"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       env=env, timeout=100)
+    text = r.stdout.decode(errors="replace")
+    summary = re.search(r"ERROR SUMMARY: (\d+) errors", text)
+    if r.returncode != 0 or not summary or summary.group(1) != "0" or \
+       "Unable to get AccuRIP DB data: " not in text:
+        report = [ln for ln in text.splitlines() if "uninitialised" in ln
+                  or "crip_fill_accurip" in ln][:6]
+        fail(f"accuraterip_lookup_failed: under memcheck, with the error buffer "
+             f"kept from libcurl: exit {r.returncode}, "
+             f"{summary.group(0) if summary else 'no ERROR SUMMARY'}: {report}")
+
+
 def sc_reread_until_accuraterip():
     """--reread-until-accuraterip ACTS ONLY WITH -Z, AND NOT WITHOUT ACCURATERIP.
 
@@ -10014,7 +10839,9 @@ def sc_drive_answers_as_answers():
     # (d) The media-change query: a change, and a query that failed, each
     # stopping the rip with exit 74 and its own line.
     for answer, line in (("1", "Drive media changed, stopping!"),
-                         ("-1", "Drive media change query failed (libcdio error -1), stopping!")):
+                         ("-1", "Drive media change query failed (libcdio error -1): "
+                                "the drive stopped answering, so nothing more is "
+                                "read; stopping!")):
         env = dict(os.environ, LD_PRELOAD=f"{cap} {bad}", CRIP_MEDIA_CHANGED=answer,
                    CRIP_BAD_PATH="basic.bin", CRIP_READ_DELAY_US="3000",
                    ASAN_OPTIONS=asan)
@@ -10285,8 +11112,10 @@ def sc_paranoia_skip():
             fail(f"paranoia_skip: cycle {cycle}: the disc block records no SKIP")
         if not want_skip and disc_skips:
             fail(f"paranoia_skip: cycle {cycle}: the control skipped {disc_skips} time(s)")
-        # The drive's count is 0 here, so the line is the disc block's SKIP.
-        want = (f"Ripping errors: {disc_skips} (including {disc_skips} paranoia "
+        # The drive's count is 0 here, so the line is the disc block's SKIP,
+        # named as its one part from `.36` (our round 43 lap 1 S7), where
+        # `.35` wrote `(including N paranoia skips)`.
+        want = (f"Ripping errors: {disc_skips} ({disc_skips} paranoia "
                 f"skip{'' if disc_skips == 1 else 's'})" if disc_skips
                 else "Ripping errors: 0")
         m = re.search(r"^Ripping errors:.*$", text, re.M)
@@ -10578,6 +11407,32 @@ def sc_contract_composed():
              "and P2's structural claim is wrong; none means the segment table "
              "no longer describes what the binary writes.")
 
+    # `.36`'s `Ripping errors:` is composed a part at a time in cyanrip_log.c
+    # (our round 43 lap 1 S7), which the generator's two-file list left out,
+    # so P2 read a bare `%s`. Its row, found by its prefix, must give the
+    # count and then S7's thirteen parts in S7's order, each written at an
+    # offset, singular with its `%s` empty and plural with it `s`: held to
+    # the lap's table above, not to the source.
+    start = re.search(r"^Fixed prefix: `Ripping errors: `$", contract, re.M)
+    if not start:
+        fail("contract_composed: P2a has no composed `Ripping errors: ` row")
+        return
+    rest = contract[start.end():]
+    end = re.search(r"^(\*\*`\S+\.c:\d+`\*\*|## )", rest, re.M)
+    row = rest[:end.start()] if end else rest
+    segs = re.findall(r"^\| \d+ \| `(.+?)` \|$", row, re.M)
+    names = [re.sub(r"^%s%(?:i|llu) ", "", s) for s in segs[1:-1]]
+    got = [(n.replace("%s", ""), n.replace("%s", "s")) for n in names]
+    if segs[:1] != ["%llu"] or segs[-1:] != [")"] or \
+            got != list(RIPPING_ERROR_PARTS):
+        fail(f"contract_composed: the `Ripping errors: ` row's segments are "
+             f"{segs!r}, not the count, S7's thirteen parts in order, and `)`")
+    want = (f"**Mixed: segment(s) 0 replace the buffer, "
+            f"{', '.join(str(i) for i in range(1, len(segs)))} extend it.**")
+    if want not in row.splitlines():
+        fail(f"contract_composed: the `Ripping errors: ` row does not say "
+             f"{want!r}: the count writes the buffer, and each part extends it")
+
 
 def sc_diag_repeated_flag():
     """A repeated `-j` writes ONE record, to the last path, and says so.
@@ -10738,6 +11593,371 @@ def sc_contract_diagnostics():
         fail(f"contract_diagnostics: the record says schema "
              f"{record.get('schema')!r} and P8a says {m.group(1)!r}")
 
+
+def sc_invalid_end_lsn_tears_down():
+    """`CDIO returned invalid track N end LSN` tears the context down (US-30).
+
+    Our round 43 lap 1 S61. The refusal in cyanrip_ctx_init()'s track loop
+    returned bare, where `Invalid number of tracks:`, `Invalid TOC:` and both
+    `Invalid pregap:` lines call cyanrip_ctx_end() first, which frees the
+    context and closes the drive. No image libcdio reads gives a track other
+    than the last an end it cannot place, so tests/imagecap.c answers
+    cdio_get_track_last_lsn() for track 1 with CDIO_INVALID_LSN.
+
+    The refusal's line and its exit, 74, are the same before and after; what
+    changed is the teardown, which no line reports, so it is read from the
+    memory checker. Memcheck on a build of `.35`'s source, 2026-11-30: 651,920
+    bytes definitely lost in one block, the context, and none with the
+    teardown. LeakSanitizer in an ASan build; UNPROBED with neither.
+    """
+    needs_preload_shim("invalid_end_lsn_tears_down")
+    shim = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"invalid_end_lsn_tears_down: the shim was not built or not "
+             f"passed ({shim!r})")
+        return
+    out = WORK / "out_end_lsn"
+    argv = ["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-o", "flac",
+            "-D", out, "-L", "log", "-M", "sheet"]
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_INVALID_END_LSN="1",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    want = "CDIO returned invalid track 1 end LSN"
+
+    ec, log = crip(*argv, env=env)
+    lines = log.splitlines()
+    if want not in lines:
+        fail(f"invalid_end_lsn_tears_down: no line {want!r}, so the shim did "
+             f"not reach the refusal and nothing below is tested")
+        return
+    if ec != 74:
+        fail(f"invalid_end_lsn_tears_down: exit {ec}, where the drive's other "
+             f"refusals in cyanrip_ctx_init() exit 74")
+    if out.exists():
+        fail("invalid_end_lsn_tears_down: the refusal made the output folder")
+
+    binary = Path(CRIP).read_bytes()
+    if SANITIZED:
+        if "LeakSanitizer" in log:
+            fail("invalid_end_lsn_tears_down: LeakSanitizer reports a leak on "
+                 "the refusal, so the context was not torn down: "
+                 f"{[ln for ln in lines if 'Sanitizer' in ln][:2]}")
+        return
+    if b"__tsan_init" in binary or not shutil.which("valgrind"):
+        unprobed("invalid_end_lsn_tears_down: the teardown is read from a "
+                 "memory checker, and this build has neither ASan nor a "
+                 "valgrind beside it that can run it")
+        return
+    r = subprocess.run(["valgrind", "--leak-check=full",
+                        "--errors-for-leak-kinds=definite",
+                        "--error-exitcode=99", CRIP, *map(str, argv)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       env=env, timeout=300)
+    vout = r.stdout.decode(errors="replace")
+    verr = r.stderr.decode(errors="replace")
+    if want not in vout.splitlines() or "ERROR SUMMARY" not in verr:
+        fail("invalid_end_lsn_tears_down: under memcheck the run did not "
+             f"reach the refusal, exit {r.returncode}: "
+             f"{verr.splitlines()[-3:]}")
+        return
+    lost = re.search(r"definitely lost: ([\d,]+) bytes", verr)
+    if r.returncode == 99 or (lost and lost.group(1) != "0") or \
+            (not lost and "no leaks are possible" not in verr):
+        fail(f"invalid_end_lsn_tears_down: memcheck finds "
+             f"{lost.group(0) if lost else 'no leak summary'} on the refusal "
+             f"(exit {r.returncode}), so the context was left behind, and "
+             f"with it the open drive")
+    elif r.returncode != 74:
+        fail(f"invalid_end_lsn_tears_down: exit {r.returncode} under memcheck")
+
+
+def sc_diagnostics_path_refused():
+    """An unwritable `--diagnostics` path is refused before the drive opens.
+
+    UX F16: our round 42 lap 1 S18 and S19, which Platterpus's lap 2 S11
+    accepted, amending their round 36 lap 15 S7 for the open only. `.35`
+    found the path only at exit, after the rip: it ripped the disc, exited 0
+    and said `Couldn't open diagnostics path "…" for writing!` on stderr.
+
+    Each refusal is held to: exit 64; the agreed line, word for word, with the
+    reason the C library gives for that errno, read here from Python's
+    os.strerror() rather than from the binary; that line and nothing else,
+    so no drive was opened (`Opening drive...` and libcdio's `Checking ...
+    for cdrom` never print) and the stderr line at exit is not added; no
+    output folder; and nothing made at the path. A missing folder and a
+    folder as the path are the two reasons a run here can reach as root.
+
+    A write that fails at the end stays exit 0 with its stderr line, as their
+    S7 has it: `/dev/full` opens, so it passes the check, and its write fails.
+    """
+    def run(path, out):
+        return crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac", "-D", out, "-L", "log", "-M", "sheet",
+                    "--diagnostics", path)
+
+    nodir = WORK / "diag_nodir"
+    for name, path, err in (("a missing folder", nodir / "rec.json", errno.ENOENT),
+                            ("a folder", WORK, errno.EISDIR)):
+        out = WORK / f"out_diag_refused_{err}"
+        before = sorted(p.name for p in WORK.iterdir())
+        ec, log = run(path, out)
+        want = (f'Couldn\'t open diagnostics path "{path}" for writing: '
+                f'{os.strerror(err)}! Nothing was read; name a writable path, '
+                f'or leave out --diagnostics.')
+        if ec != 64:
+            fail(f"diagnostics_path_refused: {name}: exit {ec}, not 64")
+        if log.splitlines() != [want]:
+            fail(f"diagnostics_path_refused: {name}: printed "
+                 f"{log.splitlines()[:4]!r}, where the one line {want!r} is "
+                 f"agreed, and nothing after it, since no drive opens")
+        if out.exists():
+            fail(f"diagnostics_path_refused: {name}: the refusal made the "
+                 f"output folder")
+        if nodir.exists() or sorted(p.name for p in WORK.iterdir()) != before:
+            fail(f"diagnostics_path_refused: {name}: the refusal left "
+                 f"something at or beside the path")
+
+    full = Path("/dev/full")
+    if not full.exists():
+        unprobed("diagnostics_path_refused: no /dev/full here, so a record "
+                 "that opens and cannot be written is not run")
+        return
+    r = subprocess.run([CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U",
+                        "-s", "0", "-I", "--diagnostics", str(full)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+    want = (f'Couldn\'t write diagnostics path "{full}": '
+            f'{os.strerror(errno.ENOSPC)}!')
+    if r.returncode != 0:
+        fail(f"diagnostics_path_refused: /dev/full: exit {r.returncode}; a "
+             f"record lost at the end stays exit 0")
+    if r.stderr.decode(errors="replace").splitlines() != [want]:
+        fail(f"diagnostics_path_refused: /dev/full: stderr "
+             f"{r.stderr.decode(errors='replace').splitlines()!r}, not "
+             f"[{want!r}]")
+    if "Opening drive..." not in r.stdout.decode(errors="replace").splitlines():
+        fail("diagnostics_path_refused: /dev/full: the run did not open the "
+             "drive, so the check refused a path that opens")
+
+
+def sc_musicbrainz_exit_codes():
+    """How a MusicBrainz lookup ends decides the exit code, and neither way
+    of stopping is a ripping error (UX F2).
+
+    Our round 42 lap 1 S16 and S17, which Platterpus's lap 2 S10 accepted.
+    `.35` ended every one of these at exit 1 with `Ripping errors: 1`, though
+    nothing was read. Now a disc MusicBrainz answered for and the run cannot
+    use without -a or -t, -N or -R is refused at 64, as `Offset is unset!`
+    is, and a lookup that failed exits 1; each prints `Ripping errors: 0`, and
+    every line of the lookup's stays word for word.
+
+    Every other scenario passes -N, so tests/fakemb.c answers here, with no
+    network: `notfound` as MusicBrainz's 404 for the DiscID, `stub` as an
+    answer holding no disc, and `fail` as a lookup that reached nothing. The
+    exit code is the operating system's, not a line of ours; the marker file
+    says the shim answered, so a run that never asked proves nothing. And a
+    control: not found with -a given goes on, as it did, and rips.
+    """
+    needs_preload_shim("musicbrainz_exit_codes")
+    shim = os.environ.get("CYANRIP_FAKEMB_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"musicbrainz_exit_codes: the shim was not built or not passed "
+             f"({shim!r})")
+        return
+    cases = (
+        ("notfound", (), 64,
+         ["Unable to find release info for this CD, and metadata hasn't been "
+          "manually added!",
+          "To continue add metadata via -a or -t, or ignore via -N!"]),
+        ("stub", (), 64,
+         ["MusicBrainz lookup failed, but DiscID has a matching stub, consider "
+          "verifying the data and creating a release here:",
+          "To continue add metadata via -a or -t, or ignore via -N!"]),
+        ("fail", (), 1,
+         ["MusicBrainz query failed: no network (tests/fakemb.c)",
+          "MusicBrainz lookup failed, try again later, or disable it via -N"]),
+        ("notfound", ("-a", "album=Kept"), 0,
+         ["Unable to find metadata for this CD, but metadata has been "
+          "manually specified, continuing."]),
+    )
+    for mode, extra, want_ec, want_lines in cases:
+        name = f"{mode}{' with -a' if extra else ''}"
+        out = WORK / f"out_mb_{mode}_{len(extra)}"
+        rec = WORK / f"mb_{mode}_{len(extra)}.json"
+        mark = WORK / f"mb_{mode}_{len(extra)}.mark"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_FAKEMB=mode,
+                   CRIP_FAKEMB_OUT=str(mark),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, log = crip("-d", WORK / "basic.cue", "-A", "-U", "-s", "0",
+                       *extra, "-o", "flac", "-D", out, "-F", "{track}",
+                       "-L", "log", "-M", "sheet", "--diagnostics", rec, env=env)
+        lines = log.splitlines()
+        if not mark.exists():
+            fail(f"musicbrainz_exit_codes: {name}: the shim answered no query, "
+                 f"so nothing below is tested")
+            continue
+        if ec != want_ec:
+            fail(f"musicbrainz_exit_codes: {name}: exit {ec}, not {want_ec}")
+        for want in want_lines:
+            if want not in lines:
+                fail(f"musicbrainz_exit_codes: {name}: no line {want!r}")
+        errs = [ln for ln in lines if ln.startswith("Ripping errors:")]
+        if errs != ["Ripping errors: 0"]:
+            fail(f"musicbrainz_exit_codes: {name}: {errs!r}; nothing was read, "
+                 f"so `Ripping errors: 0`")
+        try:
+            got = json.loads(rec.read_text(encoding="utf-8"))
+            got = (got["exit_code"], got["rip"]["ripping_errors"])
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            got = f"unreadable ({e})"
+        if got != (ec, 0):
+            fail(f"musicbrainz_exit_codes: {name}: the record says "
+                 f"(exit_code, ripping_errors) {got!r}, the run ({ec}, 0)")
+        made = sorted(p.name for p in out.iterdir()) if out.exists() else []
+        if want_ec and made:
+            fail(f"musicbrainz_exit_codes: {name}: a refusal before any read "
+                 f"left {made}")
+        if not want_ec and made != ["1.flac", "2.flac", "log.log", "sheet.cue"]:
+            fail(f"musicbrainz_exit_codes: {name}: the rip that goes on left "
+                 f"{made}")
+
+
+def sc_ripping_errors_name_their_cause():
+    """`Ripping errors:` names the part of its count each error belongs to.
+
+    Our round 43 lap 1 S7, which Platterpus's round 42 lap 2 S7 and S8
+    accepted: the count, then each part that is not zero, in S7's order,
+    plural, and singular at 1. Every increment names its cause where it is
+    made (crip_count_error()), and tests/logrender.c holds the rendering of
+    all thirteen; this holds two causes from a run, each against the refusal's
+    own line, which the code that counted it printed, and the exit code.
+
+      * `-t 9=...` on a two-track disc is refused after the log opens:
+        `Invalid track number 9, list has 2 tracks!`, exit 64, and the log's
+        `Ripping errors: 1 (1 argument refused)`.
+      * A cover that cannot be opened ends the run before the log opens, so
+        the footer is the terminal's: `Unable to open "…": <reason>!`, exit 1,
+        and `Ripping errors: 1 (1 cover art load failed)`.
+    """
+    out = WORK / "out_cause_argument"
+    ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                   "-t", "9=title=x", "-o", "flac", "-D", out, "-L", "log",
+                   "-M", "sheet")
+    text = (out / "log.log").read_text(encoding="utf-8", errors="replace") \
+        if (out / "log.log").exists() else ""
+    lines = text.splitlines()
+    if "Invalid track number 9, list has 2 tracks!" not in lines:
+        fail("ripping_errors_name_their_cause: -t 9: the log has no refusal "
+             "line, so the run did not reach the count under test")
+    if ec != 64:
+        fail(f"ripping_errors_name_their_cause: -t 9: exit {ec}, not 64")
+    want = ripping_errors_line(arguments_refused=1)
+    got = [ln for ln in lines if ln.startswith("Ripping errors:")]
+    if got != [want] or want != "Ripping errors: 1 (1 argument refused)":
+        fail(f"ripping_errors_name_their_cause: -t 9: {got!r}, not [{want!r}]")
+
+    cover = WORK / "cause_no_such_cover.png"
+    out = WORK / "out_cause_cover"
+    ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                   "-C", cover, "-o", "flac", "-D", out, "-L", "log",
+                   "-M", "sheet")
+    lines = log.splitlines()
+    refusal = f'Unable to open "{cover}": {os.strerror(errno.ENOENT)}!'
+    if refusal not in lines:
+        fail(f"ripping_errors_name_their_cause: -C: no line {refusal!r}, so "
+             f"the run did not reach the count under test")
+    if ec != 1:
+        fail(f"ripping_errors_name_their_cause: -C: exit {ec}, not 1")
+    want = ripping_errors_line(cover_art_loads_failed=1)
+    got = [ln for ln in lines if ln.startswith("Ripping errors:")]
+    if got != [want] or want != "Ripping errors: 1 (1 cover art load failed)":
+        fail(f"ripping_errors_name_their_cause: -C: {got!r}, not [{want!r}]")
+
+
+def sc_encoder_failure_counted_once():
+    """Under -K, one encoder write that fails is one error (US-41).
+
+    Our round 42 lap 1 S15, which Platterpus's lap 2 S9 accepted, and our
+    round 43 lap 1 S9's wording. -K turns ReplayGain off, so each track is
+    encoded as it is read, and a write that fails stops the read. `.35`
+    counted it twice, a track not finished and an encoder failure, and its
+    footer read, as docs/KNOWN-ISSUES.md records:
+
+        Ripping errors: 2
+        Encoder errors: not applicable; no whole track was encoded
+        Partial files:  1 track (1), read not completed; encoder failures: 1
+
+    `.36` counts it once, as the encoder's, and `Encoder errors:` counts a
+    partial track's failure too; `Partial files:` is unchanged.
+
+    The write fails as in sc_encode_failure_reaches_the_log(): a file-size
+    limit, SIGXFSZ ignored. Here 64 KiB, as KNOWN-ISSUES measured, over two
+    20-second tracks of noise, which FLAC cannot shrink, so the limit is
+    reached in the first half second of track 1 and the read is far from its
+    end when the encoder fails. One file on disk is the limit's length, and
+    that is the one fault the count is held to.
+    """
+    import random
+    import resource
+
+    sec = 2352
+    rng = random.Random(41)
+    (WORK / "noise.bin").write_bytes(rng.randbytes(2 * 20 * 75 * sec))
+    (WORK / "noise.cue").write_text(
+        'FILE "noise.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n'
+        '  TRACK 02 AUDIO\n    INDEX 01 00:20:00\n', encoding="utf-8")
+    out = WORK / "out_us41"
+    rec = WORK / "us41.json"
+    limit = 65536
+
+    def cap():
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+
+    r = subprocess.run([CRIP, "-d", str(WORK / "noise.cue"), "-N", "-A", "-U",
+                        "-s", "0", "-K", "-o", "flac", "-D", str(out),
+                        "-F", "{track}", "-L", "log", "-M", "sheet",
+                        "--diagnostics", str(rec)],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       timeout=60, preexec_fn=cap)
+    capped = sorted(f.name for f in out.glob("*.flac")
+                    if f.stat().st_size == limit) if out.exists() else []
+    text = (out / "log.log").read_text(encoding="utf-8", errors="replace") \
+        if (out / "log.log").exists() else ""
+    lines = text.splitlines()
+    # VACUITY: the limit cut track 1's file, and the read stopped for it
+    if capped != ["1.flac"] or \
+            not any(ln.startswith("Error in decoding/sending frame:") for ln in lines):
+        fail(f"encoder_failure_counted_once: the files the limit cut are "
+             f"{capped}, and the read "
+             f"{'stopped' if 'Error ripping:' in text else 'did not stop'}; "
+             f"one encoder failing track 1 mid-read is the case under test")
+        return
+    if r.returncode != 1:
+        fail(f"encoder_failure_counted_once: exit {r.returncode}, not 1")
+
+    at = next((i for i, ln in enumerate(lines)
+               if ln.startswith("Ripping errors:")), None)
+    want = ["Ripping errors: 1 (1 encoder failed)",
+            "Encoder errors: 1 track failed (1), read not completed; no whole "
+            "track was encoded",
+            "Partial files:  1 track (1), read not completed; encoder failures: 1"]
+    got = lines[at:at + 3] if at is not None else []
+    if got != want:
+        fail(f"encoder_failure_counted_once: the footer reads {got!r}, where "
+             f"{want!r}: one fault, one file cut, counted once")
+    m = ripping_errors(text)
+    if not m or m[0] != len(capped):
+        fail(f"encoder_failure_counted_once: `Ripping errors:` counts "
+             f"{m[0] if m else None} for the {len(capped)} file(s) the limit cut")
+    try:
+        got = json.loads(rec.read_text(encoding="utf-8"))["rip"]["ripping_errors"]
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        got = f"unreadable ({e})"
+    if got != 1:
+        fail(f"encoder_failure_counted_once: the record's ripping_errors is "
+             f"{got!r}, not 1")
+
 # EVERY SCENARIO MUST BE REACHABLE, checked on every scenario run.
 #
 # A `sc_<name>()` added here does nothing until it is listed in
@@ -10755,6 +11975,735 @@ def sc_contract_diagnostics():
 # is fine -- sc_reference() calls sc_golden_reference_is_from_a_clean_build() --
 # so the rule is "listed in meson.build OR called from somewhere in this file",
 # which makes it a reachability check and not a naming convention.
+def sc_album_loudness_unknown():
+    """WHEN NO AUDIO TRACK FINISHED, THE ALBUM ROWS SAY SO, AND NOTHING ELSE.
+
+    UX F7, our round 43 lap 1 S10, which Platterpus's round 42 lap 2 S13
+    accepted: the four album rows printed what the filter held whatever was
+    fed, `-70.0 LUFS` and peaks of 0.0 dBFS for a rip interrupted under -Z
+    before anything reached it (our round 42 lap 1 S22, docs/sample-
+    interrupted.log of `.35`), and a measurement of a partial read without
+    -Z. Now neither `Album Loudness` nor libavfilter's block prints, and the
+    four rows read as S10 quotes them, at column 0.
+
+    tests/raisesig.c stops each rip at a named line, so where it stops is
+    not a timer's. Whether an audio track finished is read from the run's
+    own record (`audio_ripped`), not from the log under test. Three runs:
+    under -Z on track 1's first progress line, nothing fed; without -Z
+    there, one frame fed; and on track 2's, after track 1 finished, where
+    the rows must still be measurements, so the change is not "always
+    unknown".
+    """
+    needs_preload_shim("album_loudness_unknown")
+    shim = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"album_loudness_unknown: the shim was not built or not passed "
+             f"({shim!r})")
+        return
+    # Word for word from our round 43 lap 1 S10.
+    rows = ["Album integrated loudness (R128): unknown (no audio track finished)",
+            "Album loudness range (R128):      unknown (no audio track finished)",
+            "Album sample peak level:          unknown (no audio track finished)",
+            "Album true peak level:            unknown (no audio track finished)"]
+
+    def run(name, raise_on, *extra):
+        out = WORK / f"out_{name}"
+        rec = WORK / f"{name}.json"
+        marker = WORK / f"{name}.raised"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_RAISE_ON=raise_on,
+                   CRIP_RAISE_OUT=str(marker),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, _ = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0",
+                     "-P", "0", "-o", "pcm", "-D", out, "-F", "{track}",
+                     "-L", "log", "--diagnostics", rec, *extra, env=env)
+        if not marker.exists():
+            fail(f"album_loudness_unknown: {name}: the shim never raised the "
+                 f"signal on {raise_on!r}, so nothing below is tested")
+            return None
+        if ec != 128 + signal.SIGTERM:
+            fail(f"album_loudness_unknown: {name}: exited {ec}, expected "
+                 f"{128 + signal.SIGTERM}")
+        try:
+            lines = (out / "log.log").read_text(encoding="utf-8").splitlines()
+            states = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"]
+            finished = [t["number"] for t in states if t["audio_ripped"]]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            fail(f"album_loudness_unknown: {name}: no log or record: {e}")
+            return None
+        return lines, finished
+
+    for name, extra in (("unfed", ("-Z", "2")), ("fed", ())):
+        got = run(f"loudness_{name}", "progress - ", *extra)
+        if got is None:
+            continue
+        lines, finished = got
+        if finished:
+            fail(f"album_loudness_unknown: {name}: the record says track(s) "
+                 f"{finished} finished, so this run is not the case under test")
+            continue
+        at = [i for i, ln in enumerate(lines) if ln.startswith((
+            "Album integrated loudness", "Album loudness range",
+            "Album sample peak level", "Album true peak level",
+            "Album Loudness"))]
+        if not at or lines[at[0]:at[0] + 4] != rows or len(at) != 4:
+            fail(f"album_loudness_unknown: {name}: the album rows read "
+                 f"{[lines[i] for i in at]}, not S10's four, consecutive")
+        if any(ln.strip() in ("Integrated loudness:", "Loudness range:",
+                              "Sample peak:", "True peak:") for ln in lines):
+            fail(f"album_loudness_unknown: {name}: libavfilter's loudness "
+                 f"block printed with no audio track finished")
+
+    got = run("loudness_finished", "track 2, progress - ")
+    if got is None:
+        return
+    lines, finished = got
+    if finished != [1]:
+        fail(f"album_loudness_unknown: finished: the record says {finished} "
+             f"finished, not track 1 alone, so this run is not the case")
+        return
+    if "Album Loudness Summary:" not in lines:
+        fail("album_loudness_unknown: finished: with track 1 finished the "
+             "album's libavfilter block did not print")
+    for pat in (r"Album integrated loudness \(R128\): -?\d+\.\d LUFS",
+                r"Album loudness range \(R128\):      -?\d+\.\d LU \(.*\)",
+                r"Album sample peak level:          -?\d+\.\d dBFS",
+                r"Album true peak level:            -?\d+\.\d dBFS"):
+        if sum(1 for ln in lines if re.fullmatch(pat, ln)) != 1:
+            fail(f"album_loudness_unknown: finished: no one row matches "
+                 f"{pat!r} with track 1 finished")
+
+
+def _first_progress_line(argv, env, timeout=60):
+    """Start a rip, return the first progress line it draws, then kill it.
+
+    The line is complete once the next redraw's `\\r` follows it, so stdout
+    is read to there. Returns (line, None), or (None, why)."""
+    p = subprocess.Popen([CRIP, *map(str, argv)], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, env=env, cwd=WORK)
+    buf = b""
+    deadline = time.monotonic() + timeout
+    try:
+        while time.monotonic() < deadline:
+            c = p.stdout.read(1)
+            if not c:
+                return None, f"stdout ended, exit {p.wait()}: {buf[-300:]!r}"
+            buf += c
+            at = buf.find(b", progress - ")
+            if at >= 0 and buf.endswith(b"\r"):
+                start = buf.rfind(b"\n", 0, at) + 1
+                return buf[start:-1].decode(errors="replace").rstrip(), None
+        return None, f"no second redraw within {timeout} s: {buf[-300:]!r}"
+    finally:
+        p.kill()
+        p.wait()
+
+
+def sc_progress_clause():
+    """THE PROGRESS LINE SAYS WHAT ITS ESTIMATE COVERS, IN ALL THREE FORMS.
+
+    UX F20's clause, our round 43 lap 1 S11, which Platterpus's round 42
+    lap 2 S14 accepted: `, ETA - 1h 5m`, `, ETA - 3m` and `, ETA - 45s`
+    become `, rest of rip read once - 1h 5m`, `3m` and `45s`, the head and
+    `, errors - N` unchanged, as `Ripping and encoding track 3, progress -
+    42.00%, rest of rip read once - 3m, errors - 2`.
+
+    An image reads so fast that only the seconds form is reached, so the
+    other two come from a data track of 8000 sectors read through
+    tests/badsector.c's delay, one sector a read: the estimate after its
+    first frame is the 7999 left at that frame's time, so 50 ms a sector
+    gives minutes (6m) and 600 ms hours (1h 20m), with margin either side
+    for a slow runner. Each such run is killed once its first line is
+    drawn. A data track, since the open checks an audio track's byte order
+    by reading it, through the same delay; its sectors carry a sync
+    pattern and mode 0, so none fails the EDC check and is retried.
+    Each line is matched whole, from its start to its end, against the
+    lap's words; the seconds form is every line of a whole rip, one with a
+    bad sector so `, errors - N` follows the clause.
+    """
+    needs_preload_shim("progress_clause")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"progress_clause: the shim was not built or not passed ({shim!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    clause = ", rest of rip read once - "
+
+    sec, n = 2352, 8000
+    sync = bytes([0] + [0xff] * 10 + [0])
+    with open(WORK / "long.bin", "wb") as f:
+        for i in range(n):
+            f.seek(i * sec)
+            f.write(sync)
+        f.seek(n * sec)
+        f.write((FIX / "cdda.bin").read_bytes()[:300 * sec])
+    m, s = divmod(n // 75, 60)
+    (WORK / "long.cue").write_text(
+        'FILE "long.bin" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n'
+        f'  TRACK 02 AUDIO\n    INDEX 01 {m:02d}:{s:02d}:{n % 75:02d}\n',
+        encoding="utf-8")
+    for delay_us, form, what in (
+            (50000, r"\d+m", "minutes"),
+            (600000, r"\d+h \d+m", "hours")):
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="long.bin",
+                   CRIP_READ_DELAY_US=str(delay_us), ASAN_OPTIONS=asan)
+        line, why = _first_progress_line(
+            ["-d", "long.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-l", "1",
+             "-o", "pcm", "-D", WORK / f"out_long_{what}", "-F", "{track}",
+             "-L", "log"], env)
+        if line is None:
+            fail(f"progress_clause: {what}: no first progress line: {why}")
+            continue
+        want = (rf"Ripping track 1, progress - {re.escape(f'{100 / n:.2f}')}%"
+                + re.escape(clause) + form)
+        if not re.fullmatch(want, line):
+            fail(f"progress_clause: {what}: the first line reads {line!r}, "
+                 f"not {want!r}")
+
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_BAD_SECTOR="400", ASAN_OPTIONS=asan)
+    ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                   "-P", "0", "-r", "1", "-o", "pcm", "-D",
+                   WORK / "out_progress_clause", "-F", "{track}", "-L", "log",
+                   env=env)
+    drawn = [seg.split("\n")[0].rstrip() for seg in re.split(r"[\r\n]", out)
+             if ", progress - " in seg]
+    if not drawn:
+        fail(f"progress_clause: seconds: exit {ec}, and no progress line drawn")
+        return
+    head = r"Ripping and encoding track [12], progress - \d+\.\d\d%"
+    plain = [ln for ln in drawn
+             if re.fullmatch(head + re.escape(clause) + r"\d+s", ln)]
+    erred = [ln for ln in drawn
+             if re.fullmatch(head + re.escape(clause) + r"\d+s, errors - [1-9]\d*", ln)]
+    odd = [ln for ln in drawn if ln not in plain and ln not in erred]
+    if odd or not plain or not erred:
+        fail(f"progress_clause: seconds: {len(plain)} line(s) in the plain "
+             f"form, {len(erred)} with `, errors - N`, and {len(odd)} in "
+             f"neither, the first {odd[:1]}")
+    if "ETA" in out:
+        fail("progress_clause: `ETA` is still printed")
+
+
+def _progress_draws(text):
+    """Each progress line drawn, in order, trailing padding dropped."""
+    return [seg.rstrip() for seg in re.split(r"[\r\n]", text)
+            if ", progress - " in seg]
+
+
+def _rip_and_stop(argv_for, env, after_s, tries=3):
+    """Run a rip, argv_for(attempt) its arguments, and send SIGTERM `after_s`
+    seconds after its first progress line; yields (attempt, stdout) for
+    each attempt the signal was sent in, up to `tries`."""
+    for attempt in range(tries):
+        p = subprocess.Popen([CRIP, *map(str, argv_for(attempt))],
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, env=env, cwd=WORK)
+        os.set_blocking(p.stdout.fileno(), False)
+        buf, seen, sent = b"", None, False
+        deadline = time.monotonic() + 60
+        while p.poll() is None and time.monotonic() < deadline:
+            chunk = p.stdout.read()
+            if chunk:
+                buf += chunk
+            if seen is None and b", progress - " in buf:
+                seen = time.monotonic()
+            if seen is not None and not sent and time.monotonic() - seen >= after_s:
+                p.send_signal(signal.SIGTERM)
+                sent = True
+            time.sleep(0.002)
+        if p.poll() is None:
+            p.kill()
+        p.wait()
+        buf += p.stdout.read() or b""
+        if sent:
+            yield attempt, buf.decode(errors="replace")
+
+
+def sc_progress_rate():
+    """THE PROGRESS LINE IS REDRAWN AT MOST EVERY 250 MS, AND WHERE IT MATTERS.
+
+    UX F20, our round 42 lap 1 S24 and S25, which Platterpus's lap 2 S14
+    accepted: the line was redrawn on every frame read, 300 times for a
+    4-second track on an image. Now at most every 250 ms, and always on a
+    read's first and last frame and where an interrupt stopped it, on a
+    terminal and a pipe alike.
+
+    The rate, through a pipe and a pseudo-terminal: basic.cue read through
+    tests/badsector.c's delay, so its two reads take over a second; each
+    read's first line is its first frame and its last 100.00%; the lines
+    number at most two a read plus one for each 250 ms the whole run took,
+    measured here, plus one; and more than two a read, so the line still
+    moves during a read.
+
+    The interrupt, against what the read wrote: a data track's sectors are
+    written to its .bin one at a time before the line counts them, so the
+    partial file's size is the frames read where the signal stopped it,
+    and the last line must say exactly that. An audio track's partial file
+    holds at most the frames read, since its encoder may stop before its
+    queue is drained, so its last line must say at least that. Each is
+    counted only when the file holds frames read after the last line drawn
+    before the signal, so a missing redraw would show; a run where it does
+    not is tried again, up to three times.
+    """
+    needs_preload_shim("progress_rate")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"progress_rate: the shim was not built or not passed ({shim!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_READ_DELAY_US="2000", ASAN_OPTIONS=asan)
+    argv = [CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U", "-s", "0",
+            "-P", "0", "-o", "pcm", "-F", "{track}", "-L", "log"]
+    tracks, frames = 2, 300
+    first = f"{100 / frames:.2f}%"
+
+    for how in ("pipe", "terminal"):
+        out_dir = WORK / f"out_progress_rate_{how}"
+        start = time.monotonic()
+        if how == "pipe":
+            r = subprocess.run(argv + ["-D", str(out_dir)], env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               timeout=60)
+            ec, text = r.returncode, r.stdout.decode(errors="replace")
+        else:
+            import pty
+            master, slave = pty.openpty()
+            p = subprocess.Popen(argv + ["-D", str(out_dir)], env=env,
+                                 stdout=slave, stderr=slave)
+            os.close(slave)
+            chunks = []
+            while True:
+                try:
+                    chunk = os.read(master, 65536)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            ec = p.wait(timeout=60)
+            os.close(master)
+            text = b"".join(chunks).decode(errors="replace")
+        took = time.monotonic() - start
+        drawn = _progress_draws(text)
+        if ec != 0 or not drawn:
+            fail(f"progress_rate: {how}: exit {ec}, {len(drawn)} line(s) drawn")
+            continue
+        for n in range(1, tracks + 1):
+            mine = [ln for ln in drawn if ln.startswith(
+                f"Ripping and encoding track {n}, progress - ")]
+            pct = [re.search(r"progress - ([\d.]+%)", ln).group(1) for ln in mine]
+            if not pct or pct[0] != first or pct[-1] != "100.00%":
+                fail(f"progress_rate: {how}: track {n}'s lines run "
+                     f"{pct[:1]} to {pct[-1:]}, not {first} to 100.00%")
+        bound = 2 * tracks + int(took / 0.25) + 1
+        if not 2 * tracks < len(drawn) <= bound:
+            fail(f"progress_rate: {how}: {len(drawn)} lines drawn in "
+                 f"{took:.2f} s, outside {2 * tracks + 1} to {bound}")
+
+    def stopped_at(text, total):
+        """(frames at the last line drawn before the signal, frames at the
+        last line drawn before the stop line), or None."""
+        stop = text.find("Stopping, ripping incomplete!")
+        quit_at = text.find("Trying to quit")
+        if stop < 0 or quit_at < 0:
+            return None
+        before = _progress_draws(text[:quit_at])
+        last = _progress_draws(text[:stop])
+        if not before or not last:
+            return None
+
+        def at(ln):
+            return round(float(re.search(r"progress - ([\d.]+)%", ln)
+                               .group(1)) * total / 100)
+        return at(before[-1]), at(last[-1])
+
+    # A data track: exact.
+    data_env = dict(env, CRIP_BAD_PATH="mixed.bin", CRIP_READ_DELAY_US="5000")
+    counted = False
+    for i, text in _rip_and_stop(lambda i: [
+            "-d", "mixed.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-l", "1",
+            "-o", "pcm", "-D", WORK / f"out_rate_data_{i}", "-F", "{track}",
+            "-L", "log"], data_env, 0.2):
+        got = stopped_at(text, 150)
+        part = WORK / f"out_rate_data_{i}" / "1.bin"
+        wrote = part.stat().st_size // 2352 if part.exists() else None
+        if got is None or wrote is None:
+            fail(f"progress_rate: data: no stop, no line or no partial file "
+                 f"({got}, {wrote})")
+            break
+        if wrote <= got[0]:
+            continue
+        counted = True
+        if got[1] != wrote:
+            fail(f"progress_rate: data: the read stopped after {wrote} frames "
+                 f"of 150, by its .bin, and the last line says {got[1]}")
+        break
+    if not counted:
+        unprobed("progress_rate: data: no stop landed between two lines")
+
+    # An audio track: at least.
+    counted = False
+    for i, text in _rip_and_stop(lambda i: [
+            "-d", "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+            "-o", "pcm", "-D", WORK / f"out_rate_audio_{i}", "-F", "{track}",
+            "-L", "log"], dict(env, CRIP_READ_DELAY_US="3000"), 0.3):
+        got = stopped_at(text, frames)
+        part = WORK / f"out_rate_audio_{i}" / "1.pcm"
+        wrote = part.stat().st_size // 2352 if part.exists() else None
+        if got is None or wrote is None:
+            fail(f"progress_rate: audio: no stop, no line or no partial file "
+                 f"({got}, {wrote})")
+            break
+        if wrote <= got[0]:
+            continue
+        counted = True
+        if got[1] < wrote:
+            fail(f"progress_rate: audio: the partial file holds {wrote} "
+                 f"frames of {frames} and the last line says {got[1]}")
+        break
+    if not counted:
+        unprobed("progress_rate: audio: no stop landed between two lines")
+
+
+def _fmt_regex(fmt):
+    """A printf format as a regex matching what it prints."""
+    out, i = "", 0
+    for m in re.finditer(r"%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|j|t)?[dius%f]", fmt):
+        out += re.escape(fmt[i:m.start()])
+        conv = m.group(0)
+        out += ("%" if conv == "%%" else r"\d+\.\d+" if conv.endswith("f")
+                else r"[^,]+" if conv.endswith("s") else r"-?\d+")
+        i = m.end()
+    return out + re.escape(fmt[i:])
+
+
+def sc_contract_progress_row():
+    """THE PROGRESS LINE'S COMPOSED ROW IS BACK IN P2a, AND DESCRIBES THE BINARY.
+
+    Our US-43, round 43 lap 1 S61: P2a published the progress line's
+    pieces until `92256ddc` of 2026-10-12, when the upstream sync moved its
+    buffer into a struct, `p->line`, which the generator's emit pattern
+    could not follow; the row went, and nothing said so. The generator now
+    reads a member's struct for the char array, and a format that ends in
+    a length macro, so `, errors - %` is `, errors - %llu`.
+
+    Asserted against the generator's own composer, run on the source, and
+    then against the binary: every line a rip draws must be the row's
+    segment 0, with its `%s` one of the actions the generator found the
+    callers passing, followed by extending segments in source order, as
+    P2a says a mixed row combines. A row that no longer described the
+    line, or a line the row could not produce, fails.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "gpc_progress", ROOT / "tools" / "gen-provider-contract.py")
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    was = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        text = (ROOT / "src" / "cyanrip_main.c").read_text(encoding="utf-8")
+        rows = [r for r in g.composed(text)
+                if r[4] and any("progress - " in p for p, _ in r[3])]
+        ms, actions = g.progress_rate()
+    finally:
+        os.chdir(was)
+    if len(rows) != 1:
+        fail(f"contract_progress_row: the composer finds {len(rows)} progress "
+             f"row(s) in cyanrip_main.c, not one")
+        return
+    _line, to_log, _prefix, parts, _ok = rows[0]
+    segs = [p for p, _ in parts]
+    for want in (", rest of rip read once - %ih %im",
+                 ", rest of rip read once - %im",
+                 ", rest of rip read once - %llds",
+                 ", errors - %llu"):
+        if want not in segs:
+            fail(f"contract_progress_row: the row has no segment {want!r}: {segs}")
+    if to_log or not parts[0][1] or any(whole for _, whole in parts[1:]):
+        fail("contract_progress_row: the row is not stdout-only with segment 0 "
+             "the only one replacing the buffer")
+    if ms != 250 or not actions:
+        fail(f"contract_progress_row: the generator reads a rate of {ms} ms "
+             f"and actions {actions}")
+
+    head = _fmt_regex(segs[0]).replace(r"[^,]+", "(?:%s)" % "|".join(
+        re.escape(a) for a in actions), 1)
+    tail = "".join(f"(?:{_fmt_regex(s)})?" for s in segs[1:])
+    shape = re.compile(head + tail)
+
+    needs_preload_shim("contract_progress_row")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"contract_progress_row: the shim was not built or not passed ({shim!r})")
+        return
+    seen = []
+    for name, extra in (("plain", ()), ("z", ("-Z", "1"))):
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="mixed.bin",
+                   CRIP_BAD_SECTOR="200", ASAN_OPTIONS=os.environ.get(
+                       "ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        _ec, out = crip("-d", WORK / "mixed.cue", "-N", "-A", "-U", "-s", "0",
+                        "-P", "0", "-r", "1", "-o", "pcm", "-D",
+                        WORK / f"out_progress_row_{name}", "-F", "{track}",
+                        "-L", "log", *extra, env=env)
+        seen += _progress_draws(out)
+    odd = [ln for ln in seen if not shape.fullmatch(ln)]
+    if not seen or odd:
+        fail(f"contract_progress_row: {len(odd)} of {len(seen)} lines drawn do "
+             f"not fit the row, the first {odd[:1]}")
+    for a in actions:
+        if not any(ln.startswith(a + " track ") for ln in seen):
+            unprobed(f"contract_progress_row: no line drawn with action {a!r}")
+    if not any(", errors - " in ln for ln in seen):
+        fail("contract_progress_row: no line drawn with `, errors - N`, so the "
+             "row's last segment was not checked")
+
+
+def sc_drive_speed_line():
+    """`Drive speed:` FOLLOWS `Speed:` AT COLUMN 0, AND ON AN IMAGE SAYS SO.
+
+    R41-2, our round 43 lap 1 S12, which Platterpus's round 42 lap 2 S17
+    accepted: the read speed the drive declares, in the header after
+    `Speed:`, and on an image `unknown (image)`, as `C2 errors:` reads
+    there. tests/drivecaps.c holds the drive's forms on built replies; this
+    holds the line's place and the image form through each image driver,
+    the CUE sheet's, NRG's and cdrdao's, on -I and in a rip's log.
+    """
+    runs = [("cue", ["-d", WORK / "basic.cue"], None),
+            ("nrg", ["-d", WORK / "cdda.nrg"], None),
+            ("toc", ["-d", "cdtext.toc"], WORK)]
+    for name, dev, cwd in runs:
+        ec, out = crip(*dev, "-I", "-N", "-A", "-U", "-P", "0", cwd=cwd)
+        lines = out.splitlines()
+        at = [i for i, ln in enumerate(lines) if ln.startswith("Speed:")]
+        if ec != 0 or len(at) != 1 or lines[at[0] + 1:at[0] + 3] != [
+                "Drive speed:    unknown (image)",
+                "C2 errors:      unknown (image)"]:
+            fail(f"drive_speed_line: {name} -I: exit {ec}, the lines after "
+                 f"Speed: are {[lines[i + 1:i + 3] for i in at]}")
+    rip("drive_speed", "basic.cue")
+    log = WORK / "out_drive_speed" / "log.log"
+    lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    hits = [i for i, ln in enumerate(lines) if ln.startswith("Drive speed:")]
+    if len(hits) != 1 or not lines[hits[0] - 1].startswith("Speed:          ") \
+            or lines[hits[0]] != "Drive speed:    unknown (image)":
+        fail(f"drive_speed_line: the rip's log has {len(hits)} Drive speed: "
+             f"line(s), {[lines[i - 1:i + 1] for i in hits]}")
+
+
+def sc_media_query_failed():
+    """ALL FOUR STOPS ON A FAILED MEDIA-CHANGE QUERY SAY THE DRIVE STOPPED.
+
+    US-38, our round 43 lap 1 S16, which Platterpus's round 43 lap 2 S9
+    accepted: where the drive stops answering the media-change query, the
+    stop said `Drive media change query failed (libcdio error N),
+    stopping!`, so a lost drive read as a query that failed. Each of the
+    four sites, in an audio track's read, a data track's read, and after a
+    track's block under -I with and without -l, now says the lap's words.
+
+    tests/imagecap.c answers the query with -1 on an image, which never
+    fails one, and makes the first query, which cyanrip discards, take
+    1.1 s, so the next is past its one-second throttle wherever it is. Each
+    run is told apart by what precedes its stop, which only its site
+    prints, so a site left with the old words cannot hide behind another.
+    """
+    needs_preload_shim("media_query_failed")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"media_query_failed: the shim was not built or not passed ({cap!r})")
+        return
+    # Word for word from our round 43 lap 1 S16, N being the shim's -1.
+    line = ("Drive media change query failed (libcdio error -1): the drive "
+            "stopped answering, so nothing more is read; stopping!")
+    env = dict(os.environ, LD_PRELOAD=cap, CRIP_MEDIA_CHANGED="-1",
+               CRIP_MEDIA_CHANGED_WAIT_US="1100000",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+
+    def before(lines, i):
+        """The last non-empty line above line i."""
+        return next((ln for ln in reversed(lines[:i]) if ln.strip()), None)
+
+    def last_info(lines, i):
+        return next((ln for ln in reversed(lines[:i])
+                     if re.fullmatch(r"Track \d+ info:", ln)), None)
+
+    runs = [
+        ("audio read", ["-d", WORK / "basic.cue", "-o", "pcm", "-D",
+                        WORK / "out_mq_audio", "-F", "{track}", "-L", "log"],
+         lambda ls, i: before(ls, i) == "Tracks:"
+         and ls[i + 1:i + 2] == ["Error ripping: " + os.strerror(errno.EIO)]),
+        ("data read", ["-d", WORK / "mixed.cue", "-l", "1", "-o", "pcm", "-D",
+                       WORK / "out_mq_data", "-F", "{track}", "-L", "log"],
+         lambda ls, i: before(ls, i) == "Track 1 is data:"),
+        ("-I", ["-d", WORK / "basic.cue", "-I"],
+         lambda ls, i: last_info(ls, i) == "Track 1 info:"
+         and "Tracks to rip:  all" in ls),
+        ("-I -l", ["-d", WORK / "basic.cue", "-I", "-l", "2"],
+         lambda ls, i: last_info(ls, i) == "Track 2 info:"
+         and "Track 1 info:" not in ls),
+    ]
+    for name, argv, here in runs:
+        ec, out = crip(*argv, "-N", "-A", "-U", "-s", "0", "-P", "0", env=env)
+        lines = out.splitlines()
+        said = [i for i, ln in enumerate(lines) if "media change" in ln.lower()]
+        if ec != 74 or len(said) != 1 or lines[said[0]] != line:
+            fail(f"media_query_failed: {name}: exit {ec}, lines "
+                 f"{[lines[i] for i in said]}; want 74 and [{line!r}]")
+            continue
+        if not here(lines, said[0]):
+            fail(f"media_query_failed: {name}: the stop is not where this run's "
+                 f"site prints it: {lines[max(0, said[0] - 3):said[0] + 2]}")
+
+
+def sc_offset_silence():
+    """`Appended:` AND `Prepended:` COUNT THE SILENCE WRITTEN, AND THE FRAMES.
+
+    US-50, our round 43 lap 1 S60, which Platterpus's lap 2 S11 accepted,
+    with `sample` and `frame` for a count of 1 (our lap 3 S3): the lines
+    counted the frames the read offset reached outside the disc and called
+    them silence, so at +667 samples `2 frames of silence` stood for 667
+    samples of silence, 509 of the earlier frame's samples being disc
+    audio. Now `    Appended:    667 samples of silence (2 frames past the
+    last audio sector, not read)` and `    Prepended:   667 samples of
+    silence (2 frames before LSN 0, not read)`.
+
+    Asserted against the image, not the program: a track at offset o holds
+    the disc's bytes from its start plus 4o, so the bytes it holds from
+    beyond the disc are those positions outside it, counted from the
+    track's length and the disc's; the file must hold the disc's bytes up
+    to there and zeros after, and the line must give that count in samples
+    and the sectors it spans as frames. basic.cue's last track ends at the
+    disc's end and its first starts at LSN 0; trailing.cue's track 1 does
+    too, before a data track. Each offset is a partial frame, a whole
+    frame, two whole frames and one sample, either way; a track the offset
+    does not take outside the disc must print neither line.
+    """
+    sec = 2352
+    pat = {
+        "Appended": re.compile(r"^    Appended:    (\d+) (samples?) of silence "
+                               r"\((\d+) (frames?) past the last audio sector, "
+                               r"not read\)$", re.M),
+        "Prepended": re.compile(r"^    Prepended:   (\d+) (samples?) of silence "
+                                r"\((\d+) (frames?) before LSN 0, not read\)$", re.M),
+    }
+    # (image, its disc audio as the image holds it, tracks as (number, first
+    # sector, sectors), the sector after the last audio sector)
+    discs = {
+        "basic": ("basic.cue", (FIX / "cdda.bin").read_bytes()[:600 * sec],
+                  [(1, 0, 300), (2, 300, 300)], 600),
+        "trailing": ("trailing.cue", (WORK / "trailing.bin").read_bytes()[:300 * sec],
+                     [(1, 0, 150)], 300),
+    }
+    runs = [("basic", o) for o in (667, 588, 1176, 1, -667, -588, -1176, -1)]
+    runs += [("trailing", o) for o in (-667, -1)]
+    for disc, off in runs:
+        img, audio, tracks, end = discs[disc]
+        if audio[:4] == bytes(4) or audio[-8:-4] == bytes(4):
+            fail(f"offset_silence: {disc}'s audio is silent at an edge, so "
+                 f"silence written there could not be told from it")
+            continue
+        name = f"offsil_{disc}_{off}".replace("-", "m")
+        out = WORK / f"out_{name}"
+        ec, _ = crip("-d", WORK / img, "-N", "-A", "-U", "-s", str(off), "-P", "0",
+                     "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log")
+        log = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+        if ec != 0 or not log:
+            fail(f"offset_silence: {disc} at {off:+d}: exit {ec}")
+            continue
+        blocks = re.split(r"^(?=Track \d+ (?:read|is data))", log, flags=re.M)
+        for number, first, count in tracks:
+            pcm = out / f"{number}.pcm"
+            got = pcm.read_bytes() if pcm.exists() else b""
+            if len(got) != count * sec:
+                fail(f"offset_silence: {disc} at {off:+d}: track {number} is "
+                     f"{len(got)} bytes, not {count * sec}")
+                continue
+            begin = first * sec + 4 * off
+            outside_before = max(0, -begin)
+            outside_after = max(0, begin + count * sec - end * sec)
+            inside = audio[max(0, begin):min(end * sec, begin + count * sec)]
+            want_pcm = bytes(outside_before) + inside + bytes(outside_after)
+            if got != want_pcm:
+                fail(f"offset_silence: {disc} at {off:+d}: track {number}'s file "
+                     f"is not the disc's bytes from {begin} with "
+                     f"{outside_before + outside_after} bytes of silence")
+                continue
+            block = next((b for b in blocks
+                          if re.match(rf"Track {number} read", b)), "")
+            for label, silent in (("Prepended", outside_before),
+                                  ("Appended", outside_after)):
+                hits = pat[label].findall(block)
+                if not silent:
+                    if hits or f"    {label}:" in block:
+                        fail(f"offset_silence: {disc} at {off:+d}: track "
+                             f"{number} says {label}: with nothing outside the disc")
+                    continue
+                want = (silent // 4, -(-silent // sec))
+                if len(hits) != 1:
+                    fail(f"offset_silence: {disc} at {off:+d}: track {number} "
+                         f"has {len(hits)} {label}: lines in S60's form; "
+                         f"want {want[0]} samples over {want[1]} frames")
+                    continue
+                n, nw, f, fw = hits[0]
+                if (int(n), int(f)) != want or (nw == "sample") != (int(n) == 1) \
+                        or (fw == "frame") != (int(f) == 1):
+                    fail(f"offset_silence: {disc} at {off:+d}: track {number} "
+                         f"says {label}: {n} {nw}, {f} {fw}; the file holds "
+                         f"{want[0]} samples of silence over {want[1]} frames")
+
+
+def sc_contract_cdtext_row():
+    """P2b's `CD-TEXT:` TABLE IS READ FROM A RUN, AND AGREES WITH THE FIXTURE.
+
+    Our round 43 lap 1 S17, Platterpus's audit F7: the contract listed the
+    `CD-TEXT:` lines, not their fields, character set or stable form. P2b
+    now gives them from one -I run on tests/fixtures/cdtext.toc, which the
+    generator's cdtext_lines() makes. Checked here against the .toc itself,
+    read independently, line by line: each value it sets, at the disc's
+    level and each track's, must be what the run printed under that level,
+    and nothing the .toc does not set may be printed.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "gpc_cdtext", ROOT / "tools" / "gen-provider-contract.py")
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    was = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        _keys, summary, printed, _given = g.cdtext_lines(CRIP)
+    finally:
+        os.chdir(was)
+    toc = (FIX / "cdtext.toc").read_text(encoding="utf-8").splitlines()
+    want, level = {}, None
+    names = {"TITLE": "title", "PERFORMER": "performer", "SONGWRITER": "songwriter",
+             "COMPOSER": "composer", "ARRANGER": "arranger", "MESSAGE": "message",
+             "DISC_ID": "discid", "UPC_EAN": "upc_ean", "GENRE": "genre",
+             "ISRC": "isrc"}
+    tracks = 0
+    for ln in toc:
+        if ln.startswith("CD_TEXT"):
+            level = "disc" if not tracks else tracks
+        elif ln.startswith("TRACK "):
+            tracks += 1
+        m = re.fullmatch(r'\s+([A-Z_]+) "(.*)"', ln)
+        if m:
+            want.setdefault(level, {})[names[m.group(1)]] = m.group(2)
+    got = {lv: {k: v for k, v, _ in rows} for lv, rows in printed.items()}
+    if not want or got != want:
+        fail(f"contract_cdtext_row: the run printed {got}, and the .toc sets {want}")
+    m = re.fullmatch(r"CD-TEXT:        present \(unknown language, (\d+) disc "
+                     r"fields?, (\d+) of (\d+) tracks tagged\)", summary)
+    if not m or (int(m.group(1)), int(m.group(2)), int(m.group(3))) != (
+            len(want.get("disc", {})), len(want) - ("disc" in want), tracks):
+        fail(f"contract_cdtext_row: the summary line {summary!r} does not count "
+             f"the .toc's {len(want.get('disc', {}))} disc fields over "
+             f"{tracks} tracks")
+
+
 def _check_every_scenario_is_reachable():
     src = Path(__file__).read_text(encoding="utf-8")
     mb = (ROOT / "tests" / "meson.build").read_text(encoding="utf-8")

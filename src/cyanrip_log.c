@@ -353,13 +353,23 @@ static void print_secure_reread_summary(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "Secure re-reads: every track converged\n");
 }
 
+/* FROM `.36` IT COUNTS A FAILED PARTIAL TRACK TOO (US-41: our round 42 lap 1
+ * S15, which Platterpus's lap 2 S9 accepted). Under -K the encoder writes as
+ * the track is read, so one write that fails stops the read, and `.35` printed
+ * `Encoder errors: not applicable; no whole track was encoded` over the
+ * encoder that failed, which only `Partial files:` named. Now `Encoder errors:
+ * 1 track failed (1), read not completed; no whole track was encoded`: the
+ * failed tracks, whole or not, then, where any read was not completed, which.
+ * The population after the `;` is unchanged, the whole tracks encoded, and so
+ * is `Partial files:`, which still names every partial file. */
 static void print_encode_failure_summary(cyanrip_ctx *ctx)
 {
-    char tracks[512], partial[512];
+    char tracks[512], partial[512], partial_failed[512];
     int nb_whole = 0, nb_failed = 0, len = 0, truncated = 0;
     int nb_partial = 0, nb_partial_failed = 0, plen = 0, ptruncated = 0;
+    int pflen = 0, pftruncated = 0;
 
-    tracks[0] = partial[0] = '\0';
+    tracks[0] = partial[0] = partial_failed[0] = '\0';
 
     for (int i = 0; i < ctx->nb_tracks; i++) {
         const cyanrip_track *t = &ctx->tracks[i];
@@ -367,10 +377,15 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
             continue;
         if (!t->audio_ripped) {
             nb_partial++;
-            if (t->encode_failures)
-                nb_partial_failed++;
             append_track(partial, sizeof(partial), &plen, &ptruncated,
                          t->number);
+            if (t->encode_failures) {
+                nb_partial_failed++;
+                append_track(tracks, sizeof(tracks), &len, &truncated,
+                             t->number);
+                append_track(partial_failed, sizeof(partial_failed), &pflen,
+                             &pftruncated, t->number);
+            }
             continue;
         }
         nb_whole++;
@@ -380,20 +395,45 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
         append_track(tracks, sizeof(tracks), &len, &truncated, t->number);
     }
 
-    if (!nb_whole) {
+    const int nb_any_failed = nb_failed + nb_partial_failed;
+    if (!nb_any_failed && !nb_whole) {
         /* Two zero arms, because "no track was encoded" is false the moment a
          * partial file exists, and it is kept verbatim where it is true. */
         cyanrip_log(ctx, 0, "Encoder errors: not applicable; no %strack was "
                             "encoded\n", nb_partial ? "whole " : "");
-    } else if (!nb_failed) {
+    } else if (!nb_any_failed) {
         cyanrip_log(ctx, 0, "Encoder errors: none; %i track%s encoded\n",
                     nb_whole, nb_whole == 1 ? "" : "s");
-    } else {
+    } else if (!nb_partial_failed) {
         cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s); "
                             "%i track%s encoded\n",
                     nb_failed, nb_failed == 1 ? "" : "s",
                     tracks, truncated ? ", list truncated" : "",
                     nb_whole, nb_whole == 1 ? "" : "s");
+    } else if (!nb_failed && !nb_whole) {
+        cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s), read not "
+                            "completed; no whole track was encoded\n",
+                    nb_any_failed, nb_any_failed == 1 ? "" : "s",
+                    tracks, truncated ? ", list truncated" : "");
+    } else if (!nb_failed) {
+        cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s), read not "
+                            "completed; %i track%s encoded\n",
+                    nb_any_failed, nb_any_failed == 1 ? "" : "s",
+                    tracks, truncated ? ", list truncated" : "",
+                    nb_whole, nb_whole == 1 ? "" : "s");
+    } else {
+        /* Some failed over a whole read and some over a partial one, so the
+         * partial ones are named; a wording no lap has written out yet */
+        cyanrip_log(ctx, 0, "Encoder errors: %i track%s failed (%s%s), read not "
+                            "completed for track%s %s%s; %i track%s encoded\n",
+                    nb_any_failed, nb_any_failed == 1 ? "" : "s",
+                    tracks, truncated ? ", list truncated" : "",
+                    nb_partial_failed == 1 ? "" : "s", partial_failed,
+                    pftruncated ? ", list truncated" : "",
+                    nb_whole, nb_whole == 1 ? "" : "s");
+    }
+
+    if (nb_failed) {
         /* Each file a failed encoder left, by path. A track block's File(s):
          * prints before the encoders are joined, so it is the request and
          * names a path whatever happened to it; only here is the outcome
@@ -433,6 +473,86 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
                     ptruncated ? ", list truncated" : "");
 }
 
+/* `Ripping errors:`, the count, then each part of it that is not zero, in one
+ * order, plural, and singular at 1: `Ripping errors: 0`, `Ripping errors:
+ * 2614 (28 frame reads with errors, 2586 paranoia skips)`. Our round 43 lap 1
+ * S7, which Platterpus's round 42 lap 2 S7 and S8 accepted; round 41's five
+ * parts (our round 41 lap 1 S16) did not sum to the count, and these do, since
+ * every increment names its cause (crip_count_error()). `.35` printed only the
+ * skips, `(including N paranoia skips)`.
+ *
+ * `disc lookups failed` keeps its place with nothing to feed it: MusicBrainz
+ * no longer counts (UX F2), and AccurateRip's lookup returns no error (our
+ * round 43 lap 1 S8). So it never prints today.
+ *
+ * Each part is its own write, so the provider contract's composed row (P2a)
+ * shows every name. 13 parts of at most 2 + 20 + 1 + 24 bytes and a count of
+ * at most 20 fill under 640 bytes, so the line is never cut. */
+static void print_ripping_errors(cyanrip_ctx *ctx)
+{
+    const int *p = ctx->error_parts;
+    const uint64_t skips = ctx->paranoia_skips;
+    char line[1024];
+    int parts = 0;
+    int len = snprintf(line, sizeof(line), "%" PRIu64, crip_ripping_errors(ctx));
+
+    if (p[CRIP_ERR_FRAME_READ])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i frame read%s with errors",
+                        parts++ ? ", " : " (", p[CRIP_ERR_FRAME_READ],
+                        p[CRIP_ERR_FRAME_READ] == 1 ? "" : "s");
+    if (p[CRIP_ERR_EDC])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i sector%s failing EDC",
+                        parts++ ? ", " : " (", p[CRIP_ERR_EDC],
+                        p[CRIP_ERR_EDC] == 1 ? "" : "s");
+    if (skips)
+        len += snprintf(line + len, sizeof(line) - len, "%s%" PRIu64 " paranoia skip%s",
+                        parts++ ? ", " : " (", skips, skips == 1 ? "" : "s");
+    if (p[CRIP_ERR_TRACK_UNFINISHED])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i track%s not finished",
+                        parts++ ? ", " : " (", p[CRIP_ERR_TRACK_UNFINISHED],
+                        p[CRIP_ERR_TRACK_UNFINISHED] == 1 ? "" : "s");
+    if (p[CRIP_ERR_DISC_LOOKUP])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i disc lookup%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_DISC_LOOKUP],
+                        p[CRIP_ERR_DISC_LOOKUP] == 1 ? "" : "s");
+    if (p[CRIP_ERR_DISC_ID])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i disc ID%s not computed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_DISC_ID],
+                        p[CRIP_ERR_DISC_ID] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ARGUMENT])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i argument%s refused",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ARGUMENT],
+                        p[CRIP_ERR_ARGUMENT] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ALLOCATION])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i allocation%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ALLOCATION],
+                        p[CRIP_ERR_ALLOCATION] == 1 ? "" : "s");
+    if (p[CRIP_ERR_COVER_LOAD])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i cover art load%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_COVER_LOAD],
+                        p[CRIP_ERR_COVER_LOAD] == 1 ? "" : "s");
+    if (p[CRIP_ERR_COVER_WRITE])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i cover art write%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_COVER_WRITE],
+                        p[CRIP_ERR_COVER_WRITE] == 1 ? "" : "s");
+    if (p[CRIP_ERR_DECODER_SETUP])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i decoder setup%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_DECODER_SETUP],
+                        p[CRIP_ERR_DECODER_SETUP] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ENCODER_SETUP])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i encoder setup%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ENCODER_SETUP],
+                        p[CRIP_ERR_ENCODER_SETUP] == 1 ? "" : "s");
+    if (p[CRIP_ERR_ENCODER])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i encoder%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_ENCODER],
+                        p[CRIP_ERR_ENCODER] == 1 ? "" : "s");
+    if (parts)
+        snprintf(line + len, sizeof(line) - len, ")");
+
+    cyanrip_log(ctx, 0, "Ripping errors: %s\n", line);
+}
+
 static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
                                  const char *indent)
 {
@@ -470,6 +590,26 @@ static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
 #undef PCHECK
 
     return printed;
+}
+
+/* THE SILENCE A TRACK'S READ WRITES OUTSIDE THE DISC, in samples, for the
+ * `frames` frames its offset reached before LSN 0 or past the last audio
+ * sector. `Prepended:` and `Appended:` counted those frames and called them
+ * silence: at +667 samples the offset reaches 2 frames past the last audio
+ * sector, and the silence is 667 samples, 1 frame and 79, the earlier of the
+ * two frames holding 509 samples of disc audio (US-50; our round 43 lap 1
+ * S60, Platterpus's lap 2 S11). Worked out from cyanrip_rip_track()'s two
+ * fill loops as they are written, not from the offset: each writes a whole
+ * frame of silence for every frame but one, and for that one, the first
+ * before the disc and the last after it, the partial frame's bytes, -offs
+ * before the disc and offs after it, or a whole frame when offs is 0. offs
+ * is t->partial_frame_byte_offs, which setup_track_lsn() leaves in (-2352,
+ * 0) for a negative offset and (0, 2352] for a positive one. */
+static long crip_silence_samples(int frames, ptrdiff_t offs, int before)
+{
+    const long whole = CDIO_CD_FRAMESIZE_RAW;
+    const long part = offs ? (before ? -offs : offs) : whole;
+    return ((frames - 1) * whole + part) / 4;
 }
 
 static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
@@ -559,6 +699,22 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
     else if (t->pregap_source == CYANRIP_PREGAP_SRC_TOC)
         cyanrip_log(ctx, 0, "    Pregap source: TOC\n");
 
+    /* How loud the span before the first track is, which this rip wrote to
+     * no file, so a reader can tell silence from a hidden track without
+     * ripping it: the wording our round 36 lap 1 S17 proposed and our round
+     * 43 lap 1 S60 put for .36, which Platterpus's lap 2 S11 accepted. The
+     * percent and dBFS as `Sample peak level:` prints them, so digital
+     * silence is `0.0% (-inf dBFS)`. Only where the span was read or its read
+     * failed (crip_read_pregap_peak()); a disc whose first track starts at
+     * LSN 0 has no span and no line. */
+    if (t->pregap_peak_state == CRIP_PREGAP_PEAK_READ)
+        cyanrip_log(ctx, 0, "    Pregap sample peak: %.1f%% (%.1f dBFS), not ripped\n",
+                    100.0 * t->pregap_peak_rel_amp,
+                    crip_rel_amp_to_dbfs(t->pregap_peak_rel_amp));
+    else if (t->pregap_peak_state == CRIP_PREGAP_PEAK_UNKNOWN)
+        cyanrip_log(ctx, 0, "    Pregap sample peak: unknown (%s)\n",
+                    t->pregap_peak_reason);
+
     /* What the sub-channel search saw, whether it found the pregap or not.
      * Its `unknown (sub-channel search bounds did not meet)` is given
      * whenever its bounds do not meet, which frames for other sectors can cause as well as frames
@@ -582,8 +738,13 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
                     st->harder ? "; 200-retry pass ran" : "", undecided);
     }
 
-    if (t->frames_before_disc_start)
-        cyanrip_log(ctx, 0, "    Prepended:   %i frames of silence\n", t->frames_before_disc_start);
+    if (t->frames_before_disc_start) {
+        const long n = crip_silence_samples(t->frames_before_disc_start,
+                                            t->partial_frame_byte_offs, 1);
+        cyanrip_log(ctx, 0, "    Prepended:   %li %s of silence (%i %s before LSN 0, not read)\n",
+                    n, n == 1 ? "sample" : "samples", t->frames_before_disc_start,
+                    t->frames_before_disc_start == 1 ? "frame" : "frames");
+    }
     cyanrip_log(ctx, 0,     "    Start LSN:   %i", t->start_lsn_sig);
     if (t->start_lsn != t->start_lsn_sig)
         cyanrip_log(ctx, 0, " (with offset: %i)\n", t->start_lsn);
@@ -625,8 +786,13 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
         cyanrip_log(ctx, 0, "    Session gap: not determined (the last-session query failed; "
                             "%i frames cut by assumption)\n", t->end_lsn_session_gap);
 
-    if (t->frames_after_disc_end)
-        cyanrip_log(ctx, 0, "    Appended:    %i frames of silence\n", t->frames_after_disc_end);
+    if (t->frames_after_disc_end) {
+        const long n = crip_silence_samples(t->frames_after_disc_end,
+                                            t->partial_frame_byte_offs, 0);
+        cyanrip_log(ctx, 0, "    Appended:    %li %s of silence (%i %s past the last audio sector, not read)\n",
+                    n, n == 1 ? "sample" : "samples", t->frames_after_disc_end,
+                    t->frames_after_disc_end == 1 ? "frame" : "frames");
+    }
 
     /* Under -O, the frames this track read outside the disc, each read once,
      * and how many the drive refused (round 35). Not `Overread:`, which is the
@@ -696,19 +862,33 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
                                t->nb_samples / (CDIO_CD_FRAMESIZE_RAW >> 2),
                                length);
 
+    /* Both flags, since .36 reads the sub-code's on every audio track (our
+     * round 43 lap 1 S14, Platterpus's lap 2 S7, whose reader takes a value
+     * starting `none` as no pre-emphasis). A bare `none detected` is both
+     * read and neither set; `(TOC; subcode not read)` is an image, a drive
+     * that does not report reading the sub-channel, a read that failed, or
+     * one that answered for another track. A data track's line is .35's: it
+     * is read for neither flag. */
     cyanrip_log(ctx, 0, "  Preemphasis:   ");
     if (!t->preemphasis) {
-        cyanrip_log(ctx, 0, "none detected");
+        if (t->preemphasis_subcode_read || t->track_is_data)
+            cyanrip_log(ctx, 0, "none detected");
+        else
+            cyanrip_log(ctx, 0, "none detected (TOC; subcode not read)");
 
         if (ctx->settings.force_deemphasis)
             cyanrip_log(ctx, 0, " (deemphasis forced)\n");
         else
             cyanrip_log(ctx, 0, "\n");
     } else {
-        if (t->preemphasis_in_subcode)
-            cyanrip_log(ctx, 0, "present (subcode)");
+        if (t->preemphasis_in_toc && t->preemphasis_in_subcode)
+            cyanrip_log(ctx, 0, "present (TOC and subcode)");
+        else if (t->preemphasis_in_toc && t->preemphasis_subcode_read)
+            cyanrip_log(ctx, 0, "present (TOC; subcode says none)");
+        else if (t->preemphasis_in_toc)
+            cyanrip_log(ctx, 0, "present (TOC; subcode not read)");
         else
-            cyanrip_log(ctx, 0, "present (TOC)");
+            cyanrip_log(ctx, 0, "present (subcode; TOC says none)");
 
         if (crip_deemphasis_active(ctx, t))
             cyanrip_log(ctx, 0, " (deemphasis applied)\n");
@@ -1224,8 +1404,19 @@ static void crip_log_identity(cyanrip_ctx *ctx)
     cyanrip_log(ctx, 0, "Handshake:      %s%s\n", HANDSHAKE_STATE,
                 HANDSHAKE_RELEASED ? " -- released build"
                                    : " -- NOT a released build");
+    /* And beneath the other arm, why: `NOT a released build` said more than
+     * an undeclared build knows, since a build of the released commit made
+     * without the declaration prints it, as round 43's runs did (US-48;
+     * our round 43 lap 1 S54, Platterpus's lap 2 S10). The arm is kept,
+     * since Platterpus reads it by substring, and the qualifier says which
+     * of the two ways tools/gen-handshake-state.py came to it. A declared
+     * build with no handshake record to read is neither, and has none. */
     if (HANDSHAKE_RELEASED)
         cyanrip_log(ctx, 0, "                (declared at build time, not verified by cyanrip)\n");
+    else if (HANDSHAKE_WITHDRAWN)
+        cyanrip_log(ctx, 0, "                (declared at build time, withdrawn: git reported changes in the tree)\n");
+    else if (!HANDSHAKE_DECLARED)
+        cyanrip_log(ctx, 0, "                (not declared at build time; whether this commit was published is not checked by cyanrip)\n");
 
     /* Who asked for this rip, verbatim as they identified themselves. We
      * cannot check it: this is what the caller said, not what we verified, and
@@ -1288,6 +1479,13 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
     cyanrip_log(ctx, 0, "Speed:          %s\n",
                 crip_speed_text(speed, sizeof(speed), ctx->settings.speed,
                                 ctx->is_image, ctx->speed_failed));
+    /* What the drive declares it reads at, after any -S was sent, beside
+     * what was asked of it; never a measurement, which is `Extraction
+     * speed:` (crip_drive_speed_text()). */
+    char drive_speed[96];
+    cyanrip_log(ctx, 0, "Drive speed:    %s\n",
+                crip_drive_speed_text(drive_speed, sizeof(drive_speed),
+                                      ctx->is_image, &ctx->drive_performance));
     cyanrip_log(ctx, 0, "C2 errors:      %s\n",
                 crip_c2_text(ctx->is_image,
                              !!(ctx->rcap & CDIO_DRIVE_CAP_ERROR),
@@ -1517,21 +1715,12 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "  none\n");
     cyanrip_log(ctx, 0, "\n");
 
-    /* FROM ROUND 30 THIS COUNTS PARANOIA'S SKIPS, and says so when there are
-     * any (crip_ripping_errors()). The suffix is what lets a reader tell the
-     * two meanings apart: a log with no suffix counts no skips, whichever
-     * build wrote it, because an earlier build never counted them and this
-     * one prints the suffix whenever it does. The number it gives is the
-     * disc block's `SKIP:` directly above. The leading count is unchanged in
-     * form, and Platterpus's pattern is a prefix match
-     * (platterpus@bd508bf1:src/platterpus/parsers/cyanrip_log.py:542, 2470). */
+    /* FROM ROUND 30 THIS COUNTS PARANOIA'S SKIPS (crip_ripping_errors()).
+     * The leading count is unchanged in form, and Platterpus's pattern is a
+     * prefix match (platterpus@bd508bf1:src/platterpus/parsers/cyanrip_log.py:542,
+     * 2470). */
     print_secure_reread_summary(ctx);
-    if (ctx->paranoia_skips)
-        cyanrip_log(ctx, 0, "Ripping errors: %" PRIu64 " (including %" PRIu64 " paranoia skip%s)\n",
-                    crip_ripping_errors(ctx), ctx->paranoia_skips,
-                    ctx->paranoia_skips == 1 ? "" : "s");
-    else
-        cyanrip_log(ctx, 0, "Ripping errors: %i\n", ctx->total_error_count);
+    print_ripping_errors(ctx);
 
     /* Directly below `Ripping errors:`, because since round 21 that count
      * INCLUDES encoder failures and this is the breakdown of that part of it.

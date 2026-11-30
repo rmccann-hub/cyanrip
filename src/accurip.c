@@ -284,7 +284,11 @@ static int crip_parse_accurip(cyanrip_ctx *ctx, const uint8_t *data, size_t size
 int crip_fill_accurip(cyanrip_ctx *ctx)
 {
     int ret = 0;
-    char errbuf[CURL_ERROR_SIZE];
+    /* Empty until libcurl writes it, which it does only once it holds the
+     * buffer: the strlen() below read it uninitialised wherever a failed
+     * transfer had not, a handle that took no option among them (US-42;
+     * our round 42 lap 1 S28) */
+    char errbuf[CURL_ERROR_SIZE] = { 0 };
     RecvCtx rctx = { .ctx = ctx };
 
     if (ctx->settings.disable_accurip)
@@ -297,6 +301,17 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     int audio_tracks = crip_get_accurip_ids(ctx, &id_type_1, &id_type_2, &cddb_id);
     if (!audio_tracks) {
         cyanrip_log(ctx, 0, "Disc has no audio tracks, skipping AccuRIP DB!\n");
+        goto end;
+    }
+
+    /* No handle: every call below was made on NULL, which libcurl refuses,
+     * and the transfer's failure read the error buffer no call had reached
+     * (US-42; our round 42 lap 1 S28). libcurl's own words for its failed
+     * initialisation, in the line a failed lookup already prints. */
+    if (!curl_ctx) {
+        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
+                    curl_easy_strerror(CURLE_FAILED_INIT));
+        ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
     }
 
@@ -373,7 +388,11 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
         if (len)
             cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n", errbuf);
         else
-            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n!\n",
+            /* One line, as the branch above prints: this format and the
+             * Content-Type one below ended `\n!\n`, so each was followed by
+             * a line holding only `!` (our round 42 lap 1 S26, which
+             * Platterpus's lap 2 S16 accepted; upstream report 33) */
+            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
                         curl_easy_strerror(res));
         ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
@@ -383,8 +402,14 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     char *content_type = NULL;
     res = curl_easy_getinfo(curl_ctx, CURLINFO_CONTENT_TYPE, &content_type);
     if (res != CURLE_OK) {
-        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n!\n",
+        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
                     curl_easy_strerror(res));
+        /* The query was made and failed, as above: the status was left at
+         * the zero the context starts with, CYANRIP_ACCUDB_DISABLED, so the
+         * header said `AccurateRip:    disabled`, as for -A, while each
+         * track said `not found` (our round 42 lap 1 S27, which
+         * Platterpus's lap 2 S16 accepted; upstream report 33) */
+        ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
     }
 

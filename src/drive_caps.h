@@ -159,6 +159,23 @@ typedef struct CripPerformance {
 int crip_performance_take(const uint8_t *buf, size_t len, CripPerformance *out,
                           int max);
 
+/* The `Drive speed:` value, in the header after `Speed:` (R41-2; our round
+ * 43 lap 1 S12, which Platterpus's round 42 lap 2 S17 accepted): the read
+ * speed GET PERFORMANCE declares, from `r`, the reply kept for the record's
+ * `drive_declared.read_performance`, in multiples of 176.4 kB/s, the 75
+ * sectors of 2352 bytes a second of 1x. The lowest and the highest speed of
+ * every descriptor's start and end, `5.7x to 14.0x declared by drive (GET
+ * PERFORMANCE), not measured`, or one value where they print alike;
+ * `not declared (GET PERFORMANCE not answered)` where the drive refused it;
+ * and on an image, which nothing asks, `unknown (image)`, as `C2 errors:`
+ * reads there. Two forms S12 does not give, so that neither says more than
+ * happened: a reply with no whole descriptor, `not declared (GET PERFORMANCE
+ * answered with no descriptor)`, and a drive not asked, `unknown (GET
+ * PERFORMANCE not asked)`, which cannot happen, since every drive is.
+ * Writes into buf, which 96 bytes always holds, and returns it. Pure. */
+const char *crip_drive_speed_text(char *buf, size_t size, int is_image,
+                                  const CripReply *r);
+
 /* One feature descriptor, found in a GET CONFIGURATION reply. */
 typedef struct CripDeclared {
     int found;     /* the reply held a whole descriptor for it */

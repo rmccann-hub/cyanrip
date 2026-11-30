@@ -1079,16 +1079,36 @@ static void test_pregap_undecided(void)
  * INDEX 00 is the earlier bound, under the previous track's FILE, the
  * longer length before INDEX 01 (our round 38 lap 1 S8, Platterpus's lap 2
  * S5). Track 8 starts at LSN 130000, so 145567 is 15567 frames into its
- * file, 03:27:42. Before `.29` the track had no INDEX 00. */
+ * file, 03:27:42. Before `.29` the track had no INDEX 00.
+ *
+ * Since `.36` the TRACK block says so before INDEX 00, in the log's words:
+ * `    REM PREGAP_UNDECIDED "94 or 95 frames"`, our round 43 lap 1 S13, which
+ * Platterpus's lap 2 S6 accepted, written out there for the reference
+ * disc's track 9, these numbers. The REM's lengths are also held against
+ * the `Pregap length:` line cyanrip_log_track_end() prints for the same
+ * track, and a pregap the search decided, at the same LSN, writes none. */
+static void cue_track_text(cyanrip_ctx *ctx, cyanrip_track *t, char *cue,
+                           size_t size)
+{
+    ctx->cuefile[0] = tmpfile();
+    cue[0] = '\0';
+    if (!ctx->cuefile[0]) {
+        FAIL("cue/undecided: no tmpfile");
+        return;
+    }
+    stub_track_path = "09.flac";
+    cyanrip_cue_track(ctx, t);
+    stub_track_path = NULL;
+    rewind(ctx->cuefile[0]);
+    size_t n = fread(cue, 1, size - 1, ctx->cuefile[0]);
+    cue[n] = '\0';
+    fclose(ctx->cuefile[0]);
+    ctx->cuefile[0] = NULL;
+}
+
 static void test_cue_undecided_pregap(void)
 {
     cyanrip_ctx *ctx = new_ctx();
-    ctx->cuefile[0] = tmpfile();
-    if (!ctx->cuefile[0]) {
-        FAIL("cue/undecided: no tmpfile");
-        free_ctx(ctx);
-        return;
-    }
     cyanrip_track pt, t;
     base_track(&pt);
     base_track(&t);
@@ -1105,20 +1125,45 @@ static void test_cue_undecided_pregap(void)
     t.pregap_stats = (struct cyanrip_pregap_stats){ .searched = 1, .asked = 412,
                                                     .left = 145566, .right = 145568 };
 
-    stub_track_path = "09.flac";
-    cyanrip_cue_track(ctx, &t);
-    stub_track_path = NULL;
-
-    char cue[1024] = { 0 };
-    rewind(ctx->cuefile[0]);
-    size_t n = fread(cue, 1, sizeof(cue) - 1, ctx->cuefile[0]);
-    cue[n] = '\0';
-    const char *want = "  TRACK 09 AUDIO\n    INDEX 00 03:27:42\n"
+    char cue[1024];
+    cue_track_text(ctx, &t, cue, sizeof(cue));
+    const char *want = "  TRACK 09 AUDIO\n"
+                       "    REM PREGAP_UNDECIDED \"94 or 95 frames\"\n"
+                       "    INDEX 00 03:27:42\n"
                        "FILE \"09.flac\" WAVE\n    INDEX 01 00:00:00\n";
     if (strcmp(cue, want))
         FAIL("cue/undecided: the cue reads\n%s\nnot\n%s", cue, want);
-    fclose(ctx->cuefile[0]);
-    ctx->cuefile[0] = NULL;
+
+    /* The REM's value is the log's own: the track block's `Pregap length:`
+     * less its ` (undecided)` */
+    cyanrip_log_track_end(ctx, &t);
+    const char *log = drain(ctx);
+    const char *len = strstr(log, "\n    Pregap length: ");
+    const char *rem = strstr(cue, "    REM PREGAP_UNDECIDED \"");
+    if (!len || !rem) {
+        FAIL("cue/undecided: the log %s a Pregap length: line and the cue %s "
+             "a REM PREGAP_UNDECIDED line", len ? "has" : "lacks",
+             rem ? "has" : "lacks");
+    } else {
+        len += strlen("\n    Pregap length: ");
+        rem += strlen("    REM PREGAP_UNDECIDED \"");
+        const char *len_end = strstr(len, " (undecided)\n");
+        const char *rem_end = strstr(rem, "\"\n");
+        if (!len_end || !rem_end || len_end - len != rem_end - rem ||
+            memcmp(len, rem, len_end - len))
+            FAIL("cue/undecided: the REM's lengths are not the log's "
+                 "Pregap length: line's");
+    }
+
+    /* Decided at the same LSN: INDEX 00 there, and no REM */
+    t.pregap_source = CYANRIP_PREGAP_SRC_SUBCHANNEL;
+    t.pregap_lsn = 145567;
+    t.pregap_stats = (struct cyanrip_pregap_stats){ 0 };
+    cue_track_text(ctx, &t, cue, sizeof(cue));
+    want = "  TRACK 09 AUDIO\n    INDEX 00 03:27:42\n"
+           "FILE \"09.flac\" WAVE\n    INDEX 01 00:00:00\n";
+    if (strcmp(cue, want))
+        FAIL("cue/decided: the cue reads\n%s\nnot\n%s", cue, want);
     free_ctx(ctx);
 }
 
@@ -1129,31 +1174,95 @@ static void test_cue_undecided_pregap(void)
  * rendered.
  * ===================================================================== */
 
+/* .36's six forms, each with and without its suffix, word for word our
+ * round 43 lap 1 S14, which Platterpus's lap 2 S7 accepted. A drive's
+ * sub-code read is the only way to four of them and no image has one, so
+ * the state is built here; `preemphasis` is set as track_read_extra() sets
+ * it, either flag. A data track is read for neither flag and keeps .35's
+ * line. */
 static void test_preemphasis_states(void)
 {
     const struct {
-        int preemph, in_subcode, deemph, force;
+        int toc, sub, sub_read, data, deemph, force;
         const char *want;
     } cases[] = {
-        { 0, 0, 0, 0, "  Preemphasis:   none detected" },
-        { 0, 0, 0, 1, "  Preemphasis:   none detected (deemphasis forced)" },
-        { 1, 0, 0, 0, "  Preemphasis:   present (TOC)" },
-        { 1, 1, 0, 0, "  Preemphasis:   present (subcode)" },
-        { 1, 0, 1, 0, "  Preemphasis:   present (TOC) (deemphasis applied)" },
-        { 1, 1, 0, 1, "  Preemphasis:   present (subcode) (deemphasis applied)" },
+        { 0, 0, 1, 0, 0, 0, "  Preemphasis:   none detected" },
+        { 0, 0, 1, 0, 0, 1, "  Preemphasis:   none detected (deemphasis forced)" },
+        { 0, 0, 0, 0, 0, 0, "  Preemphasis:   none detected (TOC; subcode not read)" },
+        { 0, 0, 0, 0, 0, 1, "  Preemphasis:   none detected (TOC; subcode not read) (deemphasis forced)" },
+        { 1, 1, 1, 0, 0, 0, "  Preemphasis:   present (TOC and subcode)" },
+        { 1, 1, 1, 0, 1, 0, "  Preemphasis:   present (TOC and subcode) (deemphasis applied)" },
+        { 1, 0, 1, 0, 0, 0, "  Preemphasis:   present (TOC; subcode says none)" },
+        { 1, 0, 1, 0, 1, 0, "  Preemphasis:   present (TOC; subcode says none) (deemphasis applied)" },
+        { 0, 1, 1, 0, 0, 0, "  Preemphasis:   present (subcode; TOC says none)" },
+        { 0, 1, 1, 0, 0, 1, "  Preemphasis:   present (subcode; TOC says none) (deemphasis applied)" },
+        { 1, 0, 0, 0, 0, 0, "  Preemphasis:   present (TOC; subcode not read)" },
+        { 1, 0, 0, 0, 1, 0, "  Preemphasis:   present (TOC; subcode not read) (deemphasis applied)" },
+        { 0, 0, 0, 1, 0, 0, "  Preemphasis:   none detected" },
     };
 
     for (size_t i = 0; i < sizeof(cases)/sizeof(*cases); i++) {
         cyanrip_ctx *ctx = new_ctx();
         cyanrip_track t;
         base_track(&t);
-        t.preemphasis = cases[i].preemph;
-        t.preemphasis_in_subcode = cases[i].in_subcode;
+        t.preemphasis_in_toc = cases[i].toc;
+        t.preemphasis_in_subcode = cases[i].sub;
+        t.preemphasis_subcode_read = cases[i].sub_read;
+        t.preemphasis = cases[i].toc || cases[i].sub;
+        t.track_is_data = cases[i].data;
         ctx->settings.deemphasis = cases[i].deemph;
         ctx->settings.force_deemphasis = cases[i].force;
 
         cyanrip_log_track_end(ctx, &t);
         expect_line(drain(ctx), cases[i].want, "preemphasis");
+        free_ctx(ctx);
+    }
+}
+
+/* =====================================================================
+ * `Pregap sample peak:`, .36: our round 36 lap 1 S17's wording, its example
+ * value among the cases, put in our round 43 lap 1 S60 and accepted in
+ * Platterpus's lap 2 S11. sc_pregap_sample_peak() reads the measured and
+ * the unknown forms off images; this pins each form's text, and that no line
+ * prints where no read was made.
+ * ===================================================================== */
+
+static void test_pregap_peak_line(void)
+{
+    const struct {
+        enum crip_pregap_peak state;
+        double amp;
+        const char *reason;
+        const char *want;
+    } cases[] = {
+        { CRIP_PREGAP_PEAK_READ, 0.123, NULL,
+          "    Pregap sample peak: 12.3% (-18.2 dBFS), not ripped" },
+        { CRIP_PREGAP_PEAK_READ, 0.0, NULL,
+          "    Pregap sample peak: 0.0% (-inf dBFS), not ripped" },
+        { CRIP_PREGAP_PEAK_READ, 1.0, NULL,
+          "    Pregap sample peak: 100.0% (0.0 dBFS), not ripped" },
+        { CRIP_PREGAP_PEAK_UNKNOWN, 0.0, "the read of LSN 40 failed",
+          "    Pregap sample peak: unknown (the read of LSN 40 failed)" },
+        { CRIP_PREGAP_PEAK_NONE, 0.5, NULL, NULL },
+    };
+
+    for (size_t i = 0; i < sizeof(cases)/sizeof(*cases); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        base_track(&t);
+        t.number = t.cd_track_number = 1;
+        t.pregap_peak_state = cases[i].state;
+        t.pregap_peak_rel_amp = cases[i].amp;
+        if (cases[i].reason)
+            snprintf(t.pregap_peak_reason, sizeof(t.pregap_peak_reason), "%s",
+                     cases[i].reason);
+
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        if (cases[i].want)
+            expect_line(out, cases[i].want, "pregap peak");
+        else if (strstr(out, "Pregap sample peak:"))
+            FAIL("pregap peak: a line printed where no read was made");
         free_ctx(ctx);
     }
 }
@@ -1420,24 +1529,44 @@ static void test_end_lsn_suffixes_name_their_cause(void)
     free_ctx(ctx);
 }
 
-/* The lead-in/lead-out padding lines, which say how many frames of the file
- * are silence this program inserted rather than audio it read. Neither has
- * ever appeared in a committed artifact. */
+/* The lead-in/lead-out padding lines, which say how many samples of the file
+ * are silence this program wrote rather than audio it read, and how many
+ * frames the offset reached outside the disc (US-50; our round 43 lap 1 S60,
+ * word for word, with `sample` and `frame` for a count of 1 by its lap 3
+ * S3). The byte offsets are setup_track_lsn()'s for -667 and +667 samples,
+ * -2668 + 2352 and 2668 - 2352, and for -1 and +1, -4 and 4; the rips that
+ * write them are sc_offset_silence(). */
 static void test_padding_lines(void)
 {
-    cyanrip_ctx *ctx = new_ctx();
-    cyanrip_track t;
-    base_track(&t);
-    t.frames_before_disc_start = 1;
-    t.frames_after_disc_end = 2;
-    t.pregap_source = CYANRIP_PREGAP_SRC_TOC;
-    t.pregap_lsn = 300;
+    static const struct {
+        int before, after;
+        ptrdiff_t offs;
+        const char *want, *what;
+    } cases[] = {
+        { 2, 0, -316, "    Prepended:   667 samples of silence (2 frames before LSN 0, not read)",
+          "padding/before" },
+        { 0, 2, 316, "    Appended:    667 samples of silence (2 frames past the last audio sector, not read)",
+          "padding/after" },
+        { 1, 0, -4, "    Prepended:   1 sample of silence (1 frame before LSN 0, not read)",
+          "padding/before, one" },
+        { 0, 1, 4, "    Appended:    1 sample of silence (1 frame past the last audio sector, not read)",
+          "padding/after, one" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        base_track(&t);
+        t.frames_before_disc_start = cases[i].before;
+        t.frames_after_disc_end = cases[i].after;
+        t.partial_frame_byte_offs = cases[i].offs;
+        t.pregap_source = CYANRIP_PREGAP_SRC_TOC;
+        t.pregap_lsn = 300;
 
-    cyanrip_log_track_end(ctx, &t);
-    const char *out = drain(ctx);
-    expect_line(out, "    Prepended:   1 frames of silence", "padding/before");
-    expect_line(out, "    Appended:    2 frames of silence", "padding/after");
-    free_ctx(ctx);
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        expect_line(out, cases[i].want, cases[i].what);
+        free_ctx(ctx);
+    }
 }
 
 /* A data track is never decoded, so it reports its size and stops. The
@@ -1934,7 +2063,10 @@ static void set_encoded(cyanrip_track *t, int read_done, int nb_failures)
 static void test_encoder_failure_counts_say_one_and_many(void)
 {
     /* One of each: track 1 whole and failed, track 2 whole and clean, track 3
-     * partial and failed, track 4 never given an encoder. */
+     * partial and failed, track 4 never given an encoder. From `.36` the
+     * partial track's failure is counted too (US-41), and named as the one
+     * whose read did not complete; this mix is a wording no lap has written
+     * out. */
     cyanrip_ctx *ctx = new_ctx();
     setup_disc(ctx, 4);
     set_encoded(&ctx->tracks[0], 1, 1);
@@ -1943,7 +2075,8 @@ static void test_encoder_failure_counts_say_one_and_many(void)
 
     cyanrip_log_finish_report(ctx);
     const char *out = drain(ctx);
-    expect_line(out, "Encoder errors: 1 track failed (1); 2 tracks encoded",
+    expect_line(out, "Encoder errors: 2 tracks failed (1, 3), read not completed "
+                     "for track 3; 2 tracks encoded",
                 "encoder-summary/one-failed");
     expect_line(out, "Partial files:  1 track (3), read not completed; "
                      "encoder failures: 1", "encoder-summary/one-partial");
@@ -1959,10 +2092,50 @@ static void test_encoder_failure_counts_say_one_and_many(void)
 
     cyanrip_log_finish_report(ctx);
     out = drain(ctx);
-    expect_line(out, "Encoder errors: 1 track failed (3); 1 track encoded",
+    expect_line(out, "Encoder errors: 3 tracks failed (1, 2, 3), read not "
+                     "completed for tracks 1, 2; 1 track encoded",
                 "encoder-summary/one-whole");
     expect_line(out, "Partial files:  2 tracks (1, 2), read not completed; "
                      "encoder failures: 2", "encoder-summary/two-partial");
+    free_ctx(ctx);
+
+    /* US-41's case, our round 43 lap 1 S9 word for word: under -K one write
+     * failed track 1 mid-read, and no track was read whole. */
+    ctx = new_ctx();
+    setup_disc(ctx, 2);
+    set_encoded(&ctx->tracks[0], 0, 1);
+
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Encoder errors: 1 track failed (1), read not completed; "
+                     "no whole track was encoded", "encoder-summary/us-41");
+    expect_line(out, "Partial files:  1 track (1), read not completed; "
+                     "encoder failures: 1", "encoder-summary/us-41-partial");
+    free_ctx(ctx);
+
+    /* The same failure after a whole track: S9's clause, then the whole
+     * tracks as the population, as every other arm counts them. */
+    ctx = new_ctx();
+    setup_disc(ctx, 2);
+    set_encoded(&ctx->tracks[0], 1, 0);
+    set_encoded(&ctx->tracks[1], 0, 1);
+
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Encoder errors: 1 track failed (2), read not completed; "
+                     "1 track encoded", "encoder-summary/partial-after-whole");
+    free_ctx(ctx);
+
+    /* Two partial failures, and none whole */
+    ctx = new_ctx();
+    setup_disc(ctx, 2);
+    set_encoded(&ctx->tracks[0], 0, 1);
+    set_encoded(&ctx->tracks[1], 0, 1);
+
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Encoder errors: 2 tracks failed (1, 2), read not completed; "
+                     "no whole track was encoded", "encoder-summary/two-partial-only");
     free_ctx(ctx);
 
     /* Two failed out of two whole. */
@@ -1978,6 +2151,106 @@ static void test_encoder_failure_counts_say_one_and_many(void)
     if (strstr(out, "Partial files:"))
         FAIL("encoder-summary/two-failed: a Partial files: line was written "
              "for a rip whose every encoded track was read whole");
+    free_ctx(ctx);
+}
+
+/* =====================================================================
+ * `Ripping errors:` and the parts of its count.
+ *
+ * Our round 43 lap 1 S7, which Platterpus's round 42 lap 2 S7 and S8
+ * accepted: the count, then each part that is not zero, in one order,
+ * plural, and singular at 1. Every expected line is written out from S7's
+ * list, not built from the table the writer uses, so a name, a plural or a
+ * place that drifts from the lap fails here. No disc image reaches most of
+ * the thirteen causes, so the counts are set as the counting leaves them:
+ * total_error_count the sum of error_parts, the skips apart.
+ * ===================================================================== */
+
+static void set_parts(cyanrip_ctx *ctx, int n, uint64_t skips)
+{
+    ctx->total_error_count = 0;
+    for (int i = 0; i < CRIP_ERR_NB; i++) {
+        ctx->error_parts[i] = n;
+        ctx->total_error_count += n;
+    }
+    ctx->paranoia_skips = skips;
+}
+
+static void test_ripping_errors_names_every_part(void)
+{
+    cyanrip_ctx *ctx = new_ctx();
+    setup_disc(ctx, 1);
+
+    /* Nothing counted: the count alone */
+    cyanrip_log_finish_report(ctx);
+    const char *out = drain(ctx);
+    expect_line(out, "Ripping errors: 0", "ripping-errors/zero");
+
+    /* Every part at 1: each singular, in S7's order */
+    set_parts(ctx, 1, 1);
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 13 (1 frame read with errors, "
+                     "1 sector failing EDC, 1 paranoia skip, 1 track not finished, "
+                     "1 disc lookup failed, 1 disc ID not computed, "
+                     "1 argument refused, 1 allocation failed, "
+                     "1 cover art load failed, 1 cover art write failed, "
+                     "1 decoder setup failed, 1 encoder setup failed, "
+                     "1 encoder failed)", "ripping-errors/every-singular");
+
+    /* Every part at 2: each plural */
+    set_parts(ctx, 2, 2);
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 26 (2 frame reads with errors, "
+                     "2 sectors failing EDC, 2 paranoia skips, 2 tracks not finished, "
+                     "2 disc lookups failed, 2 disc IDs not computed, "
+                     "2 arguments refused, 2 allocations failed, "
+                     "2 cover art loads failed, 2 cover art writes failed, "
+                     "2 decoder setups failed, 2 encoder setups failed, "
+                     "2 encoders failed)", "ripping-errors/every-plural");
+
+    /* S7's own examples, word for word */
+    set_parts(ctx, 0, 2586);
+    ctx->error_parts[CRIP_ERR_FRAME_READ] = 28;
+    ctx->total_error_count = 28;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 2614 (28 frame reads with errors, "
+                     "2586 paranoia skips)", "ripping-errors/s7-example-1");
+    /* `.35`'s skip suffix is gone, not printed beside the parts */
+    if (strstr(out, "(including"))
+        FAIL("ripping-errors: `(including N paranoia skips)` is still written");
+
+    set_parts(ctx, 0, 0);
+    ctx->error_parts[CRIP_ERR_FRAME_READ] = 1;
+    ctx->total_error_count = 1;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 1 (1 frame read with errors)",
+                "ripping-errors/s7-example-2");
+
+    set_parts(ctx, 0, 0);
+    ctx->error_parts[CRIP_ERR_ENCODER] = 1;
+    ctx->total_error_count = 1;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 1 (1 encoder failed)",
+                "ripping-errors/s7-example-3");
+
+    /* A part between two others keeps its place: `disc lookups failed`
+     * after `tracks not finished` and before `disc IDs not computed`, the
+     * place S8 keeps for a source not yet fed */
+    set_parts(ctx, 0, 0);
+    ctx->error_parts[CRIP_ERR_TRACK_UNFINISHED] = 1;
+    ctx->error_parts[CRIP_ERR_DISC_LOOKUP] = 3;
+    ctx->error_parts[CRIP_ERR_DISC_ID] = 1;
+    ctx->total_error_count = 5;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Ripping errors: 5 (1 track not finished, 3 disc lookups "
+                     "failed, 1 disc ID not computed)", "ripping-errors/s8-place");
+
     free_ctx(ctx);
 }
 
@@ -2267,6 +2540,7 @@ int main(void)
     test_track_one_counts_from_disc_start();
 
     test_preemphasis_states();
+    test_pregap_peak_line();
     test_disc_isrc_states();
     test_isrc_iso3901();
     test_beyond_disc_states();
@@ -2292,6 +2566,7 @@ int main(void)
     test_disc_tally_skips_an_interrupted_track();
 
     test_encoder_failure_counts_say_one_and_many();
+    test_ripping_errors_names_every_part();
 
     test_embedded_cover_art_picks_front();
     test_embedded_cover_art_gating();

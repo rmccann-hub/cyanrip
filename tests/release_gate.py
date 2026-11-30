@@ -1383,6 +1383,18 @@ def test_released_is_declared_and_defaults_to_off():
         check(m is not None, "the generator emitted no HANDSHAKE_RELEASED")
         return m.group(1) if m else None
 
+    def why_in(tree, *args):
+        """(HANDSHAKE_DECLARED, HANDSHAKE_WITHDRAWN): which qualifier the
+        unreleased arm takes (our round 43 lap 1 S54)."""
+        out = subprocess.run(
+            [sys.executable, str(tree / "tools" / "gen-handshake-state.py"), *args],
+            capture_output=True, text=True, check=True, encoding="utf-8").stdout
+        got = tuple(re.findall(r"^#define HANDSHAKE_(?:DECLARED|WITHDRAWN)\s+(\d)$",
+                               out, re.M))
+        check(len(got) == 2, f"the generator emitted {len(got)} of "
+              f"HANDSHAKE_DECLARED and HANDSHAKE_WITHDRAWN, not both")
+        return got
+
     # --- no git at all: the unpacked-tarball install path -------------------
     work = build_tree(with_git=False)
     hs = work / "docs" / "handshake"
@@ -1390,6 +1402,8 @@ def test_released_is_declared_and_defaults_to_off():
     # 1. The default. Only the flag differs between this and step 2.
     check(released_in(work) == "0",
           "a build with no declaration claimed to be a released build")
+    check(why_in(work) == ("0", "0"),
+          "a build with no declaration was said to be declared or withdrawn")
 
     # 2. Declared, record closed, dirt unaskable -> the claim stands. Without
     #    this the rest is satisfiable by a generator that always says 0, which
@@ -1424,9 +1438,17 @@ def test_released_is_declared_and_defaults_to_off():
     check(released_in(repo, "--declare-released") == "1",
           "a clean declared tree did not claim release -- the dirty step "
           "below would then prove nothing")
+    check(why_in(repo, "--declare-released") == ("1", "0"),
+          "a clean declared tree was said to be withdrawn")
     (repo / "tools" / "scratch.txt").write_text("dirty\n", encoding="utf-8")
     check(released_in(repo, "--declare-released") == "0",
           "a visibly dirty tree declared itself a released build")
+    # ...and says why: declared, and withdrawn because git reported changes,
+    # the second qualifier of our round 43 lap 1 S54, not the first.
+    check(why_in(repo, "--declare-released") == ("1", "1"),
+          "a dirty declared tree's withdrawal was not recorded as one")
+    check(why_in(repo) == ("0", "0"),
+          "an undeclared dirty tree was said to be declared or withdrawn")
     (repo / "tools" / "scratch.txt").unlink()
     check(released_in(repo, "--declare-released") == "1",
           "removing the dirt did not restore the claim -- then the dirty "

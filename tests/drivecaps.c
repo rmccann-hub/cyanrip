@@ -90,6 +90,41 @@ static void expect_c2(int is_image, int caps_failed, int c2, const char *want)
     }
 }
 
+/* `Drive speed:` (R41-2; our round 43 lap 1 S12, Platterpus's round 42
+ * lap 2 S17). A reply of GET PERFORMANCE with `nb` descriptors, each a
+ * start and an end in kB/s, at LBA 0 and 268706 as the BDR-209D gave them;
+ * `asked` and `answered` as the record keeps them. */
+static void expect_drive_speed(int is_image, int asked, int answered,
+                               const uint32_t (*kb)[2], int nb, const char *want)
+{
+    static CripReply r;
+    char buf[96];
+    memset(&r, 0, sizeof(r));
+    r.asked = asked;
+    r.answered = answered;
+    const int len = 8 + 16 * nb;
+    r.bytes[3] = (uint8_t)(len - 4);
+    r.bytes[2] = (uint8_t)((len - 4) >> 8);
+    for (int i = 0; i < nb; i++) {
+        uint8_t *d = r.bytes + 8 + 16 * i;
+        const uint32_t v[4] = { 0, kb[i][0], 268706, kb[i][1] };
+        for (int j = 0; j < 4; j++) {
+            d[4 * j]     = (uint8_t)(v[j] >> 24);
+            d[4 * j + 1] = (uint8_t)(v[j] >> 16);
+            d[4 * j + 2] = (uint8_t)(v[j] >> 8);
+            d[4 * j + 3] = (uint8_t)v[j];
+        }
+    }
+    r.length = r.nb_bytes = answered ? len : 0;
+    const char *got = crip_drive_speed_text(buf, sizeof(buf), is_image, &r);
+    if (strcmp(got, want)) {
+        printf("FAIL: drive speed, image %i, asked %i, answered %i, %i "
+               "descriptor(s) reads \"%s\", want \"%s\"\n", is_image, asked,
+               answered, nb, got, want);
+        fails++;
+    }
+}
+
 /* The drive's declarations kept for the record (drive_caps.h): a check
  * of what crip_feature_take() or crip_mode_page_take() kept. */
 static void expect_taken(const char *what, int got, const CripDeclared *d,
@@ -130,6 +165,32 @@ int main(void)
      * bit cannot be set beside it; the failure decides either way */
     expect_c2(0, 1, 0, "unknown (capabilities query failed)");
     expect_c2(0, 1, 1, "unknown (capabilities query failed)");
+
+    /* `Drive speed:`, each form of our round 43 lap 1 S12 word for word.
+     * The first is the BDR-209D's one descriptor, 1012 to 2469 kB/s, as
+     * all 37 `.34` records of 2026-11-17 hold it (docs/OPEN-ITEMS.md
+     * HW-12), which S12 gives as 5.7x to 14.0x. */
+    const uint32_t bdr[1][2] = { { 1012, 2469 } };
+    expect_drive_speed(0, 1, 1, bdr, 1,
+                       "5.7x to 14.0x declared by drive (GET PERFORMANCE), not measured");
+    /* One value: 8 x 176.4 = 1411.2, so 1411 and 1412 both print 8.0x */
+    const uint32_t single[1][2] = { { 1411, 1411 } };
+    expect_drive_speed(0, 1, 1, single, 1,
+                       "8.0x declared by drive (GET PERFORMANCE), not measured");
+    const uint32_t alike[1][2] = { { 1411, 1412 } };
+    expect_drive_speed(0, 1, 1, alike, 1,
+                       "8.0x declared by drive (GET PERFORMANCE), not measured");
+    /* Several descriptors, which no drive has given (HW-12): the lowest and
+     * highest of them all, whatever their order */
+    const uint32_t several[2][2] = { { 1764, 2822 }, { 706, 1764 } };
+    expect_drive_speed(0, 1, 1, several, 2,
+                       "4.0x to 16.0x declared by drive (GET PERFORMANCE), not measured");
+    expect_drive_speed(0, 1, 0, NULL, 0, "not declared (GET PERFORMANCE not answered)");
+    expect_drive_speed(1, 0, 0, NULL, 0, "unknown (image)");
+    /* The two forms S12 does not give, neither claiming more than happened */
+    expect_drive_speed(0, 1, 1, NULL, 0,
+                       "not declared (GET PERFORMANCE answered with no descriptor)");
+    expect_drive_speed(0, 0, 0, NULL, 0, "unknown (GET PERFORMANCE not asked)");
 
     /* The four wordings, as round 32 lap 1 S19 proposed them */
     expect_text(CRIP_ACCURATE_STREAM_SUPPORTED,

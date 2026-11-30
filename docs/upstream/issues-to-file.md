@@ -1,6 +1,6 @@
 # 35 upstream issues for cyanreg/cyanrip, ready to paste
 
-**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/upstream-cachemodel-report.md`, whose combined sha256/16 is `16cffd5375e9281c`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
+**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/upstream-cachemodel-report.md`, whose combined sha256/16 is `d5375dea6c2d8dea`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
 
 **Links were resolved against upstream's `master` at `648b1dd`**, our mirror's tip when this was rendered: a commit it reaches links to upstream, and any other commit our history reaches links to the fork. `--check` renders against that commit, not against what a clone's `master` holds, so every clone holding it gives the same answer; `git fetch origin master` brings it.
 
@@ -1797,20 +1797,20 @@ and the log file says `AccurateRip:    error`. The second path prints the
 same, with `An unknown option was passed in to libcurl`, and its log file says
 `AccurateRip:    disabled`. Both rip the two tracks and exit 0.
 
-**Not fixed in the fork yet:** the fork's `src/accurip.c:376` and `:386`
-print the same two formats, unchanged since `.34` ([`fb28088`](https://github.com/rmccann-hub/cyanrip/commit/fb28088)), and the
-second path leaves the status unset the same way. Run the same way on a build
-of the fork's work after `.34`, both paths print what upstream's do, and the
-fork's log file, which also keeps what was printed before it opened, has the
-`!` line too. The fork's consumer, Platterpus, records the
-`Unable to get AccuRIP DB data: %s\n!` text in its inventory of this
-program's messages and reads the `AccurateRip:` value, so the fork changes
-either only through a handshake round, which its round 42 proposes. The `!`
-was found on 2026-11-17, while the fork triaged an outside review of its
-interface, and the unset status the same day, while this report was drafted.
+**What the fork did:** its `.36`, agreed with its consumer, Platterpus, in
+the fork's round 43 (lap 1 S26 and S27), changes both paths.
+`55bd3235` ("Print a failed AccurateRip lookup on one line, with no lone !")
+prints the message on one line, and `7a318ecb` ("Log AccurateRip as error when
+its Content-Type cannot be read") sets the status on the second path. Run the
+same way on the fork's build, each path prints one line, `Unable to get
+AccuRIP DB data: Couldn't connect to server` on the first and `... An unknown
+option was passed in to libcurl` on the second, and each log file says
+`AccurateRip:    error`. The `!` was found on 2026-11-17, while the fork
+triaged an outside review of its interface, and the unset status the same
+day, while this report was drafted.
 
 ---
-*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fork has not fixed this one yet.*
+*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
 <!-- BODY END -->
 
@@ -1901,7 +1901,7 @@ track. `-o flac` stops the same way. The same command with `art.png` saves
 `art.tga`, `art.j2k`, `art.ras` or `art.jls` from `art.png` the same way;
 `ffprobe` gives them as `targa`, `jpeg2000`, `sunrast` and `jpegls`.
 
-**Fixed in the fork in part:** [`7eb7f28`](https://github.com/rmccann-hub/cyanrip/commit/7eb7f28) ("Save a JPEG XL cover as .jxl so the
+**What the fork did:** [`7eb7f28`](https://github.com/rmccann-hub/cyanrip/commit/7eb7f28) ("Save a JPEG XL cover as .jxl so the
 rip no longer fails", 2026-11-16):
 
 - It adds JPEG XL to the list, as `jxl`.
@@ -1914,9 +1914,17 @@ rip no longer fails", 2026-11-16):
   6.1.1's FLAC muxer does not keep a JPEG XL picture, and the fork's fix for
   item 31 ([`443cbeb`](https://github.com/rmccann-hub/cyanrip/commit/443cbeb)) refuses a cover an output cannot hold.
 
-That fix reaches JPEG XL alone. The other four were found while this report
-was drafted, on 2026-11-26. They fail the same way in the fork's work of that
-day ([`759e736`](https://github.com/rmccann-hub/cyanrip/commit/759e736)), which has not fixed them yet.
+That fix reached JPEG XL alone. The other four were found while this report
+was drafted, on 2026-11-26, and the fork's `.36` fixes them:
+
+- `21513c49` ("Save Targa, JPEG 2000, Sun Raster and JPEG-LS covers as files")
+  adds the four cases this report tries below. Each cover is saved
+  byte-identical to its source, and the rip exits 0.
+- `85346ac1` ("Refuse at load a cover no muxer can save as a file") checks
+  the name with `av_guess_format()` when the cover is loaded, as this
+  report's last paragraph suggests. An HEVC cover, which would be saved as
+  `Front.heif`, now stops with `Unsupported cover image: HEVC, which this
+  build cannot save as a file!` before the log opens, as an XPM cover does.
 
 In upstream's code, [`7eb7f28`](https://github.com/rmccann-hub/cyanrip/commit/7eb7f28)'s change is one more case in the list:
 
@@ -1941,7 +1949,7 @@ name with `av_guess_format()` when the cover is loaded would refuse such a
 cover before the rip; that was not tried.
 
 ---
-*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fork's fix for part of this is linked above; the rest is not fixed there yet.*
+*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
 <!-- BODY END -->
 

@@ -67,7 +67,8 @@ OUT_JSON = ROOT / "docs" / "golden-reference.diagnostics.json"
 # a reference generated from the convenient invocation guards less and says so
 # nowhere. -Z 2 exercises the secure re-read surface, -G the true-peak path
 # whose tag values exceed 1.0, -P 0 pins the paranoia cache-model size the
-# suite also passes, and -j writes the diagnostics record beside the log.
+# suite also passes, and -j writes the diagnostics record beside the folder
+# the log is written in.
 CANONICAL = [
     "-d", "pregap.cue", "-N", "-A", "-Q", "-s", "0", "-o", "flac",
     "-Z", "2", "-G", "-F", "{track}", "-L", "reference", "-M", "sheet",
@@ -122,8 +123,13 @@ VOLATILE = (
     # The round/lap/verdict half of the line stays strict. That half is content.
     (re.compile(r"^(Handshake:\s+.*?) -- (?:NOT a )?released build$", re.M),
      r"\1 -- <build-declaration normalised>"),
-    (re.compile(r"^\s*\(declared at build time, not verified by cyanrip\)\n",
-                re.M), ""),
+    # Each of the three qualifiers beneath it is the same configuration
+    # (our round 43 lap 1 S54 added the two beneath `NOT a released build`).
+    (re.compile(r"^\s*\((?:declared at build time, not verified by cyanrip"
+                r"|not declared at build time; whether this commit was "
+                r"published is not checked by cyanrip"
+                r"|declared at build time, withdrawn: git reported changes "
+                r"in the tree)\)\n", re.M), ""),
     (re.compile(r'("(?:started_at|finished_at|elapsed_s)":\s*)[^,\n}]+'),
      r"\1<normalised>"),
 )
@@ -237,12 +243,17 @@ def generate(binary):
         # -D and -j RELATIVE, run with cwd=work. The log prints the paths it
         # was handed, so an absolute -D rewrites every `File(s):` line and the
         # artifact stops being comparable to the committed one.
+        #
+        # The record BESIDE `o`, not in it: from `.36` an unwritable
+        # --diagnostics path is refused before the drive opens (UX F16), and
+        # `o` is made by the rip, so `o/reference.diagnostics.json` cannot be
+        # opened when it is checked. It was there until `.36`.
         argv = [str(binary)] + CANONICAL + ["-D", "o",
-                                            "--diagnostics", "o/reference.diagnostics.json"]
+                                            "--diagnostics", "reference.diagnostics.json"]
         p = subprocess.run(argv, cwd=work, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, timeout=300)
         log = out / "reference.log"
-        js = out / "reference.diagnostics.json"
+        js = work / "reference.diagnostics.json"
         if p.returncode != 0 or not log.exists() or not js.exists():
             sys.exit(f"the reference rip failed (exit {p.returncode}). It must "
                      "succeed or the artifact describes nothing:\n"
@@ -372,7 +383,7 @@ def generate_interrupted(binary):
                 "-o", "flac", "-Z", "199", "-r", "200", "-G",
                 "-F", "{track}", "-L", "sample", "-M", "sheet", "-P", "0",
                 "--consumer", "platterpus/0.6.21", "-D", "o",
-                "--diagnostics", "o/sample.diagnostics.json"]
+                "--diagnostics", "sample.diagnostics.json"]
         with stdout.open("wb") as fh:
             p = subprocess.Popen(argv, cwd=work, stdout=fh,
                                  stderr=subprocess.STDOUT)
@@ -399,7 +410,7 @@ def generate_interrupted(binary):
             p.kill(), p.wait()
             sys.exit("the sample rip did not stop on SIGTERM")
 
-        log, js = out / "sample.log", out / "sample.diagnostics.json"
+        log, js = out / "sample.log", work / "sample.diagnostics.json"
         if not log.exists() or not js.exists():
             sys.exit("the interrupted rip left no log or no diagnostics "
                      "record, which is the defect this artifact documents "

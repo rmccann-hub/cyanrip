@@ -691,8 +691,12 @@ static int push_frame_to_encs(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
     for (int i = 0; i < num_enc; i++) {
         int status = atomic_load(&enc_ctx[i]->status);
-        if (status < 0)
+        if (status < 0) {
+            /* The read stops on this encoder's own failure, which the
+             * collection loop counts once when it joins it (US-41) */
+            enc_ctx[i]->t->encoder_stopped_read = 1;
             return status;
+        }
 
         ret = cr_frame_fifo_push(enc_ctx[i]->fifo, frame);
         if (ret < 0) {
@@ -1019,9 +1023,40 @@ fail:
     return ret;
 }
 
+/* Whether any audio track's read finished, which is what the album rows
+ * measure: audio_ripped is set beside tracks_completed, at the one place an
+ * audio track's read is finished and encoded. */
+static int crip_audio_track_finished(const cyanrip_ctx *ctx)
+{
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        if (!ctx->tracks[i].track_is_data && ctx->tracks[i].audio_ripped)
+            return 1;
+    return 0;
+}
+
 int cyanrip_finalize_ebur128(cyanrip_ctx *ctx, int log)
 {
     cyanrip_dec_ctx *dec_ctx = ctx->peak_ctx;
+
+    /* NO AUDIO TRACK FINISHED, SO THE ALBUM HAS NO MEASUREMENT. UX F7: the
+     * rows printed what the filter held whatever was fed, so a rip
+     * interrupted under -Z before anything reached it said `-70.0 LUFS` and
+     * peaks of 0.0 dBFS (our round 42 lap 1 S22), and one interrupted after
+     * a partial read measured audio no finished track carries. Neither
+     * `Album Loudness` nor libavfilter's block prints, since Platterpus fills
+     * an unclaimed row from that block; the four rows say why there is no
+     * value, at column 0 as before (our round 43 lap 1 S10, Platterpus's
+     * round 42 lap 2 S13). The graph is freed without capturing its block. */
+    if (log && !crip_audio_track_finished(ctx)) {
+        if (ctx->peak_ctx)
+            cyanrip_free_filt_ctx(ctx, &ctx->peak_ctx->peak, 0);
+        av_freep(&ctx->peak_ctx);
+        cyanrip_log(ctx, 0, "Album integrated loudness (R128): unknown (no audio track finished)\n");
+        cyanrip_log(ctx, 0, "Album loudness range (R128):      unknown (no audio track finished)\n");
+        cyanrip_log(ctx, 0, "Album sample peak level:          unknown (no audio track finished)\n");
+        cyanrip_log(ctx, 0, "Album true peak level:            unknown (no audio track finished)\n");
+        return 0;
+    }
 
     if (!log)
         goto end;

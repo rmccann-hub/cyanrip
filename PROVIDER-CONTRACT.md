@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.35 (platterpus-fork-g11c2d91)`
+Build: `cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g93422c9)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -14,7 +14,7 @@ weaker provenance handle**: a build tag names a commit, not what was built.
 The source anchor below is content-derived, survives committing this file,
 and is the one to recompute.
 
-**Source anchor:** `sha256/16 = 177406a756af7d73` over `src/*.c` and
+**Source anchor:** `sha256/16 = 63d2d5a969cadf7a` over `src/*.c` and
 `src/*.h`. **Every `file:line` below refers to exactly that source.** Line
 numbers move between commits, so a citation without an anchor is not
 checkable -- recompute this hash before quoting one back.
@@ -57,7 +57,7 @@ From the binary's own `--help`, so it cannot drift from what the build accepts.
 | none | `--cache-probe` | Measure the drive's readback cache before ripping (costs seconds; with -I to measure without ripping) (default: false) |
 | none | `--consumer` | Identify the calling program in the log (recorded verbatim, not verified) |
 | none | `--diagnostics` | Write a machine-readable diagnostics record to this path (JSON) |
-| none | `--prefer-disc-isrc` | Accepted and ignored: since .35 a track's ISRC read from the disc is always used over one given with -t or CD-TEXT (default: false) |
+| none | `--prefer-disc-isrc` | Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with -t or CD-TEXT (default: false) |
 | none | `--prefer-accuraterip-match` | At the -Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does (default: false) |
 | none | `--reread-time-limit` | Seconds a -Z track's reads may take, checked between whole-track reads; then no further read starts (default: 0) |
 | none | `--reread-until-accuraterip` | Under -Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit (default: 0) |
@@ -85,6 +85,7 @@ From the binary's own `--help`, so it cannot drift from what the build accepts.
 | `-M` | `--cue-scheme` | CUE file name scheme (default: {album}{if #totaldiscs# > #1# CD|disc|}) |
 | `-l` | `--tracks` | Comma separated list of tracks to rip (default: all) |
 | `-T` | `--sanitize` | Filename sanitation: simple, os_simple, unicode, os_unicode |
+| none | `--overwrite-existing` | Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it (default: false) |
 
 ### Metadata options
 
@@ -113,7 +114,7 @@ From the binary's own `--help`, so it cannot drift from what the build accepts.
 | `-f` | `--find-offset` | Find drive offset (requires a disc with an AccuRip entry) (default: false) |
 | `-Y` | `--verify-log` | Verify a rip log's FUN512 checksum |
 
-**51 flags total.** Notes that are not derivable from `--help`:
+**52 flags total.** Notes that are not derivable from `--help`:
 
 - `-O` is **overread**, not an options passthrough. Never repurpose it.
 - `-v`, `-V` and `--version` all print the version banner and exit 0 **on
@@ -200,16 +201,28 @@ From the binary's own `--help`, so it cannot drift from what the build accepts.
 - **`Ripping errors:` - what it counts.** Reads the drive failed or
   returned no data for, encoder failures, and operational errors, over
   every read of the run, **and from round 30 paranoia's skips** - the
-  disc block's `SKIP:` directly above it, every `-Z` read included. When
-  any skip is counted the line says how many of the count they are,
-  `Ripping errors: N (including M paranoia skips)`, so **a line with no
-  suffix counts no skips, whichever build wrote it**: no earlier build
-  counted them. The `--diagnostics` record's `rip.ripping_errors` is the same N and
-  `rip.paranoia_skips` is M. **The exit code does not follow the skips**:
-  it is `1` when N less M is non-zero or the run aborted, so a rip whose
-  only errors are skips prints a non-zero count and exits `0`, which no
-  build before round 30 did. The progress line's `errors - N` counts the
-  same things for the read in progress.
+  disc block's `SKIP:` directly above it, every `-Z` read included.
+  **From `.36` the line names every part of N that is not zero**, after
+  the count, in one order, plural, and singular at 1 (our round 43 lap 1
+  S7): `frame reads with errors`, `sectors failing EDC`, `paranoia
+  skips`, `tracks not finished`, `disc lookups failed`, `disc IDs not
+  computed`, `arguments refused`, `allocations failed`, `cover art loads
+  failed`, `cover art writes failed`, `decoder setups failed`, `encoder
+  setups failed` and `encoders failed`; so `Ripping errors: 0`, and
+  `Ripping errors: 2614 (28 frame reads with errors, 2586 paranoia
+  skips)`. The parts sum to N, since every error is counted with its
+  cause. Nothing feeds `disc lookups failed` yet, so it never prints.
+  Builds `.30` to `.35` named the skips alone, `Ripping errors: N
+  (including M paranoia skips)`, and builds before them no part. A
+  MusicBrainz lookup that stops the run is not counted from `.36` (UX
+  F2), and one encoder failure under `-K` counts once, as `encoders
+  failed` (US-41). The `--diagnostics` record's `rip.ripping_errors` is
+  the same N and `rip.paranoia_skips` is M, the skips part. **The exit
+  code does not follow the skips**: it is `1` when N less M is non-zero
+  or the run aborted, so a rip whose only errors are skips prints a
+  non-zero count and exits `0`, which no build before round 30 did. The
+  progress line's `errors - N` counts the same things for the read in
+  progress.
 
 ## P2 - Outputs: stable log lines (the API)
 
@@ -234,13 +247,12 @@ where a device path or drive string carrying one would still start a line
 
 | File:line | Line |
 |---|---|
-| `accurip.c:299` | `Disc has no audio tracks, skipping AccuRIP DB!` |
-| `accurip.c:354` | `Unable to get AccuRIP DB data: the response is larger than %i MiB!` |
-| `accurip.c:362` | `Unable to get AccuRIP DB data: missing entry!` |
-| `accurip.c:374` | `Unable to get AccuRIP DB data: %s` |
-| `accurip.c:376` | `Unable to get AccuRIP DB data: %s\n!` |
-| `accurip.c:421` | `AccuRIP DB data error, got unexpected number of bytes!` |
-| `accurip.c:424` | `Unable to read AccuRIP DB data: %s!` |
+| `accurip.c:303` | `Disc has no audio tracks, skipping AccuRIP DB!` |
+| `accurip.c:312` | `Unable to get AccuRIP DB data: %s` |
+| `accurip.c:369` | `Unable to get AccuRIP DB data: the response is larger than %i MiB!` |
+| `accurip.c:377` | `Unable to get AccuRIP DB data: missing entry!` |
+| `accurip.c:446` | `AccuRIP DB data error, got unexpected number of bytes!` |
+| `accurip.c:449` | `Unable to read AccuRIP DB data: %s!` |
 | `acoustid.c:281` | `AcoustID submission failed: %s` |
 | `acoustid.c:299` | `AcoustID: submitted %i fingerprint%s, pending import` |
 | `acoustid.c:310` | `AcoustID submission failed: unexpected reply (HTTP %li)` |
@@ -262,13 +274,14 @@ where a device path or drive string carrying one would still start a line
 | `coverart.c:361` | `Unable to open \"%s\": %s!` |
 | `coverart.c:368` | `Unable to get cover image info: %s!` |
 | `coverart.c:384` | `Unable to copy cover image parameters: %s!` |
-| `coverart.c:412` | `Error demuxing cover image: %s!` |
-| `coverart.c:484` | `No MusicBrainz release ID at cover art lookup, cannot search Cover Art DB!` |
-| `coverart.c:491` | `Cover Art DB's front cover not fetched: a rip holds at most %i cover arts!` |
-| `coverart.c:503` | `Cover Art DB's back cover not fetched: a rip holds at most %i cover arts!` |
+| `coverart.c:426` | `Error demuxing cover image: %s!` |
+| `coverart.c:482` | `Unsupported cover image: %s, which this build cannot save as a file!` |
+| `coverart.c:527` | `No MusicBrainz release ID at cover art lookup, cannot search Cover Art DB!` |
+| `coverart.c:534` | `Cover Art DB's front cover not fetched: a rip holds at most %i cover arts!` |
+| `coverart.c:546` | `Cover Art DB's back cover not fetched: a rip holds at most %i cover arts!` |
 | `cue_writer.c:44` | `Couldn't open path \"%s\" for writing: %s!\nInvalid folder name? Try -D <folder>.` |
-| `cue_writer.c:176` | `Refusing an INDEX 00 of %i frames into a %i frame file for track %i, writing none` |
-| `cue_writer.c:312` | `Unable to write the CUE sheet \"%s\": %s!` |
+| `cue_writer.c:198` | `Refusing an INDEX 00 of %i frames into a %i frame file for track %i, writing none` |
+| `cue_writer.c:347` | `Unable to write the CUE sheet \"%s\": %s!` |
 | `cyanrip_encode.c:476` | `Error creating filter source: %s!` |
 | `cyanrip_encode.c:487` | `Error creating filter sink: %s!` |
 | `cyanrip_encode.c:501` | `Error setting filter sample format: %s!` |
@@ -277,30 +290,34 @@ where a device path or drive string carrying one would still start a line
 | `cyanrip_encode.c:552` | `Error initializing filter sink: %s!` |
 | `cyanrip_encode.c:635` | `Error parsing filter graph: %s!` |
 | `cyanrip_encode.c:641` | `Error configuring filter graph: %s!` |
-| `cyanrip_encode.c:699` | `Error pushing frame to FIFO: %s!` |
-| `cyanrip_encode.c:827` | `Error filtering frame: %s!` |
-| `cyanrip_encode.c:943` | `Error allocating frame!` |
-| `cyanrip_encode.c:955` | `Error allocating frame: %s!` |
-| `cyanrip_encode.c:1049` | `Album Loudness` |
-| `cyanrip_encode.c:1076` | `Album integrated loudness (R128): %.1f LUFS` |
-| `cyanrip_encode.c:1078` | `Album loudness range (R128):      %.1f LU (%.1f to %.1f LUFS)` |
-| `cyanrip_encode.c:1080` | `Album sample peak level:          %.1f dBFS` |
-| `cyanrip_encode.c:1082` | `Album true peak level:            %.1f dBFS` |
-| `cyanrip_encode.c:1097` | `Could not alloc swr context!` |
-| `cyanrip_encode.c:1115` | `Could not init swr context!` |
-| `cyanrip_encode.c:1259` | `Couldn't set metadata: %s!` |
-| `cyanrip_encode.c:1308` | `Error while encoding: %s!` |
-| `cyanrip_encode.c:1330` | `Error encoding: %s!` |
-| `cyanrip_encode.c:1361` | `Error pushing packet to FIFO: %s!` |
-| `cyanrip_encode.c:1368` | `Error writing packet: %s!` |
-| `cyanrip_encode.c:1398` | `Error writing to file: %s!` |
-| `cyanrip_encode.c:1538` | `Codec not found (not compiled in lavc?)!` |
-| `cyanrip_encode.c:1547` | `Unable to init output avctx!` |
-| `cyanrip_encode.c:1562` | `Could not open output codec context!` |
-| `cyanrip_encode.c:1569` | `Couldn't copy codec params!` |
-| `cyanrip_encode.c:1576` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
-| `cyanrip_log.c:1742` | `Log FUN512: %s` |
-| `cyanrip_log.c:1849` | `--- %zu earlier message(s) dropped: buffer full ---` |
+| `cyanrip_encode.c:703` | `Error pushing frame to FIFO: %s!` |
+| `cyanrip_encode.c:831` | `Error filtering frame: %s!` |
+| `cyanrip_encode.c:947` | `Error allocating frame!` |
+| `cyanrip_encode.c:959` | `Error allocating frame: %s!` |
+| `cyanrip_encode.c:1054` | `Album integrated loudness (R128): unknown (no audio track finished)` |
+| `cyanrip_encode.c:1055` | `Album loudness range (R128):      unknown (no audio track finished)` |
+| `cyanrip_encode.c:1056` | `Album sample peak level:          unknown (no audio track finished)` |
+| `cyanrip_encode.c:1057` | `Album true peak level:            unknown (no audio track finished)` |
+| `cyanrip_encode.c:1084` | `Album Loudness` |
+| `cyanrip_encode.c:1111` | `Album integrated loudness (R128): %.1f LUFS` |
+| `cyanrip_encode.c:1113` | `Album loudness range (R128):      %.1f LU (%.1f to %.1f LUFS)` |
+| `cyanrip_encode.c:1115` | `Album sample peak level:          %.1f dBFS` |
+| `cyanrip_encode.c:1117` | `Album true peak level:            %.1f dBFS` |
+| `cyanrip_encode.c:1132` | `Could not alloc swr context!` |
+| `cyanrip_encode.c:1150` | `Could not init swr context!` |
+| `cyanrip_encode.c:1294` | `Couldn't set metadata: %s!` |
+| `cyanrip_encode.c:1343` | `Error while encoding: %s!` |
+| `cyanrip_encode.c:1365` | `Error encoding: %s!` |
+| `cyanrip_encode.c:1396` | `Error pushing packet to FIFO: %s!` |
+| `cyanrip_encode.c:1403` | `Error writing packet: %s!` |
+| `cyanrip_encode.c:1433` | `Error writing to file: %s!` |
+| `cyanrip_encode.c:1573` | `Codec not found (not compiled in lavc?)!` |
+| `cyanrip_encode.c:1582` | `Unable to init output avctx!` |
+| `cyanrip_encode.c:1597` | `Could not open output codec context!` |
+| `cyanrip_encode.c:1604` | `Couldn't copy codec params!` |
+| `cyanrip_encode.c:1611` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
+| `cyanrip_log.c:1931` | `Log FUN512: %s` |
+| `cyanrip_log.c:2038` | `--- %zu earlier message(s) dropped: buffer full ---` |
 | `cyanrip_log.c:62` | `%s%s:` |
 | `cyanrip_log.c:65` | `%s` |
 | `cyanrip_log.c:75` | `CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)` |
@@ -315,301 +332,312 @@ where a device path or drive string carrying one would still start a line
 | `cyanrip_log.c:345` | `Secure re-reads: %i track%s did not converge (track%s %s%s)` |
 | `cyanrip_log.c:351` | `Secure re-reads: every track converged or matched AccurateRip` |
 | `cyanrip_log.c:353` | `Secure re-reads: every track converged` |
-| `cyanrip_log.c:386` | `Encoder errors: not applicable; no %strack was encoded` |
-| `cyanrip_log.c:389` | `Encoder errors: none; %i track%s encoded` |
-| `cyanrip_log.c:392` | `Encoder errors: %i track%s failed (%s%s); %i track%s encoded` |
-| `cyanrip_log.c:412` | `not written whole: %s` |
-| `cyanrip_log.c:425` | `Partial files:  %i track%s (%s%s), read not completed; encoder failures: %i` |
-| `cyanrip_log.c:430` | `Partial files:  %i track%s (%s%s), read not completed; encoder failures: none` |
-| `cyanrip_log.c:444` | `%s%s` |
-| `cyanrip_log.c:448` | `%llu` |
-| `cyanrip_log.c:508` | `Pregap LSN:  %i (duration: %s)` |
-| `cyanrip_log.c:510` | `Pregap length: %i frames` |
-| `cyanrip_log.c:512` | `Pregap LSN:  unknown (sub-channel unreadable)` |
-| `cyanrip_log.c:524` | `Pregap LSN:  unknown (sub-channel search bounds did not meet)` |
-| `cyanrip_log.c:534` | `Pregap LSN:  %i or %i (undecided)` |
-| `cyanrip_log.c:536` | `Pregap length: %i or %i frames (undecided)` |
-| `cyanrip_log.c:540` | `Pregap LSN:  none` |
-| `cyanrip_log.c:552` | `Pregap source: sub-channel (not signalled by TOC; two searches read %i and %i frames, the first is used)` |
-| `cyanrip_log.c:556` | `Pregap source: sub-channel (not signalled by TOC)` |
-| `cyanrip_log.c:558` | `Pregap source: lead-in` |
-| `cyanrip_log.c:560` | `Pregap source: TOC` |
-| `cyanrip_log.c:577` | `Pregap search: %i sectors asked; %i reads failed the CRC; %i sectors gave no frame passing it; %i frames were another sector's; %i had no address; frames answer %+i sectors off%s%s` |
-| `cyanrip_log.c:586` | `Prepended:   %i frames of silence` |
-| `cyanrip_log.c:587` | `Start LSN:   %i` |
-| `cyanrip_log.c:589` | `(with offset: %i)` |
-| `cyanrip_log.c:610` | `End LSN:     %i` |
-| `cyanrip_log.c:614` | `(less %i frame CD-Extra session gap, read to: %i)` |
-| `cyanrip_log.c:625` | `Session gap: not determined (the last-session query failed; %i frames cut by assumption)` |
-| `cyanrip_log.c:629` | `Appended:    %i frames of silence` |
-| `cyanrip_log.c:636` | `Beyond disc: %i of %i frames refused (written as silence)` |
-| `cyanrip_log.c:657` | `pregap of track %i: %i or %i frames (undecided)` |
-| `cyanrip_log.c:661` | `pregap of track %i unknown (%s)` |
-| `cyanrip_log.c:699` | `Preemphasis:` |
-| `cyanrip_log.c:701` | `none detected` |
-| `cyanrip_log.c:704` | `(deemphasis forced)` |
-| `cyanrip_log.c:709` | `present (subcode)` |
-| `cyanrip_log.c:711` | `present (TOC)` |
-| `cyanrip_log.c:714` | `(deemphasis applied)` |
-| `cyanrip_log.c:730` | `Disc ISRC:     %s` |
-| `cyanrip_log.c:732` | `Disc ISRC:     %s (%s)` |
-| `cyanrip_log.c:739` | `Properties:` |
-| `cyanrip_log.c:742` | `Data bytes:  %i (%.2f Mib)` |
-| `cyanrip_log.c:745` | `Frames:      %u` |
-| `cyanrip_log.c:749` | `CRC32:         %08X` |
-| `cyanrip_log.c:751` | `Sector EDC:    none to check` |
-| `cyanrip_log.c:753` | `Sector EDC:    %i of %i sectors mismatched` |
-| `cyanrip_log.c:756` | `Sector EDC:    all %i sectors match` |
-| `cyanrip_log.c:760` | `File(s):` |
-| `cyanrip_log.c:774` | `Duration:    %s` |
-| `cyanrip_log.c:775` | `Samples:     %zu` |
-| `cyanrip_log.c:783` | `Sample peak level: %.1f%% (%.1f dBFS)` |
-| `cyanrip_log.c:786` | `True peak level:   %.1f dBFS` |
-| `cyanrip_log.c:807` | `Integrated loudness (R128): %.1f LUFS` |
-| `cyanrip_log.c:809` | `Loudness range (R128):      %.1f LU (%.1f to %.1f LUFS)` |
-| `cyanrip_log.c:832` | `Extraction speed:  %.*fx` |
-| `cyanrip_log.c:835` | `Elapsed:            %.2f s` |
-| `cyanrip_log.c:845` | `Kept read began:    %s` |
-| `cyanrip_log.c:853` | `EAC CRC32:     %08X` |
-| `cyanrip_log.c:855` | `(after %i rips)` |
-| `cyanrip_log.c:862` | `Secure re-read:  converged after %i reads` |
-| `cyanrip_log.c:865` | `Secure re-read:  did NOT converge after %i reads (repeat limit hit)` |
-| `cyanrip_log.c:869` | `Secure re-read:  did NOT converge after %i read%s (time limit of %i s reached)` |
-| `cyanrip_log.c:875` | `Secure re-read:  matched AccurateRip after %i reads (agreement on %08X overruled)` |
-| `cyanrip_log.c:880` | `Secure re-read:  not attempted` |
-| `cyanrip_log.c:919` | `Other read:      %08X, read %i time%s, %s%s%s` |
-| `cyanrip_log.c:926` | `Accurip:       %s` |
-| `cyanrip_log.c:930` | `(max confidence: %i)` |
-| `cyanrip_log.c:938` | `Accurip v1:  %08X` |
-| `cyanrip_log.c:940` | `(accurately ripped, confidence %i)` |
-| `cyanrip_log.c:942` | `(not found, either a new pressing, or bad rip)` |
-| `cyanrip_log.c:946` | `Accurip v2:  %08X` |
-| `cyanrip_log.c:958` | `Accurip 450: %08X` |
-| `cyanrip_log.c:979` | `(no comparison possible, a checksum of 0 is meaningless)` |
-| `cyanrip_log.c:989` | `(matches Accurip DB, confidence %i, one frame only; whole-track checksums not found)` |
-| `cyanrip_log.c:1001` | `(found in Accurip DB with a confidence of %i, not above %i, the threshold for a one-frame match; whole-track checksums not found)` |
-| `cyanrip_log.c:1005` | `(not found)` |
-| `cyanrip_log.c:1024` | `Filtered:      %s%s%s; the checksums and AccurateRip verdicts above are of the read, before the filter` |
-| `cyanrip_log.c:1030` | `Metadata:` |
-| `cyanrip_log.c:1037` | `(not listed: out of memory)` |
-| `cyanrip_log.c:1048` | `%s:` |
-| `cyanrip_log.c:1061` | `CD-TEXT:` |
-| `cyanrip_log.c:1086` | `Paranoia status counts:` |
-| `cyanrip_log.c:1088` | `Scope:         the last of %i reads; the disc totals below sum all of them` |
-| `cyanrip_log.c:1092` | `none` |
-| `cyanrip_log.c:1134` | `Embedded cover art:\n    %s: %s` |
-| `cyanrip_log.c:1140` | `Embedded cover art: none (the output cannot hold %s %s picture)` |
-| `cyanrip_log.c:1153` | `Embedded cover art: none (the output cannot hold %s %s picture; saved as %s)` |
-| `cyanrip_log.c:1157` | `Embedded cover art:\n    %s: %ix%i %s` |
-| `cyanrip_log.c:1162` | `not in the %s file: the output cannot hold %s %s picture` |
-| `cyanrip_log.c:1200` | `cyanrip %s (%s-g%s)` |
-| `cyanrip_log.c:1203` | `Invoked as:     %s` |
-| `cyanrip_log.c:1224` | `Handshake:      %s%s` |
-| `cyanrip_log.c:1228` | `(declared at build time, not verified by cyanrip)` |
-| `cyanrip_log.c:1233` | `Consumer:       %s` |
-| `cyanrip_log.c:1237` | `(reported by the caller, not verified by cyanrip)` |
-| `cyanrip_log.c:1253` | `Drive used:     error retrieving drive info` |
-| `cyanrip_log.c:1255` | `Drive used:     none (disc image, read by libcdio's %s driver, revision %s)` |
-| `cyanrip_log.c:1258` | `Drive used:     %s %s (revision %s)` |
-| `cyanrip_log.c:1259` | `System device:  %s` |
-| `cyanrip_log.c:1261` | `Device model:   %s` |
-| `cyanrip_log.c:1270` | `Offset:         %c%u %s` |
-| `cyanrip_log.c:1273` | `Underread:      %c%i %s` |
-| `cyanrip_log.c:1273` | `Overread:       %c%i %s` |
-| `cyanrip_log.c:1278` | `Underread mode: %s` |
-| `cyanrip_log.c:1278` | `Overread mode:  %s` |
-| `cyanrip_log.c:1288` | `Speed:          %s` |
-| `cyanrip_log.c:1291` | `C2 errors:      %s` |
-| `cyanrip_log.c:1295` | `Accurate stream: %s` |
-| `cyanrip_log.c:1297` | `Recordable:     %s` |
-| `cyanrip_log.c:1306` | `Encoder:        libavformat %i.%i.%i, libavcodec %i.%i.%i (%s)` |
-| `cyanrip_log.c:1311` | `Paranoia level: %s` |
-| `cyanrip_log.c:1315` | `Paranoia level: %i` |
-| `cyanrip_log.c:1329` | `Retry limit:    %i (per frame, and per whole-track re-read)` |
-| `cyanrip_log.c:1332` | `Retry limit:    %i (per whole-track re-read; %i per frame, rounded up to a multiple of 5, the only values libcdio-paranoia checks)` |
-| `cyanrip_log.c:1339` | `Re-read limit:  %i s a track, checked between whole-track reads` |
-| `cyanrip_log.c:1342` | `HDCD decoding:  %s` |
-| `cyanrip_log.c:1344` | `Album Art:      %s` |
-| `cyanrip_log.c:1348` | `%s%s%s%s%s` |
-| `cyanrip_log.c:1356` | `Outputs:` |
-| `cyanrip_log.c:1362` | `Disc tracks:    %i` |
-| `cyanrip_log.c:1363` | `Tracks to rip:  %s` |
-| `cyanrip_log.c:1366` | `%i%s` |
-| `cyanrip_log.c:1380` | `Disc MCN:       %s` |
-| `cyanrip_log.c:1382` | `Disc MCN:       %s (%s)` |
-| `cyanrip_log.c:1390` | `AccurateRip ID: %08x-%08x-%08x` |
-| `cyanrip_log.c:1392` | `AccurateRip:    %s` |
-| `cyanrip_log.c:1399` | `AcoustID:       %s` |
-| `cyanrip_log.c:1403` | `AcoustID:       unsupported (built without libchromaprint)` |
-| `cyanrip_log.c:1406` | `Total time:     %s` |
-| `cyanrip_log.c:1508` | `Tracks ripped accurately: %i/%i` |
-| `cyanrip_log.c:1510` | `Tracks matched on one frame only: %i/%i` |
-| `cyanrip_log.c:1530` | `Ripping errors: %llu (including %llu paranoia skip%s)` |
-| `cyanrip_log.c:1534` | `Ripping errors: %i` |
-| `cyanrip_log.c:1564` | `Rip completed:  no (interrupted by %s, %i of %i tracks)` |
-| `cyanrip_log.c:1567` | `Rip completed:  no (interrupted by signal %i, %i of %i tracks)` |
-| `cyanrip_log.c:1585` | `Interrupted at: track %i, mid-read` |
-| `cyanrip_log.c:1588` | `Interrupted at: between tracks, no read in progress` |
-| `cyanrip_log.c:1602` | `Rip completed:  no (cue sheet only, %i of %i tracks)` |
-| `cyanrip_log.c:1605` | `Rip completed:  no (offset search only, %i of %i tracks)` |
-| `cyanrip_log.c:1608` | `Rip completed:  no (aborted, %i of %i tracks)` |
-| `cyanrip_log.c:1611` | `Rip completed:  yes (%i of %i tracks)` |
-| `cyanrip_log.c:1614` | `Ripping finished at %s` |
-| `cyanrip_log.c:1771` | `Unable to write the log \"%s\": %s!` |
-| `cyanrip_log.c:1360` | `Disc number:    %s` |
-| `cyanrip_log.c:1361` | `Total discs:    %s` |
-| `cyanrip_log.c:1373` | `DiscID:         %s` |
-| `cyanrip_log.c:1374` | `Release ID:     %s` |
-| `cyanrip_log.c:1375` | `CDDB ID:        %s` |
-| `cyanrip_log.c:1385` | `Album:          %s` |
-| `cyanrip_log.c:1386` | `Album artist:   %s` |
-| `cyanrip_main.c:324` | `%.*s` |
-| `cyanrip_main.c:422` | `No device specified and unable to get default device!` |
-| `cyanrip_main.c:430` | `Unable to open device: %s` |
-| `cyanrip_main.c:472` | `Unable to init cddap context!` |
-| `cyanrip_main.c:474` | `cdio: \"%s\"` |
-| `cyanrip_main.c:489` | `Opening drive...` |
-| `cyanrip_main.c:501` | `Unable to open device!` |
-| `cyanrip_main.c:521` | `cdio error: %s` |
-| `cyanrip_main.c:554` | `Unable to init paranoia!` |
-| `cyanrip_main.c:619` | `Invalid number of tracks: %i!` |
-| `cyanrip_main.c:667` | `CDIO returned invalid track %i end LSN` |
-| `cyanrip_main.c:680` | `Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!` |
-| `cyanrip_main.c:698` | `Invalid pregap: track %i's pregap starts at LSN %i, after the track itself at LSN %i!` |
-| `cyanrip_main.c:705` | `Invalid pregap: track %i's pregap starts at LSN %i, not after track %i at LSN %i!` |
-| `cyanrip_main.c:760` | `Track %i is data and last, but track %i is %i frames and the %i frame CD-Extra session gap does not fit; TOC left unadjusted` |
-| `cyanrip_main.c:1044` | `Frame read failed!` |
-| `cyanrip_main.c:1139` | `Loading data for track %i...` |
-| `cyanrip_main.c:1149` | `Stopping, offset finding incomplete!` |
-| `cyanrip_main.c:1158` | `Data loaded, searching for offsets...` |
-| `cyanrip_main.c:1167` | `Nothing found for track %i%s` |
-| `cyanrip_main.c:1172` | `Offset of %c%i found in track %i%s` |
-| `cyanrip_main.c:1177` | `Offset of %c%i confirmed (confidence: %i) in track %i%s` |
-| `cyanrip_main.c:1181` | `New offset of %c%i found at track %i, scrapping old offset of %c%i%s` |
-| `cyanrip_main.c:1215` | `No track had AccuRip entry, cannot find offset!` |
-| `cyanrip_main.c:1220` | `No track was long enough, unable to find drive offset!` |
-| `cyanrip_main.c:1223` | `Was not able to find drive offset with a radius of %i frames, trying again with a larger radius...` |
-| `cyanrip_main.c:1231` | `Drive offset of %c%i found (confidence: %i)!` |
-| `cyanrip_main.c:1391` | `Unable to read track %i subchannel info!` |
-| `cyanrip_main.c:1530` | `Error writing the -Z spool: %s!` |
-| `cyanrip_main.c:1622` | `Error saving read %08X of track %i: %s!` |
-| `cyanrip_main.c:1769` | `Drive media changed, stopping!` |
-| `cyanrip_main.c:1774` | `Drive media change query failed (libcdio error %i), stopping!` |
-| `cyanrip_main.c:1790` | `Frame read failed at LSN %i!` |
-| `cyanrip_main.c:1800` | `Sector EDC mismatch at LSN %i!` |
-| `cyanrip_main.c:1811` | `Stopping, ripping incomplete!` |
-| `cyanrip_main.c:1821` | `Error writing to \"%s\": %s!` |
-| `cyanrip_main.c:1843` | `Track %i ripped with errors.` |
-| `cyanrip_main.c:1845` | `Track %i ripped successfully!` |
-| `cyanrip_main.c:1873` | `Track %i is data, skipping:` |
-| `cyanrip_main.c:1875` | `Track %i is data:` |
-| `cyanrip_main.c:1973` | `Error creating the -Z spool: %s!` |
-| `cyanrip_main.c:1985` | `Error initializing fingerprinting: %s` |
-| `cyanrip_main.c:2012` | `Error in decoding/sending frame: %s` |
-| `cyanrip_main.c:2254` | `Done; (%i out of %i matches for current checksum %08X)` |
-| `cyanrip_main.c:2268` | `Done; (read %i matches AccurateRip at confidence %i; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s)` |
-| `cyanrip_main.c:2311` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
-| `cyanrip_main.c:2320` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
-| `cyanrip_main.c:2329` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` |
-| `cyanrip_main.c:2337` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` |
-| `cyanrip_main.c:2344` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
-| `cyanrip_main.c:2353` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
-| `cyanrip_main.c:2362` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` |
-| `cyanrip_main.c:2370` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` |
-| `cyanrip_main.c:2381` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
-| `cyanrip_main.c:2390` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
-| `cyanrip_main.c:2399` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; last read %08X, not kept)` |
-| `cyanrip_main.c:2406` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed)` |
-| `cyanrip_main.c:2413` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
-| `cyanrip_main.c:2422` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
-| `cyanrip_main.c:2438` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; last read %08X, not kept)` |
-| `cyanrip_main.c:2444` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed)` |
-| `cyanrip_main.c:2451` | `Repeating ripping (%i out of %i matches for current checksum %08X)` |
-| `cyanrip_main.c:2504` | `Error reading the -Z spool: %s!` |
-| `cyanrip_main.c:2510` | `Error verifying the -Z spool: it does not match the read it was kept for!` |
-| `cyanrip_main.c:2524` | `Error sending flush signal to encoders: %s` |
-| `cyanrip_main.c:2598` | `Track %i read with errors.` |
-| `cyanrip_main.c:2600` | `Track %i read with no error reported.` |
-| `cyanrip_main.c:2792` | `Cover art \"%s\": the %s output cannot hold %s %s picture!` |
-| `cyanrip_main.c:2795` | `Cover art of track %i: the %s output cannot hold %s %s picture!` |
-| `cyanrip_main.c:2882` | `Names shortened:` |
-| `cyanrip_main.c:2886` | `%s: %s (%zu bytes as rendered)` |
-| `cyanrip_main.c:2901` | `Gaps:` |
-| `cyanrip_main.c:2906` | `%i frame gap between lead-in and track 1 pregap, merging into pregap` |
-| `cyanrip_main.c:2913` | `%i frame unmarked gap between lead-in and track 1, marking as a pregap` |
-| `cyanrip_main.c:2944` | `%i frame pregap in track %i,` |
-| `cyanrip_main.c:2951` | `unmerged` |
-| `cyanrip_main.c:2953` | `merging into track %i` |
-| `cyanrip_main.c:2959` | `dropping` |
-| `cyanrip_main.c:2965` | `merging` |
-| `cyanrip_main.c:2972` | `splitting off into a new track, number %i` |
-| `cyanrip_main.c:3016` | `%i frame discontinuity between tracks %i and %i,` |
-| `cyanrip_main.c:3021` | `padding track %i` |
-| `cyanrip_main.c:3024` | `ignoring` |
-| `cyanrip_main.c:3032` | `%i frame gap between last track and lead-out, padding track` |
-| `cyanrip_main.c:3072` | `None signalled` |
-| `cyanrip_main.c:3089` | `Pregap searches:` |
-| `cyanrip_main.c:3100` | `track %i: %i sectors asked; %i reads failed the CRC; %i sectors gave no frame passing it; %i frames were another sector's; %i had no address; frames answer %+i sectors off%s%s` |
-| `cyanrip_main.c:3361` | `Can't init %s handler!` |
-| `cyanrip_main.c:3675` | `--reread-time-limit needs -Z: it limits -Z's re-reads, and without -Z there are none!` |
-| `cyanrip_main.c:3682` | `--reread-until-accuraterip needs -Z: it tests -Z's agreement against AccurateRip, and without -Z there is none!` |
-| `cyanrip_main.c:3690` | `--keep-every-read needs -Z: it saves -Z's reads, and without -Z there is one read, the output!` |
-| `cyanrip_main.c:3694` | `--keep-every-read needs a folder name, and was given an empty one!` |
-| `cyanrip_main.c:3701` | `--read-vendor-settings needs --diagnostics: the drive's answer is kept only in the record!` |
-| `cyanrip_main.c:3721` | `Invalid paranoia level %lli must be between 0 and %i!` |
-| `cyanrip_main.c:3727` | `Invalid paranoia level %s must be between 0 and %i!` |
-| `cyanrip_main.c:3741` | `Invalid max coverart size %i (must be 250, 500, 1200 or -1)` |
-| `cyanrip_main.c:3753` | `Invalid sanitation method %s` |
-| `cyanrip_main.c:3765` | `Invalid release index %lli!` |
-| `cyanrip_main.c:3774` | `Invalid release index %s!` |
-| `cyanrip_main.c:3789` | `Missing discnumber` |
-| `cyanrip_main.c:3795` | `Invalid discnumber %lli` |
-| `cyanrip_main.c:3799` | `Invalid discnumber %s` |
-| `cyanrip_main.c:3807` | `Invalid totaldiscs %lli` |
-| `cyanrip_main.c:3811` | `Invalid totaldiscs %s` |
-| `cyanrip_main.c:3816` | `discnumber %i is larger than totaldiscs %i` |
-| `cyanrip_main.c:3829` | `Supported output codecs:` |
-| `cyanrip_main.c:3837` | `Invalid format \"%s\"` |
-| `cyanrip_main.c:3842` | `Duplicated format \"%s\"` |
-| `cyanrip_main.c:3857` | `Duplicated rip idx %i` |
-| `cyanrip_main.c:3891` | `Missing track idx for pregap` |
-| `cyanrip_main.c:3897` | `Invalid track idx for pregap: %lli` |
-| `cyanrip_main.c:3901` | `Invalid track idx for pregap: %s` |
-| `cyanrip_main.c:3908` | `Missing pregap action` |
-| `cyanrip_main.c:3916` | `Invalid pregap action %s` |
-| `cyanrip_main.c:3948` | `No cover art location specified for \"%s\"` |
-| `cyanrip_main.c:3957` | `Invalid track idx for cover art: %lli` |
-| `cyanrip_main.c:3964` | `Cover art already specified for track idx %i!` |
-| `cyanrip_main.c:3976` | `Cover art \"%s\" already specified!` |
-| `cyanrip_main.c:3982` | `Too many cover arts specified!` |
-| `cyanrip_main.c:3992` | `Directory name scheme must contain {format} with multiple output formats!` |
-| `cyanrip_main.c:3997` | `-J (only generate a CUE sheet) cannot be used with -I (only print info)!` |
-| `cyanrip_main.c:4014` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, and -r %i never allows that many. Use -r %lli or more!` |
-| `cyanrip_main.c:4020` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, more than any -r allows. Use a smaller -Z!` |
-| `cyanrip_main.c:4038` | `Searching for drive offset, enabling AccuRip and disabling MusicBrainz and Cover art fetching...` |
-| `cyanrip_main.c:4060` | `Invalid encoder option \"%s\", must be key=value!` |
-| `cyanrip_main.c:4068` | `Unable to store encoder option \"%s\"!` |
-| `cyanrip_main.c:4097` | `Invalid %s naming scheme \"%s\"!` |
-| `cyanrip_main.c:4111` | `Offset is unset! To continue with an offset of 0, run with -s 0!` |
-| `cyanrip_main.c:4204` | `MusicBrainz URL:\n%s` |
-| `cyanrip_main.c:4257` | `Error reading album tags: %s` |
-| `cyanrip_main.c:4304` | `Invalid rip index %i, list has %i tracks!` |
-| `cyanrip_main.c:4354` | `Log(s) will be written to:` |
-| `cyanrip_main.c:4362` | `CUE files will be written to:` |
-| `cyanrip_main.c:4421` | `Invalid track number %i for pregap, list has %i tracks!` |
-| `cyanrip_main.c:4443` | `Invalid track number %lli, list has %i tracks!` |
-| `cyanrip_main.c:4452` | `Invalid track number %.*s, list has %i tracks!` |
-| `cyanrip_main.c:4467` | `Missing \"=\" in track metadata \"%s\"` |
-| `cyanrip_main.c:4481` | `Error reading track tags: %s` |
-| `cyanrip_main.c:4541` | `Invalid track number %i, list has %i tracks!` |
-| `cyanrip_main.c:4565` | `Cover art destination(s):` |
-| `cyanrip_main.c:4602` | `WARNING: tracks %i and %i resolve to the same file \"%s\", one will overwrite the other!` |
-| `cyanrip_main.c:4613` | `Tracks:` |
-| `cyanrip_main.c:4628` | `Track %i info:` |
-| `cyanrip_main.c:4652` | `Error initializing decoder: %s` |
-| `cyanrip_main.c:4661` | `Error initializing encoder: %s` |
-| `cyanrip_main.c:4677` | `Error ripping: %s` |
-| `cyanrip_main.c:4708` | `Error encoding: %s` |
+| `cyanrip_log.c:402` | `Encoder errors: not applicable; no %strack was encoded` |
+| `cyanrip_log.c:405` | `Encoder errors: none; %i track%s encoded` |
+| `cyanrip_log.c:408` | `Encoder errors: %i track%s failed (%s%s); %i track%s encoded` |
+| `cyanrip_log.c:414` | `Encoder errors: %i track%s failed (%s%s), read not completed; no whole track was encoded` |
+| `cyanrip_log.c:419` | `Encoder errors: %i track%s failed (%s%s), read not completed; %i track%s encoded` |
+| `cyanrip_log.c:427` | `Encoder errors: %i track%s failed (%s%s), read not completed for track%s %s%s; %i track%s encoded` |
+| `cyanrip_log.c:452` | `not written whole: %s` |
+| `cyanrip_log.c:465` | `Partial files:  %i track%s (%s%s), read not completed; encoder failures: %i` |
+| `cyanrip_log.c:470` | `Partial files:  %i track%s (%s%s), read not completed; encoder failures: none` |
+| `cyanrip_log.c:553` | `Ripping errors: %s` |
+| `cyanrip_log.c:564` | `%s%s` |
+| `cyanrip_log.c:568` | `%llu` |
+| `cyanrip_log.c:648` | `Pregap LSN:  %i (duration: %s)` |
+| `cyanrip_log.c:650` | `Pregap length: %i frames` |
+| `cyanrip_log.c:652` | `Pregap LSN:  unknown (sub-channel unreadable)` |
+| `cyanrip_log.c:664` | `Pregap LSN:  unknown (sub-channel search bounds did not meet)` |
+| `cyanrip_log.c:674` | `Pregap LSN:  %i or %i (undecided)` |
+| `cyanrip_log.c:676` | `Pregap length: %i or %i frames (undecided)` |
+| `cyanrip_log.c:680` | `Pregap LSN:  none` |
+| `cyanrip_log.c:692` | `Pregap source: sub-channel (not signalled by TOC; two searches read %i and %i frames, the first is used)` |
+| `cyanrip_log.c:696` | `Pregap source: sub-channel (not signalled by TOC)` |
+| `cyanrip_log.c:698` | `Pregap source: lead-in` |
+| `cyanrip_log.c:700` | `Pregap source: TOC` |
+| `cyanrip_log.c:711` | `Pregap sample peak: %.1f%% (%.1f dBFS), not ripped` |
+| `cyanrip_log.c:715` | `Pregap sample peak: unknown (%s)` |
+| `cyanrip_log.c:733` | `Pregap search: %i sectors asked; %i reads failed the CRC; %i sectors gave no frame passing it; %i frames were another sector's; %i had no address; frames answer %+i sectors off%s%s` |
+| `cyanrip_log.c:744` | `Prepended:   %li %s of silence (%i %s before LSN 0, not read)` |
+| `cyanrip_log.c:748` | `Start LSN:   %i` |
+| `cyanrip_log.c:750` | `(with offset: %i)` |
+| `cyanrip_log.c:771` | `End LSN:     %i` |
+| `cyanrip_log.c:775` | `(less %i frame CD-Extra session gap, read to: %i)` |
+| `cyanrip_log.c:786` | `Session gap: not determined (the last-session query failed; %i frames cut by assumption)` |
+| `cyanrip_log.c:792` | `Appended:    %li %s of silence (%i %s past the last audio sector, not read)` |
+| `cyanrip_log.c:802` | `Beyond disc: %i of %i frames refused (written as silence)` |
+| `cyanrip_log.c:823` | `pregap of track %i: %i or %i frames (undecided)` |
+| `cyanrip_log.c:827` | `pregap of track %i unknown (%s)` |
+| `cyanrip_log.c:872` | `Preemphasis:` |
+| `cyanrip_log.c:875` | `none detected` |
+| `cyanrip_log.c:877` | `none detected (TOC; subcode not read)` |
+| `cyanrip_log.c:880` | `(deemphasis forced)` |
+| `cyanrip_log.c:885` | `present (TOC and subcode)` |
+| `cyanrip_log.c:887` | `present (TOC; subcode says none)` |
+| `cyanrip_log.c:889` | `present (TOC; subcode not read)` |
+| `cyanrip_log.c:891` | `present (subcode; TOC says none)` |
+| `cyanrip_log.c:894` | `(deemphasis applied)` |
+| `cyanrip_log.c:910` | `Disc ISRC:     %s` |
+| `cyanrip_log.c:912` | `Disc ISRC:     %s (%s)` |
+| `cyanrip_log.c:919` | `Properties:` |
+| `cyanrip_log.c:922` | `Data bytes:  %i (%.2f Mib)` |
+| `cyanrip_log.c:925` | `Frames:      %u` |
+| `cyanrip_log.c:929` | `CRC32:         %08X` |
+| `cyanrip_log.c:931` | `Sector EDC:    none to check` |
+| `cyanrip_log.c:933` | `Sector EDC:    %i of %i sectors mismatched` |
+| `cyanrip_log.c:936` | `Sector EDC:    all %i sectors match` |
+| `cyanrip_log.c:940` | `File(s):` |
+| `cyanrip_log.c:954` | `Duration:    %s` |
+| `cyanrip_log.c:955` | `Samples:     %zu` |
+| `cyanrip_log.c:963` | `Sample peak level: %.1f%% (%.1f dBFS)` |
+| `cyanrip_log.c:966` | `True peak level:   %.1f dBFS` |
+| `cyanrip_log.c:987` | `Integrated loudness (R128): %.1f LUFS` |
+| `cyanrip_log.c:989` | `Loudness range (R128):      %.1f LU (%.1f to %.1f LUFS)` |
+| `cyanrip_log.c:1012` | `Extraction speed:  %.*fx` |
+| `cyanrip_log.c:1015` | `Elapsed:            %.2f s` |
+| `cyanrip_log.c:1025` | `Kept read began:    %s` |
+| `cyanrip_log.c:1033` | `EAC CRC32:     %08X` |
+| `cyanrip_log.c:1035` | `(after %i rips)` |
+| `cyanrip_log.c:1042` | `Secure re-read:  converged after %i reads` |
+| `cyanrip_log.c:1045` | `Secure re-read:  did NOT converge after %i reads (repeat limit hit)` |
+| `cyanrip_log.c:1049` | `Secure re-read:  did NOT converge after %i read%s (time limit of %i s reached)` |
+| `cyanrip_log.c:1055` | `Secure re-read:  matched AccurateRip after %i reads (agreement on %08X overruled)` |
+| `cyanrip_log.c:1060` | `Secure re-read:  not attempted` |
+| `cyanrip_log.c:1099` | `Other read:      %08X, read %i time%s, %s%s%s` |
+| `cyanrip_log.c:1106` | `Accurip:       %s` |
+| `cyanrip_log.c:1110` | `(max confidence: %i)` |
+| `cyanrip_log.c:1118` | `Accurip v1:  %08X` |
+| `cyanrip_log.c:1120` | `(accurately ripped, confidence %i)` |
+| `cyanrip_log.c:1122` | `(not found, either a new pressing, or bad rip)` |
+| `cyanrip_log.c:1126` | `Accurip v2:  %08X` |
+| `cyanrip_log.c:1138` | `Accurip 450: %08X` |
+| `cyanrip_log.c:1159` | `(no comparison possible, a checksum of 0 is meaningless)` |
+| `cyanrip_log.c:1169` | `(matches Accurip DB, confidence %i, one frame only; whole-track checksums not found)` |
+| `cyanrip_log.c:1181` | `(found in Accurip DB with a confidence of %i, not above %i, the threshold for a one-frame match; whole-track checksums not found)` |
+| `cyanrip_log.c:1185` | `(not found)` |
+| `cyanrip_log.c:1204` | `Filtered:      %s%s%s; the checksums and AccurateRip verdicts above are of the read, before the filter` |
+| `cyanrip_log.c:1210` | `Metadata:` |
+| `cyanrip_log.c:1217` | `(not listed: out of memory)` |
+| `cyanrip_log.c:1228` | `%s:` |
+| `cyanrip_log.c:1241` | `CD-TEXT:` |
+| `cyanrip_log.c:1266` | `Paranoia status counts:` |
+| `cyanrip_log.c:1268` | `Scope:         the last of %i reads; the disc totals below sum all of them` |
+| `cyanrip_log.c:1272` | `none` |
+| `cyanrip_log.c:1314` | `Embedded cover art:\n    %s: %s` |
+| `cyanrip_log.c:1320` | `Embedded cover art: none (the output cannot hold %s %s picture)` |
+| `cyanrip_log.c:1333` | `Embedded cover art: none (the output cannot hold %s %s picture; saved as %s)` |
+| `cyanrip_log.c:1337` | `Embedded cover art:\n    %s: %ix%i %s` |
+| `cyanrip_log.c:1342` | `not in the %s file: the output cannot hold %s %s picture` |
+| `cyanrip_log.c:1380` | `cyanrip %s (%s-g%s)` |
+| `cyanrip_log.c:1383` | `Invoked as:     %s` |
+| `cyanrip_log.c:1404` | `Handshake:      %s%s` |
+| `cyanrip_log.c:1415` | `(declared at build time, not verified by cyanrip)` |
+| `cyanrip_log.c:1417` | `(declared at build time, withdrawn: git reported changes in the tree)` |
+| `cyanrip_log.c:1419` | `(not declared at build time; whether this commit was published is not checked by cyanrip)` |
+| `cyanrip_log.c:1424` | `Consumer:       %s` |
+| `cyanrip_log.c:1428` | `(reported by the caller, not verified by cyanrip)` |
+| `cyanrip_log.c:1444` | `Drive used:     error retrieving drive info` |
+| `cyanrip_log.c:1446` | `Drive used:     none (disc image, read by libcdio's %s driver, revision %s)` |
+| `cyanrip_log.c:1449` | `Drive used:     %s %s (revision %s)` |
+| `cyanrip_log.c:1450` | `System device:  %s` |
+| `cyanrip_log.c:1452` | `Device model:   %s` |
+| `cyanrip_log.c:1461` | `Offset:         %c%u %s` |
+| `cyanrip_log.c:1464` | `Underread:      %c%i %s` |
+| `cyanrip_log.c:1464` | `Overread:       %c%i %s` |
+| `cyanrip_log.c:1469` | `Underread mode: %s` |
+| `cyanrip_log.c:1469` | `Overread mode:  %s` |
+| `cyanrip_log.c:1479` | `Speed:          %s` |
+| `cyanrip_log.c:1486` | `Drive speed:    %s` |
+| `cyanrip_log.c:1489` | `C2 errors:      %s` |
+| `cyanrip_log.c:1493` | `Accurate stream: %s` |
+| `cyanrip_log.c:1495` | `Recordable:     %s` |
+| `cyanrip_log.c:1504` | `Encoder:        libavformat %i.%i.%i, libavcodec %i.%i.%i (%s)` |
+| `cyanrip_log.c:1509` | `Paranoia level: %s` |
+| `cyanrip_log.c:1513` | `Paranoia level: %i` |
+| `cyanrip_log.c:1527` | `Retry limit:    %i (per frame, and per whole-track re-read)` |
+| `cyanrip_log.c:1530` | `Retry limit:    %i (per whole-track re-read; %i per frame, rounded up to a multiple of 5, the only values libcdio-paranoia checks)` |
+| `cyanrip_log.c:1537` | `Re-read limit:  %i s a track, checked between whole-track reads` |
+| `cyanrip_log.c:1540` | `HDCD decoding:  %s` |
+| `cyanrip_log.c:1542` | `Album Art:      %s` |
+| `cyanrip_log.c:1546` | `%s%s%s%s%s` |
+| `cyanrip_log.c:1554` | `Outputs:` |
+| `cyanrip_log.c:1560` | `Disc tracks:    %i` |
+| `cyanrip_log.c:1561` | `Tracks to rip:  %s` |
+| `cyanrip_log.c:1564` | `%i%s` |
+| `cyanrip_log.c:1578` | `Disc MCN:       %s` |
+| `cyanrip_log.c:1580` | `Disc MCN:       %s (%s)` |
+| `cyanrip_log.c:1588` | `AccurateRip ID: %08x-%08x-%08x` |
+| `cyanrip_log.c:1590` | `AccurateRip:    %s` |
+| `cyanrip_log.c:1597` | `AcoustID:       %s` |
+| `cyanrip_log.c:1601` | `AcoustID:       unsupported (built without libchromaprint)` |
+| `cyanrip_log.c:1604` | `Total time:     %s` |
+| `cyanrip_log.c:1706` | `Tracks ripped accurately: %i/%i` |
+| `cyanrip_log.c:1708` | `Tracks matched on one frame only: %i/%i` |
+| `cyanrip_log.c:1753` | `Rip completed:  no (interrupted by %s, %i of %i tracks)` |
+| `cyanrip_log.c:1756` | `Rip completed:  no (interrupted by signal %i, %i of %i tracks)` |
+| `cyanrip_log.c:1774` | `Interrupted at: track %i, mid-read` |
+| `cyanrip_log.c:1777` | `Interrupted at: between tracks, no read in progress` |
+| `cyanrip_log.c:1791` | `Rip completed:  no (cue sheet only, %i of %i tracks)` |
+| `cyanrip_log.c:1794` | `Rip completed:  no (offset search only, %i of %i tracks)` |
+| `cyanrip_log.c:1797` | `Rip completed:  no (aborted, %i of %i tracks)` |
+| `cyanrip_log.c:1800` | `Rip completed:  yes (%i of %i tracks)` |
+| `cyanrip_log.c:1803` | `Ripping finished at %s` |
+| `cyanrip_log.c:1960` | `Unable to write the log \"%s\": %s!` |
+| `cyanrip_log.c:1558` | `Disc number:    %s` |
+| `cyanrip_log.c:1559` | `Total discs:    %s` |
+| `cyanrip_log.c:1571` | `DiscID:         %s` |
+| `cyanrip_log.c:1572` | `Release ID:     %s` |
+| `cyanrip_log.c:1573` | `CDDB ID:        %s` |
+| `cyanrip_log.c:1583` | `Album:          %s` |
+| `cyanrip_log.c:1584` | `Album artist:   %s` |
+| `cyanrip_main.c:327` | `%.*s` |
+| `cyanrip_main.c:425` | `No device specified and unable to get default device!` |
+| `cyanrip_main.c:433` | `Unable to open device: %s` |
+| `cyanrip_main.c:475` | `Unable to init cddap context!` |
+| `cyanrip_main.c:477` | `cdio: \"%s\"` |
+| `cyanrip_main.c:492` | `Opening drive...` |
+| `cyanrip_main.c:504` | `Unable to open device!` |
+| `cyanrip_main.c:524` | `cdio error: %s` |
+| `cyanrip_main.c:557` | `Unable to init paranoia!` |
+| `cyanrip_main.c:622` | `Invalid number of tracks: %i!` |
+| `cyanrip_main.c:673` | `CDIO returned invalid track %i end LSN` |
+| `cyanrip_main.c:687` | `Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!` |
+| `cyanrip_main.c:705` | `Invalid pregap: track %i's pregap starts at LSN %i, after the track itself at LSN %i!` |
+| `cyanrip_main.c:712` | `Invalid pregap: track %i's pregap starts at LSN %i, not after track %i at LSN %i!` |
+| `cyanrip_main.c:767` | `Track %i is data and last, but track %i is %i frames and the %i frame CD-Extra session gap does not fit; TOC left unadjusted` |
+| `cyanrip_main.c:1051` | `Frame read failed!` |
+| `cyanrip_main.c:1157` | `Loading data for track %i...` |
+| `cyanrip_main.c:1167` | `Stopping, offset finding incomplete!` |
+| `cyanrip_main.c:1176` | `Data loaded, searching for offsets...` |
+| `cyanrip_main.c:1185` | `Nothing found for track %i%s` |
+| `cyanrip_main.c:1190` | `Offset of %c%i found in track %i%s` |
+| `cyanrip_main.c:1195` | `Offset of %c%i confirmed (confidence: %i) in track %i%s` |
+| `cyanrip_main.c:1199` | `New offset of %c%i found at track %i, scrapping old offset of %c%i%s` |
+| `cyanrip_main.c:1233` | `No track had AccuRip entry, cannot find offset!` |
+| `cyanrip_main.c:1238` | `No track was long enough, unable to find drive offset!` |
+| `cyanrip_main.c:1241` | `Was not able to find drive offset with a radius of %i frames, trying again with a larger radius...` |
+| `cyanrip_main.c:1249` | `Drive offset of %c%i found (confidence: %i)!` |
+| `cyanrip_main.c:1416` | `Unable to read track %i subchannel info!` |
+| `cyanrip_main.c:1609` | `Error writing the -Z spool: %s!` |
+| `cyanrip_main.c:1701` | `Error saving read %08X of track %i: %s!` |
+| `cyanrip_main.c:1848` | `Drive media changed, stopping!` |
+| `cyanrip_main.c:1853` | `Drive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!` |
+| `cyanrip_main.c:1869` | `Frame read failed at LSN %i!` |
+| `cyanrip_main.c:1879` | `Sector EDC mismatch at LSN %i!` |
+| `cyanrip_main.c:1891` | `Stopping, ripping incomplete!` |
+| `cyanrip_main.c:1901` | `Error writing to \"%s\": %s!` |
+| `cyanrip_main.c:1923` | `Track %i ripped with errors.` |
+| `cyanrip_main.c:1925` | `Track %i ripped successfully!` |
+| `cyanrip_main.c:2076` | `Track %i is data, skipping:` |
+| `cyanrip_main.c:2078` | `Track %i is data:` |
+| `cyanrip_main.c:2180` | `Error creating the -Z spool: %s!` |
+| `cyanrip_main.c:2192` | `Error initializing fingerprinting: %s` |
+| `cyanrip_main.c:2219` | `Error in decoding/sending frame: %s` |
+| `cyanrip_main.c:2463` | `Done; (%i out of %i matches for current checksum %08X)` |
+| `cyanrip_main.c:2477` | `Done; (read %i matches AccurateRip at confidence %i; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s)` |
+| `cyanrip_main.c:2520` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
+| `cyanrip_main.c:2529` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
+| `cyanrip_main.c:2538` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` |
+| `cyanrip_main.c:2546` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` |
+| `cyanrip_main.c:2553` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
+| `cyanrip_main.c:2562` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
+| `cyanrip_main.c:2571` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` |
+| `cyanrip_main.c:2579` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` |
+| `cyanrip_main.c:2590` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
+| `cyanrip_main.c:2599` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
+| `cyanrip_main.c:2608` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; last read %08X, not kept)` |
+| `cyanrip_main.c:2615` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed)` |
+| `cyanrip_main.c:2622` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i; last read %08X, not kept)` |
+| `cyanrip_main.c:2631` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; kept %08X, read %i time%s, which AccurateRip matches at confidence %i)` |
+| `cyanrip_main.c:2647` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; last read %08X, not kept)` |
+| `cyanrip_main.c:2653` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed)` |
+| `cyanrip_main.c:2660` | `Repeating ripping (%i out of %i matches for current checksum %08X)` |
+| `cyanrip_main.c:2713` | `Error reading the -Z spool: %s!` |
+| `cyanrip_main.c:2719` | `Error verifying the -Z spool: it does not match the read it was kept for!` |
+| `cyanrip_main.c:2733` | `Error sending flush signal to encoders: %s` |
+| `cyanrip_main.c:2807` | `Track %i read with errors.` |
+| `cyanrip_main.c:2809` | `Track %i read with no error reported.` |
+| `cyanrip_main.c:3008` | `Cover art \"%s\": the %s output cannot hold %s %s picture!` |
+| `cyanrip_main.c:3011` | `Cover art of track %i: the %s output cannot hold %s %s picture!` |
+| `cyanrip_main.c:3098` | `Names shortened:` |
+| `cyanrip_main.c:3102` | `%s: %s (%zu bytes as rendered)` |
+| `cyanrip_main.c:3117` | `Gaps:` |
+| `cyanrip_main.c:3122` | `%i frame gap between lead-in and track 1 pregap, merging into pregap` |
+| `cyanrip_main.c:3129` | `%i frame unmarked gap between lead-in and track 1, marking as a pregap` |
+| `cyanrip_main.c:3160` | `%i frame pregap in track %i,` |
+| `cyanrip_main.c:3167` | `unmerged` |
+| `cyanrip_main.c:3169` | `merging into track %i` |
+| `cyanrip_main.c:3175` | `dropping` |
+| `cyanrip_main.c:3181` | `merging` |
+| `cyanrip_main.c:3188` | `splitting off into a new track, number %i` |
+| `cyanrip_main.c:3232` | `%i frame discontinuity between tracks %i and %i,` |
+| `cyanrip_main.c:3237` | `padding track %i` |
+| `cyanrip_main.c:3240` | `ignoring` |
+| `cyanrip_main.c:3248` | `%i frame gap between last track and lead-out, padding track` |
+| `cyanrip_main.c:3288` | `None signalled` |
+| `cyanrip_main.c:3305` | `Pregap searches:` |
+| `cyanrip_main.c:3316` | `track %i: %i sectors asked; %i reads failed the CRC; %i sectors gave no frame passing it; %i frames were another sector's; %i had no address; frames answer %+i sectors off%s%s` |
+| `cyanrip_main.c:3577` | `Can't init %s handler!` |
+| `cyanrip_main.c:3902` | `--reread-time-limit needs -Z: it limits -Z's re-reads, and without -Z there are none!` |
+| `cyanrip_main.c:3909` | `--reread-until-accuraterip needs -Z: it tests -Z's agreement against AccurateRip, and without -Z there is none!` |
+| `cyanrip_main.c:3917` | `--keep-every-read needs -Z: it saves -Z's reads, and without -Z there is one read, the output!` |
+| `cyanrip_main.c:3921` | `--keep-every-read needs a folder name, and was given an empty one!` |
+| `cyanrip_main.c:3928` | `--read-vendor-settings needs --diagnostics: the drive's answer is kept only in the record!` |
+| `cyanrip_main.c:3948` | `Invalid paranoia level %lli must be between 0 and %i!` |
+| `cyanrip_main.c:3954` | `Invalid paranoia level %s must be between 0 and %i!` |
+| `cyanrip_main.c:3968` | `Invalid max coverart size %i (must be 250, 500, 1200 or -1)` |
+| `cyanrip_main.c:3980` | `Invalid sanitation method %s` |
+| `cyanrip_main.c:3992` | `Invalid release index %lli!` |
+| `cyanrip_main.c:4001` | `Invalid release index %s!` |
+| `cyanrip_main.c:4016` | `Missing discnumber` |
+| `cyanrip_main.c:4022` | `Invalid discnumber %lli` |
+| `cyanrip_main.c:4026` | `Invalid discnumber %s` |
+| `cyanrip_main.c:4034` | `Invalid totaldiscs %lli` |
+| `cyanrip_main.c:4038` | `Invalid totaldiscs %s` |
+| `cyanrip_main.c:4043` | `discnumber %i is larger than totaldiscs %i` |
+| `cyanrip_main.c:4056` | `Supported output codecs:` |
+| `cyanrip_main.c:4064` | `Invalid format \"%s\"` |
+| `cyanrip_main.c:4069` | `Duplicated format \"%s\"` |
+| `cyanrip_main.c:4084` | `Duplicated rip idx %i` |
+| `cyanrip_main.c:4118` | `Missing track idx for pregap` |
+| `cyanrip_main.c:4124` | `Invalid track idx for pregap: %lli` |
+| `cyanrip_main.c:4128` | `Invalid track idx for pregap: %s` |
+| `cyanrip_main.c:4135` | `Missing pregap action` |
+| `cyanrip_main.c:4143` | `Invalid pregap action %s` |
+| `cyanrip_main.c:4175` | `No cover art location specified for \"%s\"` |
+| `cyanrip_main.c:4184` | `Invalid track idx for cover art: %lli` |
+| `cyanrip_main.c:4191` | `Cover art already specified for track idx %i!` |
+| `cyanrip_main.c:4203` | `Cover art \"%s\" already specified!` |
+| `cyanrip_main.c:4209` | `Too many cover arts specified!` |
+| `cyanrip_main.c:4219` | `Directory name scheme must contain {format} with multiple output formats!` |
+| `cyanrip_main.c:4224` | `-J (only generate a CUE sheet) cannot be used with -I (only print info)!` |
+| `cyanrip_main.c:4241` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, and -r %i never allows that many. Use -r %lli or more!` |
+| `cyanrip_main.c:4247` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, more than any -r allows. Use a smaller -Z!` |
+| `cyanrip_main.c:4265` | `Searching for drive offset, enabling AccuRip and disabling MusicBrainz and Cover art fetching...` |
+| `cyanrip_main.c:4287` | `Invalid encoder option \"%s\", must be key=value!` |
+| `cyanrip_main.c:4295` | `Unable to store encoder option \"%s\"!` |
+| `cyanrip_main.c:4318` | `Couldn't open diagnostics path \"%s\" for writing: %s! Nothing was read; name a writable path, or leave out --diagnostics.` |
+| `cyanrip_main.c:4341` | `Invalid %s naming scheme \"%s\"!` |
+| `cyanrip_main.c:4355` | `Offset is unset! To continue with an offset of 0, run with -s 0!` |
+| `cyanrip_main.c:4457` | `MusicBrainz URL:\n%s` |
+| `cyanrip_main.c:4510` | `Error reading album tags: %s` |
+| `cyanrip_main.c:4557` | `Invalid rip index %i, list has %i tracks!` |
+| `cyanrip_main.c:4607` | `Log(s) will be written to:` |
+| `cyanrip_main.c:4615` | `CUE files will be written to:` |
+| `cyanrip_main.c:4674` | `Invalid track number %i for pregap, list has %i tracks!` |
+| `cyanrip_main.c:4696` | `Invalid track number %lli, list has %i tracks!` |
+| `cyanrip_main.c:4705` | `Invalid track number %.*s, list has %i tracks!` |
+| `cyanrip_main.c:4720` | `Missing \"=\" in track metadata \"%s\"` |
+| `cyanrip_main.c:4734` | `Error reading track tags: %s` |
+| `cyanrip_main.c:4794` | `Invalid track number %i, list has %i tracks!` |
+| `cyanrip_main.c:4818` | `Cover art destination(s):` |
+| `cyanrip_main.c:4855` | `WARNING: tracks %i and %i resolve to the same file \"%s\", one will overwrite the other!` |
+| `cyanrip_main.c:4866` | `Tracks:` |
+| `cyanrip_main.c:4881` | `Track %i info:` |
+| `cyanrip_main.c:4905` | `Error initializing decoder: %s` |
+| `cyanrip_main.c:4914` | `Error initializing encoder: %s` |
+| `cyanrip_main.c:4930` | `Error ripping: %s` |
+| `cyanrip_main.c:4961` | `Error encoding: %s` |
 | `discid.c:52` | `Disc has no audio tracks, skipping DiscID generation!` |
 | `discid.c:70` | `Disc TOC is invalid, skipping DiscID generation!` |
 | `discid.c:77` | `Unable to init SHA for DiscID: %s!` |
@@ -634,34 +662,34 @@ where a device path or drive string carrying one would still start a line
 | `musicbrainz.c:279` | `MusicBrainz query failed: %s` |
 | `musicbrainz.c:293` | `Retrying in %i seconds (attempt %i out of %i)...` |
 | `musicbrainz.c:329` | `Found MusicBrainz release: %s - %s` |
-| `musicbrainz.c:344` | `Release ID %s not found on MusicBrainz!` |
-| `musicbrainz.c:351` | `Using release %s as given, its tracks matched to the disc's in order` |
-| `musicbrainz.c:366` | `Could not connect to MusicBrainz.` |
-| `musicbrainz.c:375` | `Missing DiscID!` |
-| `musicbrainz.c:385` | `MusicBrainz lookup failed, try again later, or disable it via -N` |
-| `musicbrainz.c:403` | `MusicBrainz lookup failed: DiscID has no associated releases.` |
-| `musicbrainz.c:411` | `MusicBrainz lookup failed: no releases found for DiscID.` |
-| `musicbrainz.c:415` | `Multiple releases found in database for DiscID %s:` |
-| `musicbrainz.c:436` | `%i (ID: %s): %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s` |
-| `musicbrainz.c:449` | `Please specify which release to use by adding the -R argument with an index or ID.` |
-| `musicbrainz.c:454` | `Invalid release index %i specified, only have %i releases!` |
-| `musicbrainz.c:473` | `Release ID %s not found in release list for DiscID %s, looking it up` |
-| `musicbrainz.c:494` | `The disc isn't on MusicBrainz yet, consider attaching it to the release via the following URL%s` |
-| `musicbrainz.c:513` | `MusicBrainz lookup failed, but DiscID has a matching stub, consider verifying the data and creating a release here:` |
-| `musicbrainz.c:517` | `Unable to find release info for this CD, and metadata hasn't been manually added!` |
-| `musicbrainz.c:521` | `Unable to find metadata for this CD, but metadata has been manually specified, continuing.` |
-| `musicbrainz.c:527` | `Please help improve the MusicBrainz DB by submitting the disc info via the following URL:` |
-| `musicbrainz.c:536` | `To continue add metadata via -a or -t, or ignore via -N!` |
+| `musicbrainz.c:346` | `Release ID %s not found on MusicBrainz!` |
+| `musicbrainz.c:355` | `Using release %s as given, its tracks matched to the disc's in order` |
+| `musicbrainz.c:373` | `Could not connect to MusicBrainz.` |
+| `musicbrainz.c:382` | `Missing DiscID!` |
+| `musicbrainz.c:392` | `MusicBrainz lookup failed, try again later, or disable it via -N` |
+| `musicbrainz.c:410` | `MusicBrainz lookup failed: DiscID has no associated releases.` |
+| `musicbrainz.c:418` | `MusicBrainz lookup failed: no releases found for DiscID.` |
+| `musicbrainz.c:422` | `Multiple releases found in database for DiscID %s:` |
+| `musicbrainz.c:443` | `%i (ID: %s): %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s%s` |
+| `musicbrainz.c:456` | `Please specify which release to use by adding the -R argument with an index or ID.` |
+| `musicbrainz.c:461` | `Invalid release index %i specified, only have %i releases!` |
+| `musicbrainz.c:480` | `Release ID %s not found in release list for DiscID %s, looking it up` |
+| `musicbrainz.c:502` | `The disc isn't on MusicBrainz yet, consider attaching it to the release via the following URL%s` |
+| `musicbrainz.c:521` | `MusicBrainz lookup failed, but DiscID has a matching stub, consider verifying the data and creating a release here:` |
+| `musicbrainz.c:525` | `Unable to find release info for this CD, and metadata hasn't been manually added!` |
+| `musicbrainz.c:529` | `Unable to find metadata for this CD, but metadata has been manually specified, continuing.` |
+| `musicbrainz.c:535` | `Please help improve the MusicBrainz DB by submitting the disc info via the following URL:` |
+| `musicbrainz.c:544` | `To continue add metadata via -a or -t, or ignore via -N!` |
 | `naming.c:358` | `Invalid scheme syntax, unterminated \"{\"!` |
 | `naming.c:366` | `Invalid scheme syntax, \"{\" inside \"{\", tags in conditions are written as \|tag\|!` |
 | `naming.c:378` | `Invalid scheme syntax, no \"#\"!` |
 | `naming.c:392` | `Invalid scheme syntax, no terminating \"#\"!` |
 | `naming.c:408` | `Invalid condition syntax!` |
 
-**423 distinct stable lines.**
+**438 distinct stable lines.**
 
 **A line written by consecutive calls is one row**, at its first call's site:
-`cyanrip_main.c:474`, `cyanrip_main.c:521` and `cyanrip_main.c:1035`, whose
+`cyanrip_main.c:477`, `cyanrip_main.c:524` and `cyanrip_main.c:1042`, whose
 `%s` is what `crip_log_library_text()` writes, which can run over several
 lines. The call that ends the line has no row of its own.
 
@@ -681,14 +709,6 @@ only through the helper's first parameter. `Cache probe:` is the second shape,
 and until this generator could follow that hop the contract published it as a
 bare `%s` with none of its wordings, in the document whose whole purpose is
 that the contract cannot describe behaviour we do not have.
-
-**`cyanrip_main.c:4524`** - reaches logfile: yes
-
-Not derivable: the buffer is built neither by `snprintf` in this
-function nor by a `helper(buf, sizeof(buf), ...)` call in it. It
-emits arbitrary text - here, the generated CUE sheet echoed back to
-the terminal a line at a time. **Do not pattern-match this row**; a
-pattern built from its `"%s"` would match every line in the log.
 
 **`cache_probe.c:309`** - reaches logfile: yes
 
@@ -711,6 +731,130 @@ write above targets the whole buffer (`snprintf(buf, ...)`),
 which writes from the start and NUL-terminates, so each
 replaces the last rather than extending it. **Match them as
 alternatives, never as a concatenation.**
+
+**`cyanrip_log.c:553`** - reaches logfile: yes
+
+Fixed prefix: `Ripping errors: `
+
+| # | Segment |
+|---|---|
+| 0 | `%llu` |
+| 1 | `%s%i frame read%s with errors` |
+| 2 | `%s%i sector%s failing EDC` |
+| 3 | `%s%llu paranoia skip%s` |
+| 4 | `%s%i track%s not finished` |
+| 5 | `%s%i disc lookup%s failed` |
+| 6 | `%s%i disc ID%s not computed` |
+| 7 | `%s%i argument%s refused` |
+| 8 | `%s%i allocation%s failed` |
+| 9 | `%s%i cover art load%s failed` |
+| 10 | `%s%i cover art write%s failed` |
+| 11 | `%s%i decoder setup%s failed` |
+| 12 | `%s%i encoder setup%s failed` |
+| 13 | `%s%i encoder%s failed` |
+| 14 | `)` |
+
+**Mixed: segment(s) 0 replace the buffer, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 extend it.**
+A whole-buffer `snprintf(buf, ...)` writes from the start, so
+it resets the line; a `snprintf(buf + n, ...)` appends to
+whatever is already there. So a rendered line is one of the
+replacing segments followed by zero or more of the extending
+ones, in source order.
+
+**Which of them actually appear needs a run to settle** - that
+is control flow, and this generator reports the writes it can
+see rather than guessing at the branches around them. In
+particular it does NOT claim any segment is unconditional.
+
+**`cyanrip_main.c:1523`** - reaches logfile: **not directly** - see legend
+
+| # | Segment |
+|---|---|
+| 0 | `%s track %i, progress - %0.2f%%` |
+| 1 | `, rest of rip read once - %ih %im` |
+| 2 | `, rest of rip read once - %im` |
+| 3 | `, rest of rip read once - %llds` |
+| 4 | `, errors - %llu` |
+| 5 | ` ` |
+
+**Mixed: segment(s) 0 replace the buffer, 1, 2, 3, 4, 5 extend it.**
+A whole-buffer `snprintf(buf, ...)` writes from the start, so
+it resets the line; a `snprintf(buf + n, ...)` appends to
+whatever is already there. So a rendered line is one of the
+replacing segments followed by zero or more of the extending
+ones, in source order.
+
+**Which of them actually appear needs a run to settle** - that
+is control flow, and this generator reports the writes it can
+see rather than guessing at the branches around them. In
+particular it does NOT claim any segment is unconditional.
+
+**`cyanrip_main.c:4777`** - reaches logfile: yes
+
+Not derivable: the buffer is built neither by `snprintf` in this
+function nor by a `helper(buf, sizeof(buf), ...)` call in it. It
+emits arbitrary text - here, the generated CUE sheet echoed back to
+the terminal a line at a time. **Do not pattern-match this row**; a
+pattern built from its `"%s"` would match every line in the log.
+
+**The progress line is stable from `.36`** (our round 43 lap 1 S11 and
+round 42 lap 1 S25, accepted in Platterpus's round 42 lap 2 S14): the
+`cyanrip_main.c` row above whose segment 0 is the line's head. Its `%s` is
+`Ripping` or `Ripping and encoding`, and the clause after the
+percentage is the time to read the rest of the rip once at the recent
+rate, which restarts with each `-Z` pass. It goes to stdout only and is
+redrawn over itself with `\r` (P3): at most every 250 ms, and always on a
+read's first and last frame and where an interrupt stopped it, on a
+terminal and a pipe alike. Builds before `.36` redrew it on every frame and
+said `, ETA - ` where it now says `, rest of rip read once - `.
+
+### P2b - The `CD-TEXT:` lines
+
+What a disc's CD-TEXT prints, field by field (our round 43 lap 1 S17,
+Platterpus's audit F7). The header's `CD-TEXT:` line is P2's `cyanrip_log.c:75`, `CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)` or `cyanrip_log.c:80`, `CD-TEXT:        present (%s, %i disc %s, %i of %i tracks tagged)`; its language is `unknown language` for a cdrdao `.toc` and a CUE
+sheet's own CD-TEXT lines, whose language libcdio 2.1.0 does not take
+from the source (`cdtext.c`), and libcdio's name for it otherwise. A track block's heading is `cyanrip_log.c:1241`, `  CD-TEXT:`.
+Beneath the header's line, the disc's fields, each `    <key>: <value>`;
+in a track's block, after its metadata, `  CD-TEXT:` and that track's
+fields the same way. Within a block the values start one space after the
+longest key's colon, and the fields come in libcdio's field order, which
+is the order of `cdtext.h`'s table below. A field the disc does not
+carry, or carries empty, is not printed; a track that carries none has no
+`  CD-TEXT:` block, and the header's line counts the tracks that do.
+
+**Stable:** the `CD-TEXT:` line in both forms, the keys as listed, the
+indentation, the alignment and the order. **Not wording:** each value,
+which is the disc's own text as libcdio returns it, written escaped as P2
+says, so a control character or a byte that is not UTF-8 shows as
+`<U+XXXX>` or `<0xHH>`.
+
+The columns are one `-I` run on `tests/fixtures/cdtext.toc`, a cdrdao image, by
+the build named at the top of this file, beside the values the `.toc`
+gives. Its line read `CD-TEXT:        present (unknown language, 5 disc fields, 2 of 2 tracks tagged)`.
+
+| Key | Named at | Disc | Track 1 | Track 2 |
+|---|---|---|---|---|
+| `title` | `cdtext.h:51` | returned as the `.toc` gives it | returned as the `.toc` gives it | returned as the `.toc` gives it |
+| `performer` | `cdtext.h:52` | returned as the `.toc` gives it | returned as the `.toc` gives it | returned as the `.toc` gives it |
+| `songwriter` | `cdtext.h:53` | not in the `.toc` | returned as the `.toc` gives it | not in the `.toc` |
+| `composer` | `cdtext.h:54` | not in the `.toc` | returned as the `.toc` gives it | not in the `.toc` |
+| `message` | `cdtext.h:55` | returned as the `.toc` gives it | not in the `.toc` | not in the `.toc` |
+| `arranger` | `cdtext.h:56` | not in the `.toc` | returned as the `.toc` gives it | not in the `.toc` |
+| `isrc` | `cdtext.h:57` | not in the `.toc` | not in the `.toc` | not in the `.toc` |
+| `upc_ean` | `cdtext.h:58` | returned as the `.toc` gives it | not in the `.toc` | not in the `.toc` |
+| `genre` | `cdtext.h:59` | not in the `.toc` | not in the `.toc` | not in the `.toc` |
+| `discid` | `cdtext.h:60` | returned as the `.toc` gives it | not in the `.toc` | not in the `.toc` |
+
+**Character set.** libcdio 2.1.0's `cdio/cdtext.h` documents
+`cdtext_get_const()`, which cyanrip reads every field with, as returning
+UTF-8; cyanrip converts nothing. Every value this fixture gives is ASCII, so the run shows bytes passed through, not a conversion.
+
+**Unverified on a disc** (`docs/OPEN-ITEMS.md` HW-4): CD-TEXT from a
+disc's lead-in reaches libcdio from the drive as binary packs, in a
+character code the disc declares, a path no `.toc`, CUE sheet or NRG
+image takes, and no drive here has read one. Which fields a pressed disc
+carries, the language libcdio names for it and the bytes it returns for
+text beyond ASCII are not known from any run.
 
 ## P3 - Unstable wording, and stdout-only routing
 
@@ -741,17 +885,17 @@ P5 rows for error detection even when they appear here.
 | `cyanrip_encode.c:178` | `Encoder option %s refused by %s: %s` | **not directly** - see legend |
 | `cyanrip_encode.c:181` | `Encoder option %s refused by %s: it has no option \"%s\"` | **not directly** - see legend |
 | `cyanrip_encode.c:230` | `Encoder for %s not compiled in ffmpeg!` | **not directly** - see legend |
-| `cyanrip_main.c:1423` | `\r` | **not directly** - see legend |
-| `cyanrip_main.c:1483` | `%s` | **not directly** - see legend |
-| `cyanrip_main.c:2518` | `Flushing encoders...` | **not directly** - see legend |
-| `cyanrip_main.c:3237` | `libcdio %s: %s` | **not directly** - see legend |
-| `cyanrip_main.c:3293` | `Unable to allocate memory for the command line!` | **not directly** - see legend |
-| `cyanrip_main.c:3600` | `Log \"%s\" checksum valid.` | **not directly** - see legend |
-| `cyanrip_main.c:3603` | `Log \"%s\" checksum mismatch, the file has been modified!` | **not directly** - see legend |
-| `cyanrip_main.c:3608` | `Log \"%s\" has data after the checksum, the file has been modified!` | **not directly** - see legend |
-| `cyanrip_main.c:3613` | `No FUN512 checksum found in \"%s\"!` | **not directly** - see legend |
-| `cyanrip_main.c:3618` | `Couldn't read \"%s\"!` | **not directly** - see legend |
-| `cyanrip_main.c:5033` | `--diagnostics given %i times; the diagnostics record goes to the last one: \"%s\"` | **not directly** - see legend |
+| `cyanrip_main.c:1465` | `\r` | **not directly** - see legend |
+| `cyanrip_main.c:1523` | `%s` | **not directly** - see legend |
+| `cyanrip_main.c:2727` | `Flushing encoders...` | **not directly** - see legend |
+| `cyanrip_main.c:3453` | `libcdio %s: %s` | **not directly** - see legend |
+| `cyanrip_main.c:3509` | `Unable to allocate memory for the command line!` | **not directly** - see legend |
+| `cyanrip_main.c:3827` | `Log \"%s\" checksum valid.` | **not directly** - see legend |
+| `cyanrip_main.c:3830` | `Log \"%s\" checksum mismatch, the file has been modified!` | **not directly** - see legend |
+| `cyanrip_main.c:3835` | `Log \"%s\" has data after the checksum, the file has been modified!` | **not directly** - see legend |
+| `cyanrip_main.c:3840` | `No FUN512 checksum found in \"%s\"!` | **not directly** - see legend |
+| `cyanrip_main.c:3845` | `Couldn't read \"%s\"!` | **not directly** - see legend |
+| `cyanrip_main.c:5286` | `--diagnostics given %i times; the diagnostics record goes to the last one: \"%s\"` | **not directly** - see legend |
 | `genopt.h:411` | `(default: %f)` | yes |
 | `genopt.h:421` | `(default: %hi)` | yes |
 | `genopt.h:426` | `(default: %i)` | yes |
@@ -791,7 +935,7 @@ opposite of the binary's `--verify-log` codes. Platterpus found it.
 | `3` | 1 | `CRIP_LOG_EXIT_NO_CHECKSUM` -- no footer: incomplete, NOT a tamper claim |
 | `4` | 1 | `CRIP_LOG_EXIT_TRAILING_DATA` -- footer present, content after it: modified |
 | `5` | 1 | `CRIP_LOG_EXIT_IO_ERROR` -- unreadable: no verdict was reached |
-| `64` | 49 | `CRIP_EXIT_USAGE` -- an argument refused, or a flag this build lacks (EX_USAGE) |
+| `64` | 51 | `CRIP_EXIT_USAGE` -- an argument refused, or a flag this build lacks (EX_USAGE) |
 | `74` | 10 | `CRIP_EXIT_IOERR` -- the disc or drive failed: no device, unopenable, TOC unreadable, medium changed (EX_IOERR) |
 | `128 + quit_signal` | 1 | `CRIP_EXIT_SIGNAL_BASE` -- plus N: a run stopped by signal N, after its log and footer were written |
 
@@ -831,7 +975,7 @@ derive error matching rather than guessing prefixes. **P5a below lists strings
 this document does NOT claim are failures**; it is not part of this inventory.
 
 **A line written by consecutive calls is one row**, at its first call's site:
-`cyanrip_main.c:474`, `cyanrip_main.c:521` and `cyanrip_main.c:1035`, whose
+`cyanrip_main.c:477`, `cyanrip_main.c:524` and `cyanrip_main.c:1042`, whose
 `%s` is what `crip_log_library_text()` writes, which can run over several
 lines. The call that ends the line has no row of its own.
 
@@ -850,11 +994,14 @@ into a bare verdict so you can see which entries rest on the weaker test:
   | `exit(non-zero)` | **ends the process** |
   | `return AVERROR(...)` | **ends the function** with an FFmpeg error |
   | `total_error_count++` | increments a counter; **transfers no control by itself** |
+  | `crip_count_error()` | increments a counter; **transfers no control by itself** |
   | `err = N` | sets a local flag; **transfers no control by itself** |
   | `ret = N;` | sets a local flag; **transfers no control by itself** |
   | `return CRIP_EXIT_<class>;` | **ends the function** with a P4 exit class |
   | `exit(CRIP_EXIT_<class>)` | **ends the process** with a P4 exit class |
   | `->exit_class = CRIP_EXIT_<class>;` | sets the run's exit class; **transfers no control by itself** |
+  | `return CRIP_MB_<stop>;` | **ends the function** non-zero |
+  | `ret = CRIP_MB_<stop>;` | sets a local flag; **transfers no control by itself** |
   | `goto fail` | see P5a's note -- `fail:` is a label name, not a verdict |
 
   Derived from `fail_path()` in the generator, so this list cannot describe a
@@ -899,11 +1046,10 @@ must carry the same class.
 
 | File:line | Message | Evidence | Reaches logfile? |
 |---|---|---|---|
-| `accurip.c:354` | `Unable to get AccuRIP DB data: the response is larger than %i MiB!` | wording + goto end | yes |
-| `accurip.c:362` | `Unable to get AccuRIP DB data: missing entry!` | wording + goto end | yes |
-| `accurip.c:374` | `Unable to get AccuRIP DB data: %s` | wording + goto end | yes |
-| `accurip.c:376` | `Unable to get AccuRIP DB data: %s\n!` | wording + goto end | yes |
-| `accurip.c:424` | `Unable to read AccuRIP DB data: %s!` | wording + goto end | yes |
+| `accurip.c:312` | `Unable to get AccuRIP DB data: %s` | wording + goto end | yes |
+| `accurip.c:369` | `Unable to get AccuRIP DB data: the response is larger than %i MiB!` | wording + goto end | yes |
+| `accurip.c:377` | `Unable to get AccuRIP DB data: missing entry!` | wording + goto end | yes |
+| `accurip.c:449` | `Unable to read AccuRIP DB data: %s!` | wording + goto end | yes |
 | `coverart.c:61` | `Unable to init lavf context: %s!` | both | yes |
 | `coverart.c:67` | `Unable to alloc stream!` | both | yes |
 | `coverart.c:76` | `Unable to copy cover art parameters: %s!` | both | yes |
@@ -918,9 +1064,10 @@ must carry the same class.
 | `coverart.c:361` | `Unable to open \"%s\": %s!` | wording + goto end | yes |
 | `coverart.c:368` | `Unable to get cover image info: %s!` | wording + goto end | yes |
 | `coverart.c:384` | `Unable to copy cover image parameters: %s!` | wording + goto end | yes |
-| `coverart.c:412` | `Error demuxing cover image: %s!` | wording + goto end | yes |
+| `coverart.c:426` | `Error demuxing cover image: %s!` | wording + goto end | yes |
+| `coverart.c:482` | `Unsupported cover image: %s, which this build cannot save as a file!` | both | yes |
 | `cue_writer.c:44` | `Couldn't open path \"%s\" for writing: %s!\nInvalid folder name? Try -D <folder>.` | both | yes |
-| `cue_writer.c:312` | `Unable to write the CUE sheet \"%s\": %s!` | wording | yes |
+| `cue_writer.c:347` | `Unable to write the CUE sheet \"%s\": %s!` | wording | yes |
 | `cyanrip_encode.c:164` | `Unable to set up the %s encoder to try encoder options!` | both | **not directly** - see legend |
 | `cyanrip_encode.c:230` | `Encoder for %s not compiled in ffmpeg!` | control flow | **not directly** - see legend |
 | `cyanrip_encode.c:476` | `Error creating filter source: %s!` | both | yes |
@@ -931,112 +1078,113 @@ must carry the same class.
 | `cyanrip_encode.c:552` | `Error initializing filter sink: %s!` | both | yes |
 | `cyanrip_encode.c:635` | `Error parsing filter graph: %s!` | both | yes |
 | `cyanrip_encode.c:641` | `Error configuring filter graph: %s!` | both | yes |
-| `cyanrip_encode.c:699` | `Error pushing frame to FIFO: %s!` | wording | yes |
-| `cyanrip_encode.c:827` | `Error filtering frame: %s!` | both | yes |
-| `cyanrip_encode.c:943` | `Error allocating frame!` | both | yes |
-| `cyanrip_encode.c:955` | `Error allocating frame: %s!` | both | yes |
-| `cyanrip_encode.c:1097` | `Could not alloc swr context!` | wording | yes |
-| `cyanrip_encode.c:1115` | `Could not init swr context!` | wording | yes |
-| `cyanrip_encode.c:1259` | `Couldn't set metadata: %s!` | both | yes |
-| `cyanrip_encode.c:1308` | `Error while encoding: %s!` | both | yes |
-| `cyanrip_encode.c:1330` | `Error encoding: %s!` | both | yes |
-| `cyanrip_encode.c:1361` | `Error pushing packet to FIFO: %s!` | both | yes |
-| `cyanrip_encode.c:1368` | `Error writing packet: %s!` | both | yes |
-| `cyanrip_encode.c:1398` | `Error writing to file: %s!` | both | yes |
-| `cyanrip_encode.c:1538` | `Codec not found (not compiled in lavc?)!` | control flow | yes |
-| `cyanrip_encode.c:1547` | `Unable to init output avctx!` | both | yes |
-| `cyanrip_encode.c:1562` | `Could not open output codec context!` | both | yes |
-| `cyanrip_encode.c:1569` | `Couldn't copy codec params!` | both | yes |
-| `cyanrip_encode.c:1576` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
-| `cyanrip_log.c:1771` | `Unable to write the log \"%s\": %s!` | wording | yes |
-| `cyanrip_main.c:422` | `No device specified and unable to get default device!` | both | yes |
-| `cyanrip_main.c:430` | `Unable to open device: %s` | both | yes |
-| `cyanrip_main.c:472` | `Unable to init cddap context!` | wording | yes |
-| `cyanrip_main.c:474` | `cdio: \"%s\"` | control flow | yes |
-| `cyanrip_main.c:501` | `Unable to open device!` | both | yes |
-| `cyanrip_main.c:554` | `Unable to init paranoia!` | both | yes |
-| `cyanrip_main.c:619` | `Invalid number of tracks: %i!` | both | yes |
-| `cyanrip_main.c:667` | `CDIO returned invalid track %i end LSN` | control flow | yes |
-| `cyanrip_main.c:680` | `Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!` | both | yes |
-| `cyanrip_main.c:698` | `Invalid pregap: track %i's pregap starts at LSN %i, after the track itself at LSN %i!` | both | yes |
-| `cyanrip_main.c:705` | `Invalid pregap: track %i's pregap starts at LSN %i, not after track %i at LSN %i!` | both | yes |
-| `cyanrip_main.c:1035` | `cdio error: %s` | control flow | yes |
-| `cyanrip_main.c:1044` | `Frame read failed!` | control flow | yes |
-| `cyanrip_main.c:1149` | `Stopping, offset finding incomplete!` | wording + goto end | yes |
-| `cyanrip_main.c:1215` | `No track had AccuRip entry, cannot find offset!` | control flow | yes |
-| `cyanrip_main.c:1220` | `No track was long enough, unable to find drive offset!` | control flow | yes |
-| `cyanrip_main.c:1391` | `Unable to read track %i subchannel info!` | wording | yes |
-| `cyanrip_main.c:1530` | `Error writing the -Z spool: %s!` | wording | yes |
-| `cyanrip_main.c:1622` | `Error saving read %08X of track %i: %s!` | wording | yes |
-| `cyanrip_main.c:1769` | `Drive media changed, stopping!` | both | yes |
-| `cyanrip_main.c:1774` | `Drive media change query failed (libcdio error %i), stopping!` | both | yes |
-| `cyanrip_main.c:1790` | `Frame read failed at LSN %i!` | control flow | yes |
-| `cyanrip_main.c:1800` | `Sector EDC mismatch at LSN %i!` | control flow | yes |
-| `cyanrip_main.c:1811` | `Stopping, ripping incomplete!` | wording + goto end | yes |
-| `cyanrip_main.c:1821` | `Error writing to \"%s\": %s!` | wording + goto end | yes |
-| `cyanrip_main.c:1973` | `Error creating the -Z spool: %s!` | both | yes |
-| `cyanrip_main.c:1985` | `Error initializing fingerprinting: %s` | both | yes |
-| `cyanrip_main.c:2012` | `Error in decoding/sending frame: %s` | both | yes |
-| `cyanrip_main.c:2504` | `Error reading the -Z spool: %s!` | both | yes |
-| `cyanrip_main.c:2510` | `Error verifying the -Z spool: it does not match the read it was kept for!` | both | yes |
-| `cyanrip_main.c:2524` | `Error sending flush signal to encoders: %s` | wording | yes |
-| `cyanrip_main.c:2792` | `Cover art \"%s\": the %s output cannot hold %s %s picture!` | control flow | yes |
-| `cyanrip_main.c:2795` | `Cover art of track %i: the %s output cannot hold %s %s picture!` | control flow | yes |
-| `cyanrip_main.c:3293` | `Unable to allocate memory for the command line!` | both | **not directly** - see legend |
-| `cyanrip_main.c:3618` | `Couldn't read \"%s\"!` | wording | **not directly** - see legend |
-| `cyanrip_main.c:3675` | `--reread-time-limit needs -Z: it limits -Z's re-reads, and without -Z there are none!` | control flow | yes |
-| `cyanrip_main.c:3682` | `--reread-until-accuraterip needs -Z: it tests -Z's agreement against AccurateRip, and without -Z there is none!` | control flow | yes |
-| `cyanrip_main.c:3690` | `--keep-every-read needs -Z: it saves -Z's reads, and without -Z there is one read, the output!` | control flow | yes |
-| `cyanrip_main.c:3694` | `--keep-every-read needs a folder name, and was given an empty one!` | control flow | yes |
-| `cyanrip_main.c:3701` | `--read-vendor-settings needs --diagnostics: the drive's answer is kept only in the record!` | control flow | yes |
-| `cyanrip_main.c:3721` | `Invalid paranoia level %lli must be between 0 and %i!` | both | yes |
-| `cyanrip_main.c:3727` | `Invalid paranoia level %s must be between 0 and %i!` | both | yes |
-| `cyanrip_main.c:3741` | `Invalid max coverart size %i (must be 250, 500, 1200 or -1)` | both | yes |
-| `cyanrip_main.c:3753` | `Invalid sanitation method %s` | both | yes |
-| `cyanrip_main.c:3765` | `Invalid release index %lli!` | both | yes |
-| `cyanrip_main.c:3774` | `Invalid release index %s!` | both | yes |
-| `cyanrip_main.c:3789` | `Missing discnumber` | both | yes |
-| `cyanrip_main.c:3795` | `Invalid discnumber %lli` | both | yes |
-| `cyanrip_main.c:3799` | `Invalid discnumber %s` | both | yes |
-| `cyanrip_main.c:3807` | `Invalid totaldiscs %lli` | both | yes |
-| `cyanrip_main.c:3811` | `Invalid totaldiscs %s` | both | yes |
-| `cyanrip_main.c:3816` | `discnumber %i is larger than totaldiscs %i` | control flow | yes |
-| `cyanrip_main.c:3837` | `Invalid format \"%s\"` | both | yes |
-| `cyanrip_main.c:3842` | `Duplicated format \"%s\"` | control flow | yes |
-| `cyanrip_main.c:3857` | `Duplicated rip idx %i` | control flow | yes |
-| `cyanrip_main.c:3891` | `Missing track idx for pregap` | both | yes |
-| `cyanrip_main.c:3897` | `Invalid track idx for pregap: %lli` | both | yes |
-| `cyanrip_main.c:3901` | `Invalid track idx for pregap: %s` | both | yes |
-| `cyanrip_main.c:3908` | `Missing pregap action` | both | yes |
-| `cyanrip_main.c:3916` | `Invalid pregap action %s` | both | yes |
-| `cyanrip_main.c:3948` | `No cover art location specified for \"%s\"` | both | yes |
-| `cyanrip_main.c:3957` | `Invalid track idx for cover art: %lli` | both | yes |
-| `cyanrip_main.c:3964` | `Cover art already specified for track idx %i!` | control flow | yes |
-| `cyanrip_main.c:3976` | `Cover art \"%s\" already specified!` | control flow | yes |
-| `cyanrip_main.c:3982` | `Too many cover arts specified!` | control flow | yes |
-| `cyanrip_main.c:3992` | `Directory name scheme must contain {format} with multiple output formats!` | control flow | yes |
-| `cyanrip_main.c:3997` | `-J (only generate a CUE sheet) cannot be used with -I (only print info)!` | both | yes |
-| `cyanrip_main.c:4014` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, and -r %i never allows that many. Use -r %lli or more!` | control flow | yes |
-| `cyanrip_main.c:4020` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, more than any -r allows. Use a smaller -Z!` | control flow | yes |
-| `cyanrip_main.c:4060` | `Invalid encoder option \"%s\", must be key=value!` | both | yes |
-| `cyanrip_main.c:4068` | `Unable to store encoder option \"%s\"!` | both | yes |
-| `cyanrip_main.c:4097` | `Invalid %s naming scheme \"%s\"!` | wording | yes |
-| `cyanrip_main.c:4111` | `Offset is unset! To continue with an offset of 0, run with -s 0!` | control flow | yes |
-| `cyanrip_main.c:4257` | `Error reading album tags: %s` | both | yes |
-| `cyanrip_main.c:4304` | `Invalid rip index %i, list has %i tracks!` | both | yes |
-| `cyanrip_main.c:4421` | `Invalid track number %i for pregap, list has %i tracks!` | both | yes |
-| `cyanrip_main.c:4443` | `Invalid track number %lli, list has %i tracks!` | both | yes |
-| `cyanrip_main.c:4452` | `Invalid track number %.*s, list has %i tracks!` | both | yes |
-| `cyanrip_main.c:4467` | `Missing \"=\" in track metadata \"%s\"` | both | yes |
-| `cyanrip_main.c:4481` | `Error reading track tags: %s` | both | yes |
-| `cyanrip_main.c:4541` | `Invalid track number %i, list has %i tracks!` | both | yes |
-| `cyanrip_main.c:4652` | `Error initializing decoder: %s` | both | yes |
-| `cyanrip_main.c:4661` | `Error initializing encoder: %s` | both | yes |
-| `cyanrip_main.c:4677` | `Error ripping: %s` | wording + goto end | yes |
-| `cyanrip_main.c:4708` | `Error encoding: %s` | wording + goto end | yes |
-| `cyanrip_main.c:5049` | `Unable to write to stdout: %s!` | wording | **not directly** - see legend |
-| `diagnostics.c:1172` | `Couldn't open diagnostics path \"%s\" for writing!` | wording | **not directly** - see legend |
-| `diagnostics.c:1191` | `Couldn't write diagnostics path \"%s\": %s!` | wording | **not directly** - see legend |
+| `cyanrip_encode.c:703` | `Error pushing frame to FIFO: %s!` | wording | yes |
+| `cyanrip_encode.c:831` | `Error filtering frame: %s!` | both | yes |
+| `cyanrip_encode.c:947` | `Error allocating frame!` | both | yes |
+| `cyanrip_encode.c:959` | `Error allocating frame: %s!` | both | yes |
+| `cyanrip_encode.c:1132` | `Could not alloc swr context!` | wording | yes |
+| `cyanrip_encode.c:1150` | `Could not init swr context!` | wording | yes |
+| `cyanrip_encode.c:1294` | `Couldn't set metadata: %s!` | both | yes |
+| `cyanrip_encode.c:1343` | `Error while encoding: %s!` | both | yes |
+| `cyanrip_encode.c:1365` | `Error encoding: %s!` | both | yes |
+| `cyanrip_encode.c:1396` | `Error pushing packet to FIFO: %s!` | both | yes |
+| `cyanrip_encode.c:1403` | `Error writing packet: %s!` | both | yes |
+| `cyanrip_encode.c:1433` | `Error writing to file: %s!` | both | yes |
+| `cyanrip_encode.c:1573` | `Codec not found (not compiled in lavc?)!` | control flow | yes |
+| `cyanrip_encode.c:1582` | `Unable to init output avctx!` | both | yes |
+| `cyanrip_encode.c:1597` | `Could not open output codec context!` | both | yes |
+| `cyanrip_encode.c:1604` | `Couldn't copy codec params!` | both | yes |
+| `cyanrip_encode.c:1611` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
+| `cyanrip_log.c:1960` | `Unable to write the log \"%s\": %s!` | wording | yes |
+| `cyanrip_main.c:425` | `No device specified and unable to get default device!` | both | yes |
+| `cyanrip_main.c:433` | `Unable to open device: %s` | both | yes |
+| `cyanrip_main.c:475` | `Unable to init cddap context!` | wording | yes |
+| `cyanrip_main.c:477` | `cdio: \"%s\"` | control flow | yes |
+| `cyanrip_main.c:504` | `Unable to open device!` | both | yes |
+| `cyanrip_main.c:557` | `Unable to init paranoia!` | both | yes |
+| `cyanrip_main.c:622` | `Invalid number of tracks: %i!` | both | yes |
+| `cyanrip_main.c:673` | `CDIO returned invalid track %i end LSN` | control flow | yes |
+| `cyanrip_main.c:687` | `Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!` | both | yes |
+| `cyanrip_main.c:705` | `Invalid pregap: track %i's pregap starts at LSN %i, after the track itself at LSN %i!` | both | yes |
+| `cyanrip_main.c:712` | `Invalid pregap: track %i's pregap starts at LSN %i, not after track %i at LSN %i!` | both | yes |
+| `cyanrip_main.c:1042` | `cdio error: %s` | control flow | yes |
+| `cyanrip_main.c:1051` | `Frame read failed!` | control flow | yes |
+| `cyanrip_main.c:1167` | `Stopping, offset finding incomplete!` | wording + goto end | yes |
+| `cyanrip_main.c:1233` | `No track had AccuRip entry, cannot find offset!` | control flow | yes |
+| `cyanrip_main.c:1238` | `No track was long enough, unable to find drive offset!` | control flow | yes |
+| `cyanrip_main.c:1416` | `Unable to read track %i subchannel info!` | wording | yes |
+| `cyanrip_main.c:1609` | `Error writing the -Z spool: %s!` | wording | yes |
+| `cyanrip_main.c:1701` | `Error saving read %08X of track %i: %s!` | wording | yes |
+| `cyanrip_main.c:1848` | `Drive media changed, stopping!` | both | yes |
+| `cyanrip_main.c:1853` | `Drive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!` | both | yes |
+| `cyanrip_main.c:1869` | `Frame read failed at LSN %i!` | control flow | yes |
+| `cyanrip_main.c:1879` | `Sector EDC mismatch at LSN %i!` | control flow | yes |
+| `cyanrip_main.c:1891` | `Stopping, ripping incomplete!` | wording + goto end | yes |
+| `cyanrip_main.c:1901` | `Error writing to \"%s\": %s!` | wording + goto end | yes |
+| `cyanrip_main.c:2180` | `Error creating the -Z spool: %s!` | both | yes |
+| `cyanrip_main.c:2192` | `Error initializing fingerprinting: %s` | both | yes |
+| `cyanrip_main.c:2219` | `Error in decoding/sending frame: %s` | both | yes |
+| `cyanrip_main.c:2713` | `Error reading the -Z spool: %s!` | both | yes |
+| `cyanrip_main.c:2719` | `Error verifying the -Z spool: it does not match the read it was kept for!` | both | yes |
+| `cyanrip_main.c:2733` | `Error sending flush signal to encoders: %s` | wording | yes |
+| `cyanrip_main.c:3008` | `Cover art \"%s\": the %s output cannot hold %s %s picture!` | control flow | yes |
+| `cyanrip_main.c:3011` | `Cover art of track %i: the %s output cannot hold %s %s picture!` | control flow | yes |
+| `cyanrip_main.c:3509` | `Unable to allocate memory for the command line!` | both | **not directly** - see legend |
+| `cyanrip_main.c:3845` | `Couldn't read \"%s\"!` | wording | **not directly** - see legend |
+| `cyanrip_main.c:3902` | `--reread-time-limit needs -Z: it limits -Z's re-reads, and without -Z there are none!` | control flow | yes |
+| `cyanrip_main.c:3909` | `--reread-until-accuraterip needs -Z: it tests -Z's agreement against AccurateRip, and without -Z there is none!` | control flow | yes |
+| `cyanrip_main.c:3917` | `--keep-every-read needs -Z: it saves -Z's reads, and without -Z there is one read, the output!` | control flow | yes |
+| `cyanrip_main.c:3921` | `--keep-every-read needs a folder name, and was given an empty one!` | control flow | yes |
+| `cyanrip_main.c:3928` | `--read-vendor-settings needs --diagnostics: the drive's answer is kept only in the record!` | control flow | yes |
+| `cyanrip_main.c:3948` | `Invalid paranoia level %lli must be between 0 and %i!` | both | yes |
+| `cyanrip_main.c:3954` | `Invalid paranoia level %s must be between 0 and %i!` | both | yes |
+| `cyanrip_main.c:3968` | `Invalid max coverart size %i (must be 250, 500, 1200 or -1)` | both | yes |
+| `cyanrip_main.c:3980` | `Invalid sanitation method %s` | both | yes |
+| `cyanrip_main.c:3992` | `Invalid release index %lli!` | both | yes |
+| `cyanrip_main.c:4001` | `Invalid release index %s!` | both | yes |
+| `cyanrip_main.c:4016` | `Missing discnumber` | both | yes |
+| `cyanrip_main.c:4022` | `Invalid discnumber %lli` | both | yes |
+| `cyanrip_main.c:4026` | `Invalid discnumber %s` | both | yes |
+| `cyanrip_main.c:4034` | `Invalid totaldiscs %lli` | both | yes |
+| `cyanrip_main.c:4038` | `Invalid totaldiscs %s` | both | yes |
+| `cyanrip_main.c:4043` | `discnumber %i is larger than totaldiscs %i` | control flow | yes |
+| `cyanrip_main.c:4064` | `Invalid format \"%s\"` | both | yes |
+| `cyanrip_main.c:4069` | `Duplicated format \"%s\"` | control flow | yes |
+| `cyanrip_main.c:4084` | `Duplicated rip idx %i` | control flow | yes |
+| `cyanrip_main.c:4118` | `Missing track idx for pregap` | both | yes |
+| `cyanrip_main.c:4124` | `Invalid track idx for pregap: %lli` | both | yes |
+| `cyanrip_main.c:4128` | `Invalid track idx for pregap: %s` | both | yes |
+| `cyanrip_main.c:4135` | `Missing pregap action` | both | yes |
+| `cyanrip_main.c:4143` | `Invalid pregap action %s` | both | yes |
+| `cyanrip_main.c:4175` | `No cover art location specified for \"%s\"` | both | yes |
+| `cyanrip_main.c:4184` | `Invalid track idx for cover art: %lli` | both | yes |
+| `cyanrip_main.c:4191` | `Cover art already specified for track idx %i!` | control flow | yes |
+| `cyanrip_main.c:4203` | `Cover art \"%s\" already specified!` | control flow | yes |
+| `cyanrip_main.c:4209` | `Too many cover arts specified!` | control flow | yes |
+| `cyanrip_main.c:4219` | `Directory name scheme must contain {format} with multiple output formats!` | control flow | yes |
+| `cyanrip_main.c:4224` | `-J (only generate a CUE sheet) cannot be used with -I (only print info)!` | both | yes |
+| `cyanrip_main.c:4241` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, and -r %i never allows that many. Use -r %lli or more!` | control flow | yes |
+| `cyanrip_main.c:4247` | `-Z %i can never converge with -r %i: it needs %lli reads to agree, more than any -r allows. Use a smaller -Z!` | control flow | yes |
+| `cyanrip_main.c:4287` | `Invalid encoder option \"%s\", must be key=value!` | both | yes |
+| `cyanrip_main.c:4295` | `Unable to store encoder option \"%s\"!` | both | yes |
+| `cyanrip_main.c:4318` | `Couldn't open diagnostics path \"%s\" for writing: %s! Nothing was read; name a writable path, or leave out --diagnostics.` | both | yes |
+| `cyanrip_main.c:4341` | `Invalid %s naming scheme \"%s\"!` | wording | yes |
+| `cyanrip_main.c:4355` | `Offset is unset! To continue with an offset of 0, run with -s 0!` | control flow | yes |
+| `cyanrip_main.c:4510` | `Error reading album tags: %s` | both | yes |
+| `cyanrip_main.c:4557` | `Invalid rip index %i, list has %i tracks!` | both | yes |
+| `cyanrip_main.c:4674` | `Invalid track number %i for pregap, list has %i tracks!` | both | yes |
+| `cyanrip_main.c:4696` | `Invalid track number %lli, list has %i tracks!` | both | yes |
+| `cyanrip_main.c:4705` | `Invalid track number %.*s, list has %i tracks!` | both | yes |
+| `cyanrip_main.c:4720` | `Missing \"=\" in track metadata \"%s\"` | both | yes |
+| `cyanrip_main.c:4734` | `Error reading track tags: %s` | both | yes |
+| `cyanrip_main.c:4794` | `Invalid track number %i, list has %i tracks!` | both | yes |
+| `cyanrip_main.c:4905` | `Error initializing decoder: %s` | both | yes |
+| `cyanrip_main.c:4914` | `Error initializing encoder: %s` | both | yes |
+| `cyanrip_main.c:4930` | `Error ripping: %s` | wording + goto end | yes |
+| `cyanrip_main.c:4961` | `Error encoding: %s` | wording + goto end | yes |
+| `cyanrip_main.c:5302` | `Unable to write to stdout: %s!` | wording | **not directly** - see legend |
+| `diagnostics.c:1224` | `Couldn't open diagnostics path \"%s\" for writing!` | wording | **not directly** - see legend |
+| `diagnostics.c:1243` | `Couldn't write diagnostics path \"%s\": %s!` | wording | **not directly** - see legend |
 | `discid.c:77` | `Unable to init SHA for DiscID: %s!` | wording | yes |
 | `genopt.h:268` | `Error parsing \"%s\" as a <type> for argument \"%s\"` | genopt | yes |
 | `genopt.h:279` | `Error parsing %f for argument \"%s\": not in [%f:%f] range!` | genopt | yes |
@@ -1054,25 +1202,24 @@ must carry the same class.
 | `musicbrainz.c:174` | `Several of the release's discs could be this one, pick one via -c!` | control flow | yes |
 | `musicbrainz.c:183` | `The release lists no discs to take the tracks from!` | control flow | yes |
 | `musicbrainz.c:186` | `None of the release's discs has %i tracks, pick one via -c!` | control flow | yes |
-| `musicbrainz.c:344` | `Release ID %s not found on MusicBrainz!` | control flow | yes |
-| `musicbrainz.c:366` | `Could not connect to MusicBrainz.` | both | yes |
-| `musicbrainz.c:375` | `Missing DiscID!` | wording + goto end | yes |
-| `musicbrainz.c:385` | `MusicBrainz lookup failed, try again later, or disable it via -N` | control flow | yes |
-| `musicbrainz.c:449` | `Please specify which release to use by adding the -R argument with an index or ID.` | control flow | yes |
-| `musicbrainz.c:454` | `Invalid release index %i specified, only have %i releases!` | both | yes |
-| `musicbrainz.c:498` | `%s` | control flow | yes |
-| `musicbrainz.c:513` | `MusicBrainz lookup failed, but DiscID has a matching stub, consider verifying the data and creating a release here:` | control flow | yes |
-| `musicbrainz.c:517` | `Unable to find release info for this CD, and metadata hasn't been manually added!` | both | yes |
-| `musicbrainz.c:521` | `Unable to find metadata for this CD, but metadata has been manually specified, continuing.` | wording | yes |
+| `musicbrainz.c:346` | `Release ID %s not found on MusicBrainz!` | control flow | yes |
+| `musicbrainz.c:373` | `Could not connect to MusicBrainz.` | both | yes |
+| `musicbrainz.c:382` | `Missing DiscID!` | wording + goto end | yes |
+| `musicbrainz.c:392` | `MusicBrainz lookup failed, try again later, or disable it via -N` | control flow | yes |
+| `musicbrainz.c:456` | `Please specify which release to use by adding the -R argument with an index or ID.` | control flow | yes |
+| `musicbrainz.c:461` | `Invalid release index %i specified, only have %i releases!` | both | yes |
+| `musicbrainz.c:521` | `MusicBrainz lookup failed, but DiscID has a matching stub, consider verifying the data and creating a release here:` | control flow | yes |
+| `musicbrainz.c:525` | `Unable to find release info for this CD, and metadata hasn't been manually added!` | both | yes |
+| `musicbrainz.c:529` | `Unable to find metadata for this CD, but metadata has been manually specified, continuing.` | wording | yes |
 | `naming.c:358` | `Invalid scheme syntax, unterminated \"{\"!` | both | yes |
 | `naming.c:366` | `Invalid scheme syntax, \"{\" inside \"{\", tags in conditions are written as \|tag\|!` | both | yes |
 | `naming.c:378` | `Invalid scheme syntax, no \"#\"!` | both | yes |
 | `naming.c:392` | `Invalid scheme syntax, no terminating \"#\"!` | both | yes |
 | `naming.c:408` | `Invalid condition syntax!` | both | yes |
 
-**170 distinct strings.** By evidence: 87 both, 36 control flow, 19 wording + goto end, 17 wording, 11 genopt.
+**170 distinct strings.** By evidence: 89 both, 35 control flow, 18 wording + goto end, 17 wording, 11 genopt.
 
-The `control flow` and `both` rows total 123 strings proven reachable on a
+The `control flow` and `both` rows total 124 strings proven reachable on a
 failure path without reference to their wording. That subset is the one to
 build a hard failure classifier on.
 
@@ -1105,25 +1252,25 @@ says.
 
 | File:line | Message | Evidence | Reaches logfile? |
 |---|---|---|---|
-| `accurip.c:299` | `Disc has no audio tracks, skipping AccuRIP DB!` | goto end | yes |
-| `accurip.c:421` | `AccuRIP DB data error, got unexpected number of bytes!` | goto end | yes |
+| `accurip.c:303` | `Disc has no audio tracks, skipping AccuRIP DB!` | goto end | yes |
+| `accurip.c:446` | `AccuRIP DB data error, got unexpected number of bytes!` | goto end | yes |
 | `acoustid.c:281` | `AcoustID submission failed: %s` | goto end | yes |
 | `acoustid.c:299` | `AcoustID: submitted %i fingerprint%s, pending import` | goto end | yes |
-| `cyanrip_main.c:2254` | `Done; (%i out of %i matches for current checksum %08X)` | goto spool_encode | yes |
-| `cyanrip_main.c:2268` | `Done; (read %i matches AccurateRip at confidence %i; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s)` | goto spool_encode | yes |
-| `cyanrip_main.c:2329` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` | goto spool_encode | yes |
-| `cyanrip_main.c:2337` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` | goto spool_encode | yes |
-| `cyanrip_main.c:2362` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` | goto spool_encode | yes |
-| `cyanrip_main.c:2370` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` | goto spool_encode | yes |
-| `cyanrip_main.c:2399` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; last read %08X, not kept)` | goto spool_encode | yes |
-| `cyanrip_main.c:2406` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed)` | goto spool_encode | yes |
-| `cyanrip_main.c:2438` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; last read %08X, not kept)` | goto spool_encode | yes |
-| `cyanrip_main.c:2444` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed)` | goto spool_encode | yes |
-| `cyanrip_main.c:4522` | `%.*s` | goto end | yes |
-| `cyanrip_main.c:4524` | `%s` | goto end | yes |
-| `musicbrainz.c:403` | `MusicBrainz lookup failed: DiscID has no associated releases.` | goto end_meta | yes |
-| `musicbrainz.c:411` | `MusicBrainz lookup failed: no releases found for DiscID.` | goto end_meta | yes |
-| `musicbrainz.c:473` | `Release ID %s not found in release list for DiscID %s, looking it up` | goto end_meta | yes |
+| `cyanrip_main.c:2463` | `Done; (%i out of %i matches for current checksum %08X)` | goto spool_encode | yes |
+| `cyanrip_main.c:2477` | `Done; (read %i matches AccurateRip at confidence %i; agreement on %08X overruled by AccurateRip; kept %08X, read %i time%s)` | goto spool_encode | yes |
+| `cyanrip_main.c:2538` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` | goto spool_encode | yes |
+| `cyanrip_main.c:2546` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` | goto spool_encode | yes |
+| `cyanrip_main.c:2571` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip; last read %08X, not kept)` | goto spool_encode | yes |
+| `cyanrip_main.c:2579` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; agreement on %08X overruled by AccurateRip)` | goto spool_encode | yes |
+| `cyanrip_main.c:2608` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed; last read %08X, not kept)` | goto spool_encode | yes |
+| `cyanrip_main.c:2615` | `Done; (time limit of %i s reached after %u read%s; at most %i read%s agreed)` | goto spool_encode | yes |
+| `cyanrip_main.c:2647` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed; last read %08X, not kept)` | goto spool_encode | yes |
+| `cyanrip_main.c:2653` | `Done; (repeat limit of %i read%s reached; at most %i read%s agreed)` | goto spool_encode | yes |
+| `cyanrip_main.c:4775` | `%.*s` | goto end | yes |
+| `cyanrip_main.c:4777` | `%s` | goto end | yes |
+| `musicbrainz.c:410` | `MusicBrainz lookup failed: DiscID has no associated releases.` | goto end_meta | yes |
+| `musicbrainz.c:418` | `MusicBrainz lookup failed: no releases found for DiscID.` | goto end_meta | yes |
+| `musicbrainz.c:480` | `Release ID %s not found in release list for DiscID %s, looking it up` | goto end_meta | yes |
 
 **19 distinct strings.** By evidence: 10 goto spool_encode, 6 goto end, 3 goto end_meta.
 
@@ -1225,7 +1372,7 @@ Platterpus asked for this in round 12 §F1 and carried it into round 13.
 
 ### P8a - The schema string, and what a consumer should do with it
 
-This build emits `"schema": "cyanrip-diagnostics/14"` (`diagnostics.c:892`).
+This build emits `"schema": "cyanrip-diagnostics/14"` (`diagnostics.c:944`).
 
 The number after the slash is not a version to compare, it is an
 identity to recognise. A field ADDED to this record is harmless to a
@@ -1390,44 +1537,44 @@ different fixes.
 
 Emitted by `diagnostics.c` and absent from every record read here -- so reachable only under conditions none of them met:
 
-- `answered` (`diagnostics.c:351`)
-- `block_valid` (`diagnostics.c:406`)
-- `bytes` (`diagnostics.c:353`)
-- `c2_flags` (`diagnostics.c:475`)
-- `calibration_us` (`diagnostics.c:967`)
-- `cd_read_feature` (`diagnostics.c:469`)
-- `cd_text` (`diagnostics.c:475`)
-- `cdb` (`diagnostics.c:386`)
-- `configuration` (`diagnostics.c:467`)
-- `current` (`diagnostics.c:475`)
-- `dap` (`diagnostics.c:475`)
-- `descriptors` (`diagnostics.c:434`)
-- `end_kb_per_s` (`diagnostics.c:440`)
-- `end_lba` (`diagnostics.c:440`)
-- `found` (`diagnostics.c:469`)
-- `hit_below_us` (`diagnostics.c:971`)
-- `inquiry` (`diagnostics.c:465`)
-- `kind` (`diagnostics.c:312`)
-- `length` (`diagnostics.c:353`)
-- `lsn` (`diagnostics.c:312`)
-- `miss_cost_us` (`diagnostics.c:970`)
-- `mode` (`diagnostics.c:406`)
-- `mode_sense_all_pages` (`diagnostics.c:484`)
-- `page_control` (`diagnostics.c:486`)
-- `pureread` (`diagnostics.c:388`)
-- `query` (`diagnostics.c:386`)
-- `read_performance` (`diagnostics.c:491`)
-- `requested` (`diagnostics.c:383`)
-- `reread_us` (`diagnostics.c:974`)
-- `run_sectors` (`diagnostics.c:974`)
-- `scored_hit` (`diagnostics.c:975`)
-- `source` (`diagnostics.c:386`)
-- `start_kb_per_s` (`diagnostics.c:439`)
-- `start_lba` (`diagnostics.c:439`)
-- `steps` (`diagnostics.c:972`)
-- `support` (`diagnostics.c:406`)
-- `truncated` (`diagnostics.c:353`)
-- `vendor_settings` (`diagnostics.c:493`)
+- `answered` (`diagnostics.c:394`)
+- `block_valid` (`diagnostics.c:449`)
+- `bytes` (`diagnostics.c:396`)
+- `c2_flags` (`diagnostics.c:518`)
+- `calibration_us` (`diagnostics.c:1019`)
+- `cd_read_feature` (`diagnostics.c:512`)
+- `cd_text` (`diagnostics.c:518`)
+- `cdb` (`diagnostics.c:429`)
+- `configuration` (`diagnostics.c:510`)
+- `current` (`diagnostics.c:518`)
+- `dap` (`diagnostics.c:518`)
+- `descriptors` (`diagnostics.c:477`)
+- `end_kb_per_s` (`diagnostics.c:483`)
+- `end_lba` (`diagnostics.c:483`)
+- `found` (`diagnostics.c:512`)
+- `hit_below_us` (`diagnostics.c:1023`)
+- `inquiry` (`diagnostics.c:508`)
+- `kind` (`diagnostics.c:355`)
+- `length` (`diagnostics.c:396`)
+- `lsn` (`diagnostics.c:355`)
+- `miss_cost_us` (`diagnostics.c:1022`)
+- `mode` (`diagnostics.c:449`)
+- `mode_sense_all_pages` (`diagnostics.c:527`)
+- `page_control` (`diagnostics.c:529`)
+- `pureread` (`diagnostics.c:431`)
+- `query` (`diagnostics.c:429`)
+- `read_performance` (`diagnostics.c:534`)
+- `requested` (`diagnostics.c:426`)
+- `reread_us` (`diagnostics.c:1026`)
+- `run_sectors` (`diagnostics.c:1026`)
+- `scored_hit` (`diagnostics.c:1027`)
+- `source` (`diagnostics.c:429`)
+- `start_kb_per_s` (`diagnostics.c:482`)
+- `start_lba` (`diagnostics.c:482`)
+- `steps` (`diagnostics.c:1024`)
+- `support` (`diagnostics.c:449`)
+- `truncated` (`diagnostics.c:396`)
+- `vendor_settings` (`diagnostics.c:536`)
 
 Present in a record and not found in the source scan -- this
 generator's key extraction is incomplete for these:
@@ -1494,7 +1641,7 @@ program does.
 
 ### P7a - The default, and the four spellings
 
-**The default is `unicode`.** `cyanrip_main.c:3371` assigns `CRIP_SANITIZE_UNICODE`, and it
+**The default is `unicode`.** `cyanrip_main.c:3587` assigns `CRIP_SANITIZE_UNICODE`, and it
 is the only assignment to `settings.sanitize_method` that is not
 guarded by a `-T` value -- which is how this generator identifies it,
 and why a second unguarded one would be reported here as ambiguous

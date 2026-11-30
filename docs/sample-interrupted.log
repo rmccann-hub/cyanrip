@@ -19,9 +19,10 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.35 (platterpus-fork-gb5be150)
-Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics o/sample.diagnostics.json
+cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g93422c9)
+Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
 Handshake:      round 43 lap 3 OPEN, verdict OPEN -- NOT a released build
+                (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.21
                 (reported by the caller, not verified by cyanrip)
 Drive used:     none (disc image, read by libcdio's CDRWIN driver, revision 2.1.)
@@ -30,6 +31,7 @@ Offset:         +0 samples
 Overread:       +0 frames
 Overread mode:  fill with silence in lead-in/lead-out
 Speed:          default (drive not asked whether it can change speed)
+Drive speed:    unknown (image)
 C2 errors:      unknown (image)
 Accurate stream: unknown (image)
 Recordable:     unknown (image)
@@ -76,35 +78,13 @@ Repeating ripping (2 out of 199 matches for current checksum D36D9296)
 
 Repeating ripping (3 out of 199 matches for current checksum D36D9296)
 
-Repeating ripping (4 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (5 out of 199 matches for current checksum D36D9296)
-
 Stopping, ripping incomplete!
-Album Loudness Summary:
-
-  Integrated loudness:
-    I:         -70.0 LUFS
-    Threshold:   0.0 LUFS
-
-  Loudness range:
-    LRA:         0.0 LU
-    Threshold:   0.0 LUFS
-    LRA low:     0.0 LUFS
-    LRA high:    0.0 LUFS
-
-  Sample peak:
-    Peak:        0.0 dBFS
-
-  True peak:
-    Peak:        0.0 dBFS
-
-Album integrated loudness (R128): -70.0 LUFS
-Album loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-Album sample peak level:          0.0 dBFS
-Album true peak level:            0.0 dBFS
+Album integrated loudness (R128): unknown (no audio track finished)
+Album loudness range (R128):      unknown (no audio track finished)
+Album sample peak level:          unknown (no audio track finished)
+Album true peak level:            unknown (no audio track finished)
 Paranoia status counts:
-  READ:          104
+  READ:          74
 
 Ripping errors: 0
 Encoder errors: not applicable; no whole track was encoded
@@ -112,5 +92,5 @@ Partial files:  1 track (1), read not completed; encoder failures: none
 Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
-Ripping finished at 2026-11-26T18:15:51+00:00
-Log FUN512: pGP5oaEMise.3NasZUIbrVnU9O1oaOfZp2X2SjNcCdJapkTZTq_9SfYDtVR.LZj.fOiKtEPhfM01lJe8MZ52Kw
+Ripping finished at 2026-11-30T02:45:06+00:00
+Log FUN512: z18UJc8VnGlGvVXjG6pN5WVeTpUc7K1qRCJk.5lcIADgJmagYKKUFIhQYCBjXnwMQi_yILN5R9EH5sgCvY0y7w

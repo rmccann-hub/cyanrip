@@ -52,9 +52,11 @@
 #include "cdtext.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <inttypes.h>
 #include <libavutil/mem.h>
 #include <libavutil/bprint.h>
@@ -267,6 +269,47 @@ void crip_diag_enable(const char *path)
         atexit(crip_diag_write);
         diag_registered = 1;
     }
+}
+
+/* UX F16: our round 42 lap 1 S19, which Platterpus's lap 2 S11 accepted,
+ * amending their round 36 lap 15 S7 for the open only. A path that cannot be
+ * opened was found only at exit, after the rip, so a run that could never
+ * keep its record read the disc first. Asked here, before the drive opens.
+ *
+ * Opened to append, so a record already there is untouched, and created only
+ * where nothing is, with O_EXCL, so a file this removes is one it made. A link
+ * to nothing fails both opens, and is opened as the write at exit opens it,
+ * through the link; the empty file that makes is left for that write. */
+int crip_diag_check_path(void)
+{
+    if (!diag_path)
+        return 0;
+
+    errno = 0;
+    int fd = open(diag_path, O_WRONLY | O_APPEND);
+    if (fd >= 0) {
+        close(fd);
+        return 0;
+    }
+    if (errno != ENOENT)
+        return errno ? errno : EIO;
+
+    errno = 0;
+    fd = open(diag_path, O_WRONLY | O_CREAT | O_EXCL, 0666);
+    if (fd >= 0) {
+        close(fd);
+        unlink(diag_path);
+        return 0;
+    }
+    if (errno != EEXIST)
+        return errno ? errno : EIO;
+
+    errno = 0;
+    FILE *f = fopen(diag_path, "ab");
+    if (!f)
+        return errno ? errno : EIO;
+    fclose(f);
+    return 0;
 }
 
 /* Head and tail, for the reason the message list keeps both: a cap that
@@ -570,14 +613,23 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                  * from `none`: track_read_extra() reads pre-emphasis and the
                  * disc's ISRC, and an -I run or a data track never calls it.
                  *
-                 * `preemphasis` is what the log's `Preemphasis:` line says,
-                 * and `deemphasis_applied` is the one predicate behind both
-                 * `(deemphasis applied)` and the cue's FLAGS PRE. */
+                 * `preemphasis` is which flags the log's `Preemphasis:` line
+                 * says are set, and `deemphasis_applied` is the one predicate
+                 * behind both `(deemphasis applied)` and the cue's FLAGS PRE.
+                 *
+                 * `both` is .36's, since the sub-code is read whatever the
+                 * TOC says (our round 43 lap 1 S14, Platterpus's lap 2 S7): a
+                 * value added to a field, as `isrc_disc_reason` gained one at
+                 * /9 (72a7a8b1), so the schema stays. `toc` no longer says
+                 * the sub-code was not read; the log's line says whether it
+                 * was. */
                 av_bprintf(&b, ",\"preemphasis\":");
                 if (!t->extra_read)
                     av_bprintf(&b, "null");
                 else
                     diag_json_str(&b, !t->preemphasis ? "none" :
+                                      t->preemphasis_in_toc &&
+                                      t->preemphasis_in_subcode ? "both" :
                                       t->preemphasis_in_subcode ? "subcode" : "toc");
                 av_bprintf(&b, ",\"deemphasis_applied\":%s",
                            !t->extra_read ? "null" :

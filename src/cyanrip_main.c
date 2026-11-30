@@ -132,7 +132,10 @@ static int crip_is_image_driver(cyanrip_ctx *ctx);
  * libcdio's negative error code when the query failed. Every answer but 0
  * and unsupported stopped the rip as `Drive media changed`, a change the
  * drive never reported; the stop is kept and says which it was (our round
- * 36 lap 12 S11 (d), accepted by Platterpus's lap 13 S5). */
+ * 36 lap 12 S11 (d), accepted by Platterpus's lap 13 S5). A failed query's
+ * four stops say the drive stopped answering and nothing more is read,
+ * where they said only `stopping!` and a lost drive read as a query that
+ * failed (US-38; our round 43 lap 1 S16, Platterpus's lap 2 S9). */
 static int get_media_changed(cyanrip_ctx *ctx) {
     const int64_t now = av_gettime_relative();
     if (ctx->last_media_check && now - ctx->last_media_check < MEDIA_CHECK_INTERVAL_US)
@@ -664,7 +667,11 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         if ((i == (ctx->nb_cd_tracks - 1)) && (t->end_lsn == CDIO_INVALID_LSN)) {
             t->end_lsn = ctx->end_lsn;
         } else if (t->end_lsn == CDIO_INVALID_LSN) {
+            /* Torn down as its neighbours are, which also closes the drive:
+             * it returned bare, so the context and the open device were
+             * left behind (US-30, our round 43 lap 1 S61) */
             cyanrip_log(ctx, 0, "CDIO returned invalid track %i end LSN\n", t->index);
+            cyanrip_ctx_end(&ctx);
             return AVERROR(EINVAL);
         }
 
@@ -1047,7 +1054,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         data = silent_frame;
     }
 
-    ctx->total_error_count += err;
+    crip_count_error(ctx, CRIP_ERR_FRAME_READ, err);
 
     return data;
 }
@@ -1071,7 +1078,18 @@ static int search_for_offset(cyanrip_track *t, int *offset_found,
         }
     }
 
-    for (int byte_off = ((dir < 0) * 4); byte_off < bytes; byte_off += 4) {
+    /* Each window is a frame, 588 samples read forward from where it starts,
+     * and mem is the buffer's middle, `bytes` from either end. Forward, the
+     * scan stops where the window would leave the buffer: it ran on to
+     * `bytes`, so for an offset above (radius - 1) * 588 samples it read up
+     * to 2348 bytes past the buffer, which valgrind reports (US-55; our
+     * round 43 lap 3 S4; upstream's 648b1dd too). An offset in that last
+     * frame is tested at the next radius, twice as wide, and no read of the
+     * drive changes. Backward, every window ends at or before the middle.
+     * The guess above is an offset this radius's scans found, so its window
+     * is inside the buffer too. */
+    const int last = dir > 0 ? bytes - CDIO_CD_FRAMESIZE_RAW : bytes - 4;
+    for (int byte_off = ((dir < 0) * 4); byte_off <= last; byte_off += 4) {
         if (quit_now)
             return 0;
 
@@ -1373,27 +1391,36 @@ static void track_read_extra(cyanrip_ctx *ctx, cyanrip_track *t)
             av_dict_set(&t->meta, "isrc", disc_isrc_usable, 0);
 
         /* TOC preemphasis flag*/
-        t->preemphasis = cdio_cddap_track_preemp(ctx->drive, t->cd_track_number);
+        t->preemphasis_in_toc = !!cdio_cddap_track_preemp(ctx->drive, t->cd_track_number);
 
-        /* Subcode preemphasis flag. The subchannel is given for wherever the
-         * drive last read, so read from inside the track first, and only
-         * take it if it's this track's (upstream's 59b3f2d). No image driver
-         * implements this read. */
-        if (!t->preemphasis && (ctx->rcap & CDIO_DRIVE_CAP_READ_ISRC) &&
-            !crip_is_image_driver(ctx)) {
+        /* Subcode preemphasis flag, read on every audio track since .36,
+         * whatever the TOC's says, so the log can give both (our round 43
+         * lap 1 S14, Platterpus's lap 2 S7); .35 read it only where the TOC's
+         * was off. The subchannel is given for wherever the drive last read,
+         * so read from inside the track first, and only take it if it's this
+         * track's (upstream's 59b3f2d): an answer for another track is not
+         * this track's flag read. No image driver implements this read.
+         * Named to the stall watchdog, as the ISRC read above is. */
+        t->preemphasis_in_subcode = 0;
+        t->preemphasis_subcode_read = 0;
+        if ((ctx->rcap & CDIO_DRIVE_CAP_READ_ISRC) && !crip_is_image_driver(ctx)) {
             uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
             cdio_subchannel_t subchannel_data = { 0 };
             lsn_t lsn = cdio_get_track_lsn(ctx->cdio, t->cd_track_number) + 75;
+            crip_wait_begin_track("the pre-emphasis sub-code read", t->number);
             driver_return_code_t ret = cdio_read_audio_sectors(ctx->cdio, frame, lsn, 1);
             if (ret == DRIVER_OP_SUCCESS)
                 ret = cdio_audio_read_subchannel(ctx->cdio, &subchannel_data);
+            crip_stall_wait_end();
             if (ret != DRIVER_OP_SUCCESS) {
                 cyanrip_log(ctx, 0, "Unable to read track %i subchannel info!\n", t->number);
             } else if (subchannel_data.track == t->cd_track_number ||
                        subchannel_data.track == cdio_to_bcd8(t->cd_track_number)) {
-                t->preemphasis = t->preemphasis_in_subcode = subchannel_data.control & 0x01;
+                t->preemphasis_subcode_read = 1;
+                t->preemphasis_in_subcode = subchannel_data.control & 0x01;
             }
         }
+        t->preemphasis = t->preemphasis_in_toc || t->preemphasis_in_subcode;
 
         t->extra_read = 1;
     }
@@ -1405,7 +1432,25 @@ typedef struct CRIPRipProgress {
     int line_len;
     int max_line_len;
     int64_t frame_last_read;
+    /* The newest frame's state, drawn or not, and when a line was last
+     * drawn: 0 before the first */
+    const char *action;
+    int track_number;
+    int done;
+    int total;
+    uint64_t errors;
+    int64_t eta_us;
+    int pending;
+    int64_t last_drawn;
 } CRIPRipProgress;
+
+/* THE LINE IS REDRAWN AT MOST EVERY 250 MS, and always on a read's first and
+ * last frame and where an interrupt stopped it, on a terminal and a pipe
+ * alike (UX F20; our round 42 lap 1 S25, Platterpus's lap 2 S14, our round
+ * 43 lap 1 S5). It was redrawn on every frame read: 300 redraws for a
+ * 4-second track on an image, 75 a second from a drive, to a reader that
+ * sees a few. The estimate is still taken on every frame. */
+#define CRIP_PROGRESS_INTERVAL_US 250000
 
 static void crip_progress_init(CRIPRipProgress *p)
 {
@@ -1413,11 +1458,8 @@ static void crip_progress_init(CRIPRipProgress *p)
     p->frame_last_read = av_gettime_relative();
 }
 
-/* Reprints the progress line for a track that has just read frame "done" out
- * of "total". ctx->frames_read must already account for the frame. */
-static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
-                                 const char *action, int track_number,
-                                 int done, int total, uint64_t errors)
+/* Draws the newest state, over the line last drawn */
+static void crip_progress_draw(CRIPRipProgress *p)
 {
     if (p->line_len > 0) {
         cyanrip_log(NULL, 0, "\r");
@@ -1426,17 +1468,10 @@ static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
 
     p->line_len += snprintf(p->line, sizeof(p->line),
                             "%s track %i, progress - %0.2f%%",
-                            action, track_number, ((double)done/total)*100.0f);
+                            p->action, p->track_number,
+                            ((double)p->done/p->total)*100.0f);
 
-    int64_t cur_time   = av_gettime_relative();
-    int64_t frame_diff = cur_time - p->frame_last_read;
-    p->frame_last_read = cur_time;
-
-    int64_t diff = cr_sliding_win(&ctx->eta_ctx, frame_diff, cur_time,
-                                  av_make_q(1, 1000000),
-                                  1000000LL * 1200LL, 1);
-
-    int64_t seconds = (ctx->frames_to_read - ctx->frames_read) * diff;
+    int64_t seconds = p->eta_us;
 
     int hours = 0;
     while (seconds >= (3600LL * 1000000LL)) {
@@ -1462,25 +1497,69 @@ static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
         minutes = 0;
     }
 
+    /* What the estimate covers, in the line: the frames left to read in
+     * the whole rip, each read once at the recent rate. It restarts with
+     * each -Z pass and counts no re-read, so `ETA` claimed an arrival it
+     * does not know (UX F20; our round 43 lap 1 S11, Platterpus's round 42
+     * lap 2 S14). */
     if (hours)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", ETA - %ih %im", hours, minutes);
+                                ", rest of rip read once - %ih %im", hours, minutes);
     else if (minutes)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", ETA - %im", minutes);
+                                ", rest of rip read once - %im", minutes);
     else
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", ETA - %" PRId64 "s", seconds);
+                                ", rest of rip read once - %" PRId64 "s", seconds);
 
-    if (errors)
+    if (p->errors)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len,
-                                ", errors - %" PRIu64, errors);
+                                ", errors - %" PRIu64, p->errors);
 
     p->max_line_len = FFMAX(p->line_len, p->max_line_len);
     for (int c = p->line_len; c < p->max_line_len; c++)
         p->line_len += snprintf(p->line + p->line_len, sizeof(p->line) - p->line_len, " ");
 
     cyanrip_log(NULL, 0, "%s", p->line);
+
+    p->pending = 0;
+    p->last_drawn = av_gettime_relative();
+}
+
+/* Notes that a track has just read frame "done" out of "total", and redraws
+ * the progress line when it is due. ctx->frames_read must already account
+ * for the frame. */
+static void crip_progress_report(cyanrip_ctx *ctx, CRIPRipProgress *p,
+                                 const char *action, int track_number,
+                                 int done, int total, uint64_t errors)
+{
+    int64_t cur_time   = av_gettime_relative();
+    int64_t frame_diff = cur_time - p->frame_last_read;
+    p->frame_last_read = cur_time;
+
+    int64_t diff = cr_sliding_win(&ctx->eta_ctx, frame_diff, cur_time,
+                                  av_make_q(1, 1000000),
+                                  1000000LL * 1200LL, 1);
+
+    p->action       = action;
+    p->track_number = track_number;
+    p->done         = done;
+    p->total        = total;
+    p->errors       = errors;
+    p->eta_us       = (ctx->frames_to_read - ctx->frames_read) * diff;
+    p->pending      = 1;
+
+    if (done == 1 || done == total || !p->last_drawn ||
+        cur_time - p->last_drawn >= CRIP_PROGRESS_INTERVAL_US)
+        crip_progress_draw(p);
+}
+
+/* Where an interrupt stopped a read: the frames it read since the line was
+ * last drawn, drawn, so the line ends where the read did. */
+static void crip_progress_stopped(CRIPRipProgress *p)
+{
+    if (p->pending)
+        crip_progress_draw(p);
 }
 
 static double sample_peak_rel_amp(const uint8_t *data, const int bytes)
@@ -1771,7 +1850,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
             ret = AVERROR(EIO);
             goto end;
         } else if (changed < 0) {
-            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i), stopping!\n", changed);
+            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
             ctx->exit_class = CRIP_EXIT_IOERR;
             ret = AVERROR(EIO);
             goto end;
@@ -1789,7 +1868,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
         if (err) {
             cyanrip_log(ctx, 0, "\nFrame read failed at LSN %i!\n", t->start_lsn + i);
             memset(data, 0, CDIO_CD_FRAMESIZE_RAW);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_FRAME_READ, 1);
         } else {
             if (data[15] == 1 || data[15] == 2)
                 nb_mode[data[15]]++;
@@ -1799,7 +1878,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
             if (!edc) {
                 cyanrip_log(ctx, 0, "\nSector EDC mismatch at LSN %i!\n", t->start_lsn + i);
                 t->edc_errors++;
-                ctx->total_error_count++;
+                crip_count_error(ctx, CRIP_ERR_EDC, 1);
             }
         }
 
@@ -1808,6 +1887,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * Platterpus's lap 2 S3): a sector that failed still counts where it
          * failed, and `Rip completed:` says the rip was interrupted. */
         if (quit_now) {
+            crip_progress_stopped(&prog);
             cyanrip_log(ctx, 0, "\nStopping, ripping incomplete!\n");
             goto end;
         }
@@ -1858,9 +1938,132 @@ end:
     av_free(data);
 
     if (ret)
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_TRACK_UNFINISHED, 1);
 
     return ret;
+}
+
+/* One read for crip_read_pregap_peak(), through the cdda layer with -P 0's
+ * salvaging hook set aside, as crip_read_frame_beyond_disc() reads: the hook
+ * zeroes a sector it cannot read and reports it read, and here a sector that
+ * does not read must say so. The cdda layer's message is drained, not
+ * logged: the track block's line gives the sector. 1 if all n were read. */
+static int crip_pregap_peak_read(cyanrip_ctx *ctx, const cyanrip_track *t,
+                                 uint8_t *buf, lsn_t lsn, long n)
+{
+    long (*hook)(cdrom_drive_t *, void *, lsn_t, long) = ctx->drive->read_audio;
+
+    if (hook == crip_read_audio_salvaging)
+        ctx->drive->read_audio = crip_cdda_read_audio;
+
+    crip_wait_begin_track("the pregap sample peak read", t->number);
+    long got = cdio_cddap_read(ctx->drive, buf, lsn, n);
+    crip_stall_wait_end();
+
+    ctx->drive->read_audio = hook;
+
+    char *msg = cdio_cddap_errors(ctx->drive);
+    if (msg)
+        cdio_cddap_free_messages(msg);
+
+    return got == n;
+}
+
+/* THE SPAN BEFORE THE FIRST TRACK, MEASURED AND NOT RIPPED, since .36. A disc
+ * whose first track starts after LSN 0 holds a span the TOC gives to no
+ * track: a hidden track, or silence. A rip that leaves it as the first
+ * track's pregap writes it to no file, so that track's block says how loud
+ * it is, `Pregap sample peak:` (print_offsets()): our round 36 lap 1 S17
+ * proposed it, our round 43 lap 1 S60 put it for .36, and Platterpus's lap 2
+ * S11 accepted it.
+ *
+ * THE SAMPLES THE TRACKS' OWN READ OFFSET GIVES. The track's first sample is
+ * the read offset's sample past its start LSN (setup_track_lsn()), so the
+ * span is from that sample of LSN 0 to the track's first, and the two meet.
+ * Samples the offset reaches before LSN 0 are ones a track writes as
+ * silence, and are silence here: not read, or under -O read once, and
+ * silence if refused, as crip_read_frame_beyond_disc() leaves them.
+ *
+ * THROUGH THE CDDA LAYER, NOT PARANOIA. cdio_cddap_read() is what paranoia
+ * reads through, so these samples have the byte order the tracks get. Not
+ * through paranoia itself, because its counters, the error positions and
+ * `Ripping errors:` describe what was ripped, and this span was not. A
+ * request that fails is read again a sector at a time, once, and a sector
+ * that still does not read makes the line `unknown`, naming it: never
+ * silence, never a peak of the sectors that did read.
+ *
+ * Only for the first track in the rip's list, only when it is audio, and only
+ * when it starts after LSN 0 once the pregap actions have run: `-p 1=merge`
+ * rips the span into it and `-p 1=track` rips it as a track of its own, each
+ * with its own `Sample peak level:`, and a line saying `not ripped` would be
+ * false. NEEDS A DRIVE: no disc with such a span has been read here, so this
+ * has run on images only (docs/OPEN-ITEMS.md, HW-21). */
+static void crip_read_pregap_peak(cyanrip_ctx *ctx, cyanrip_track *t)
+{
+    t->pregap_peak_state = CRIP_PREGAP_PEAK_NONE;
+    if (t != &ctx->tracks[0] || t->track_is_data ||
+        t->start_lsn_sig <= ctx->start_lsn)
+        return;
+
+    const int64_t fs = CDIO_CD_FRAMESIZE_RAW;
+    const int64_t offs = (int64_t)ctx->settings.offset * 4;
+    /* Bytes counted from LSN 0's first, the span being [begin, end) */
+    const int64_t begin = (int64_t)ctx->start_lsn * fs + offs;
+    const int64_t end = (int64_t)t->start_lsn_sig * fs + offs;
+    /* The sectors holding it, rounded down, the offset being signed */
+    const lsn_t first = (lsn_t)(begin >= 0 ? begin / fs : -((-begin + fs - 1) / fs));
+    const lsn_t last = (lsn_t)(end - 1 >= 0 ? (end - 1) / fs : -((-(end - 1) + fs - 1) / fs));
+    const long chunk = FFMAX(ctx->drive->nsectors, 1);
+
+    uint8_t *buf = av_malloc(chunk * fs);
+    if (!buf) {
+        av_strlcpy(t->pregap_peak_reason, "out of memory",
+                   sizeof(t->pregap_peak_reason));
+        t->pregap_peak_state = CRIP_PREGAP_PEAK_UNKNOWN;
+        return;
+    }
+
+    double peak = 0.0;
+    for (lsn_t lsn = first; lsn <= last;) {
+        /* A rip stopped here prints no track block to carry the line */
+        if (quit_now)
+            goto end;
+
+        const uint8_t *data = buf;
+        long n = 1;
+        if (lsn < ctx->start_lsn || lsn > ctx->audio_end_lsn) {
+            if (!ctx->settings.overread_leadinout ||
+                !crip_pregap_peak_read(ctx, t, buf, lsn, 1))
+                data = silent_frame;
+        } else {
+            n = FFMIN(chunk, (long)FFMIN(last, ctx->audio_end_lsn) - lsn + 1);
+            if (!crip_pregap_peak_read(ctx, t, buf, lsn, n)) {
+                for (long i = 0; i < n; i++) {
+                    if (crip_pregap_peak_read(ctx, t, buf + i * fs, lsn + i, 1))
+                        continue;
+                    snprintf(t->pregap_peak_reason, sizeof(t->pregap_peak_reason),
+                             "the read of LSN %li failed", (long)(lsn + i));
+                    t->pregap_peak_state = CRIP_PREGAP_PEAK_UNKNOWN;
+                    goto end;
+                }
+            }
+        }
+
+        for (long i = 0; i < n; i++) {
+            const int64_t at = (int64_t)(lsn + i) * fs;
+            const int64_t lo = FFMAX(begin, at), hi = FFMIN(end, at + fs);
+            if (hi > lo)
+                peak = FFMAX(peak, sample_peak_rel_amp(data + i * fs + (lo - at),
+                                                       (int)(hi - lo)));
+        }
+        lsn += n;
+    }
+
+    t->pregap_peak_rel_amp = peak;
+    t->pregap_peak_state = CRIP_PREGAP_PEAK_READ;
+
+end:
+    av_free(buf);
 }
 
 static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
@@ -1891,6 +2094,10 @@ static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
         cyanrip_cue_track(ctx, t);
         return 0;
     }
+
+    /* The span before the first track, once, before its clock starts: it is
+     * not this track's read, so it is not in its Elapsed: or its counters */
+    crip_read_pregap_peak(ctx, t);
 
     /* Set creation time at the start of ripping */
     track_set_creation_time(ctx, t);
@@ -2034,7 +2241,7 @@ repeat_ripping:;
             ret = AVERROR(EIO);
             goto fail;
         } else if (changed < 0) {
-            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i), stopping!\n", changed);
+            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
             ctx->exit_class = CRIP_EXIT_IOERR;
             ret = AVERROR(EIO);
             goto fail;
@@ -2066,8 +2273,10 @@ repeat_ripping:;
 
         /* Stop now if requested. The line saying so is printed at `fail:`,
          * which every signal exit from this read reaches. */
-        if (quit_now)
+        if (quit_now) {
+            crip_progress_stopped(&prog);
             break;
+        }
 
         /* Update checksums */
         crip_process_checksums(&checksum_ctx, data, bytes);
@@ -2637,8 +2846,15 @@ end:
          * is reported by `Rip completed:  no (interrupted by ...)` and
          * `Partial files:`, and a read error inside the track still counts
          * where it happened. Our round 38 lap 1 S6 (c), which Platterpus's
-         * lap 2 S3 accepted: nothing of theirs relied on the one. */
-        ctx->total_error_count++;
+         * lap 2 S3 accepted: nothing of theirs relied on the one.
+         *
+         * Nor is one an encoder's failure stopped. That failure is the
+         * encoder's, and the collection loop counts it when it joins the
+         * encoder, as `encoders failed`: under -K one write that failed read
+         * `Ripping errors: 2` for one fault, this one and that one (US-41,
+         * our round 42 lap 1 S15, which Platterpus's lap 2 S9 accepted). */
+        if (!t->encoder_stopped_read)
+            crip_count_error(ctx, CRIP_ERR_TRACK_UNFINISHED, 1);
     }
 
     return ret;
@@ -3464,8 +3680,11 @@ static int cyanrip_run(int argc, char **argv)
                 "Identify the calling program in the log (recorded verbatim, not verified)");
     GEN_OPT_ONE(opts_list, char *,  diagnostics, "", 1, 1, NULL, 0, 0,
                 "Write a machine-readable diagnostics record to this path (JSON)");
+    /* `is always used` said more than the rip does: a code the disc returned
+     * that is not an ISO 3901 code is written to no file (US-47; our round
+     * 43 lap 1 S5) */
     GEN_OPT_ONE(opts_list, bool,    prefer_disc_isrc, "", 0, 0, 0, 0, 0,
-                "Accepted and ignored: since .35 a track's ISRC read from the disc is always used over one given with -t or CD-TEXT");
+                "Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with -t or CD-TEXT");
     GEN_OPT_ONE(opts_list, bool,    prefer_accuraterip_match, "", 0, 0, 0, 0, 0,
                 "At the -Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does");
     GEN_OPT_ONE(opts_list, int32_t, reread_time_limit, "", 1, 1, 0, 1, INT32_MAX,
@@ -3516,6 +3735,14 @@ static int cyanrip_run(int argc, char **argv)
                 "Comma separated list of tracks to rip (default: all)");
     GEN_OPT_ONE(opts_list, char *,  sanitize, "T", 1, 1, NULL, 0, 0,
                 "Filename sanitation: simple, os_simple, unicode, os_unicode");
+    /* UX F24's first step (the outside UX review of 2026-11-17): accepted and
+     * ignored, since every rip overwrites what it writes, so a caller can
+     * send it before a later build refuses to overwrite without it. Our
+     * round 42 lap 1 S21, which Platterpus's lap 2 S12 accepted; the help is
+     * our round 43 lap 1 S6's, word for word. Long-only, as every option
+     * this fork adds (CLAUDE.md, "Watching upstream"). */
+    GEN_OPT_ONE(opts_list, bool,    overwrite_existing, "", 0, 0, 0, 0, 0,
+                "Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it");
 
     GEN_OPT_SEC(opts_list, "Metadata options");
     GEN_OPT_ONE(opts_list, bool,    info, "I", 0, 0, 0, 0, 0,
@@ -4079,6 +4306,23 @@ static int cyanrip_run(int argc, char **argv)
         return CRIP_EXIT_USAGE;
     }
 
+    /* --diagnostics' path, after every argument is checked and before the
+     * drive opens (UX F16: our round 42 lap 1 S18 and S19, which
+     * Platterpus's lap 2 S11 accepted). It was found only at exit, after the
+     * rip, and the run exited 0 with a line on stderr, which a write that
+     * fails at the end still does (crip_diag_write()). Here nothing was read,
+     * so it is refused as an argument is. The record is then not attempted,
+     * which would only say the same thing again on stderr. */
+    const int diag_err = crip_diag_check_path();
+    if (diag_err) {
+        cyanrip_log(ctx, 0, "Couldn't open diagnostics path \"%s\" for writing: %s! "
+                    "Nothing was read; name a writable path, or leave out "
+                    "--diagnostics.\n", diagnostics, strerror(diag_err));
+        crip_diag_enable(NULL);
+        av_dict_free(&settings.encoder_opts);
+        return CRIP_EXIT_USAGE;
+    }
+
     if (device)
         settings.dev_path = strdup(device);
 
@@ -4119,7 +4363,7 @@ static int cyanrip_run(int argc, char **argv)
 
     /* Fill discid */
     if (crip_fill_discid(ctx)) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_DISC_ID, 1);
         goto end;
     }
 
@@ -4191,11 +4435,20 @@ static int cyanrip_run(int argc, char **argv)
     for (int i = 0; i < ctx->nb_tracks; i++)
         av_dict_set(&ctx->meta, "title", "Unknown track", 0);
 
-    /* Fill musicbrainz metadata */
-    if (crip_fill_metadata(ctx,
-                           !!album_metadata_ptr || track_metadata_ptr_cnt,
-                           mb_release_idx, mb_release_str, discnumber)) {
-        ctx->total_error_count++;
+    /* Fill musicbrainz metadata. Neither way of stopping here is a ripping
+     * error, since nothing was read (UX F2: our round 42 lap 1 S16 and S17,
+     * which Platterpus's lap 2 S10 accepted). A disc MusicBrainz answered for
+     * that the run cannot use without -a or -t, -N or -R is refused as an
+     * argument is, at 64, as `Offset is unset!` is; a lookup that failed
+     * exits 1. Each counted one in `Ripping errors:` and exited 1 until
+     * `.36`. */
+    const int mb_ret = crip_fill_metadata(ctx,
+                                          !!album_metadata_ptr || track_metadata_ptr_cnt,
+                                          mb_release_idx, mb_release_str, discnumber);
+    if (mb_ret) {
+        fatal_abort = 1;
+        if (mb_ret == CRIP_MB_UNUSABLE)
+            ctx->exit_class = CRIP_EXIT_USAGE;
         goto end;
     }
 
@@ -4214,13 +4467,13 @@ static int cyanrip_run(int argc, char **argv)
 
     /* Album cover art (down)loading, and DB quering */
     if (crip_fill_coverart(ctx, ctx->settings.print_info_only) < 0) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_COVER_LOAD, 1);
         goto end;
     }
 
     /* Fill in accurip data */
     if (crip_fill_accurip(ctx)) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_DISC_LOOKUP, 1);
         goto end;
     }
 
@@ -4256,7 +4509,7 @@ static int cyanrip_run(int argc, char **argv)
         if (!copy) {
             cyanrip_log(ctx, 0, "Error reading album tags: %s\n",
                         av_err2str(AVERROR(ENOMEM)));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ALLOCATION, 1);
             goto end;
         }
 
@@ -4266,7 +4519,7 @@ static int cyanrip_run(int argc, char **argv)
         if (err) {
             cyanrip_log(ctx, 0, "Error reading album tags: %s\n",
                         av_err2str(err));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4420,7 +4673,7 @@ static int cyanrip_run(int argc, char **argv)
         if (track_idx >= ctx->nb_tracks) {
             cyanrip_log(ctx, 0, "Invalid track number %i for pregap, list has "
                         "%i tracks!\n", pregap_idx_seen[i], ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4442,7 +4695,7 @@ static int cyanrip_run(int argc, char **argv)
         if (track_idx >= ctx->nb_tracks) {
             cyanrip_log(ctx, 0, "Invalid track number %lli, list has %i tracks!\n",
                         u_nb, ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4452,7 +4705,7 @@ static int cyanrip_run(int argc, char **argv)
             cyanrip_log(ctx, 0, "Invalid track number %.*s, list has %i tracks!\n",
                         (int)(end - track_metadata_ptr[i]), track_metadata_ptr[i],
                         ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4466,7 +4719,7 @@ static int cyanrip_run(int argc, char **argv)
         if (*end != '=') {
             cyanrip_log(ctx, 0, "Missing \"=\" in track metadata \"%s\"\n",
                         track_metadata_ptr[i]);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4480,7 +4733,7 @@ static int cyanrip_run(int argc, char **argv)
         if (!copy) {
             cyanrip_log(ctx, 0, "Error reading track tags: %s\n",
                         av_err2str(AVERROR(ENOMEM)));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ALLOCATION, 1);
             goto end;
         }
 
@@ -4491,7 +4744,7 @@ static int cyanrip_run(int argc, char **argv)
         if (err) {
             cyanrip_log(ctx, 0, "Error reading track tags: %s\n",
                         av_err2str(err));
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4540,7 +4793,7 @@ static int cyanrip_run(int argc, char **argv)
         if (track_idx >= ctx->nb_tracks) {
             cyanrip_log(ctx, 0, "Invalid track number %i, list has %i tracks!\n",
                         idx, ctx->nb_tracks);
-            ctx->total_error_count++;
+            crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
             ctx->exit_class = CRIP_EXIT_USAGE;
             goto end;
         }
@@ -4550,12 +4803,12 @@ static int cyanrip_run(int argc, char **argv)
 
     /* Track cover art (down)loading */
     if (crip_fill_track_coverart(ctx, ctx->settings.print_info_only) < 0) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_COVER_LOAD, 1);
         goto end;
     }
 
     if (crip_refuse_unheld_covers(ctx)) {
-        ctx->total_error_count++;
+        crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
         ctx->exit_class = CRIP_EXIT_USAGE;
         goto end;
     }
@@ -4575,7 +4828,7 @@ static int cyanrip_run(int argc, char **argv)
                     int err = crip_save_art(ctx, &ctx->cover_arts[i],
                                             &crip_fmt_info[ctx->settings.outputs[f]]);
                     if (err) {
-                        ctx->total_error_count++;
+                        crip_count_error(ctx, CRIP_ERR_COVER_WRITE, 1);
                         goto end;
                     }
                 }
@@ -4635,7 +4888,7 @@ static int cyanrip_run(int argc, char **argv)
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 } else if (changed < 0) {
-                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i), stopping!\n", changed);
+                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 }
@@ -4650,7 +4903,7 @@ static int cyanrip_run(int argc, char **argv)
                     int ret = cyanrip_create_dec_ctx(ctx, &t->dec_ctx, t);
                     if (ret < 0) {
                         cyanrip_log(ctx, 0, "Error initializing decoder: %s\n", av_err2str(ret));
-                        ctx->total_error_count++;
+                        crip_count_error(ctx, CRIP_ERR_DECODER_SETUP, 1);
                         goto end;
                     }
 
@@ -4659,7 +4912,7 @@ static int cyanrip_run(int argc, char **argv)
                                                           ctx->settings.outputs[j]);
                         if (ret < 0) {
                             cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
-                            ctx->total_error_count++;
+                            crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
                             goto end;
                         }
                     }
@@ -4727,7 +4980,7 @@ static int cyanrip_run(int argc, char **argv)
             if (j >= ctx->nb_tracks) {
                 cyanrip_log(ctx, 0, "Invalid rip index %i, list has %i tracks!\n",
                             idx, ctx->nb_tracks);
-                ctx->total_error_count++;
+                crip_count_error(ctx, CRIP_ERR_ARGUMENT, 1);
                 ctx->exit_class = CRIP_EXIT_USAGE;
                 goto end;
             }
@@ -4761,7 +5014,7 @@ static int cyanrip_run(int argc, char **argv)
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 } else if (changed < 0) {
-                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i), stopping!\n", changed);
+                    cyanrip_log(ctx, 0, "Drive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
                     ctx->exit_class = CRIP_EXIT_IOERR;
                     break;
                 }
@@ -4797,7 +5050,7 @@ static int cyanrip_run(int argc, char **argv)
                 ret = cyanrip_create_dec_ctx(ctx, &t->dec_ctx, t);
                 if (ret < 0) {
                     cyanrip_log(ctx, 0, "Error initializing decoder: %s\n", av_err2str(ret));
-                    ctx->total_error_count++;
+                    crip_count_error(ctx, CRIP_ERR_DECODER_SETUP, 1);
                     goto end;
                 }
 
@@ -4806,7 +5059,7 @@ static int cyanrip_run(int argc, char **argv)
                                                       ctx->settings.outputs[j]);
                     if (ret < 0) {
                         cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
-                        ctx->total_error_count++;
+                        crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
                         goto end;
                     }
                 }
@@ -4899,7 +5152,7 @@ end:
             if (t->enc_ctx[j])
                 had_encoder = 1;
             if (cyanrip_end_track_encoding(&t->enc_ctx[j]) < 0) {
-                ctx->total_error_count++;
+                crip_count_error(ctx, CRIP_ERR_ENCODER, 1);
                 /* WHICH track, not just how many -- the same ask that put
                  * `Interrupted at:` in the footer. Without this the count is a
                  * disc-level total and a reader holding the log cannot tell

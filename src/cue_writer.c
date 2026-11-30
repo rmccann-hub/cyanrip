@@ -107,6 +107,20 @@ static char *cue_str(cyanrip_ctx *ctx, const char *str)
     return ret;
 }
 
+/* A metadata key's byte as a REM line's key: a letter in capitals, a digit or
+ * `_` as it is, and any other byte as `_`. The key reached the sheet raw, so
+ * `-a 'we"ird<newline>key=v1'` wrote `REM WE"IRD` and then a line `KEY "v1"`
+ * (US-49, from the outside audit; our round 43 lap 1 S61). That set is what
+ * Platterpus's REM reader takes; every key cyanrip sets itself is in it. */
+static char cue_key_byte(char c)
+{
+    if (c >= 'a' && c <= 'z')
+        return c - 'a' + 'A';
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')
+        return c;
+    return '_';
+}
+
 #define CLOG(FORMAT, DICT, TAG)                                                \
     do {                                                                       \
         const char *raw = dict_get(DICT, TAG);                                 \
@@ -135,7 +149,7 @@ void cyanrip_cue_start(cyanrip_ctx *ctx)
                 char *val = cue_str(ctx, d->value);
                 if (tmp && val) {
                     for (int i = 0; tmp[i]; i++)
-                        tmp[i] = av_toupper(tmp[i]);
+                        tmp[i] = cue_key_byte(tmp[i]);
                     cue_printf(ctx, Z, "REM %s \"%s\"\n", tmp, val);
                 } else {
                     cue_lost(ctx, Z);
@@ -155,6 +169,14 @@ void cyanrip_cue_track(cyanrip_ctx *ctx, cyanrip_track *t)
 {
     char time_00[16];
     char time_01[16];
+
+    /* -X writes no file for a data track, so the sheet names none: it wrote
+     * `FILE "1 - Unknown track.bin" BINARY` and the track's TRACK line for a
+     * file the rip never wrote (US-46; our round 43 lap 1 S5). -J's sheet is
+     * the one the same rip writes, so it leaves the track out too. Its FILE
+     * never being written, no next track's INDEX 00 is placed in it. */
+    if (t->track_is_data && ctx->settings.disable_data_tracks)
+        return;
 
     /* Finish over the pregap which has been appended to the last track */
     const lsn_t pregap_lsn = crip_cue_pregap_lsn(t);
@@ -195,6 +217,19 @@ void cyanrip_cue_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * Position matters: the CUE grammar puts ISRC in the TRACK block before
          * any INDEX line, so it goes above the INDEX 00 written just below. */
         CLOG("    ISRC %s\n", t->meta, "isrc");
+
+        /* INDEX 00 at the earlier bound of an undecided pregap says nothing
+         * of the other bound, so the TRACK block says it is undecided, in the
+         * two lengths the log's `Pregap length:` gives for the track, the
+         * shorter first: our round 43 lap 1 S13, which Platterpus's lap 2 S6
+         * accepted. Their cue reader keeps a REM whose key is letters, digits
+         * and `_` as metadata. Only beside the INDEX 00 it qualifies. */
+        const lsn_t undecided = crip_pregap_undecided_lsn(t);
+        if (t->pregap_lsn == CDIO_INVALID_LSN && undecided != CDIO_INVALID_LSN)
+            for (int Z = 0; Z < ctx->settings.outputs_num; Z++)
+                cue_printf(ctx, Z, "    REM PREGAP_UNDECIDED \"%i or %i frames\"\n",
+                           t->start_lsn_sig - (undecided + 1),
+                           t->start_lsn_sig - undecided);
 
         cyanrip_frames_to_cue(pregap_lsn - t->pt->start_lsn_sig, time_00);
         for (int Z = 0; Z < ctx->settings.outputs_num; Z++)

@@ -254,6 +254,29 @@ enum CRIPExitCode {
     CRIP_EXIT_SIGNAL_BASE = 128, /* plus N: a run stopped by signal N, after its log and footer were written */
 };
 
+/* WHAT CAUSED EACH ERROR `Ripping errors:` COUNTS: the parts the line names
+ * after its count (our round 43 lap 1 S7, which Platterpus's round 42
+ * lap 2 S7 and S8 accepted). Every increment of total_error_count goes through
+ * crip_count_error() with one of these, so the parts sum to the count by
+ * construction. Paranoia's skips are the line's third part and are counted
+ * apart, in paranoia_skips. In the line's order; the line names each part
+ * that is not zero. */
+enum CRIPErrorCause {
+    CRIP_ERR_FRAME_READ = 0,    /* frame reads with errors: libcdio reported an error, or returned no data */
+    CRIP_ERR_EDC,               /* sectors failing EDC, on a data track */
+    CRIP_ERR_TRACK_UNFINISHED,  /* tracks not finished: a track's read failed outright */
+    CRIP_ERR_DISC_LOOKUP,       /* disc lookups failed: nothing feeds it since UX F2 (S8) */
+    CRIP_ERR_DISC_ID,           /* disc IDs not computed */
+    CRIP_ERR_ARGUMENT,          /* arguments refused, once the disc is known */
+    CRIP_ERR_ALLOCATION,        /* allocations failed */
+    CRIP_ERR_COVER_LOAD,        /* cover art loads failed */
+    CRIP_ERR_COVER_WRITE,       /* cover art writes failed */
+    CRIP_ERR_DECODER_SETUP,     /* decoder setups failed */
+    CRIP_ERR_ENCODER_SETUP,     /* encoder setups failed */
+    CRIP_ERR_ENCODER,           /* encoders failed */
+    CRIP_ERR_NB,
+};
+
 /* One position paranoia's status callback reported, as the sector it names:
  * the callback passes a position in 16-bit words, which cd-paranoia itself
  * divides by CD_FRAMEWORDS. */
@@ -368,8 +391,17 @@ typedef struct cyanrip_track {
 
     int track_is_data;
     int data_mode; /* Sector mode of a data track, 1 or 2 */
+    /* Pre-emphasis as the TOC flags it and as the sub-code does, both read
+     * for every audio track since .36 (our round 43 lap 1 S14, Platterpus's
+     * lap 2 S7): .35 read the sub-code only where the TOC's flag was off.
+     * `preemphasis` is either, which de-emphasis and the cue's FLAGS PRE act
+     * on as before; `preemphasis_subcode_read` is whether the sub-code's flag
+     * was read for this track at all, so `says none` and `not read` are two
+     * claims. An image has no sub-code to read. */
     int preemphasis;
+    int preemphasis_in_toc;
     int preemphasis_in_subcode;
+    int preemphasis_subcode_read;
     /* Whether track_read_extra() ran for this track, so the -j record can say
      * `null` for a pre-emphasis and an ISRC nobody read rather than `none`. */
     int extra_read;
@@ -429,6 +461,21 @@ typedef struct cyanrip_track {
     int cue_file_written;
     lsn_t dropped_pregap_start;
     lsn_t merged_pregap_end;
+
+    /* The span from LSN 0 to the first track's start, in a rip that neither
+     * merges it nor splits it off and so writes it to no file: its sample
+     * peak, for that track's `Pregap sample peak:` line (.36; our round 36
+     * lap 1 S17 and round 43 lap 1 S60, Platterpus's lap 2 S11). NONE when no
+     * read was made, READ with the peak in pregap_peak_rel_amp, linear 0.0 to
+     * 1.0 as sample_peak_rel_amp is, or UNKNOWN with the reason, which holds
+     * no parenthesis. */
+    enum crip_pregap_peak {
+        CRIP_PREGAP_PEAK_NONE = 0,
+        CRIP_PREGAP_PEAK_READ,
+        CRIP_PREGAP_PEAK_UNKNOWN,
+    } pregap_peak_state;
+    double pregap_peak_rel_amp;
+    char pregap_peak_reason[64];
 
     ptrdiff_t partial_frame_byte_offs;
 
@@ -536,6 +583,12 @@ typedef struct cyanrip_track {
      * and `Partial files:` names the second; counting both as "tracks encoded"
      * read an interrupted track's partial file as a whole one. */
     int had_encoder;
+    /* Set by the read, when handing a frame to an encoder returned that
+     * encoder's own failure and the read stopped for it. That track's failure
+     * is then counted once, as an encoder failure where the encoder is joined,
+     * and not again as a track not finished (US-41: our round 42 lap 1 S15,
+     * which Platterpus's lap 2 S9 accepted). */
+    int encoder_stopped_read;
 
     struct cyanrip_dec_ctx *dec_ctx;
     struct cyanrip_enc_ctx *enc_ctx[CYANRIP_FORMATS_NB];
@@ -626,7 +679,10 @@ typedef struct cyanrip_ctx {
     /* State */
     int success;
     int separate_writeout; /* Files are only written once the disc is ripped */
+    /* Never incremented directly: crip_count_error() moves it and its cause's
+     * part in error_parts together */
     int total_error_count;
+    int error_parts[CRIP_ERR_NB];
     /* Frames read outside the disc under -O, and those refused, over the
      * whole run; a track's share is taken as a delta. overread_resync makes
      * the next read inside the disc seek paranoia first, because a frame
@@ -902,6 +958,13 @@ static inline int crip_track_asked(const cyanrip_ctx *ctx, const cyanrip_track *
 static inline uint64_t crip_ripping_errors(const cyanrip_ctx *ctx)
 {
     return (uint64_t)ctx->total_error_count + ctx->paranoia_skips;
+}
+
+/* The one way an error reaches `Ripping errors:`: n of them, of one cause */
+static inline void crip_count_error(cyanrip_ctx *ctx, enum CRIPErrorCause cause, int n)
+{
+    ctx->total_error_count += n;
+    ctx->error_parts[cause] += n;
 }
 
 /* ISO 3901: a country code of two letters, a registrant of three letters or

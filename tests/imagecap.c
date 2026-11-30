@@ -37,6 +37,7 @@
  *   CRIP_IMAGE_MCN      what cdio_get_mcn() returns for an image: a code,
  *                       thirteen zeros, or "" for an empty one; see below
  *   CRIP_IMAGE_MCN_OUT  a file to create when it does, as CRIP_IMAGE_CAP_OUT
+ *   CRIP_INVALID_END_LSN  a track whose end libcdio cannot place; see below
  */
 
 #define _GNU_SOURCE
@@ -44,6 +45,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <cdio/cdio.h>
@@ -117,10 +119,23 @@ driver_return_code_t cdio_get_last_session(CdIo_t *p_cdio, lsn_t *i_last_session
 /* CRIP_MEDIA_CHANGED: what the media-change query answers on an image, which
  * otherwise never reports a change, so the stop's two arms can be reached:
  * 1 for a change the drive reports, a negative libcdio error for a query
- * that failed (our round 36 lap 12 S11 (d)). */
+ * that failed (our round 36 lap 12 S11 (d)).
+ *
+ * CRIP_MEDIA_CHANGED_WAIT_US: how long the first query sleeps before it
+ * answers. cyanrip asks once when it opens the disc, discards that answer,
+ * and then asks at most once a second, so a stop that comes before the read
+ * loop, as -I's after each track's block does, is past that second only if
+ * the first query took it (our round 43 lap 1 S16's four sites). */
 int cdio_get_media_changed(CdIo_t *p_cdio)
 {
     static int (*real)(CdIo_t *);
+    static int asked;
+    const char *wait = getenv("CRIP_MEDIA_CHANGED_WAIT_US");
+    if (wait && !asked++) {
+        const long us = atol(wait);
+        const struct timespec ts = { us / 1000000, (us % 1000000) * 1000 };
+        nanosleep(&ts, NULL);
+    }
     const char *v = getenv("CRIP_MEDIA_CHANGED");
     if (v)
         return atoi(v);
@@ -163,4 +178,21 @@ char *cdio_get_mcn(const CdIo_t *p_cdio)
         }
     }
     return strdup(v);
+}
+
+/* CRIP_INVALID_END_LSN: answer cdio_get_track_last_lsn() for this track with
+ * CDIO_INVALID_LSN, as libcdio does when it cannot place a track's end, so
+ * `CDIO returned invalid track N end LSN` is reached on an image: no image
+ * libcdio reads gives a track other than the last an end it cannot place.
+ * The refusal tears the context down from `.36`, as its neighbours do
+ * (US-30, our round 43 lap 1 S61). */
+lsn_t cdio_get_track_last_lsn(const CdIo_t *p_cdio, track_t i_track)
+{
+    static lsn_t (*real)(const CdIo_t *, track_t);
+    const char *v = getenv("CRIP_INVALID_END_LSN");
+    if (v && atoi(v) == i_track)
+        return CDIO_INVALID_LSN;
+    if (!real)
+        real = (lsn_t (*)(const CdIo_t *, track_t))dlsym(RTLD_NEXT, "cdio_get_track_last_lsn");
+    return real(p_cdio, i_track);
 }
