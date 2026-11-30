@@ -405,6 +405,20 @@ static int demux_image(cyanrip_ctx *ctx, CRIPArt *art, int info_only)
         /* The codec's name, "jpegxl", is no extension a muxer knows, so the
          * cover's own file failed to open and the rip with it */
         art->extension = av_strdup("jxl");
+    } else if (art->params->codec_id == AV_CODEC_ID_TARGA) {
+        /* These four, as JPEG XL above: their codec names, "targa",
+         * "jpeg2000", "sunrast" and "jpegls", are no extension FFmpeg
+         * 6.1.1's image muxer takes, so the cover's save failed `Unable to
+         * init lavf context: Invalid argument!` and the rip with it, exit 1,
+         * before its first track (US-54; upstream report 34). These are
+         * extensions that muxer lists. */
+        art->extension = av_strdup("tga");
+    } else if (art->params->codec_id == AV_CODEC_ID_JPEG2000) {
+        art->extension = av_strdup("j2k");
+    } else if (art->params->codec_id == AV_CODEC_ID_SUNRAST) {
+        art->extension = av_strdup("ras");
+    } else if (art->params->codec_id == AV_CODEC_ID_JPEGLS) {
+        art->extension = av_strdup("jls");
     } else if (art->params->codec_id != AV_CODEC_ID_NONE) {
         art->extension = av_strdup(avcodec_get_name(art->params->codec_id));
     } else {

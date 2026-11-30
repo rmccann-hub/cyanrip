@@ -1162,6 +1162,7 @@ rip_scenarios = [
     'offset_silence',
     'contract_cdtext_row',
     'cue_rem_keys',
+    'cover_files_saved',
 ]
 
 # The scenarios are told which build configuration they are testing, because

@@ -2057,6 +2057,58 @@ def sc_cover_art_formats():
              "table that never says one of the two is not being tested")
 
 
+def sc_cover_files_saved():
+    """A TARGA, JPEG 2000, SUN RASTER OR JPEG-LS COVER IS SAVED, BYTE FOR BYTE.
+
+    US-54, our round 43 lap 3 S4; upstream report 34. The fallback named
+    each by its codec, `Front.targa`, `Front.jpeg2000`, `Front.sunrast` and
+    `Front.jpegls`, which FFmpeg 6.1.1's image muxer does not take, so the
+    rip ended `Unable to init lavf context: Invalid argument!`, exit 1,
+    before its first track. Each is named by an extension the muxer lists,
+    `tga`, `j2k`, `ras` and `jls`, and the saved file is held against the
+    picture it was loaded from, byte for byte. The picture's own codec is
+    ffprobe's, so a cover this ffmpeg made as something else says so.
+    """
+    if not FFPROBE or not FFMPEG:
+        skip("cover_files_saved: needs ffmpeg to make the pictures and ffprobe "
+             "to read their codecs")
+    pics = WORK / "cover_files"
+    pics.mkdir(exist_ok=True)
+    made = 0
+    for ext, codec in (("tga", "targa"), ("j2k", "jpeg2000"), ("ras", "sunrast"),
+                       ("jls", "jpegls")):
+        pic = pics / f"p.{ext}"
+        subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(FIX / "art.png"),
+                        "-frames:v", "1", str(pic)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        got = probe(pic, "-select_streams", "v", "-show_entries",
+                    "stream=codec_name") if pic.exists() else ""
+        if got != codec:
+            print(f"UNPROBED: cover_files_saved: this ffmpeg made {got!r} for "
+                  f"p.{ext}, not {codec!r}")
+            continue
+        made += 1
+        out = WORK / f"out_cover_file_{ext}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                       "-l", "1", "-o", "wav", "-D", out, "-F", "{track}", "-L", "log",
+                       "-C", f"Front={pic}")
+        saved = sorted(p.name for p in out.glob("Front.*")) if out.is_dir() else []
+        if ec != 0 or saved != [f"Front.{ext}"] or not (out / "1.wav").exists():
+            fail(f"cover_files_saved: a {codec} cover: exit {ec}, saved {saved}; "
+                 f"want exit 0, Front.{ext} and the track")
+            continue
+        if (out / f"Front.{ext}").read_bytes() != pic.read_bytes():
+            fail(f"cover_files_saved: Front.{ext} is not the {codec} picture it "
+                 f"was loaded from, byte for byte")
+        if f"    {out}/Front.{ext}" not in log.splitlines():
+            fail(f"cover_files_saved: the destination list does not name "
+                 f"{out}/Front.{ext}")
+    if not made:
+        fail("cover_files_saved: this ffmpeg made none of the four pictures, so "
+             "nothing was saved")
+
+
 def sc_art_local_name():
     # Review C 2.3. A local file whose name begins with "http" is a file: a
     # URL is recognised by its whole scheme, "://" included
