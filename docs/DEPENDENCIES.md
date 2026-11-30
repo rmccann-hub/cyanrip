@@ -6,7 +6,7 @@ Everything above **Measured where this was generated** is declared by the tree a
 
 ## The project
 
-- **cyanrip 0.9.4-rc3+platterpus.35**, the `platterpus-fork` build of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip), at [rmccann-hub/cyanrip](https://github.com/rmccann-hub/cyanrip). The only branch a consumer builds is `platterpus-fork`; `master` mirrors upstream.
+- **cyanrip 0.9.4-rc3+platterpus.36**, the `platterpus-fork` build of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip), at [rmccann-hub/cyanrip](https://github.com/rmccann-hub/cyanrip). The only branch a consumer builds is `platterpus-fork`; `master` mirrors upstream.
 - **Language: C**, `c_std=c11`, built with meson (`meson_version: '>=0.62.0'`), and `-Werror=format`, `-Werror=format-extra-args`, `-Werror=implicit-function-declaration`.
 - **Tools and tests: Python 3, standard library only** — derived: no third-party import in `tools/` or `tests/`. Python `>=3.11`, declared in `meson.build`.
 - **Licence: LGPL-2.1-or-later**, read from `src/utils.c`'s header. The binary links libcdio and libcdio-paranoia, both GPL-3.0-or-later, so a built binary is subject to the GPL's terms; upstream's is too.
@@ -53,7 +53,7 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 | `pkg-config` | `tools/gen-dependency-map.py` | this map's measured versions; the build finds every library through it too |
 | `ruff` | `tests/python_lint.py` | the Python lint gate: Pyflakes's rules over tools/ and tests/, pinned in CI |
 | `sh` | `tests/build_tag.py`, `tests/session_hook.py` | runs the session-start hook on scratch repositories, as Claude Code runs it, and the build's own tag script |
-| `valgrind` | `tests/valgrind_rip.py` | memcheck over one rip of the basic image, which sees inside the libraries as built |
+| `valgrind` | `tests/rip_images.py`, `tests/valgrind_rip.py` | memcheck over one rip of the basic image, which sees inside the libraries as built; over the refusal of a track end libcdio cannot place, for the teardown no line reports; and over two reads no output shows: AccurateRip's error buffer and -f's scan of its buffer |
 | `xargs` | `tests/mingw_build.py` | asked its version: that check needs GNU xargs, which the script runs, as MSYS2 has |
 
 ## Continuous integration

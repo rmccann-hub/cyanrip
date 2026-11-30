@@ -22,7 +22,7 @@
       "type": "application",
       "bom-ref": "cyanrip",
       "name": "cyanrip",
-      "version": "0.9.4-rc3+platterpus.35",
+      "version": "0.9.4-rc3+platterpus.36",
       "description": "CD ripper; the Platterpus fork of cyanreg/cyanrip",
       "licenses": [
         {
@@ -1239,8 +1239,12 @@
       "bom-ref": "run:valgrind",
       "name": "valgrind",
       "scope": "excluded",
-      "description": "memcheck over one rip of the basic image, which sees inside the libraries as built",
+      "description": "memcheck over one rip of the basic image, which sees inside the libraries as built; over the refusal of a track end libcdio cannot place, for the teardown no line reports; and over two reads no output shows: AccurateRip's error buffer and -f's scan of its buffer",
       "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tests/rip_images.py"
+        },
         {
           "name": "cyanrip-fork:run-by",
           "value": "tests/valgrind_rip.py"
@@ -1430,5 +1434,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:9790d2eb-4d72-5e39-b312-f208cdf7022a"
+  "serialNumber": "urn:uuid:cd6d4f06-d48a-5164-a2ed-9f329cd0a77e"
 }
