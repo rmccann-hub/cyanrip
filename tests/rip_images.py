@@ -6818,12 +6818,15 @@ def sc_argv_probe_reads_the_record():
 
     Platterpus's round 35 lap 8 S7 asked for `--diagnostics` in
     `docs/seam-commands.md` §7, at an unwritable path and with an empty value.
-    Both exit 0 and write no record, so an exit-status probe calls them
-    accepted, the defect `sc_argv_probe_names_what_it_did_not_see()` holds for
-    header fields. Three arms, each from one real invocation or the grading
+    Until `.36` both exited 0 and wrote no record, so an exit-status probe
+    called them accepted, the defect `sc_argv_probe_names_what_it_did_not_see()`
+    holds for header fields. Each arm from one real invocation or the grading
     function itself: a writable path is `accepted` only because the record is
-    there and parses; an unwritable one is `no record` carrying cyanrip's own
-    line; and no record with no line is `ignored`, which `--gate` refuses.
+    there and parses; an unwritable one is `refused` at 64 with cyanrip's own
+    line, from `.36`, which refuses it before the drive opens (UX F16); a path
+    that opens and will not take the record, /dev/full, is `no record`
+    carrying the line the write's failure prints at exit; and no record with
+    no line is `ignored`, which `--gate` refuses.
     """
     spec = importlib.util.spec_from_file_location(
         "crip_argv_probe", ROOT / "tools" / "probe-argv-surface.py")
@@ -6839,10 +6842,23 @@ def sc_argv_probe_reads_the_record():
              f"record was found")
     rec.unlink(missing_ok=True)
     got = mod.probe(str(CRIP), image, "--diagnostics", "/nonexistent/rec.json")
-    want = 'Couldn\'t open diagnostics path "/nonexistent/rec.json" for writing!'
-    if got[0] != "no record" or got[2] != want:
+    want = ('Couldn\'t open diagnostics path "/nonexistent/rec.json" for writing: '
+            f'{os.strerror(errno.ENOENT)}! Nothing was read; name a writable '
+            f'path, or leave out --diagnostics.')
+    if got[:3] != ("refused", 64, want):
         fail(f"argv_probe: --diagnostics at an unwritable path graded {got!r}; "
-             f"it writes no record and says {want!r}")
+             f"it is refused at 64 and says {want!r}")
+    if Path("/dev/full").exists():
+        got = mod.probe(str(CRIP), image, "--diagnostics", "/dev/full")
+        want = (f'Couldn\'t write diagnostics path "/dev/full": '
+                f'{os.strerror(errno.ENOSPC)}!')
+        if got[:3] != ("no record", 0, want):
+            fail(f"argv_probe: --diagnostics /dev/full graded {got!r}; it "
+                 f"opens, so the run goes on, and its write fails at exit "
+                 f"with {want!r}")
+    else:
+        unprobed("argv_probe: no /dev/full here, so a record lost at exit is "
+                 "graded only by the function below")
     got = mod.record_outcome("", str(WORK), "never-written.json")
     if got[0] != "ignored":
         fail(f"argv_probe: no record and no line graded {got!r}; that is a "
@@ -10814,6 +10830,74 @@ def sc_invalid_end_lsn_tears_down():
              f"with it the open drive")
     elif r.returncode != 74:
         fail(f"invalid_end_lsn_tears_down: exit {r.returncode} under memcheck")
+
+
+def sc_diagnostics_path_refused():
+    """An unwritable `--diagnostics` path is refused before the drive opens.
+
+    UX F16: our round 42 lap 1 S18 and S19, which Platterpus's lap 2 S11
+    accepted, amending their round 36 lap 15 S7 for the open only. `.35`
+    found the path only at exit, after the rip: it ripped the disc, exited 0
+    and said `Couldn't open diagnostics path "…" for writing!` on stderr.
+
+    Each refusal is held to: exit 64; the agreed line, word for word, with the
+    reason the C library gives for that errno, read here from Python's
+    os.strerror() rather than from the binary; that line and nothing else,
+    so no drive was opened (`Opening drive...` and libcdio's `Checking ...
+    for cdrom` never print) and the stderr line at exit is not added; no
+    output folder; and nothing made at the path. A missing folder and a
+    folder as the path are the two reasons a run here can reach as root.
+
+    A write that fails at the end stays exit 0 with its stderr line, as their
+    S7 has it: `/dev/full` opens, so it passes the check, and its write fails.
+    """
+    def run(path, out):
+        return crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac", "-D", out, "-L", "log", "-M", "sheet",
+                    "--diagnostics", path)
+
+    nodir = WORK / "diag_nodir"
+    for name, path, err in (("a missing folder", nodir / "rec.json", errno.ENOENT),
+                            ("a folder", WORK, errno.EISDIR)):
+        out = WORK / f"out_diag_refused_{err}"
+        before = sorted(p.name for p in WORK.iterdir())
+        ec, log = run(path, out)
+        want = (f'Couldn\'t open diagnostics path "{path}" for writing: '
+                f'{os.strerror(err)}! Nothing was read; name a writable path, '
+                f'or leave out --diagnostics.')
+        if ec != 64:
+            fail(f"diagnostics_path_refused: {name}: exit {ec}, not 64")
+        if log.splitlines() != [want]:
+            fail(f"diagnostics_path_refused: {name}: printed "
+                 f"{log.splitlines()[:4]!r}, where the one line {want!r} is "
+                 f"agreed, and nothing after it, since no drive opens")
+        if out.exists():
+            fail(f"diagnostics_path_refused: {name}: the refusal made the "
+                 f"output folder")
+        if nodir.exists() or sorted(p.name for p in WORK.iterdir()) != before:
+            fail(f"diagnostics_path_refused: {name}: the refusal left "
+                 f"something at or beside the path")
+
+    full = Path("/dev/full")
+    if not full.exists():
+        unprobed("diagnostics_path_refused: no /dev/full here, so a record "
+                 "that opens and cannot be written is not run")
+        return
+    r = subprocess.run([CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U",
+                        "-s", "0", "-I", "--diagnostics", str(full)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+    want = (f'Couldn\'t write diagnostics path "{full}": '
+            f'{os.strerror(errno.ENOSPC)}!')
+    if r.returncode != 0:
+        fail(f"diagnostics_path_refused: /dev/full: exit {r.returncode}; a "
+             f"record lost at the end stays exit 0")
+    if r.stderr.decode(errors="replace").splitlines() != [want]:
+        fail(f"diagnostics_path_refused: /dev/full: stderr "
+             f"{r.stderr.decode(errors='replace').splitlines()!r}, not "
+             f"[{want!r}]")
+    if "Opening drive..." not in r.stdout.decode(errors="replace").splitlines():
+        fail("diagnostics_path_refused: /dev/full: the run did not open the "
+             "drive, so the check refused a path that opens")
 
 # EVERY SCENARIO MUST BE REACHABLE, checked on every scenario run.
 #

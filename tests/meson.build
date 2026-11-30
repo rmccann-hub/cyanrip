@@ -1141,6 +1141,7 @@ rip_scenarios = [
     'album_folder_mode',
     'rip_index_checked_first',
     'invalid_end_lsn_tears_down',
+    'diagnostics_path_refused',
 ]
 
 # The scenarios are told which build configuration they are testing, because

@@ -4083,6 +4083,23 @@ static int cyanrip_run(int argc, char **argv)
         return CRIP_EXIT_USAGE;
     }
 
+    /* --diagnostics' path, after every argument is checked and before the
+     * drive opens (UX F16: our round 42 lap 1 S18 and S19, which
+     * Platterpus's lap 2 S11 accepted). It was found only at exit, after the
+     * rip, and the run exited 0 with a line on stderr, which a write that
+     * fails at the end still does (crip_diag_write()). Here nothing was read,
+     * so it is refused as an argument is. The record is then not attempted,
+     * which would only say the same thing again on stderr. */
+    const int diag_err = crip_diag_check_path();
+    if (diag_err) {
+        cyanrip_log(ctx, 0, "Couldn't open diagnostics path \"%s\" for writing: %s! "
+                    "Nothing was read; name a writable path, or leave out "
+                    "--diagnostics.\n", diagnostics, strerror(diag_err));
+        crip_diag_enable(NULL);
+        av_dict_free(&settings.encoder_opts);
+        return CRIP_EXIT_USAGE;
+    }
+
     if (device)
         settings.dev_path = strdup(device);
 

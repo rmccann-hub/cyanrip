@@ -145,11 +145,14 @@ def probe(binary, image, flag, value, extra=None):
 # --diagnostics takes effect as a FILE, written at exit, so no header line
 # can show it: the probe looks for the record where the value says. Asked for
 # by Platterpus's round 35 lap 8 S7, at an unwritable path and with an empty
-# value, both of which exit 0 with no record. Each says why on stderr, which
-# this probe captures, so the row carries that line; a run that exits 0 with
-# no record AND no line is graded ignored, which --gate refuses.
-RECORD_REFUSED = re.compile(r'^Couldn\'t open diagnostics path ".*" for writing!$',
-                            re.M)
+# value. Until `.36` both exited 0 with no record; from it both are refused
+# at 64 before the drive opens (UX F16), and graded refused by that exit. A
+# record can still be lost at exit, a path that opened and then would not
+# take the record, which says why on stderr: the open failing again, or the
+# write. This probe captures it, so the row carries that line; a run that
+# exits 0 with no record AND no line is graded ignored, which --gate refuses.
+RECORD_REFUSED = re.compile(r'^Couldn\'t (?:open diagnostics path ".*" for writing'
+                            r'|write diagnostics path ".*": .*)!$', re.M)
 
 
 def record_outcome(out, cwd, value):
