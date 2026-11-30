@@ -1,5 +1,45 @@
 Unreleased
 ==========
+**`+platterpus.36` is built: every wording round 43's laps 1 and 3 promised, in one build.** Platterpus's 0.7.131, tagged `v0.7.131` at `platterpus@b1b9a393` on 2026-11-30, reads them (round 43's G3). It is not yet published; `release-manifest.json` names it only once its artifacts agree.
+
+- **Counts and exits** (lap 1 S5 to S9):
+  - **`Ripping errors:` names every part**, as S7 lists them: `1 (1 argument refused)`, `1 (1 cover art load failed)`, `8 (4 frame reads with errors, 4 paranoia skips)`. `.35`'s word `including` is gone.
+  - **`disc lookups failed` keeps its place and never prints** (S8): its one source left, AccurateRip's lookup, never returns an error (`src/accurip.c:284-433`).
+  - **One encoder failure under `-K` counts once** (S9, US-41): `Ripping errors: 1 (1 encoder failed)`, where `.35` said 2.
+  - **MusicBrainz stops are not ripping errors** (UX F2): a disc it does not know, or knows only as a stub, exits 64; a lookup that got no answer exits 1. Each says `Ripping errors: 0`.
+  - **An unwritable `--diagnostics` path is refused before the drive opens** (UX F16), exit 64, with the reason and what to do. Our own golden-reference tool put its record inside the folder `-D` creates and broke on it, so the record now sits beside that folder. Platterpus's runs pass a bare name and start cyanrip in the rips root, which exists (`platterpus@00108323:src/platterpus/adapters/cyanrip_backend.py:456-468`, `:561`).
+  - **US-30:** `CDIO returned invalid track N end LSN` now tears the context down. Memcheck finds 0 bytes lost, where `.35` lost 651,920.
+- **Log lines:**
+  - **S10:** the four album loudness rows say `unknown (no audio track finished)` when none did.
+  - **S11:** the progress line's `ETA` becomes `rest of rip read once`, and the line redraws at most every 250 ms, once more on an interrupt.
+  - **S12:** `Drive speed:` follows `Speed:`, from the drive's GET PERFORMANCE answer, or `unknown (image)`.
+  - **S16:** each of the four media-query stops says the drive stopped answering.
+  - **S54:** a qualifier beneath `NOT a released build` says why.
+  - **S60:** `Appended:` and `Prepended:` count samples, and `Pregap sample peak:` gives the span before track 1 that the rip does not keep.
+  - **S14:** `Preemphasis:` gives both sources in six forms, and the record's `preemphasis` gains `both`.
+- **The CUE sheet and covers:**
+  - **S13:** an undecided pregap gets `REM PREGAP_UNDECIDED "94 or 95 frames"` before its `INDEX 00`.
+  - **US-46:** a data track `-X` skips is left out of the sheet.
+  - **US-49:** a metadata key's `REM` keeps its letters, in capitals, its digits and `_`, and writes any other byte as `_`.
+  - **US-54:** Targa, JPEG 2000, Sun Raster and JPEG-LS covers save as `.tga`, `.j2k`, `.ras` and `.jls`, byte-identical to their sources.
+  - **US-29:** a cover no muxer can save, such as HEVC, is refused at load, before the log opens.
+- **Lookups and arguments:**
+  - **S26 and S27:** a failed AccurateRip lookup prints one line, with no lone `!`, and its log says `error`.
+  - **US-42:** the lookup's error buffer starts empty, and a failed `curl_easy_init()` says so.
+  - **US-55:** `-f`'s scan stops where its frame would leave the buffer; valgrind found 0 errors where `.35` read past it.
+  - **S5 and S6:** `--overwrite-existing` is accepted and does nothing more than every rip already does.
+  - **US-47:** `--prefer-disc-isrc`'s help says the disc's ISRC must be valid ISO 3901.
+- **The provider contract:**
+  - **US-43:** its generator reads struct-member buffers and formats that end in a length macro again, so P2a has the progress line's row back, and P5 keeps `Frame read failed at LSN %i!` and three more rows the old rules lost.
+  - **S17:** a new P2b section describes the `CD-TEXT:` lines, from the `.toc` fixture.
+- **Not run on a drive:** the pregap peak's read (HW-21), the sub-code read now made on every track (HW-23; reverting it fails no test, since no image has a sub-code), `Drive speed:`'s drive forms (HW-12) and the media-query stops. A green suite says nothing of them.
+- **Forms no lap has written, for our next lap before `.36` ships:**
+  - `Encoder errors:` when a track failed after another was encoded, and when whole and partial tracks both failed.
+  - `Drive speed:`'s `not declared (GET PERFORMANCE answered with no descriptor)` and its single-value form.
+  - `-I` printing `Appended:` and `Prepended:` lines for silence it never writes.
+- **The jab.** Dumbass lap 1 S14 told Platterpus *"the record's `preemphasis_source` gains `both`"*, a field that has never existed. The field is `preemphasis`, `both` went there, and our next lap corrects the name.
+- **How it was built.** Four sessions built it in four slices from `b11ce043`, each change revert-proved one at a time. Their 34 commits are cherry-picked here in order, without their regenerated files. Seven conflicts were each two additions, joined.
+
 **The records for `.36`'s build** (its version is set in the next commit).
 
 - **Eighteen open items close:** R41-2, R41-3, R43-1, R43-2, R43-5, US-21, US-29, US-30, US-38, US-42, US-43 and US-46 to US-50, US-54 and US-55. HW-21 and HW-23 keep the two drive reads `.36` adds, which no image reaches.
