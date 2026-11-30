@@ -699,6 +699,22 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
     else if (t->pregap_source == CYANRIP_PREGAP_SRC_TOC)
         cyanrip_log(ctx, 0, "    Pregap source: TOC\n");
 
+    /* How loud the span before the first track is, which this rip wrote to
+     * no file, so a reader can tell silence from a hidden track without
+     * ripping it: the wording our round 36 lap 1 S17 proposed and our round
+     * 43 lap 1 S60 put for .36, which Platterpus's lap 2 S11 accepted. The
+     * percent and dBFS as `Sample peak level:` prints them, so digital
+     * silence is `0.0% (-inf dBFS)`. Only where the span was read or its read
+     * failed (crip_read_pregap_peak()); a disc whose first track starts at
+     * LSN 0 has no span and no line. */
+    if (t->pregap_peak_state == CRIP_PREGAP_PEAK_READ)
+        cyanrip_log(ctx, 0, "    Pregap sample peak: %.1f%% (%.1f dBFS), not ripped\n",
+                    100.0 * t->pregap_peak_rel_amp,
+                    crip_rel_amp_to_dbfs(t->pregap_peak_rel_amp));
+    else if (t->pregap_peak_state == CRIP_PREGAP_PEAK_UNKNOWN)
+        cyanrip_log(ctx, 0, "    Pregap sample peak: unknown (%s)\n",
+                    t->pregap_peak_reason);
+
     /* What the sub-channel search saw, whether it found the pregap or not.
      * Its `unknown (sub-channel search bounds did not meet)` is given
      * whenever its bounds do not meet, which frames for other sectors can cause as well as frames

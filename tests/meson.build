@@ -1167,6 +1167,8 @@ rip_scenarios = [
     'offset_search_frame_edge',
     'overwrite_existing_accepted',
     'preemphasis_on_images',
+    'pregap_sample_peak',
+    'pregap_sample_peak_unread',
 ]
 
 # The scenarios are told which build configuration they are testing, because

@@ -1220,6 +1220,54 @@ static void test_preemphasis_states(void)
 }
 
 /* =====================================================================
+ * `Pregap sample peak:`, .36: our round 36 lap 1 S17's wording, its example
+ * value among the cases, put in our round 43 lap 1 S60 and accepted in
+ * Platterpus's lap 2 S11. sc_pregap_sample_peak() reads the measured and
+ * the unknown forms off images; this pins each form's text, and that no line
+ * prints where no read was made.
+ * ===================================================================== */
+
+static void test_pregap_peak_line(void)
+{
+    const struct {
+        enum crip_pregap_peak state;
+        double amp;
+        const char *reason;
+        const char *want;
+    } cases[] = {
+        { CRIP_PREGAP_PEAK_READ, 0.123, NULL,
+          "    Pregap sample peak: 12.3% (-18.2 dBFS), not ripped" },
+        { CRIP_PREGAP_PEAK_READ, 0.0, NULL,
+          "    Pregap sample peak: 0.0% (-inf dBFS), not ripped" },
+        { CRIP_PREGAP_PEAK_READ, 1.0, NULL,
+          "    Pregap sample peak: 100.0% (0.0 dBFS), not ripped" },
+        { CRIP_PREGAP_PEAK_UNKNOWN, 0.0, "the read of LSN 40 failed",
+          "    Pregap sample peak: unknown (the read of LSN 40 failed)" },
+        { CRIP_PREGAP_PEAK_NONE, 0.5, NULL, NULL },
+    };
+
+    for (size_t i = 0; i < sizeof(cases)/sizeof(*cases); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        base_track(&t);
+        t.number = t.cd_track_number = 1;
+        t.pregap_peak_state = cases[i].state;
+        t.pregap_peak_rel_amp = cases[i].amp;
+        if (cases[i].reason)
+            snprintf(t.pregap_peak_reason, sizeof(t.pregap_peak_reason), "%s",
+                     cases[i].reason);
+
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        if (cases[i].want)
+            expect_line(out, cases[i].want, "pregap peak");
+        else if (strstr(out, "Pregap sample peak:"))
+            FAIL("pregap peak: a line printed where no read was made");
+        free_ctx(ctx);
+    }
+}
+
+/* =====================================================================
  * The ISRC read from the disc (round 35, Platterpus's TASKS R20). An image
  * reaches a code, `none` and the driver's `unknown` through the imagecap
  * shim (sc_disc_isrc_line()); the arms built here are the ones no rip
@@ -2492,6 +2540,7 @@ int main(void)
     test_track_one_counts_from_disc_start();
 
     test_preemphasis_states();
+    test_pregap_peak_line();
     test_disc_isrc_states();
     test_isrc_iso3901();
     test_beyond_disc_states();

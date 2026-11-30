@@ -462,6 +462,21 @@ typedef struct cyanrip_track {
     lsn_t dropped_pregap_start;
     lsn_t merged_pregap_end;
 
+    /* The span from LSN 0 to the first track's start, in a rip that neither
+     * merges it nor splits it off and so writes it to no file: its sample
+     * peak, for that track's `Pregap sample peak:` line (.36; our round 36
+     * lap 1 S17 and round 43 lap 1 S60, Platterpus's lap 2 S11). NONE when no
+     * read was made, READ with the peak in pregap_peak_rel_amp, linear 0.0 to
+     * 1.0 as sample_peak_rel_amp is, or UNKNOWN with the reason, which holds
+     * no parenthesis. */
+    enum crip_pregap_peak {
+        CRIP_PREGAP_PEAK_NONE = 0,
+        CRIP_PREGAP_PEAK_READ,
+        CRIP_PREGAP_PEAK_UNKNOWN,
+    } pregap_peak_state;
+    double pregap_peak_rel_amp;
+    char pregap_peak_reason[64];
+
     ptrdiff_t partial_frame_byte_offs;
 
     CRIPArt art; /* One cover art, will not be saved */

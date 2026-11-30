@@ -26,8 +26,12 @@
  * reads the watchdog's line for it.
  *
  *   CRIP_SLOW_CALL  cdio_get_last_session, cdio_get_track_lsn for its
- *                   lead-out question only, cdio_paranoia_init, or
- *                   cdio_cddap_track_audiop
+ *                   lead-out question only, cdio_paranoia_init,
+ *                   cdio_cddap_track_audiop, or cdio_cddap_read, which
+ *                   cyanrip itself calls only for -O's frames past the disc
+ *                   and, since .36, the span before the first track
+ *                   (crip_read_pregap_peak()); paranoia's own calls to it
+ *                   come from the library and are left alone
  *   CRIP_SLOW_SECS  how long the first such call after the drive open sleeps
  *                   before it answers. Calls inside cdio_cddap_open() are
  *                   left alone: the open reads the TOC and asks the last
@@ -140,4 +144,15 @@ int cdio_cddap_track_audiop(cdrom_drive_t *d, track_t i_track)
         real = (int (*)(cdrom_drive_t *, track_t))dlsym(RTLD_NEXT, "cdio_cddap_track_audiop");
     maybe_sleep("cdio_cddap_track_audiop", __builtin_return_address(0));
     return real(d, i_track);
+}
+
+long cdio_cddap_read(cdrom_drive_t *d, void *p_buffer, lsn_t beginsector,
+                     long sectors)
+{
+    static long (*real)(cdrom_drive_t *, void *, lsn_t, long);
+    if (!real)
+        real = (long (*)(cdrom_drive_t *, void *, lsn_t, long))
+               dlsym(RTLD_NEXT, "cdio_cddap_read");
+    maybe_sleep("cdio_cddap_read", __builtin_return_address(0));
+    return real(d, p_buffer, beginsector, sectors);
 }

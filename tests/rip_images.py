@@ -3688,6 +3688,199 @@ def sc_preemphasis_on_images():
                  f"preemphasis is {vals} for TOC flags {flags}")
 
 
+def _pcm_peak(data, lo, hi):
+    """max |sample| / 32768 of the s16le bytes data[lo:hi], bytes outside
+    data counting as silence, as a rip writes the samples a read offset
+    reaches before LSN 0"""
+    lo, hi = max(lo, 0), min(hi, len(data))
+    if hi <= lo:
+        return 0.0
+    return max(abs(x) for x in struct.unpack(f"<{(hi - lo) // 2}h", data[lo:hi])) / 32768
+
+
+def _pregap_peak_line(amp):
+    db = 20 * math.log10(amp) if amp > 0 else float("-inf")
+    return "    Pregap sample peak: %.1f%% (%.1f dBFS), not ripped" % (100 * amp, db)
+
+
+def _track_block(text, num):
+    m = re.search(rf"^Track {num} read.*?(?=^Track \d+ read|\Z)", text, re.M | re.S)
+    return m.group(0) if m else ""
+
+
+def sc_pregap_sample_peak():
+    """THE SPAN BEFORE TRACK 1, MEASURED AND NOT RIPPED, since .36 (US-21).
+
+    Our round 36 lap 1 S17's wording, put for .36 in our round 43 lap 1 S60
+    and accepted in Platterpus's lap 2 S11: in a rip whose track 1 starts
+    after LSN 0, track 1's block carries the sample peak of LSN 0 to its
+    start, read with the tracks' read offset, and no other block does. Every
+    expected value is computed here from the image's bytes:
+      * pregap.cue, whose track 1 starts at 00:02:00 over cdda.bin's music;
+      * a built image whose span is a quiet tone with a louder last 667
+        samples, before the same music, ripped at -s 0, +667 and -667, so
+        each offset gives a different peak and one applied the wrong way, or
+        not at all, gives another's;
+      * the same image with a span of digital silence: `-inf dBFS`.
+    And no line where the span is ripped (`-p 1=merge`, `-p 1=track`) or
+    where track 1 starts at LSN 0 (basic.cue). At -s 0 the built image's
+    track must rip as its source bytes, since a synthetic signal can rip
+    byte-swapped (docs/KNOWN-ISSUES.md), and the span's peak read the other
+    way round must differ, so the check can tell. A drive's read of a span
+    is HW-21 in docs/OPEN-ITEMS.md: no image stands in for one.
+    """
+    fs = 2352
+    src = (FIX / "cdda.bin").read_bytes()
+
+    # pregap.cue: track 1's INDEX 01, from the sheet itself
+    m = re.search(r"TRACK 01 AUDIO\s+INDEX 00 \S+\s+INDEX 01 (\d+):(\d+):(\d+)",
+                  (WORK / "pregap.cue").read_text(encoding="utf-8"))
+    start = (int(m.group(1)) * 60 + int(m.group(2))) * 75 + int(m.group(3)) if m else 0
+    if not start:
+        fail("pregap_sample_peak: pregap.cue's track 1 does not start after "
+             "LSN 0, so it cannot show the line")
+        return
+    rip("psp_def", "pregap.cue")
+    text = (WORK / "out_psp_def" / "log.log").read_text(encoding="utf-8")
+    want = _pregap_peak_line(_pcm_peak(src, 0, start * fs))
+    lines = re.findall(r"^.*Pregap sample peak:.*$", text, re.M)
+    if lines != [want] or want not in _track_block(text, 1).splitlines():
+        fail(f"pregap_sample_peak: pregap.cue: the log's lines are {lines}, "
+             f"want only {want!r}, in track 1's block")
+
+    # No line where there is no span, or where it was ripped
+    for name, img, extra in (("psp_basic", "basic.cue", []),
+                             ("psp_merge", "pregap.cue", ["-p", "1=merge"]),
+                             ("psp_track", "pregap.cue", ["-p", "1=track"])):
+        rip(name, img, *extra)
+        text = (WORK / f"out_{name}" / "log.log").read_text(encoding="utf-8")
+        if "Pregap sample peak:" in text:
+            fail(f"pregap_sample_peak: {img} {extra}: a Pregap sample peak: "
+                 f"line printed, and the span is "
+                 f"{'ripped' if extra else 'empty'}")
+
+    # A built span: a 1 kHz tone at 12.3% for all but its last 667 samples,
+    # which are at 40%, then the music of cdda.bin from sector 150 on
+    n = 150 * 588
+    tone = [int(round((4030 if i < n - 667 else 13107) *
+                      math.sin(2 * math.pi * 1000 * i / 44100))) for i in range(n)]
+    span = b"".join(struct.pack("<hh", v, v) for v in tone)
+    sheet = ('FILE "{0}.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 00 00:00:00\n'
+             '    INDEX 01 00:02:00\n')
+    for stem, body in (("htoa", span), ("htoa_silent", bytes(len(span)))):
+        (WORK / f"{stem}.bin").write_bytes(body + src[150 * fs:])
+        (WORK / f"{stem}.cue").write_text(sheet.format(stem), encoding="utf-8")
+    image = (WORK / "htoa.bin").read_bytes()
+
+    swapped = bytes(b for i in range(0, 150 * fs, 2) for b in (image[i + 1], image[i]))
+    if _pcm_peak(swapped, 0, 150 * fs) == _pcm_peak(image, 0, 150 * fs):
+        fail("pregap_sample_peak: the built span peaks the same read either "
+             "way round, so this cannot tell a byte-swapped read")
+    expected = {}
+    for shift in (0, 667, -667):
+        expected[shift] = _pcm_peak(image, shift * 4, 150 * fs + shift * 4)
+    if len(set(expected.values())) != 3:
+        fail(f"pregap_sample_peak: the built span peaks {expected} at -s 0, "
+             f"+667 and -667, so it cannot tell the offsets apart")
+
+    for stem, shift in (("htoa", 0), ("htoa", 667), ("htoa", -667),
+                        ("htoa_silent", 0)):
+        out = WORK / f"out_psp_{stem}_{shift}"
+        shutil.rmtree(out, ignore_errors=True)
+        ec, _ = crip("-d", WORK / f"{stem}.cue", "-N", "-A", "-U", "-s", str(shift),
+                     "-P", "0", "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log")
+        text = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+        if ec != 0:
+            fail(f"pregap_sample_peak: {stem} at -s {shift}: cyanrip exited {ec}")
+            continue
+        if stem == "htoa" and shift == 0:
+            pcm = (out / "1.pcm").read_bytes() if (out / "1.pcm").exists() else b""
+            if pcm != image[150 * fs:]:
+                fail("pregap_sample_peak: htoa.cue's track 1 did not rip as its "
+                     "source bytes, so nothing here is about the audio built")
+        body = WORK / f"{stem}.bin"
+        want = _pregap_peak_line(_pcm_peak(body.read_bytes(), shift * 4,
+                                           150 * fs + shift * 4))
+        if stem == "htoa_silent" and not want.endswith("0.0% (-inf dBFS), not ripped"):
+            fail(f"pregap_sample_peak: the silent span computes {want!r}")
+        lines = re.findall(r"^.*Pregap sample peak:.*$", text, re.M)
+        if lines != [want] or want not in _track_block(text, 1).splitlines():
+            fail(f"pregap_sample_peak: {stem}.cue at -s {shift}: the log's "
+                 f"lines are {lines}, want only {want!r}, in track 1's block")
+
+
+def sc_pregap_sample_peak_unread():
+    """A SPAN THAT DOES NOT READ IS `unknown`, NAMING THE SECTOR (US-21, .36).
+
+    Our round 43 lap 1 S60's second form, which Platterpus's lap 2 S11
+    accepted: `    Pregap sample peak: unknown (<reason>)`. tests/badsector.c
+    fails every read of pregap.bin's sector 40, inside the span before track
+    1 and outside every track. At -P 0, where the rip's own reads would fill
+    such a sector with zeros and call it read, the line must say the sector
+    did not read, not give a peak; and track 1 itself still reads clean,
+    with `Ripping errors: 0`, since the span is not part of the rip.
+
+    And the read is named to the stall watchdog: tests/slowcall.c holds
+    cyanrip's first cdio_cddap_read() 12 s, past the watchdog's 10 s, which
+    on pregap.cue without -O is the span's read, and the run must name it
+    while it waits and when it returns.
+    """
+    needs_preload_shim("pregap_sample_peak_unread")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    slow = os.environ.get("CYANRIP_SLOWCALL_SHIM")
+    if not shim or not Path(shim).exists() or not slow or not Path(slow).exists():
+        fail(f"pregap_sample_peak_unread: a shim was not built or not passed "
+             f"({shim!r}, {slow!r})")
+        return
+    bad = 40
+    count = WORK / "psp_unread.count"
+    out = WORK / "out_psp_unread"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="pregap.bin",
+               CRIP_BAD_SECTOR=str(bad), CRIP_BAD_OUT=str(count),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, _ = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                 "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+    failed = int(count.read_text(encoding="utf-8").strip()) if count.exists() else 0
+    text = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+    if failed < 1:
+        fail("pregap_sample_peak_unread: the shim failed no reads, so nothing "
+             "here is about a span that does not read")
+    else:
+        want = f"    Pregap sample peak: unknown (the read of LSN {bad} failed)"
+        lines = re.findall(r"^.*Pregap sample peak:.*$", text, re.M)
+        if ec != 0 or lines != [want] or want not in _track_block(text, 1).splitlines():
+            fail(f"pregap_sample_peak_unread: exit {ec}, the log's lines are "
+                 f"{lines}; want 0 and only {want!r}, in track 1's block")
+        errs = ripping_errors(text)
+        if "Track 1 read with no error reported." not in text.splitlines() or \
+                not errs or errs[0] != 0:
+            fail(f"pregap_sample_peak_unread: the span's failed read reached "
+                 f"the rip: {errs[2] if errs else 'no Ripping errors: line'}")
+
+    marker = WORK / "psp_slow.done"
+    marker.unlink(missing_ok=True)
+    env = dict(os.environ, LD_PRELOAD=slow, CRIP_SLOW_CALL="cdio_cddap_read",
+               CRIP_SLOW_SECS="12", CRIP_SLOW_OUT=str(marker),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, text = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                    "-o", "pcm", "-D", WORK / "out_psp_slow", "-F", "{track}",
+                    "-L", "log", env=env)
+    if not marker.exists():
+        fail("pregap_sample_peak_unread: cdio_cddap_read never slept, so the "
+             "run proves nothing")
+        return
+    what = "the pregap sample peak read for track 1"
+    for want in (f"Still waiting: {what} has not returned after 10s",
+                 f"{what} returned after 12s"):
+        if ec != 0 or want not in text.splitlines():
+            got = [ln for ln in text.splitlines()
+                   if "waiting" in ln.lower() or "returned after" in ln]
+            fail(f"pregap_sample_peak_unread: exit {ec}; no line {want!r}; "
+                 f"got {got}")
+
+
 def sc_toc_starts_increase():
     """A TOC WHOSE STARTS DO NOT INCREASE IS REFUSED, NAMING THE TWO TRACKS.
 

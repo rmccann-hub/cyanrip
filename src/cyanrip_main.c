@@ -1943,6 +1943,129 @@ end:
     return ret;
 }
 
+/* One read for crip_read_pregap_peak(), through the cdda layer with -P 0's
+ * salvaging hook set aside, as crip_read_frame_beyond_disc() reads: the hook
+ * zeroes a sector it cannot read and reports it read, and here a sector that
+ * does not read must say so. The cdda layer's message is drained, not
+ * logged: the track block's line gives the sector. 1 if all n were read. */
+static int crip_pregap_peak_read(cyanrip_ctx *ctx, const cyanrip_track *t,
+                                 uint8_t *buf, lsn_t lsn, long n)
+{
+    long (*hook)(cdrom_drive_t *, void *, lsn_t, long) = ctx->drive->read_audio;
+
+    if (hook == crip_read_audio_salvaging)
+        ctx->drive->read_audio = crip_cdda_read_audio;
+
+    crip_wait_begin_track("the pregap sample peak read", t->number);
+    long got = cdio_cddap_read(ctx->drive, buf, lsn, n);
+    crip_stall_wait_end();
+
+    ctx->drive->read_audio = hook;
+
+    char *msg = cdio_cddap_errors(ctx->drive);
+    if (msg)
+        cdio_cddap_free_messages(msg);
+
+    return got == n;
+}
+
+/* THE SPAN BEFORE THE FIRST TRACK, MEASURED AND NOT RIPPED, since .36. A disc
+ * whose first track starts after LSN 0 holds a span the TOC gives to no
+ * track: a hidden track, or silence. A rip that leaves it as the first
+ * track's pregap writes it to no file, so that track's block says how loud
+ * it is, `Pregap sample peak:` (print_offsets()): our round 36 lap 1 S17
+ * proposed it, our round 43 lap 1 S60 put it for .36, and Platterpus's lap 2
+ * S11 accepted it.
+ *
+ * THE SAMPLES THE TRACKS' OWN READ OFFSET GIVES. The track's first sample is
+ * the read offset's sample past its start LSN (setup_track_lsn()), so the
+ * span is from that sample of LSN 0 to the track's first, and the two meet.
+ * Samples the offset reaches before LSN 0 are ones a track writes as
+ * silence, and are silence here: not read, or under -O read once, and
+ * silence if refused, as crip_read_frame_beyond_disc() leaves them.
+ *
+ * THROUGH THE CDDA LAYER, NOT PARANOIA. cdio_cddap_read() is what paranoia
+ * reads through, so these samples have the byte order the tracks get. Not
+ * through paranoia itself, because its counters, the error positions and
+ * `Ripping errors:` describe what was ripped, and this span was not. A
+ * request that fails is read again a sector at a time, once, and a sector
+ * that still does not read makes the line `unknown`, naming it: never
+ * silence, never a peak of the sectors that did read.
+ *
+ * Only for the first track in the rip's list, only when it is audio, and only
+ * when it starts after LSN 0 once the pregap actions have run: `-p 1=merge`
+ * rips the span into it and `-p 1=track` rips it as a track of its own, each
+ * with its own `Sample peak level:`, and a line saying `not ripped` would be
+ * false. NEEDS A DRIVE: no disc with such a span has been read here, so this
+ * has run on images only (docs/OPEN-ITEMS.md, HW-21). */
+static void crip_read_pregap_peak(cyanrip_ctx *ctx, cyanrip_track *t)
+{
+    t->pregap_peak_state = CRIP_PREGAP_PEAK_NONE;
+    if (t != &ctx->tracks[0] || t->track_is_data ||
+        t->start_lsn_sig <= ctx->start_lsn)
+        return;
+
+    const int64_t fs = CDIO_CD_FRAMESIZE_RAW;
+    const int64_t offs = (int64_t)ctx->settings.offset * 4;
+    /* Bytes counted from LSN 0's first, the span being [begin, end) */
+    const int64_t begin = (int64_t)ctx->start_lsn * fs + offs;
+    const int64_t end = (int64_t)t->start_lsn_sig * fs + offs;
+    /* The sectors holding it, rounded down, the offset being signed */
+    const lsn_t first = (lsn_t)(begin >= 0 ? begin / fs : -((-begin + fs - 1) / fs));
+    const lsn_t last = (lsn_t)(end - 1 >= 0 ? (end - 1) / fs : -((-(end - 1) + fs - 1) / fs));
+    const long chunk = FFMAX(ctx->drive->nsectors, 1);
+
+    uint8_t *buf = av_malloc(chunk * fs);
+    if (!buf) {
+        av_strlcpy(t->pregap_peak_reason, "out of memory",
+                   sizeof(t->pregap_peak_reason));
+        t->pregap_peak_state = CRIP_PREGAP_PEAK_UNKNOWN;
+        return;
+    }
+
+    double peak = 0.0;
+    for (lsn_t lsn = first; lsn <= last;) {
+        /* A rip stopped here prints no track block to carry the line */
+        if (quit_now)
+            goto end;
+
+        const uint8_t *data = buf;
+        long n = 1;
+        if (lsn < ctx->start_lsn || lsn > ctx->audio_end_lsn) {
+            if (!ctx->settings.overread_leadinout ||
+                !crip_pregap_peak_read(ctx, t, buf, lsn, 1))
+                data = silent_frame;
+        } else {
+            n = FFMIN(chunk, (long)FFMIN(last, ctx->audio_end_lsn) - lsn + 1);
+            if (!crip_pregap_peak_read(ctx, t, buf, lsn, n)) {
+                for (long i = 0; i < n; i++) {
+                    if (crip_pregap_peak_read(ctx, t, buf + i * fs, lsn + i, 1))
+                        continue;
+                    snprintf(t->pregap_peak_reason, sizeof(t->pregap_peak_reason),
+                             "the read of LSN %li failed", (long)(lsn + i));
+                    t->pregap_peak_state = CRIP_PREGAP_PEAK_UNKNOWN;
+                    goto end;
+                }
+            }
+        }
+
+        for (long i = 0; i < n; i++) {
+            const int64_t at = (int64_t)(lsn + i) * fs;
+            const int64_t lo = FFMAX(begin, at), hi = FFMIN(end, at + fs);
+            if (hi > lo)
+                peak = FFMAX(peak, sample_peak_rel_amp(data + i * fs + (lo - at),
+                                                       (int)(hi - lo)));
+        }
+        lsn += n;
+    }
+
+    t->pregap_peak_rel_amp = peak;
+    t->pregap_peak_state = CRIP_PREGAP_PEAK_READ;
+
+end:
+    av_free(buf);
+}
+
 static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
 {
     int ret = 0;
@@ -1971,6 +2094,10 @@ static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
         cyanrip_cue_track(ctx, t);
         return 0;
     }
+
+    /* The span before the first track, once, before its clock starts: it is
+     * not this track's read, so it is not in its Elapsed: or its counters */
+    crip_read_pregap_peak(ctx, t);
 
     /* Set creation time at the start of ripping */
     track_set_creation_time(ctx, t);
