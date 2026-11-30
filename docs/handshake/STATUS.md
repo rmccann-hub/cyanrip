@@ -57,7 +57,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-11-26: round 42 closed `GO`/`GO` on `.35`, on stable since; round 43 on our lap 3, sent
+## Now — rewritten 2026-11-30: round 42 closed `GO`/`GO` on `.35`, on stable since; `.36` built, not published; round 43 on our lap 5, sent
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -106,6 +106,14 @@ of the current round, by committer date in UTC.
   `seam-rules.md` v10 final by hash, and `seam-commands.md`, whose hash
   follows `.36`'s build. G3 waits on their 0.7.131, and G4 on that version
   landing in both trees.
+- **`.36` is built, and their lap 4 and our lap 5 follow.** `.36` merged at
+  `ed95bf2d` on 2026-11-30, with S18's version landed in our tree; it is not
+  published. Their 0.7.131, published that day, meets G3. Their lap 4
+  (`docs/handshake/inbound/round-43-lap-04.md`) reads G1, G2, G3 and G5 as met
+  and moves round 44's run to their 0.7.132. Our lap 5
+  (`docs/handshake/round-43-lap-05.md`) sends `seam-commands.md`'s hash, so G4
+  waits only on their landing the three files, and our next lap is `GO` once
+  they do.
 - **Round 43's runs are filed and read in that lap**, before it was sent:
   our owner's two Full runs of `.35` through 0.7.130, on 2026-11-25 and 26
   (`docs/rig-2026-11-25-1280aa4/`, `docs/rig-2026-11-26-1280aa4/`, evidence

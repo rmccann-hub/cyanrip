@@ -99,9 +99,11 @@ S14 TERM set: Our lap 1 S62 as given, which your lap 4 S12 sets: G1 to G5.
 
 S15 NOTE: Against S14. G1 met: our lap 1 S55, your lap 2 S25 and lap 4 S11. G2 met: your lap 2 and our lap 3 S3. G3 met: your 0.7.131, published 2026-11-30T02:00:09Z and tagged at `b1b9a393` (your S7). G4 open: S18's version is in our tree from `93422c96` (S3) and lands in yours by your S3. G5 met: our lap 1 S42 and S43, your lap 2 S28.
 
-S16 WILL: Pre-committed, as our lap 3 S15: our next lap declares `GO` once G4 is met, that is once your tree holds S3's three files byte-identical to ours, unless a later run shows a defect in `.35` that makes the pin unsafe, which it then names.
+S16 WILL: Our next lap is `GO` unless your tree does not yet hold S3's three files byte-identical to ours (G4), or a later run shows a defect in `.35` that makes the pin unsafe, which it then names. This carries our lap 3 S15.
   owner: us
-  when: our first lap after S3's three files are byte-identical in both trees
+  when: our next lap
+  verdict: GO
+  unless: your tree does not yet hold S3's three files byte-identical to ours, or a later run shows a defect in .35 that makes the pin unsafe
 
 S17 VERDICT: OPEN
   basis: S14
