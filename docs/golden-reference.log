@@ -1,6 +1,7 @@
-cyanrip 0.9.4-rc3+platterpus.35 (platterpus-fork-gb5be150)
-Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 2 -G -F {track} -L reference -M sheet -P 0 --consumer platterpus/0.6.4b12 -t 1=isrc=AAAAA0000001 -t 2=isrc=BBBBB0000002 -t 3=isrc=CCCCC0000003 -D o --diagnostics o/reference.diagnostics.json
+cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g93422c9)
+Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 2 -G -F {track} -L reference -M sheet -P 0 --consumer platterpus/0.6.4b12 -t 1=isrc=AAAAA0000001 -t 2=isrc=BBBBB0000002 -t 3=isrc=CCCCC0000003 -D o --diagnostics reference.diagnostics.json
 Handshake:      round 43 lap 3 OPEN, verdict OPEN -- NOT a released build
+                (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.4b12
                 (reported by the caller, not verified by cyanrip)
 Drive used:     none (disc image, read by libcdio's CDRWIN driver, revision 2.1.)
@@ -9,6 +10,7 @@ Offset:         +0 samples
 Overread:       +0 frames
 Overread mode:  fill with silence in lead-in/lead-out
 Speed:          default (drive not asked whether it can change speed)
+Drive speed:    unknown (image)
 C2 errors:      unknown (image)
 Accurate stream: unknown (image)
 Recordable:     unknown (image)
@@ -71,7 +73,7 @@ Summary:
   True peak:
     Peak:        0.0 dBFS
 
-  Preemphasis:   none detected
+  Preemphasis:   none detected (TOC; subcode not read)
   Disc ISRC:     unknown (the driver does not report reading ISRC)
 
   Properties:
@@ -82,12 +84,13 @@ Summary:
     True peak level:   0.0 dBFS
     Integrated loudness (R128): -7.7 LUFS
     Loudness range (R128):      20.0 LU (-27.7 to -7.7 LUFS)
-    Extraction speed:  461.6x
-    Elapsed:            0.05 s
-    Kept read began:    2026-11-26T18:15:50Z
+    Extraction speed:  458.2x
+    Elapsed:            0.07 s
+    Kept read began:    2026-11-30T02:45:06Z
     Pregap LSN:  0 (duration: 00:04.00)
     Pregap length: 300 frames
     Pregap source: TOC
+    Pregap sample peak: 100.0% (0.0 dBFS), not ripped
     Start LSN:   150
     End LSN:     374
 
@@ -104,11 +107,11 @@ Summary:
     MUSICBRAINZ_DISCID:            oMp2k.ixH0QqrdaZzsARoRS.p6c-
     CDDB:                          14000603
     MEDIA:                         CD
-    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.35
+    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.36
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          AAAAA0000001
-    CREATION_TIME:                 2026-11-26T18:15:50+00:00
+    CREATION_TIME:                 2026-11-30T02:45:06+00:00
     REPLAYGAIN_TRACK_GAIN:         -10.29 dB
     R128_TRACK_GAIN:               -1355
     REPLAYGAIN_TRACK_RANGE:        20.00 dB
@@ -147,7 +150,7 @@ Summary:
   True peak:
     Peak:        0.3 dBFS
 
-  Preemphasis:   none detected
+  Preemphasis:   none detected (TOC; subcode not read)
   Disc ISRC:     unknown (the driver does not report reading ISRC)
 
   Properties:
@@ -158,9 +161,9 @@ Summary:
     True peak level:   0.3 dBFS
     Integrated loudness (R128): -6.8 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  356.8x
+    Extraction speed:  275.3x
     Elapsed:            0.04 s
-    Kept read began:    2026-11-26T18:15:50Z
+    Kept read began:    2026-11-30T02:45:06Z
     Pregap LSN:  300 (duration: 00:01.00)
     Pregap length: 75 frames
     Pregap source: TOC
@@ -180,11 +183,11 @@ Summary:
     MUSICBRAINZ_DISCID:            oMp2k.ixH0QqrdaZzsARoRS.p6c-
     CDDB:                          14000603
     MEDIA:                         CD
-    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.35
+    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.36
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          BBBBB0000002
-    CREATION_TIME:                 2026-11-26T18:15:50+00:00
+    CREATION_TIME:                 2026-11-30T02:45:06+00:00
     REPLAYGAIN_TRACK_GAIN:         -11.19 dB
     R128_TRACK_GAIN:               -1584
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -223,7 +226,7 @@ Summary:
   True peak:
     Peak:      -11.3 dBFS
 
-  Preemphasis:   none detected
+  Preemphasis:   none detected (TOC; subcode not read)
   Disc ISRC:     unknown (the driver does not report reading ISRC)
 
   Properties:
@@ -234,9 +237,9 @@ Summary:
     True peak level:   -11.3 dBFS
     Integrated loudness (R128): -22.6 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  318.2x
-    Elapsed:            0.02 s
-    Kept read began:    2026-11-26T18:15:50Z
+    Extraction speed:  225.6x
+    Elapsed:            0.03 s
+    Kept read began:    2026-11-30T02:45:06Z
     Pregap LSN:  unknown (sub-channel unreadable)
     Pregap search: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off; LSN 376 to 524 undecided
     Start LSN:   525
@@ -255,11 +258,11 @@ Summary:
     MUSICBRAINZ_DISCID:            oMp2k.ixH0QqrdaZzsARoRS.p6c-
     CDDB:                          14000603
     MEDIA:                         CD
-    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.35
+    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.36
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          CCCCC0000003
-    CREATION_TIME:                 2026-11-26T18:15:50+00:00
+    CREATION_TIME:                 2026-11-30T02:45:06+00:00
     REPLAYGAIN_TRACK_GAIN:         4.63 dB
     R128_TRACK_GAIN:               2465
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -303,5 +306,5 @@ Ripping errors: 0
 Encoder errors: none; 3 tracks encoded
 Read stalls:    none (no read exceeded 10s)
 Rip completed:  yes (3 of 3 tracks)
-Ripping finished at 2026-11-26T18:15:50+00:00
-Log FUN512: WpVfL446VmBpVMVl.76W8OqxP1O3VbuuvhVgH0H3fYU5yvLBnKX.6yG4F9NMZ44_QU6JKOtDLsfIOCwBG2NaaQ
+Ripping finished at 2026-11-30T02:45:06+00:00
+Log FUN512: JID_jmC.sW6Nr71i4nnbsazD5jNIQwuP.UeU0Oeho_ezCeYl1_10vweTitZxNFNa2By7x.0YujjylWqxwfom7Q
