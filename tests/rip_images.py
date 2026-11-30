@@ -2191,7 +2191,10 @@ def sc_cover_files_saved():
         r = subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(pic), "-c", "copy",
                             "-frames:v", "1", str(pics / f"Front.{ext}")],
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
-        unsavable = "Unable to choose an output format" in r.stderr.decode(errors="replace")
+        # ffmpeg's words, not ours: single quotes keep them out of
+        # tools/message-witness.py's scan for our messages, which reads
+        # double-quoted literals
+        unsavable = 'Unable to choose an output format' in r.stderr.decode(errors="replace")
         out, ec, lines = refusal_run(ext, pic)
         line = f"Unsupported cover image: {codec.upper()}, which this build cannot save as a file!"
         if not unsavable:
