@@ -1344,8 +1344,19 @@ static void crip_log_identity(cyanrip_ctx *ctx)
     cyanrip_log(ctx, 0, "Handshake:      %s%s\n", HANDSHAKE_STATE,
                 HANDSHAKE_RELEASED ? " -- released build"
                                    : " -- NOT a released build");
+    /* And beneath the other arm, why: `NOT a released build` said more than
+     * an undeclared build knows, since a build of the released commit made
+     * without the declaration prints it, as round 43's runs did (US-48;
+     * our round 43 lap 1 S54, Platterpus's lap 2 S10). The arm is kept,
+     * since Platterpus reads it by substring, and the qualifier says which
+     * of the two ways tools/gen-handshake-state.py came to it. A declared
+     * build with no handshake record to read is neither, and has none. */
     if (HANDSHAKE_RELEASED)
         cyanrip_log(ctx, 0, "                (declared at build time, not verified by cyanrip)\n");
+    else if (HANDSHAKE_WITHDRAWN)
+        cyanrip_log(ctx, 0, "                (declared at build time, withdrawn: git reported changes in the tree)\n");
+    else if (!HANDSHAKE_DECLARED)
+        cyanrip_log(ctx, 0, "                (not declared at build time; whether this commit was published is not checked by cyanrip)\n");
 
     /* Who asked for this rip, verbatim as they identified themselves. We
      * cannot check it: this is what the caller said, not what we verified, and

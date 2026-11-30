@@ -123,8 +123,13 @@ VOLATILE = (
     # The round/lap/verdict half of the line stays strict. That half is content.
     (re.compile(r"^(Handshake:\s+.*?) -- (?:NOT a )?released build$", re.M),
      r"\1 -- <build-declaration normalised>"),
-    (re.compile(r"^\s*\(declared at build time, not verified by cyanrip\)\n",
-                re.M), ""),
+    # Each of the three qualifiers beneath it is the same configuration
+    # (our round 43 lap 1 S54 added the two beneath `NOT a released build`).
+    (re.compile(r"^\s*\((?:declared at build time, not verified by cyanrip"
+                r"|not declared at build time; whether this commit was "
+                r"published is not checked by cyanrip"
+                r"|declared at build time, withdrawn: git reported changes "
+                r"in the tree)\)\n", re.M), ""),
     (re.compile(r'("(?:started_at|finished_at|elapsed_s)":\s*)[^,\n}]+'),
      r"\1<normalised>"),
 )

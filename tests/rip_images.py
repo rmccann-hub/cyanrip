@@ -2536,6 +2536,14 @@ def sc_exit_codes():
         fail(f"exit_codes: a valid -I run exited {ec}, wanted 0")
 
 
+# The two qualifiers beneath `-- NOT a released build` (our round 43 lap 1
+# S54, word for word).
+UNDECLARED_QUALIFIER = ("                (not declared at build time; whether "
+                        "this commit was published is not checked by cyanrip)")
+WITHDRAWN_QUALIFIER = ("                (declared at build time, withdrawn: git "
+                       "reported changes in the tree)")
+
+
 def sc_handshake():
     # Every rip must record which pair of builds produced it. A log read months
     # later cannot otherwise tell a mutually-verified release from a mid-round
@@ -2599,6 +2607,26 @@ def sc_handshake():
                  f"declaration, so the log must disclaim, whatever the round "
                  f"state: {state!r}")
 
+        # And beneath that arm, why (US-48; our round 43 lap 1 S54, word for
+        # word, which Platterpus's lap 2 S10 accepted): not declared, or
+        # declared and withdrawn because git reported changes in the tree.
+        # Which one is the build's option and the generator's own reading of
+        # the tree, as above; the line must be the very next one.
+        if not expect_released:
+            want = ("                (declared at build time, withdrawn: git "
+                    "reported changes in the tree)" if declared else
+                    "                (not declared at build time; whether this "
+                    "commit was published is not checked by cyanrip)")
+            lines = log.splitlines()
+            at = [i for i, ln in enumerate(lines) if ln.startswith("Handshake:")]
+            nxt = lines[at[0] + 1] if at and at[0] + 1 < len(lines) else None
+            if nxt != want:
+                fail(f"handshake: the line after Handshake: is {nxt!r}, not "
+                     f"{want!r}")
+            if qualifier in log:
+                fail("handshake: an unreleased build's log carries the "
+                     f"released qualifier {qualifier!r}")
+
         # The declared rendering, which nothing tested until now -- it was
         # verified only by hand-run transcripts pasted into handshake laps.
         if expect_released:
@@ -2624,6 +2652,10 @@ def sc_handshake():
                         fail("handshake: the qualifier is not on the line "
                              f"immediately after Handshake:, it is {nxt!r}")
                     break
+            for other in ("(not declared at build time;", "withdrawn: git"):
+                if other in log:
+                    fail(f"handshake: a released build's log carries an "
+                         f"unreleased qualifier, {other!r}")
 
     # Without --consumer the log must say the caller did not identify itself,
     # rather than leaving the field absent -- a missing field prompts a
@@ -6007,10 +6039,23 @@ def sc_golden_reference_matches_a_fresh_rip():
             return
         lines[at] = lines[at][:-len(" -- released build")] + \
             " -- NOT a released build"
-        del lines[at + 1]
+        lines[at + 1] = UNDECLARED_QUALIFIER
         fresh = "\n".join(lines) + "\n"
         note("golden_shape: this build is released; its two release lines "
              "were compared in the unreleased shape the reference records")
+    elif (at is not None and at + 1 < len(lines)
+          and lines[at + 1] == WITHDRAWN_QUALIFIER):
+        # Declared, and withdrawn because git reported changes: the tree's
+        # state, which sc_handshake() holds, not the log's format.
+        if os.environ.get("CYANRIP_DECLARED_RELEASED") != "1":
+            fail("golden_shape: an undeclared build says its declaration was "
+                 "withdrawn")
+            return
+        lines[at + 1] = UNDECLARED_QUALIFIER
+        fresh = "\n".join(lines) + "\n"
+        note("golden_shape: this build was declared and withdrawn on a "
+             "changed tree; its qualifier was compared in the undeclared "
+             "shape the reference records")
 
     # A `-dirty` marker is a property of the TREE, not of the log format, and
     # it is already sc_golden_reference_is_from_a_clean_build()'s job. Left in,
