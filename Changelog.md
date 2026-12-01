@@ -1,5 +1,15 @@
 Unreleased
 ==========
+**The reference disc's Full run on `.36` filed, with `.35` beside it, through Platterpus 0.7.132, 2026-12-01 from 09:27:52Z** (`docs/rig-2026-12-01-ed95bf2/`, evidence `0237474`). Our owner ran it before round 44's opening lap.
+
+- **The run did not pass:** pass 656, fail 2, unreachable 1. Both failures are Platterpus's `expect-ctdb whole` on track 5's CTDB minority entry, as in round 42's runs.
+- **Every rip read cleanly:** all 36 rip logs end `Ripping errors: 0` with no read stalls, verify with `-Y`, and say `released build`. Platterpus's album audit reached ok all 10 times; in round 43 it failed 8 times, on `-- NOT a released build`. Their 74 chase logs each verify, once split out of the four files that join them.
+- **`.36`'s lines on this disc:** `Drive speed:    5.7x to 14.0x`, where the damaged disc gave `16.4x to 40.0x`, so the drive's answer differs by disc (HW-12). The bare `Preemphasis:   none detected` is on every track (HW-23), and `-E`'s rip prints `none detected (deemphasis forced)`.
+- **Track 5 changed (HW-25, new):** no read of 106 was `C96464AB`, the read AccurateRip matches, and all 8 `--reread-until-accuraterip` loops ended at the repeat limit. On `.35` on 2026-11-25 and 26, 12 of 15 loops kept it. This run read track 5 on `.36` only, so build and day are not separated.
+- **Track 3:** `59D352DD`, which AccurateRip matches, was kept 8 times. On 2026-11-26 none of 158 reads matched.
+- **Track 9's pregap is undecided in all 36 rip logs** (HW-6).
+- **The cache table gains its fortieth row**, 363.0 ms uncached and 1.5 ms cached, and its tallies are recounted.
+
 **HW-24 opened: the drive's SATA link.** It holds an unconfirmed lead, relayed on 2026-12-01 from the owner's claude-code-skills session: a private kernel capture shows the BDR-209D dropped off its SATA link about hourly on 2026-11-21. No run filed here falls in that window. Our filed evidence holds one kernel line about the link, the C2 probe's `ata2: SATA link up` 92 s into the silent read of 2026-11-11 (HW-20). The row asks that a link fault be ruled out before a read difference is put down to the disc.
 
 **The first run of `.36` filed: the damaged disc again, through Platterpus 0.7.132, 2026-11-30 from 23:16:46Z** (`docs/rig-2026-11-30-ed95bf2/`, evidence `6355850`). It ran outside round 43's laps and before round 44's.
