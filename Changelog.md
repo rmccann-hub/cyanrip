@@ -1,5 +1,16 @@
 Unreleased
 ==========
+**The first run of `.36` filed: the damaged disc again, through Platterpus 0.7.132, 2026-11-30 from 23:16:46Z** (`docs/rig-2026-11-30-ed95bf2/`, evidence `6355850`). It ran outside round 43's laps and before round 44's.
+
+- **The run did not pass:** pass 159, fail 1, blocked 518. Platterpus's six-hour wait ran out on its securing pass, as on 2026-10-21 and 2026-11-29.
+- **The album pass read all 18 tracks:** `Ripping errors: 2160 (2160 paranoia skips)`, 10 of 18 verified and 7 on one frame only. The skips fall on track 17 (1) and track 18 (2,159: 1,000 positions and 1,159 dropped).
+- **`.36`'s new lines on a drive for the first time:**
+  - `Drive speed:    16.4x to 40.0x declared by drive (GET PERFORMANCE), not measured` (HW-12).
+  - The bare `Preemphasis:   none detected` on all 18 tracks, which says the sub-code read now made on every track ran and reported none (HW-23).
+  - No `Pregap sample peak:` line, since track 1 starts at LSN 0.
+- **PP-16 closes.** The securing pass's log now ends signed, with `Rip completed:  no (interrupted by SIGTERM, 7 of 18 tracks)` and `Interrupted at: track 18, mid-read`, and verifies with `-Y`. Its record, exit 143, was collected after it finished at 05:18:03Z: Platterpus 0.7.132 waited for cyanrip to exit, as our round 43 lap 5 S13 asked.
+- **HW-22 still lacks the stop's time:** the bundle carried no app log, so when the signal was sent is not in it.
+
 **`+platterpus.36` published on beta at `ed95bf2`**, on our owner's word of 2026-11-30, *"yes publish .36 on beta"*. Ledger row 51 puts it on beta under round 43, and the manifest resolves beta to it; stable stays `.35`. Round 44 reviews it with Platterpus's 0.7.132.
 
 - **The candidate's suite**, run by `tools/record-release-suite.py` in a fresh worktree, passes 205 of 205 with one run header (`docs/release-evidence/ed95bf2-suite.txt`).
