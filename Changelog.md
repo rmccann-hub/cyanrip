@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**HW-24 opened: the drive's SATA link.** It holds an unconfirmed lead, relayed on 2026-12-01 from the owner's claude-code-skills session: a private kernel capture shows the BDR-209D dropped off its SATA link about hourly on 2026-11-21. No run filed here falls in that window. Our filed evidence holds one kernel line about the link, the C2 probe's `ata2: SATA link up` 92 s into the silent read of 2026-11-11 (HW-20). The row asks that a link fault be ruled out before a read difference is put down to the disc.
+
 **The first run of `.36` filed: the damaged disc again, through Platterpus 0.7.132, 2026-11-30 from 23:16:46Z** (`docs/rig-2026-11-30-ed95bf2/`, evidence `6355850`). It ran outside round 43's laps and before round 44's.
 
 - **The run did not pass:** pass 159, fail 1, blocked 518. Platterpus's six-hour wait ran out on its securing pass, as on 2026-10-21 and 2026-11-29.
