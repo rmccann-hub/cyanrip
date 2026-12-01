@@ -1,0 +1,48 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+f20d43971131588305846bd7220c17f9f846dccfb7a7acd368dec7e330116c14  DIAGNOSTICS.txt
+0fea66e84a638be53c6f6d7038b39bd40bcedeecda59f02fe4a994db13f2b3bc  MANIFEST.txt
+3480b160bcad7d942e0c015139ba95009500faabafcb506d4cbd9b85b7662d73  SOURCES.txt
+3cd76db2ace6347c06c8727d8bec05f8466cb559d951767df9a0877534bdcc54  album/full acceptance∶ angle‹bracket 20261130t231646 platterpus-fork-ged95bf2 CD1 (EAC-compatible).log
+9b86913ea9e16d338cb9c8c0263dc5ad3c08f1338a595a8aaffc3b3fbae98212  album/full acceptance∶ angle‹bracket 20261130t231646 platterpus-fork-ged95bf2 CD1.cue
+bd24cfac8dc5a31ddc5845b7941e19655682cf1195fed0a03e188c539132c953  album/full acceptance∶ angle‹bracket 20261130t231646 platterpus-fork-ged95bf2 CD1.log
+#   -Y on the bundle's bytes: verifies
+1f425b5c6faace50cceba0a9e1b1cf1fa05aa786e1f6b87bb9050b7b144527db  album/full acceptance∶ angle‹bracket 20261130t231646 platterpus-fork-ged95bf2 CD1.platterpus-addendum.txt
+67e2d0e6f1edb7a84855e9ce7a6c116588c2a0ad33261c986ac52be0c17cc865  album/full acceptance∶ angle‹bracket 20261130t231646 platterpus-fork-ged95bf2 CD1.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+84ea51912743868cfffc551021e916dc244ebc21e1213963be1115da73df4a2b  ripperdiagnostics/cyanrip-diagnostics-20261130T231800Z.json
+36c2fcefdd3b48c1a3a7a211f7a1bb8aed9f0a9a9e87e3939a1b615f111dfa05  ripperdiagnostics/cyanrip-diagnostics-20261201T011929Z-securingpass.json
+ea4c7089bcce581de50f8b0d86c18be0d2f6d5e34a132973bf2f30889c9dfd9d  session/run/report.json
+b53b73fcfe29a0bf7a5b87ec089582a80f443c58f16f1b5053e6c450df174a21  session/run/transcript.txt
+b53b73fcfe29a0bf7a5b87ec089582a80f443c58f16f1b5053e6c450df174a21  session/transcript.txt
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+d313266d65f841f1bec861b8e4bda819b60e7d885179a37c2b9e8d91690b9daa  (not filed) COMPONENTS.json
+cdfa4fd49f071292dfcf2c4da9fc3ade61d9578d7d2d7ac216eadfe43faee240  (not filed) SETTINGS.json
+bafe27a0fd281826e87e2f7beb95f353a1d7dd497167de12a1eb8c3b7fc4935b  (not filed) album/full acceptance∶ angle‹bracket 20261130t231646 platterpus-fork-ged95bf2 CD1.platterpus.json
+8031a3bf727268aecca9b73574084f9e599572701f71d7291e56e7e0f8ef8a10  (not filed) session/artifacts/03platterpus/config.toml
+796735fc734a5fee6d5925f9b931e1f3f602e7cd06aeb836ee60f20d0f751887  (not filed) session/run/dialogdependencies-1-Dependency-check-complete.png
+44522572c17b3cf973bc5132d265671126ed1b72f18c5c9dff628b3b96d504a8  (not filed) session/run/dialogdependencies-2-Run-test-script.png
+4ab3dd39809a49115978af2e72cc15b9b4b853e84d78634b8d84f9295f929f50  (not filed) session/run/dialogdependencies.png
+b4481402edd7635494f7e343b13d51ad0dcacb4ad3a45224447aaa6dbaa14f80  (not filed) session/run/dialogdiagnostics-1-Diagnostics.png
+8d9919780658fcb90b640f625464f69a35dc4238565bde1fb6eebd30e0743453  (not filed) session/run/dialogdiagnostics-2-Run-test-script.png
+4ab3dd39809a49115978af2e72cc15b9b4b853e84d78634b8d84f9295f929f50  (not filed) session/run/dialogdiagnostics.png
+d5f11d2b2a6d25da6159cdd21d639b189f9a8bb7d50f700df638aa6d9201281b  (not filed) session/run/dialogdrive-1-Set-up-drive.png
+95f206b7df9cfa3ff56983beb7e06b02863492983f7f03e16752f0d51a7abf34  (not filed) session/run/dialogdrive-2-Run-test-script.png
+093a4e7d5dc3ba1e79814e3d65cc4dfb7cc8356ee4d1c2794389e30b9a22ab27  (not filed) session/run/dialogdrive.png
+4cc27885cc432cfe2db3332b03a46cb7a425a100b6f54d237cdba7bbdb1a45b1  (not filed) session/run/dialogsettings-1-Settings.png
+4f87e03fa656fb36d6099d654aec4c5616f74745ecffe34dbfacac3b300c7adb  (not filed) session/run/dialogsettings-2-Run-test-script.png
+093a4e7d5dc3ba1e79814e3d65cc4dfb7cc8356ee4d1c2794389e30b9a22ab27  (not filed) session/run/dialogsettings.png
+9657267bfa7959d0087b39f4d029ddb59cfce3da75fa02b8f635a5927c016084  (not filed) session/run/dialogsettingsok-1-Settings.png
+987fd4e51d056d95112c0ba8f35f3dd634620eff91aee28ac46518a41be6089d  (not filed) session/run/dialogsettingsok-2-QFrame.png
+cbccd8e27878679ce35f73ea45b3fe90d66e402761d13603e4c5c96fa5f8ea25  (not filed) session/run/dialogsettingsok-3-Run-test-script.png
+4ab3dd39809a49115978af2e72cc15b9b4b853e84d78634b8d84f9295f929f50  (not filed) session/run/dialogsettingsok.png
+
+# The archive as delivered.
+f1b53831292098d84d2b6d204b8d3f68f21bf329b9f807d7ef0e81f3970baee5  (not filed) bundle.tar.gz
