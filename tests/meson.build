@@ -1119,6 +1119,7 @@ rip_scenarios = [
     'abort_footer',
     'bad_sector',
     'failed_reads',
+    'lock_tray',
     'p0_bad_sector',
     'repeat_limit',
     'block_crcs',

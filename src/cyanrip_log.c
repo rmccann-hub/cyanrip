@@ -1494,6 +1494,16 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
     char recordable[64];
     cyanrip_log(ctx, 0, "Recordable:     %s\n",
                 crip_recordable_text(recordable, sizeof(recordable), ctx->disc_profile));
+    /* --lock-tray only (our round 44 lap 3 S18): what the lock cyanrip asked
+     * for came to, crip_tray_lock_text()'s wordings, which tests/drivecaps.c
+     * holds on every arm. */
+    if (ctx->tray_lock_asked) {
+        char tray[192];
+        cyanrip_log(ctx, 0, "Tray lock:      %s\n",
+                    crip_tray_lock_text(tray, sizeof(tray), ctx->tray_lock,
+                                        ctx->tray_lock_sense_read, ctx->tray_lock_sense,
+                                        ctx->tray_lock_sense_len, ctx->tray_lock_rc_text));
+    }
     print_cdtext(ctx);
     /* Name the library that actually encodes the audio, not just the ripper.
      * cyanrip encodes in-process through libavformat/libavcodec, so the FLAC

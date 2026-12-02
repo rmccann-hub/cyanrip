@@ -205,6 +205,7 @@ typedef struct cyanrip_settings {
     int prefer_ar_match; /* --prefer-accuraterip-match: at the -Z repeat limit, a read AccurateRip matches first */
     char *keep_every_read; /* --keep-every-read DIR: every distinct -Z read's audio, as WAV, in DIR */
     int read_vendor_settings; /* --read-vendor-settings: send a vendor's read-only settings query (drive_caps.h) */
+    int lock_tray;            /* --lock-tray: hold the tray shut from the open to the exit (crip_tray_lock()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
     int reread_until_ar; /* --reread-until-accuraterip: the AccurateRip confidence at which an
                           * agreement it does not match is overruled; 0 is off */
@@ -672,6 +673,15 @@ typedef struct cyanrip_ctx {
     enum CripAccurateStream accurate_stream; /* page 2Ah's declaration, or why there is none */
     int is_image;       /* The device is a disc image (crip_is_image_driver()) */
     int speed_failed;   /* -S was given and libcdio could not set the speed */
+    /* --lock-tray: what the first send came to, for `Tray lock:`; the
+     * sense libcdio held when it failed; libcdio's message for its return.
+     * tray_lock_asked is 0 without the flag, when no line prints. */
+    int tray_lock_asked;
+    enum CripTrayLock tray_lock;
+    enum CripSenseRead tray_lock_sense_read;
+    uint8_t tray_lock_sense[CRIP_SENSE_MAX];
+    int tray_lock_sense_len;
+    const char *tray_lock_rc_text;
     int disc_profile; /* the drive's current profile, or CRIP_PROFILE_IMAGE/_UNREADABLE */
     /* What the drive declares, asked in full and kept as it answered, for
      * the --diagnostics record (drive_caps.h): its INQUIRY, every feature,

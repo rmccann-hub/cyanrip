@@ -1,5 +1,16 @@
 Unreleased
 ==========
+**`--lock-tray` holds the drive's tray shut from the open to the exit** (our round 44 lap 3 S18, Platterpus's R223, accepted in their lap 4 S7; for `.37`). Opt-in and long-only. Once the drive opens, cyanrip sends PREVENT ALLOW MEDIUM REMOVAL (1Eh) with Prevent = 1, never persistent.
+- **The release:** Prevent = 0 on every exit cyanrip runs. `cyanrip_ctx_end()` sends it, which each return after the open passes through: a refusal, an error, the end of a rip, and the orderly stop after a first SIGINT or SIGTERM. An `atexit` handler covers libcdio's error exit, the one `exit()` after the open. It runs before an eject, which a held tray refuses. A second signal's `_exit()`, `abort()` and SIGKILL send nothing. A release that fails is said on stdout, since the log is closed by then.
+- **The header line, under the flag only:**
+  - `Tray lock:      held by cyanrip (--lock-tray)`.
+  - `Tray lock:      not held: the drive refused it (sense key <k>h, ASC <a>h, ASCQ <q>h)`, or the sense bytes when they are in neither of SPC's formats.
+  - Two forms S18 did not give, which our lap 5 sends:
+    - `not held: libcdio returned "<message>", with no sense data`, or `(sense data not read on this platform)` off Linux: with no sense, nothing says a drive answered.
+    - `not held: a disc image has no tray`.
+- **Held on an image:** `tests/badsector.c`'s `CRIP_TRAY_RC` answers as a drive would and logs each call's Prevent bit. `sc_lock_tray` reads the lock and its release at a rip's end, after `-l 9`'s refusal and after SIGTERM's stop. It also reads no call and no line without the flag. Revert-proved: with the release sending nothing, 3 checks fail; without the lock, 8. `tests/drivecaps.c` holds every wording.
+- **Records:** R43-4 closes; HW-26 keeps the drive's own answer, for the round's run. `seam-commands.md` §1b gains the flag's row, with Platterpus's cell open, in the text our lap 5 sends by its hash.
+
 **Platterpus's round 44 lap 4 is filed**, released by their operator, byte for byte from their `main` at `8ea22376` (12,815 bytes, sha256 `0b7ecea4…`); every intake check passes. It accepts all of our lap 3: everything `.37` builds (S12 to S18), every wording of S19 to S35 as given, and v12's `PROTOCOL.md` by its hash, which is our draft's. It asks nothing.
 - **Its claims about our tree check:** S1's size and hash of our lap 3 at `e380074`, and S13's v12 hash.
 - **What our lap 5 must say:** it accepts S16's shape, whose `cdb` `.37` does not carry (`8ed0f079`), so lap 5 amends S16 when it names `.37`.

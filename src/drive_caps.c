@@ -124,6 +124,48 @@ const char *crip_c2_text(int is_image, int caps_failed, int c2)
               : "not declared by drive (capabilities page, not measured)";
 }
 
+const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
+                                enum CripSenseRead sense_read,
+                                const uint8_t *sense, int sense_len,
+                                const char *rc_text)
+{
+    if (state == CRIP_TRAY_LOCK_HELD) {
+        snprintf(buf, size, "held by cyanrip (--lock-tray)");
+        return buf;
+    }
+    if (state == CRIP_TRAY_LOCK_IMAGE) {
+        snprintf(buf, size, "not held: a disc image has no tray");
+        return buf;
+    }
+    if (!rc_text)
+        rc_text = "an error";
+
+    /* The drive answered only when sense data came back. SPC's two formats
+     * give its key, ASC and ASCQ; any other is given as its bytes. */
+    if (sense_read == CRIP_SENSE_READ_PRESENT && sense && sense_len > 0) {
+        const int code = sense[0] & 0x7f;
+        if ((code == 0x70 || code == 0x71) && sense_len >= 14) {
+            snprintf(buf, size, "not held: the drive refused it (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
+                     sense[2] & 0x0f, sense[12], sense[13]);
+        } else if ((code == 0x72 || code == 0x73) && sense_len >= 4) {
+            snprintf(buf, size, "not held: the drive refused it (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
+                     sense[1] & 0x0f, sense[2], sense[3]);
+        } else {
+            int n = snprintf(buf, size, "not held: the drive refused it (sense");
+            for (int i = 0; i < sense_len && n > 0 && (size_t)n < size; i++)
+                n += snprintf(buf + n, size - n, " %02x", sense[i]);
+            if (n > 0 && (size_t)n < size)
+                snprintf(buf + n, size - n, ")");
+        }
+    } else if (sense_read == CRIP_SENSE_READ_NOT_ASKED) {
+        snprintf(buf, size, "not held: libcdio returned \"%s\" (sense data not read on this platform)",
+                 rc_text);
+    } else {
+        snprintf(buf, size, "not held: libcdio returned \"%s\", with no sense data", rc_text);
+    }
+    return buf;
+}
+
 const char *crip_accurate_stream_text(enum CripAccurateStream s)
 {
     switch (s) {

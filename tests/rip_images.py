@@ -9640,6 +9640,93 @@ def sc_failed_reads():
                  f"are {fr[:2]!r}")
 
 
+def sc_lock_tray():
+    """--LOCK-TRAY HOLDS THE TRAY FROM THE OPEN AND RELEASES IT ON EACH EXIT.
+
+    Our round 44 lap 3 S18, Platterpus's R223, accepted in their lap 4 S7.
+    An image driver sends no MMC command, so on its own an image reaches only
+    the image form. tests/badsector.c's CRIP_TRAY_RC makes libcdio's
+    mmc_prevent_allow_medium_removal() answer as a drive would and logs each
+    call's Prevent bit, so the lock's life is read from the calls themselves:
+      * without the flag: no `Tray lock:` line and no call;
+      * an image, no shim: `not held: a disc image has no tray`;
+      * held: the held line, then Prevent 1 and, at the end of the rip, 0;
+      * refused with sense: the shim's key, ASC and ASCQ in the line, and no
+        release, since nothing was held;
+      * held, then a refusal after the open (-l 9, exit 64), which comes
+        before the header prints: released;
+      * held, then SIGTERM's orderly stop (exit 143): released.
+    The release from atexit after libcdio's error exit is not reached here;
+    a drive's own answer is the round's run's (a new *Needs a drive* row).
+    """
+    def rip(tag, extra, env=None):
+        out = WORK / f"out_lock_tray_{tag}"
+        try:
+            ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                           *extra, "-o", "pcm", "-D", out, "-F", "{track}",
+                           env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"lock_tray: {tag}: the rip did not return")
+            return None, ""
+        return ec, log
+
+    def tray_lines(log):
+        return [ln for ln in log.splitlines() if ln.startswith("Tray lock:")]
+
+    ec, log = rip("none", [])
+    if tray_lines(log):
+        fail(f"lock_tray: without the flag, the header has {tray_lines(log)!r}")
+    ec, log = rip("image", ["--lock-tray"])
+    if tray_lines(log) != ["Tray lock:      not held: a disc image has no tray"]:
+        fail(f"lock_tray: an image without the shim gives {tray_lines(log)!r}")
+
+    needs_preload_shim("lock_tray")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    raisesig = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not shim or not Path(shim).exists() or not raisesig or not Path(raisesig).exists():
+        fail(f"lock_tray: a shim was not built or not passed ({shim!r}, {raisesig!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+
+    def shimmed(tag, extra, rc, want_ec, want_calls, want_line, more=None, preload=shim):
+        calls = WORK / f"lock_tray_{tag}.calls"
+        calls.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=preload, CRIP_TRAY_RC=str(rc),
+                   CRIP_TRAY_OUT=str(calls), ASAN_OPTIONS=asan, **(more or {}))
+        ec, log = rip(tag, extra, env)
+        if ec is None:
+            return
+        got = calls.read_text(encoding="utf-8").split() if calls.exists() else []
+        if ec != want_ec:
+            fail(f"lock_tray: {tag}: exit {ec}, want {want_ec}")
+        if got != want_calls:
+            fail(f"lock_tray: {tag}: the drive was sent {got}, want {want_calls}")
+        want_lines = [want_line] if want_line else []
+        if tray_lines(log) != want_lines:
+            fail(f"lock_tray: {tag}: the header has {tray_lines(log)!r}, "
+                 f"want {want_lines!r}")
+
+    held = "Tray lock:      held by cyanrip (--lock-tray)"
+    shimmed("held", ["--lock-tray"], 0, 0, ["prevent=1", "prevent=0"], held)
+    # Fixed format, ILLEGAL REQUEST, INVALID FIELD IN CDB: bytes 2, 12, 13.
+    sense = "700005000000000a000000002400000000000000"
+    raw = bytes.fromhex(sense)
+    shimmed("refused", ["--lock-tray"], -1, 0, ["prevent=1"],
+            f"Tray lock:      not held: the drive refused it (sense key "
+            f"{raw[2] & 0x0f:X}h, ASC {raw[12]:02X}h, ASCQ {raw[13]:02X}h)",
+            more={"CRIP_BAD_SENSE": sense})
+    # Refused before the header prints, so no line; the lock is released.
+    shimmed("refusal", ["--lock-tray", "-l", "9"], 0, 64,
+            ["prevent=1", "prevent=0"], None)
+    marker = WORK / "lock_tray_sigterm.raised"
+    marker.unlink(missing_ok=True)
+    shimmed("sigterm", ["--lock-tray"], 0, 143, ["prevent=1", "prevent=0"], held,
+            more={"CRIP_RAISE_ON": "Flushing encoders", "CRIP_RAISE_OUT": str(marker)},
+            preload=f"{shim}:{raisesig}")
+    if not marker.exists():
+        fail("lock_tray: sigterm: the signal shim never fired, so no stop was tested")
+
+
 def sc_p0_bad_sector():
     """WITH PARANOIA DISABLED, ONE UNREADABLE SECTOR NO LONGER HANGS THE RIP.
 

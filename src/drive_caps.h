@@ -91,6 +91,35 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
  * beside it, which that reader takes as `unknown` with its reason. */
 const char *crip_c2_text(int is_image, int caps_failed, int c2);
 
+/* --LOCK-TRAY: WHAT THE TRAY LOCK CYANRIP ASKED FOR CAME TO (our round 44 lap
+ * 3 S18, Platterpus's R223, accepted in their lap 4 S7). After the drive
+ * opens, cyanrip sends PREVENT ALLOW MEDIUM REMOVAL (1Eh) with Prevent = 1,
+ * and Prevent = 0 on each exit it runs. The header's `Tray lock:` line says
+ * which of these the first send came to, and is printed only under the flag.
+ *
+ * `held` is libcdio's success. `refused` is any other answer, given with the
+ * sense data libcdio held when there was one, since only then did a drive
+ * answer: with none, the line names libcdio's return and claims no refusal
+ * by the drive. `image` is a disc image, which libcdio's image drivers send
+ * no command to. The last two are wordings S18 did not give, which our
+ * round 44 lap 5 sends. */
+enum CripTrayLock {
+    CRIP_TRAY_LOCK_HELD,
+    CRIP_TRAY_LOCK_REFUSED,
+    CRIP_TRAY_LOCK_IMAGE,
+};
+enum CripSenseRead {
+    CRIP_SENSE_READ_NONE,     /* libcdio returned no sense data */
+    CRIP_SENSE_READ_PRESENT,  /* sense[0..sense_len) is what it returned */
+    CRIP_SENSE_READ_NOT_ASKED /* not asked on this platform (cyanrip_main.c) */
+};
+/* `rc_text` is libcdio's cdio_driver_errmsg() for the return, used only when
+ * no sense data names the drive's answer. */
+const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
+                                enum CripSenseRead sense_read,
+                                const uint8_t *sense, int sense_len,
+                                const char *rc_text);
+
 /* WHAT THE DRIVE DECLARES, ASKED IN FULL AND KEPT AS IT ANSWERED (round 38,
  * for +platterpus.30; docs/history/2026-11-04-drive-settings.md). Three
  * standard read-only commands any MMC drive answers, new or legacy: INQUIRY,
