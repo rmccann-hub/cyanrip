@@ -1,7 +1,7 @@
 # What this fork carries over upstream
 
 Made on 2026-11-16 for `docs/OPEN-ITEMS.md` US-18. It answers P7 of
-`docs/handshake/PROPOSAL-operator-seam-automation.md` (the patches we carry,
+`docs/history/PROPOSAL-operator-seam-automation.md` (the patches we carry,
 *"each with a retirement condition: landed upstream, superseded, or no longer
 needed"*) and §7 of `docs/history/upstream-audit-2026-08-21-prs-and-forks.md`
 (an index of what upstream could take). It has four lists: code carried from

@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`PROPOSAL-operator-seam-automation.md` archived unchanged** to `docs/history/` (R43-9), byte for byte (sha256 `ee5134f7…` before and after), as both sides agreed (our round 43 lap 1 S33, Platterpus's lap 2 S26 of round 44); its open part became `docs/upstream/carried-patches.md`, which now names the new path. Platterpus archives theirs in the commit that files our lap 3, and the row closes then.
+
 **Upstream reports 36 to 38 drafted, each run on a build of upstream's `648b1dd`** (`docs/upstream/defect-reports.md`, our round 44 lap 1 S28). They come from UP-5 to UP-7, the three defects of ours that upstream has too, and each was reproduced on disc images, nothing on a drive:
 - **36:** a metadata key reaches the CUE sheet as typed (`src/cue_writer.c:98-102`), so an `-a` key with a line break writes a line of its own, a second `TITLE` among them. Our `52ebaff` is the fix.
 - **37:** `Appended:` and `Prepended:` count frames and call them silence (`src/cyanrip_log.c:51-52`, `:65-66`), so 667 samples are logged as `2 frames of silence`. Our `b7d0929` is the fix.
