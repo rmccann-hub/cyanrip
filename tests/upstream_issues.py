@@ -154,6 +154,28 @@ with tempfile.TemporaryDirectory(prefix="upstream-issues-") as tmp:
         else:
             print(f"ok   {name} fails --check, saying so")
 
+# Every commit ID a report gives is a link, whatever its length. Until
+# 2026-12-02 only IDs of exactly seven characters were, so reports 33 and 34's
+# eight-character `55bd3235`, `7a318ecb`, `21513c49` and `85346ac1` rendered as
+# plain text. An ID counts only if it names a commit this clone reaches; one
+# already inside a link is followed by "](".
+unlinked = []
+seen = 0
+for tok in sorted(set(re.findall(r"(?<!\[)`([0-9a-f]{8,12})`(?!\]\()", have))):
+    if git("cat-file", "-e", tok + "^{commit}").returncode == 0:
+        unlinked.append(tok)
+for tok in set(re.findall(r"\[`([0-9a-f]{8,12})`\]\(", have)):
+    seen += 1
+if unlinked:
+    fail(f"commit IDs longer than seven characters left unlinked: "
+         f"{', '.join(unlinked)}")
+elif not seen:
+    print("UNPROBED: no commit ID longer than seven characters in the file, "
+          "linked or not")
+else:
+    print(f"ok   every commit ID longer than seven characters is linked "
+          f"({seen} distinct)")
+
 if failures:
     print(f"{failures} failure(s)")
     sys.exit(1)

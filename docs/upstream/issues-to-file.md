@@ -1799,8 +1799,8 @@ same, with `An unknown option was passed in to libcurl`, and its log file says
 
 **What the fork did:** its `.36`, agreed with its consumer, Platterpus, in
 the fork's round 43 (lap 1 S26 and S27), changes both paths.
-`55bd3235` ("Print a failed AccurateRip lookup on one line, with no lone !")
-prints the message on one line, and `7a318ecb` ("Log AccurateRip as error when
+[`55bd3235`](https://github.com/rmccann-hub/cyanrip/commit/55bd3235) ("Print a failed AccurateRip lookup on one line, with no lone !")
+prints the message on one line, and [`7a318ecb`](https://github.com/rmccann-hub/cyanrip/commit/7a318ecb) ("Log AccurateRip as error when
 its Content-Type cannot be read") sets the status on the second path. Run the
 same way on the fork's build, each path prints one line, `Unable to get
 AccuRIP DB data: Couldn't connect to server` on the first and `... An unknown
@@ -1917,10 +1917,10 @@ rip no longer fails", 2026-11-16):
 That fix reached JPEG XL alone. The other four were found while this report
 was drafted, on 2026-11-26, and the fork's `.36` fixes them:
 
-- `21513c49` ("Save Targa, JPEG 2000, Sun Raster and JPEG-LS covers as files")
+- [`21513c49`](https://github.com/rmccann-hub/cyanrip/commit/21513c49) ("Save Targa, JPEG 2000, Sun Raster and JPEG-LS covers as files")
   adds the four cases this report tries below. Each cover is saved
   byte-identical to its source, and the rip exits 0.
-- `85346ac1` ("Refuse at load a cover no muxer can save as a file") checks
+- [`85346ac1`](https://github.com/rmccann-hub/cyanrip/commit/85346ac1) ("Refuse at load a cover no muxer can save as a file") checks
   the name with `av_guess_format()` when the cover is loaded, as this
   report's last paragraph suggests. An HEVC cover, which would be saved as
   `Front.heif`, now stops with `Unsupported cover image: HEVC, which this
