@@ -290,7 +290,8 @@ static Mb5Metadata mb_query(cyanrip_ctx *ctx, Mb5Query query, const char *entity
         if (!busy || (i == MB_MAX_RETRIES))
             break;
 
-        cyanrip_log(ctx, 0, "Retrying in %i seconds (attempt %i out of %i)...\n",
+        /* F27, our round 44 lap 3 S35. */
+        cyanrip_log(ctx, 0, "Retrying in %i seconds (attempt %i of %i; -N skips MusicBrainz)...\n",
                     MB_RETRY_DELAY_MS / 1000, i + 2, MB_MAX_RETRIES + 1);
 
         if (mb_wait(MB_RETRY_DELAY_MS))

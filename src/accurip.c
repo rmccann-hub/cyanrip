@@ -300,7 +300,7 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     uint32_t id_type_1, id_type_2, cddb_id;
     int audio_tracks = crip_get_accurip_ids(ctx, &id_type_1, &id_type_2, &cddb_id);
     if (!audio_tracks) {
-        cyanrip_log(ctx, 0, "Disc has no audio tracks, skipping AccuRIP DB!\n");
+        cyanrip_log(ctx, 0, "AccurateRip not looked up: the disc has no audio tracks.\n");
         goto end;
     }
 
@@ -309,7 +309,7 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
      * (US-42; our round 42 lap 1 S28). libcurl's own words for its failed
      * initialisation, in the line a failed lookup already prints. */
     if (!curl_ctx) {
-        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
+        cyanrip_log(ctx, 0, "AccurateRip lookup failed: %s\n",
                     curl_easy_strerror(CURLE_FAILED_INIT));
         ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
@@ -366,15 +366,15 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
 
     CURLcode res = curl_easy_perform(curl_ctx);
     if (res != CURLE_OK && rctx.too_big) {
-        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: the response is "
-                    "larger than %i MiB!\n", ACCURIP_MAX_BYTES >> 20);
+        cyanrip_log(ctx, 0, "AccurateRip lookup failed: the response is "
+                    "larger than %i MiB\n", ACCURIP_MAX_BYTES >> 20);
         ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
     }
     if (res != CURLE_OK) {
         /* Filter out the majority of 404 errors here */
         if (res == CURLE_HTTP_RETURNED_ERROR) {
-            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: missing entry!\n");
+            cyanrip_log(ctx, 0, "AccurateRip has no entry for this disc.\n");
             ctx->ar_db_status = CYANRIP_ACCUDB_NOT_FOUND;
             goto end;
         }
@@ -386,13 +386,13 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
         if (len && errbuf[len - 1] == '\n')
             errbuf[--len] = '\0';
         if (len)
-            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n", errbuf);
+            cyanrip_log(ctx, 0, "AccurateRip lookup failed: %s\n", errbuf);
         else
             /* One line, as the branch above prints: this format and the
              * Content-Type one below ended `\n!\n`, so each was followed by
              * a line holding only `!` (our round 42 lap 1 S26, which
              * Platterpus's lap 2 S16 accepted; upstream report 33) */
-            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
+            cyanrip_log(ctx, 0, "AccurateRip lookup failed: %s\n",
                         curl_easy_strerror(res));
         ctx->ar_db_status = CYANRIP_ACCUDB_ERROR;
         goto end;
@@ -402,7 +402,7 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     char *content_type = NULL;
     res = curl_easy_getinfo(curl_ctx, CURLINFO_CONTENT_TYPE, &content_type);
     if (res != CURLE_OK) {
-        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: %s\n",
+        cyanrip_log(ctx, 0, "AccurateRip lookup failed: %s\n",
                     curl_easy_strerror(res));
         /* The query was made and failed, as above: the status was left at
          * the zero the context starts with, CYANRIP_ACCUDB_DISABLED, so the
@@ -418,7 +418,7 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
      * A 200 with no body is no entry (upstream's 76dcd5d), and a missing
      * Content-Type is not the binary type (crip_ar_type_is_binary()). */
     if (!rctx.data) {
-        cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: missing entry!\n");
+        cyanrip_log(ctx, 0, "AccurateRip has no entry for this disc.\n");
         ctx->ar_db_status = CYANRIP_ACCUDB_NOT_FOUND;
         goto end;
     } else if (!crip_ar_type_is_binary(content_type)) {
@@ -432,7 +432,7 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
         if (html_loc) {
             /* If we have "html" in the first 64 bytes its likely an error.
              * This is painful to write. */
-            cyanrip_log(ctx, 0, "Unable to get AccuRIP DB data: missing entry!\n");
+            cyanrip_log(ctx, 0, "AccurateRip has no entry for this disc.\n");
             ctx->ar_db_status = CYANRIP_ACCUDB_NOT_FOUND;
             goto end;
         }
@@ -443,10 +443,10 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
     int perr = crip_parse_accurip(ctx, rctx.data, rctx.size, audio_tracks,
                                   id_type_1, id_type_2, cddb_id);
     if (perr == AVERROR_INVALIDDATA) {
-        cyanrip_log(ctx, 0, "AccuRIP DB data error, got unexpected number of bytes!\n");
+        cyanrip_log(ctx, 0, "AccurateRip lookup failed: the response has an unexpected number of bytes\n");
         goto end;
     } else if (perr < 0) {
-        cyanrip_log(ctx, 0, "Unable to read AccuRIP DB data: %s!\n", av_err2str(perr));
+        cyanrip_log(ctx, 0, "AccurateRip lookup failed: %s\n", av_err2str(perr));
         goto end;
     }
 

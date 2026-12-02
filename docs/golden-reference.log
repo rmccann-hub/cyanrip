@@ -1,4 +1,4 @@
-cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g8ed0f07)
+cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g308fd8e)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 2 -G -F {track} -L reference -M sheet -P 0 --consumer platterpus/0.6.4b12 -t 1=isrc=AAAAA0000001 -t 2=isrc=BBBBB0000002 -t 3=isrc=CCCCC0000003 -D o --diagnostics reference.diagnostics.json
 Handshake:      round 44 lap 3 OPEN, verdict OPEN -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
@@ -37,7 +37,7 @@ Total time:     00:08.00
 Checking pregap.bin for cdrom...
 
 Opening drive...
-No MusicBrainz release ID at cover art lookup, cannot search Cover Art DB!
+Cover art not looked up: no MusicBrainz release ID.
 --- end of pre-log output ---
 Gaps:
     150 frame pregap in track 1, unmerged
@@ -84,9 +84,9 @@ Summary:
     True peak level:   0.0 dBFS
     Integrated loudness (R128): -7.7 LUFS
     Loudness range (R128):      20.0 LU (-27.7 to -7.7 LUFS)
-    Extraction speed:  538.4x
-    Elapsed:            0.06 s
-    Kept read began:    2026-12-02T20:29:54Z
+    Extraction speed:  802.8x
+    Elapsed:            0.04 s
+    Kept read began:    2026-12-02T23:07:22Z
     Pregap LSN:  0 (duration: 00:04.00)
     Pregap length: 300 frames
     Pregap source: TOC
@@ -96,10 +96,10 @@ Summary:
 
   EAC CRC32:     D36D9296 (after 3 rips)
   Secure re-read:  converged after 3 reads
-  Accurip:       disabled
-    Accurip v1:  BAE96A9D
-    Accurip v2:  C0772401
-    Accurip 450: 00000000
+  AccurateRip:   disabled
+    AccurateRip v1:  BAE96A9D
+    AccurateRip v2:  C0772401
+    AccurateRip 450: 00000000
 
   Metadata:
     TRACK:                         1
@@ -111,7 +111,7 @@ Summary:
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          AAAAA0000001
-    CREATION_TIME:                 2026-12-02T20:29:54+00:00
+    CREATION_TIME:                 2026-12-02T23:07:22+00:00
     REPLAYGAIN_TRACK_GAIN:         -10.29 dB
     R128_TRACK_GAIN:               -1355
     REPLAYGAIN_TRACK_RANGE:        20.00 dB
@@ -161,9 +161,9 @@ Summary:
     True peak level:   0.3 dBFS
     Integrated loudness (R128): -6.8 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  297.5x
-    Elapsed:            0.06 s
-    Kept read began:    2026-12-02T20:29:54Z
+    Extraction speed:  517.7x
+    Elapsed:            0.03 s
+    Kept read began:    2026-12-02T23:07:22Z
     Pregap LSN:  300 (duration: 00:01.00)
     Pregap length: 75 frames
     Pregap source: TOC
@@ -172,10 +172,10 @@ Summary:
 
   EAC CRC32:     07B89F6F (after 3 rips)
   Secure re-read:  converged after 3 reads
-  Accurip:       disabled
-    Accurip v1:  7A5C1F5E
-    Accurip v2:  EE56C11B
-    Accurip 450: 00000000
+  AccurateRip:   disabled
+    AccurateRip v1:  7A5C1F5E
+    AccurateRip v2:  EE56C11B
+    AccurateRip 450: 00000000
 
   Metadata:
     TRACK:                         2
@@ -187,7 +187,7 @@ Summary:
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          BBBBB0000002
-    CREATION_TIME:                 2026-12-02T20:29:54+00:00
+    CREATION_TIME:                 2026-12-02T23:07:22+00:00
     REPLAYGAIN_TRACK_GAIN:         -11.19 dB
     R128_TRACK_GAIN:               -1584
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -237,9 +237,9 @@ Summary:
     True peak level:   -11.3 dBFS
     Integrated loudness (R128): -22.6 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  252.8x
+    Extraction speed:  430.3x
     Elapsed:            0.02 s
-    Kept read began:    2026-12-02T20:29:54Z
+    Kept read began:    2026-12-02T23:07:22Z
     Pregap LSN:  unknown (sub-channel unreadable)
     Pregap search: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off; LSN 376 to 524 undecided
     Start LSN:   525
@@ -247,10 +247,10 @@ Summary:
 
   EAC CRC32:     CC206A3D (after 3 rips)
   Secure re-read:  converged after 3 reads
-  Accurip:       disabled
-    Accurip v1:  CEDEB120
-    Accurip v2:  E856170A
-    Accurip 450: 00000000
+  AccurateRip:   disabled
+    AccurateRip v1:  CEDEB120
+    AccurateRip v2:  E856170A
+    AccurateRip 450: 00000000
 
   Metadata:
     TRACK:                         3
@@ -262,7 +262,7 @@ Summary:
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          CCCCC0000003
-    CREATION_TIME:                 2026-12-02T20:29:54+00:00
+    CREATION_TIME:                 2026-12-02T23:07:22+00:00
     REPLAYGAIN_TRACK_GAIN:         4.63 dB
     R128_TRACK_GAIN:               2465
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -306,5 +306,5 @@ Ripping errors: 0
 Encoder errors: none; 3 tracks encoded
 Read stalls:    none (no read exceeded 10s)
 Rip completed:  yes (3 of 3 tracks)
-Ripping finished at 2026-12-02T20:29:54+00:00
-Log FUN512: S.17jkKCv0.u9C1ZtatkE2KtB2d4cgoSz7b9_sEtIHbeuoWNYAqB_gYArVrG66cFkgzE59Rt6VTJwxavNuLExA
+Ripping finished at 2026-12-02T23:07:22+00:00
+Log FUN512: kL4qRf902y_wkowPjl4eCWXXsPHTWI86mYcw6SBTfI3BPeh_skrcTx_k3eegWLBSoxwLBVdHzPYUe8IzlQUsNA

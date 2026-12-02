@@ -241,6 +241,13 @@ for line, want in [
      "accurately ripped)\n", "450 match, confidence 200"),
     ("    Accurip v1:  1B28C061 (not found, either a new pressing, or bad rip)\n",
      "v1 not found"),
+    # `.37`'s spelling (our round 44 lap 3 S25): the same verdicts, read alike
+    ("    AccurateRip 450: 57722DDE (matches AccurateRip, confidence 200, one "
+     "frame only; whole-track checksums not found)\n", "450 match, confidence 200"),
+    ("    AccurateRip v1:  5D3C90CB (accurately ripped, confidence 129)\n",
+     "v1 match, confidence 129"),
+    ("    AccurateRip v2:  757AAD2D (not found, either a new pressing, or bad rip)\n",
+     "v2 not found"),
 ]:
     got = _mod.ar_summary(line)
     check(got == want, f"{line.strip()!r} read as {got!r}, want {want!r}")

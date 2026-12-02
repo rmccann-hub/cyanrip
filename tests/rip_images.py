@@ -1436,7 +1436,7 @@ def sc_deemph_with_hdcd():
                           ("hb_off", "hdcd"), ("hb_plain", None)):
         f = WORK / f"out_{name}" / "log.log"
         text = f.read_text(encoding="utf-8") if f.exists() else ""
-        blocks = len(re.findall(r"^  Accurip:       ", text, re.M))
+        blocks = len(re.findall(r"^  AccurateRip:   ", text, re.M))
         got = re.findall(r"^  Filtered:      (.*)$", text, re.M)
         want = [] if filters is None else [filters + tail] * blocks
         if not blocks or got != want:
@@ -3326,7 +3326,7 @@ def sc_early_log():
     _, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-s", "0", "-P", "0",
                   "-o", "flac", "-D", WORK / "out_earlydiag", "-F", "{track}",
                   "-L", "log")
-    diag = "No MusicBrainz release ID at cover art lookup, cannot search Cover Art DB!"
+    diag = "Cover art not looked up: no MusicBrainz release ID."
     if diag not in out:
         fail(f"early_log: {diag!r} not printed at all -- probe is stale")
     elif diag not in (WORK / "out_earlydiag" / "log.log").read_text(encoding="utf-8"):
@@ -5210,7 +5210,7 @@ def sc_diag_record_v8():
     rec = dd / "f.json"
     ec, out = crip("-d", WORK / "basic.cue", "-f", "-N", "--diagnostics", rec, cwd=dd,
                    env=offline)
-    printed = "No track had AccuRip entry, cannot find offset!" in out
+    printed = "No track has an AccurateRip entry, so the offset cannot be found." in out
     got = json.loads(rec.read_text(encoding="utf-8"))["offset_search"]
     if not printed or got != {"result": "no AccurateRip entry",
                               "offset_samples": None, "confidence": None}:
@@ -5735,7 +5735,7 @@ def sc_probe_runs_open_no_logfile():
     runs = (("-I", ("-I", "-N", "-A", "-U"), "DiscID:", 0, None),
             ("-J", ("-J", "-N", "-A", "-U"), "DiscID:", 0,
              "Rip completed:  no (cue sheet only, 0 of 2 tracks)"),
-            ("-f", ("-f", "-N"), "Searching for drive offset", 1,
+            ("-f", ("-f", "-N"), "Searching for the drive offset", 1,
              "Rip completed:  no (offset search only, 0 of 2 tracks)"))
     for flag, args, witness, want_ec, footer in runs:
         d = WORK / f"nolog_{flag[1:]}"
@@ -7754,7 +7754,7 @@ def sc_contract_fatal_inventory():
     #     and the row vanished from P5a while the source still printed it.
     #     Platterpus names this string in a test of theirs
     #     (platterpus@785925a:tests/test_ripper_error_surfacing.py:362).
-    for probe in ("AccuRIP DB data error, got unexpected number of bytes!",):
+    for probe in ("AccurateRip lookup failed: the response has an unexpected number of bytes",):
         if probe not in p5 and probe not in p5a:
             fail(f"contract_fatal_inventory: {probe!r} is in neither P5 nor "
                  "P5a, so a consumer's error matcher built from them loses it")
@@ -9640,6 +9640,65 @@ def sc_failed_reads():
                  f"are {fr[:2]!r}")
 
 
+def sc_open_and_offset_hints():
+    """A CAUSE AND A NEXT STEP AFTER A FAILED OPEN AND AN UNSET OFFSET (F1, F3).
+
+    Our round 44 lap 3 S20 and S21, accepted in Platterpus's lap 4 S8, for
+    `.37`. Each new line follows the unchanged one it explains, at column 0,
+    with the exit as before:
+      * a path that does not exist: `open(2) of <path>: <the system's
+        reason>`, the reason checked against Python's own strerror;
+      * a file libcdio refuses but the system opens: `open(2) of <path>:
+        succeeded, so the refusal is libcdio's (any lines above are its own)`;
+      * an unset offset on a drive: the `-f` hint. Only a drive reaches that
+        refusal, so tests/imagecap.c reports the image as one
+        (CRIP_IMAGE_AS_DRIVE) with the ISRC bit a drive sets.
+    The group line needs a permission refusal by someone outside the group,
+    which a suite running as root never gets; a run as `nobody` showed it
+    while this was built.
+    """
+    missing = WORK / "no_such_drive"
+    ec, out = crip("-d", missing, "-N", "-A", "-U", "-s", "0")
+    lines = out.splitlines()
+    want = [f"Unable to open device: {missing}",
+            f"open(2) of {missing}: {os.strerror(errno.ENOENT)}"]
+    at = [i for i, ln in enumerate(lines) if ln == want[0]]
+    if ec != 74 or len(at) != 1 or lines[at[0] + 1:at[0] + 2] != want[1:]:
+        fail(f"open_and_offset_hints: a missing path exits {ec} and prints "
+             f"{lines[at[0]:at[0] + 2] if at else lines[-3:]!r}, want {want!r} at 74")
+
+    plain = WORK / "plain_not_a_disc.txt"
+    plain.write_text("not a disc image\n", encoding="utf-8")
+    ec, out = crip("-d", plain, "-N", "-A", "-U", "-s", "0")
+    want = (f"open(2) of {plain}: succeeded, so the refusal is libcdio's "
+            f"(any lines above are its own)")
+    if ec != 74 or want not in out.splitlines():
+        fail(f"open_and_offset_hints: a file libcdio refuses exits {ec} without "
+             f"{want!r}")
+
+    needs_preload_shim("open_and_offset_hints")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"open_and_offset_hints: the imagecap shim was not built or not passed ({cap!r})")
+        return
+    marker = WORK / "offset_hint.cap"
+    env = dict(os.environ, LD_PRELOAD=cap, CRIP_IMAGE_AS_DRIVE="1",
+               CRIP_IMAGE_CAP_OUT=str(marker),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-o", "pcm",
+                   "-D", WORK / "out_offset_hint", env=env)
+    lines = out.splitlines()
+    gate = "Offset is unset! To continue with an offset of 0, run with -s 0!"
+    hint = "Find this drive's offset with -f, on a disc AccurateRip knows, then pass it with -s."
+    at = [i for i, ln in enumerate(lines) if ln == gate]
+    if not marker.exists():
+        fail("open_and_offset_hints: the shim added no ISRC bit, so the gate was not tested")
+    elif ec != 64 or len(at) != 1 or lines[at[0] + 1:at[0] + 2] != [hint]:
+        fail(f"open_and_offset_hints: an unset offset on a drive exits {ec} and "
+             f"prints {lines[at[0]:at[0] + 2] if at else 'no gate'!r}, want the "
+             f"gate then {hint!r} at 64")
+
+
 def sc_lock_tray():
     """--LOCK-TRAY HOLDS THE TRAY FROM THE OPEN AND RELEASES IT ON EACH EXIT.
 
@@ -10418,7 +10477,7 @@ def sc_offset_search():
             shutil.rmtree(out, ignore_errors=True)
             ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-U", "-s", str(shift),
                             "-o", "wav", "-D", out, "-L", "log", env=env)
-            crcs = re.findall(r"^\s*Accurip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
+            crcs = re.findall(r"^\s*AccurateRip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
             url = urls.read_text(encoding="utf-8") if urls.exists() else ""
             ids = re.findall(r"dBAR-(\d{3})-([0-9a-f]{8})-([0-9a-f]{8})-([0-9a-f]{8})\.bin", url)
             if len(crcs) != 3 or len(set(crcs)) != 1 or crcs[0] == "00000000" or len(ids) != 1:
@@ -10500,7 +10559,7 @@ def sc_offset_search_frame_edge():
         shutil.rmtree(out, ignore_errors=True)
         ec, text = crip("-d", WORK / "edge.cue", "-N", "-U", "-s", str(shift),
                         "-o", "wav", "-D", out, "-L", "log", env=env)
-        crcs = re.findall(r"^\s*Accurip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
+        crcs = re.findall(r"^\s*AccurateRip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
         url = urls.read_text(encoding="utf-8") if urls.exists() else ""
         ids = re.findall(r"dBAR-(\d{3})-([0-9a-f]{8})-([0-9a-f]{8})-([0-9a-f]{8})\.bin", url)
         if ec != 0 or len(crcs) != 3 or len(set(crcs)) != 1 or crcs[0] == "00000000" \
@@ -10600,7 +10659,7 @@ def sc_accuraterip_lookup_failed():
         lines = text.splitlines()
         log = ((out / "log.log").read_text(encoding="utf-8", errors="replace")
                if (out / "log.log").exists() else "").splitlines()
-        head = "Unable to get AccuRIP DB data: "
+        head = "AccurateRip lookup failed: "
         at = [i for i, ln in enumerate(lines) if ln.startswith(head)]
         if ec != 0 or len(at) != 1 or not log:
             fail(f"accuraterip_lookup_failed: {mode}: exit {ec}, {len(at)} line(s) "
@@ -10642,7 +10701,7 @@ def sc_accuraterip_lookup_failed():
     text = r.stdout.decode(errors="replace")
     summary = re.search(r"ERROR SUMMARY: (\d+) errors", text)
     if r.returncode != 0 or not summary or summary.group(1) != "0" or \
-       "Unable to get AccuRIP DB data: " not in text:
+       "AccurateRip lookup failed: " not in text:
         report = [ln for ln in text.splitlines() if "uninitialised" in ln
                   or "crip_fill_accurip" in ln][:6]
         fail(f"accuraterip_lookup_failed: under memcheck, with the error buffer "
@@ -12595,7 +12654,7 @@ def sc_progress_rate():
         """(frames at the last line drawn before the signal, frames at the
         last line drawn before the stop line), or None."""
         stop = text.find("Stopping, ripping incomplete!")
-        quit_at = text.find("Trying to quit")
+        quit_at = text.find("Stopping after this read; press Ctrl-C again")
         if stop < 0 or quit_at < 0:
             return None
         before = _progress_draws(text[:quit_at])

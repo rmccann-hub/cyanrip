@@ -1103,7 +1103,7 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
         av_bprint_finalize(&where, NULL);
     }
 
-    cyanrip_log(ctx, 0, "  Accurip:       %s",
+    cyanrip_log(ctx, 0, "  AccurateRip:   %s",
                 ctx->settings.disable_accurip ? "disabled" :
                 has_ar ? "disc found in database" : "not found");
     if (has_ar)
@@ -1115,7 +1115,7 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
         int match_v1 = has_ar ? crip_find_ar(t, t->acurip_checksum_v1, 0) : 0;
         int match_v2 = has_ar ? crip_find_ar(t, t->acurip_checksum_v2, 0) : 0;
 
-        cyanrip_log(ctx, 0, "    Accurip v1:  %08X", t->acurip_checksum_v1);
+        cyanrip_log(ctx, 0, "    AccurateRip v1:  %08X", t->acurip_checksum_v1);
         if (has_ar && match_v1 > 0)
             cyanrip_log(ctx, 0, " (accurately ripped, confidence %i)\n", match_v1);
         else if (has_ar && (match_v2 < 1))
@@ -1123,7 +1123,7 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
         else
             cyanrip_log(ctx, 0, "\n");
 
-        cyanrip_log(ctx, 0, "    Accurip v2:  %08X", t->acurip_checksum_v2);
+        cyanrip_log(ctx, 0, "    AccurateRip v2:  %08X", t->acurip_checksum_v2);
         if (has_ar && (match_v2 > 0))
             cyanrip_log(ctx, 0, " (accurately ripped, confidence %i)\n", match_v2);
         else if (has_ar && (match_v1 < 0))
@@ -1135,7 +1135,7 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
             int match_450 = has_ar ? crip_find_ar(t, t->acurip_checksum_v1_450, 1) : 0;
             int threshold_450 = 3*(t->ar_db_max_confidence+1)/4;
 
-            cyanrip_log(ctx, 0, "    Accurip 450: %08X", t->acurip_checksum_v1_450);
+            cyanrip_log(ctx, 0, "    AccurateRip 450: %08X", t->acurip_checksum_v1_450);
             /* A zero checksum is meaningless at ANY confidence, not only above
              * the threshold: this arm used to share the match arm's threshold,
              * so a zero found below it printed `(not found)`. */
@@ -1166,7 +1166,7 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
                  * matched and what was not. Platterpus reads only
                  * "confidence N" in it, and that stays on the match alone
                  * (their round 27 lap 2 B1). Announced in round 27 lap 4. */
-                cyanrip_log(ctx, 0, " (matches Accurip DB, confidence %i, one frame only; whole-track checksums not found)\n",
+                cyanrip_log(ctx, 0, " (matches AccurateRip, confidence %i, one frame only; whole-track checksums not found)\n",
                             match_450);
             } else if (has_ar && (match_450 > 0)) {
                 /* FOUND, AND NOT COUNTED. An entry carries this checksum, at a
@@ -1178,7 +1178,7 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
                  * "a confidence of %i", never "confidence %i": Platterpus reads
                  * `confidence\s+\d+` in this parenthetical as a match (their
                  * round 27 lap 2 B1), and this is not one. Round 30. */
-                cyanrip_log(ctx, 0, " (found in Accurip DB with a confidence of %i, not above %i, "
+                cyanrip_log(ctx, 0, " (found in AccurateRip with a confidence of %i, not above %i, "
                             "the threshold for a one-frame match; whole-track checksums not found)\n",
                             match_450, threshold_450);
             } else if (has_ar) {

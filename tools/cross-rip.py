@@ -85,7 +85,9 @@ TRACK_BLOCK = re.compile(r"^Track (\d+) (?:ripped|read)\b.*$", re.M)
 DISC_ID = re.compile(r"^DiscID:\s+(\S+)", re.M)
 OFFSET = re.compile(r"^Offset:\s+(\S(?:.*\S)?)\s*$", re.M)
 EAC_CRC = re.compile(r"^\s+EAC CRC32:\s+([0-9A-F]{8})\b(.*)$", re.M)
-AR_LINE = re.compile(r"^\s+Accurip (v1|v2|450):\s+[0-9A-F]{8}(?: \((.*)\))?\s*$", re.M)
+# `Accurip` to `.36`, `AccurateRip` from `.37` (our round 44 lap 3 S25); a
+# filed log carries the first.
+AR_LINE = re.compile(r"^\s+Accur(?:ip|ateRip) (v1|v2|450):\s+[0-9A-F]{8}(?: \((.*)\))?\s*$", re.M)
 # Each pass of the `-Z` repeat loop prints the checksum of the whole-track read
 # it just made, before the block of the track it belongs to. From `.19` that
 # checksum IS the read's EAC CRC32 (round 29, `Print the repeat loop's checksum
@@ -119,7 +121,7 @@ def ar_summary(block):
         m = re.search(r"confidence (\d+)", paren)
         if paren.startswith("accurately ripped") and m:
             parts.append(f"{name} match, confidence {m.group(1)}")
-        elif paren.startswith("matches Accurip DB") and m:
+        elif paren.startswith(("matches Accurip DB", "matches AccurateRip")) and m:
             parts.append(f"{name} match, confidence {m.group(1)}")
         elif paren.startswith("not found"):
             parts.append(f"{name} not found")

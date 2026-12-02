@@ -37,8 +37,8 @@ SRC = "src"
 # explicit is the point: an unlisted line is a promise.
 UNSTABLE_SUBSTRINGS = (
     "Flushing encoders",      # stdout only
-    "Trying to quit",         # stdout only
-    "Force quitting",         # stdout only
+    "Stopping after this read; press Ctrl-C again",  # stdout only
+    "Quitting at once; the log is not finished",     # stdout only
     "folder: [",              # -o help listing, stdout only
 )
 
@@ -63,6 +63,10 @@ DIAGNOSTIC_PREFIXES = (
     "Errors", "Failed", "Couldn't", "Could not", "Cannot", "Unsupported",
     "Unknown", "Unrecognized", "Stopping", "Aborting", "Drive media",
     "Insufficient", "Out of memory", "Fatal", "-J ",
+    # `.37` reworded `Unable to get AccuRIP DB data:` and `Unable to read
+    # AccuRIP DB data:` as this (our round 44 lap 3 S25); without it those four
+    # lines left P5, which still names them as failures by their goto alone.
+    "AccurateRip lookup failed",
 )
 
 # The second kind of evidence, and the one that does not depend on wording: the

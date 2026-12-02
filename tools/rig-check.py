@@ -327,7 +327,9 @@ def check_checksum_inventory(out, log):
     wrong -- the near-miss-grep defect, committed inside the warning about it.
     """
     text = log.read_text(encoding="utf-8", errors="replace")
-    counts = {k: len(re.findall(rf"^\s+{k}:", text, re.M))
+    # `Accurip` to `.36`, `AccurateRip` from `.37` (our round 44 lap 3 S25):
+    # each key reads both, as the track delimiter below reads every spelling.
+    counts = {k: len(re.findall(rf"^\s+{k.replace('Accurip', 'Accur(?:ip|ateRip)')}:", text, re.M))
               for k in ("EAC CRC32", "Accurip v1", "Accurip v2", "Accurip 450")}
     # EVERY SPELLING, DELIBERATELY. Round 22 renamed the per-track line from
     # `Track N ripped and encoded successfully!` to `Track N read
@@ -343,8 +345,8 @@ def check_checksum_inventory(out, log):
     tracks = len(re.findall(TRACK_BLOCK, text, re.M))
     both_missed = 0
     for blk in re.split(TRACK_BLOCK, text, flags=re.M)[1:]:
-        v1 = re.search(r"^\s+Accurip v1:.*$", blk, re.M)
-        v2 = re.search(r"^\s+Accurip v2:.*$", blk, re.M)
+        v1 = re.search(r"^\s+Accur(?:ip|ateRip) v1:.*$", blk, re.M)
+        v2 = re.search(r"^\s+Accur(?:ip|ateRip) v2:.*$", blk, re.M)
         if v1 and v2 and "accurately ripped" not in v1.group(0) \
                 and "accurately ripped" not in v2.group(0):
             both_missed += 1
