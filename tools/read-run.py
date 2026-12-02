@@ -279,8 +279,10 @@ def main():
                 f"{n} x {s}" for s, n in sorted(i["secure"].items())))
         if args.cyanrip:
             try:
+                # 60 s: -Y (--verify-log) checks one log's checksum and exits.
                 r = subprocess.run([args.cyanrip, "-Y", str(p)],
-                                   capture_output=True, text=True, encoding="utf-8")
+                                   capture_output=True, text=True,
+                                   encoding="utf-8", timeout=60)
                 said = ("verifies" if r.returncode == 0
                         else f"DOES NOT VERIFY (exit {r.returncode})")
             except OSError as e:

@@ -124,10 +124,15 @@ def decode(path):
         return data
 
     try:
+        # 300 s: ffmpeg decoded 80 minutes of FLAC, a full CD, in 3.8 s on
+        # 2026-12-02, so the limit ends a hang and nothing slower.
         p = subprocess.run(
             ["ffmpeg", "-v", "error", "-i", path,
              "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "2", "-ar", "44100", "-"],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    except subprocess.TimeoutExpired:
+        unusable(f"{path}: ffmpeg was still decoding after 300 s, where a "
+                 "whole CD takes seconds; stopped")
     except FileNotFoundError:
         # Its own diagnosable line, not a traceback. A tool that dies with a
         # stack trace when a dependency is absent has told the caller nothing

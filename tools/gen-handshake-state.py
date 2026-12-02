@@ -80,9 +80,12 @@ def _known_dirty():
     withdraws it where the tree is visibly modified.
     """
     try:
+        # 120 s: a local read, under a second here; the limit ends only a
+        # hang, which the except below then reads as a tree it cannot see.
         return bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
                                    capture_output=True, text=True,
-                                   check=True, encoding="utf-8").stdout.strip())
+                                   check=True, encoding="utf-8",
+                                   timeout=120).stdout.strip())
     except Exception:
         return False
 

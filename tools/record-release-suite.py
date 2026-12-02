@@ -58,8 +58,18 @@ RESULT = re.compile(r"^\s*\d+/\d+ .*\s(OK|FAIL|SKIP|EXPECTEDFAIL|UNEXPECTEDPASS|
 SUMMARY = re.compile(r"^(Ok|Expected Fail|Fail|Unexpected Pass|Skipped|Timeout):\s+\d+")
 
 
-def run(argv, cwd, **kw):
-    return subprocess.run(argv, cwd=cwd, capture_output=True, text=True, **kw)
+# 120 s by default, for git: each call is local and under a second here, so
+# the limit ends only a hang. The build and the suite pass their own.
+def run(argv, cwd, timeout=120, **kw):
+    return subprocess.run(argv, cwd=cwd, capture_output=True, text=True,
+                          timeout=timeout, **kw)
+
+
+# 600 s for each build step: a cold setup and build took 5 s here on
+# 2026-12-02, 94 steps on 4 cores. An hour for the suite: its 205 tests
+# added up to 768 s here that day, and ran in about 7 minutes.
+BUILD_TIMEOUT = 600
+SUITE_TIMEOUT = 3600
 
 
 def now():
@@ -85,7 +95,7 @@ def main():
 
         build = work / "build"
         for step in (["meson", "setup", str(build)], ["ninja", "-C", str(build)]):
-            r = run(step, work)
+            r = run(step, work, timeout=BUILD_TIMEOUT)
             if r.returncode:
                 sys.exit(f"{' '.join(step[:2])} failed at {sha}:\n"
                          f"{(r.stdout + r.stderr)[-2000:]}")
@@ -93,7 +103,7 @@ def main():
         started = now()
         cmd = ["meson", "test", "-C", str(build), "--print-errorlogs"]
         env = dict(os.environ, TMPDIR=str(base))
-        suite = run(cmd, work, env=env)
+        suite = run(cmd, work, env=env, timeout=SUITE_TIMEOUT)
         ended = now()
 
         log = build / "meson-logs" / "testlog.txt"

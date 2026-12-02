@@ -100,8 +100,17 @@ def scenarios():
     return names
 
 
-def run(cmd, **kw):
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+# 120 s by default, for nm: it lists one binary's symbols in under a second
+# here, so the limit ends only a hang. The build and the run pass their own.
+def run(cmd, timeout=120, **kw):
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                          timeout=timeout, **kw)
+
+
+# 600 s for each build step: an uninstrumented cold setup and build took 5 s
+# here on 2026-12-02, 94 steps on 4 cores, and an instrumented one compiles
+# the same files.
+BUILD_TIMEOUT = 600
 
 
 def skip(msg):
@@ -151,7 +160,8 @@ def main():
 
     if not (BUILD / "build.ninja").exists():
         r = run(["meson", "setup", str(BUILD),
-                 "-Db_sanitize=address,undefined", "-Db_lundef=false"])
+                 "-Db_sanitize=address,undefined", "-Db_lundef=false"],
+                timeout=BUILD_TIMEOUT)
         if r.returncode != 0:
             # A toolchain without a sanitizer runtime is an environment
             # limitation, not a defect in this program. Say which.
@@ -159,7 +169,7 @@ def main():
             skip("could not configure an instrumented build; this compiler or "
                  "libc may have no sanitizer runtime: " + " / ".join(tail))
 
-    r = run(["ninja", "-C", str(BUILD)])
+    r = run(["ninja", "-C", str(BUILD)], timeout=BUILD_TIMEOUT)
     if r.returncode != 0:
         print("FAIL: the instrumented build did not compile")
         print((r.stdout + r.stderr)[-2000:])

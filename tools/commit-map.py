@@ -64,8 +64,10 @@ class MapError(Exception):
 
 
 def _git(repo, *args):
+    # 120 s: these are local reads, each under a second here; the limit ends
+    # only a hang, such as a lock another git process holds.
     r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                       text=True, encoding="utf-8")
+                       text=True, encoding="utf-8", timeout=120)
     return r.returncode, r.stdout
 
 

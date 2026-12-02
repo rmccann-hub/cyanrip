@@ -1,5 +1,15 @@
 Unreleased
 ==========
+**Every `subprocess.run()` in `tools/` has a time limit** (US-52, our round 44 lap 3 S12, for `.37`): the 30 of today's 57 that had none, the outside audit's item 12, each with its reason beside it.
+- **The limits:**
+  - 120 s for a local git read, each under a second here (`git log` over `docs/` took 0.22 s).
+  - 60 s for the binary's `--help`, `--version` or `-Y`.
+  - 300 s for ffmpeg decoding a track, where 80 minutes of FLAC took 3.8 s.
+  - 300 s for `take-in-lap.py`'s fetch, the one network call among them, as `seam-sync-check.py` gives its own.
+  - 600 s for a build step, where a cold build took 5 s; an hour for the suite, whose 205 tests added up to 768 s; and an hour for what `evidence.py run` runs.
+- **At the limit:** `evidence.py run` names the command and exits 124, as `timeout(1)` does; `take-in-lap.py` fails that check or that git call by name; `audio-checksums.py` says so in its own line; elsewhere Python's error names the command. The first two were tried with their limits cut to a second or less.
+- **`tests/tool_timeouts.py`** finds each call by the syntax tree and fails on one with no `timeout`. Revert-proved: with `tools/lap-commits.py`'s taken out, it named that call and failed. It prints the two `Popen` calls as UNPROBED, since their limits sit on `wait()` and `communicate()`, which it does not read.
+
 **Our owner's rows decided** (`docs/OPEN-ITEMS.md`, *The owner's decisions and actions*), on their answers of 2026-12-02, each asked as options with a recommendation.
 - **Closed, four rows leaving the list:**
   - OW-7, a static Linux binary: *"Decline for now"*. It was deferred on 2026-11-16 until CI's `fedora` job had run a while, and comes back if someone asks for one.

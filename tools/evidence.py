@@ -562,6 +562,9 @@ def files_named(text, store):
     return sorted(found)
 
 
+RUN_TIMEOUT = 3600
+
+
 def run_with_evidence(store, folders, argv, shell=False):
     """Run argv (or a shell string) where every file of `folders` is present.
 
@@ -569,11 +572,21 @@ def run_with_evidence(store, folders, argv, shell=False):
     Returns the command's exit status, or raises NotFetched."""
     need = [p for f in folders for p in store.files(f)]
     lacking = [p for p in need if not store.in_tree(p)]
-    if not lacking:
-        return subprocess.run(argv, cwd=store.root, shell=shell).returncode
-    with tempfile.TemporaryDirectory(prefix="evidence-overlay-") as d:
-        overlay(store, lacking, d)
-        return subprocess.run(argv, cwd=d, shell=shell).returncode
+    # An hour: what this runs reads a run's files (the handshake README's
+    # procedure runs cross-rip.py), so the limit ends a hang; a job needing
+    # longer runs outside this tool. 124 is timeout(1)'s status for the same.
+    try:
+        if not lacking:
+            return subprocess.run(argv, cwd=store.root, shell=shell,
+                                  timeout=RUN_TIMEOUT).returncode
+        with tempfile.TemporaryDirectory(prefix="evidence-overlay-") as d:
+            overlay(store, lacking, d)
+            return subprocess.run(argv, cwd=d, shell=shell,
+                                  timeout=RUN_TIMEOUT).returncode
+    except subprocess.TimeoutExpired:
+        print(f"evidence.py run: stopped after {RUN_TIMEOUT} s: "
+              f"{argv if shell else ' '.join(argv)}", file=sys.stderr)
+        return 124
 
 
 # --------------------------------------------------------------------------

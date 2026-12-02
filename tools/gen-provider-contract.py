@@ -1077,7 +1077,10 @@ def flags(binary):
     --diagnostics, --stall-secs and --cache-probe with it, though a consumer
     reads P1 for --consumer by name. Its Short cell says `none`.
     """
-    out = subprocess.run([binary, "--help"], capture_output=True, text=True, encoding="utf-8").stdout
+    # 60 s, as this file's other runs of the binary have: --help prints and
+    # exits, reading no drive.
+    out = subprocess.run([binary, "--help"], capture_output=True, text=True,
+                         encoding="utf-8", timeout=60).stdout
     rows, section = [], "General"
     for ln in out.splitlines():
         if ln.endswith(":") and not ln.startswith(" "):
@@ -2017,8 +2020,10 @@ def version(binary):
     content-derived, survives committing this file, and is what a consumer should
     recompute.
     """
+    # 60 s, as this file's other runs of the binary have: --version prints
+    # and exits, reading no drive.
     raw = subprocess.run([binary, "--version"], capture_output=True,
-                         text=True, encoding="utf-8").stdout.strip()
+                         text=True, encoding="utf-8", timeout=60).stdout.strip()
 
     # A -dirty banner means the binary was built from a tree with uncommitted
     # changes, so its SHA does not describe it. Refuse rather than normalise:

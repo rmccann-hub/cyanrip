@@ -58,6 +58,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HS = ROOT / "docs" / "handshake"
+# 120 s for each local git read: each takes under a second here (`git log`
+# over docs/ took 0.22 s on 2026-12-02), so the limit ends only a hang,
+# such as a lock another git process holds.
+GIT_TIMEOUT = 120
 
 
 def _load(name, path):
@@ -339,7 +343,8 @@ def check_lap(path):
             continue
         sha = m.group(1)
         r = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%s", "-1",
-                            sha + "^{commit}"], capture_output=True, text=True, encoding="utf-8")
+                            sha + "^{commit}"], capture_output=True, text=True,
+                           encoding="utf-8", timeout=GIT_TIMEOUT)
         resolves = r.returncode == 0
         if resolves and not should_resolve:
             note("FAIL", "wire/pin",
@@ -420,11 +425,12 @@ def check_lap(path):
         ours = frm == "cyanrip-fork"
         r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify",
                             "--quiet", fc + "^{commit}"],
-                           capture_output=True, text=True, encoding="utf-8")
+                           capture_output=True, text=True, encoding="utf-8",
+                           timeout=GIT_TIMEOUT)
         resolves = r.returncode == 0
         anc = resolves and subprocess.run(
             ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", fc, "HEAD"],
-            capture_output=True).returncode == 0
+            capture_output=True, timeout=GIT_TIMEOUT).returncode == 0
         if ours and resolves and not anc:
             note("FAIL", "wire/from-commit",
                  f"{name}'s HANDSHAKE-FROM-COMMIT is {fc}, which this clone "
@@ -798,7 +804,7 @@ def revised_under_override(tgt, h):
         return None
     rel = tgt.relative_to(ROOT).as_posix()
     r = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{rel}"],
-                       capture_output=True)
+                       capture_output=True, timeout=GIT_TIMEOUT)
     if r.returncode != 0:
         return False, f"git show {commit}:{rel} failed, so the listed copy " \
                       f"cannot be checked"

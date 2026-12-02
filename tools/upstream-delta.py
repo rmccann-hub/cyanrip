@@ -68,10 +68,15 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# 120 s for each local git read: each takes under a second here (`git log`
+# over docs/ took 0.22 s on 2026-12-02), so the limit ends only a hang,
+# such as a lock another git process holds.
+GIT_TIMEOUT = 120
 
 
 def git(*args, check=True):
-    p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True,
+                       text=True, encoding="utf-8", timeout=GIT_TIMEOUT)
     if check and p.returncode != 0:
         sys.exit(f"git {' '.join(args)}: {p.stderr.strip()}")
     return p.stdout
@@ -83,7 +88,8 @@ def show(ref, path):
     Absence is a real answer -- meson_options.txt does not exist before
     +platterpus.6 -- so it is returned rather than raised."""
     p = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT,
-                       capture_output=True, text=True, encoding="utf-8")
+                       capture_output=True, text=True, encoding="utf-8",
+                       timeout=GIT_TIMEOUT)
     return p.stdout if p.returncode == 0 else None
 
 
@@ -98,7 +104,9 @@ def cli_flags(binary):
     as an empty set and must not be rendered as one."""
     if not binary:
         return None
-    p = subprocess.run([str(binary), "--help"], capture_output=True, text=True, encoding="utf-8")
+    # 60 s: --help prints and exits, reading no drive.
+    p = subprocess.run([str(binary), "--help"], capture_output=True, text=True,
+                       encoding="utf-8", timeout=60)
     text = p.stdout + p.stderr
     return set(re.findall(r"^\s+(--[a-z0-9-]+)", text, re.M))
 

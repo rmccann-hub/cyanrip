@@ -971,6 +971,10 @@ test('Python lint', python, args: [ files('python_lint.py') ], timeout: 300)
 ## Each text read, write and subprocess pipe in tools/ and tests/ names its
 ## encoding, found by the AST (review C item 6.5).
 test('Text I/O names its encoding', python, args: [ files('text_encoding.py') ])
+## Each subprocess.run() and its kin in tools/ passes a timeout, found by the
+## AST (US-52, our round 44 lap 3 S12).
+test('Tool subprocess calls have a time limit', python,
+     args: [ files('tool_timeouts.py') ])
 ## tools/check-commit-subjects.py, which CI's evidence job runs on each
 ## change's commits (review C item 5.2), on a scratch repository.
 test('Commit subject check', python, args: [ files('commit_subjects.py') ])

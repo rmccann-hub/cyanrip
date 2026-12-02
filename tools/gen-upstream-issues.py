@@ -96,9 +96,16 @@ PINNED_AT = re.compile(
     r"`([0-9a-f]{7,40})`\*\*", re.M)
 
 
+# 120 s for each local git read: each takes under a second here (`git log`
+# over docs/ took 0.22 s on 2026-12-02), so the limit ends only a hang,
+# such as a lock another git process holds.
+GIT_TIMEOUT = 120
+
+
 def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args],
-                          capture_output=True, text=True, encoding="utf-8")
+                          capture_output=True, text=True, encoding="utf-8",
+                          timeout=GIT_TIMEOUT)
 
 
 def is_commit(sha, ref):
@@ -107,12 +114,14 @@ def is_commit(sha, ref):
     648b1dd to read it linked that commit as the fork's, a link to nothing,
     and rendered a file CI's clone, without the object, called stale."""
     r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e",
-                        sha + "^{commit}"], capture_output=True)
+                        sha + "^{commit}"], capture_output=True,
+                       timeout=GIT_TIMEOUT)
     if r.returncode != 0:
         return False
     return any(subprocess.run(
         ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", sha, tip],
-        capture_output=True).returncode == 0 for tip in ("HEAD", ref) if tip)
+        capture_output=True, timeout=GIT_TIMEOUT).returncode == 0
+        for tip in ("HEAD", ref) if tip)
 
 
 def upstream_tip():
@@ -133,7 +142,7 @@ def is_upstream(sha, ref):
     upstream's, as commits of the fork (the operator, 2026-10-15)."""
     return ref is not None and subprocess.run(
         ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", sha, ref],
-        capture_output=True).returncode == 0
+        capture_output=True, timeout=GIT_TIMEOUT).returncode == 0
 
 
 def link_commits(text, ref):
