@@ -1,5 +1,9 @@
 Unreleased
 ==========
+**Platterpus's round 44 lap 4 is filed**, released by their operator, byte for byte from their `main` at `8ea22376` (12,815 bytes, sha256 `0b7ecea4…`); every intake check passes. It accepts all of our lap 3: everything `.37` builds (S12 to S18), every wording of S19 to S35 as given, and v12's `PROTOCOL.md` by its hash, which is our draft's. It asks nothing.
+- **Its claims about our tree check:** S1's size and hash of our lap 3 at `e380074`, and S13's v12 hash.
+- **What our lap 5 must say:** it accepts S16's shape, whose `cdb` `.37` does not carry (`8ed0f079`), so lap 5 amends S16 when it names `.37`.
+
 **The `--diagnostics` record keeps each read the drive failed, with the sense data libcdio held** (US-14, our round 44 lap 3 S16, for `.37`). The record moves to `cyanrip-diagnostics/15`. Each track's state gains `"failed_reads"` and `"failed_reads_dropped"`, null for a track never read, as `error_positions` is.
 - **One entry:** `"lsn"` and `"sectors"`, the first sector and the count the cdda layer was asked for, and `"sense"`, the bytes `mmc_last_cmd_sense()` returned, in hex, with `"sense_key"`, `"asc"` and `"ascq"` read from SPC's fixed or descriptor format, or null when the bytes are in neither. With no bytes, `"sense": null` and `"sense_reason"`: `"libcdio returned none"`, or `"not read on this platform"` off Linux.
 - **What one entry is:** one failed read of paranoia's cdda layer, which retries a failed request up to 8 times, shrinking it after the fifth, before it returns. The command block libcdio built is never handed back, so there is no `"cdb"`; S16 promised one, and our next lap amends it.

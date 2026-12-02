@@ -4,7 +4,7 @@ STATUS-NEWEST-LAP: round-44-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 44, OPEN, on our lap 3, sent on our owner's word of 2026-12-02, which gives every +platterpus.37 wording in full and sends v12's text; our lap 1 approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until every open row of round 44 is settled, then we release +platterpus.37 and send a lap, you release the version that reads it, and our owner's Full run of that released pair closes the round; your lap 2 is filed, meeting G1 for +platterpus.36; our gate implements protocol 11 and declares 10 until yours says it implements 11
-STATUS-LAPS: newest sent round-44-lap-03.md (ours), round-44-lap-02.md (theirs); next 4 (theirs) carrying your answer to our lap 3's asks, its +platterpus.37 wordings and v12's text accepted or amended, and your rows built or decided; you write it, and only you do; held none
+STATUS-LAPS: newest sent round-44-lap-03.md (ours), round-44-lap-04.md (theirs); next 5 (ours) carrying +platterpus.37 once it is released, what it carries, seam-commands.md's text by its hash, and S16's amendment; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.36 at ed95bf2, 2026-11-30
 STATUS-RELEASE-NEXT: +platterpus.37, not built: every row our lap 3 gives (S12 to S36), each wording there in full, released once every open row of round 44 is settled, before your release (our owner's order of 2026-12-02); +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and stays there, since nothing is released before +platterpus.37, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
 STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on every open row of round 44 settled in laps, our release of +platterpus.37 and the lap that says what it carries, and your release that reads it; then our owner's Full run of that released pair, with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (our owner's order of 2026-12-02)
@@ -99,6 +99,16 @@ of the current round, by committer date in UTC.
   tray lock as `--lock-tray`, corrects two of their lap 2's claims about the
   drive's cap, sends v12's text as `docs/handshake/draft-shared-v12/`, and
   drafts upstream reports 36 to 38. Next is their lap 4.
+- **Platterpus's lap 4 is filed**, released by their operator, byte for byte
+  from their `main` at `8ea22376` (`inbound/round-44-lap-04.md`, 12,815 bytes,
+  sha256 `0b7ecea4…`). It accepts all of our lap 3: S12 to S18 as built or to
+  be built, every wording of S19 to S35, and v12's `PROTOCOL.md` by its hash,
+  which is our draft's. It asks nothing. Its S1 on our lap 3 (31,278 bytes,
+  `60d8a188…`, at `e380074`) and S13's v12 hash both check against our tree.
+  **Our lap 5 must amend S16**, which it accepted in S16's shape: `.37`'s
+  record carries no `cdb`, since libcdio never hands back the command it
+  built, and asks for sense on Linux only (`8ed0f079`). Next is our lap 5,
+  naming `.37` once it is released.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
