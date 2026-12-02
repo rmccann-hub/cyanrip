@@ -8,11 +8,12 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
 
 ## Rules
 
-1. **Green is ten jobs passed at the head commit:** `evidence`, `fuzz`, `lint`, `linux
-   (default)`, `linux (released)`, `linux (sanitizers)`, `linux (released+sanitizers)`, `linux
-   (thread)`, `macos` and `mingw`, with `mingw-nightly` and `mingw-release` skipped, as they are
-   on every pull request (fact `steward-ci-jobs`). Anything else is not green: a job queued, in
-   progress, cancelled, failed or missing.
+1. **Green is eleven jobs passed at the head commit:** `evidence`, `fedora`, `fuzz`, `lint`,
+   `linux (default)`, `linux (released)`, `linux (sanitizers)`, `linux (released+sanitizers)`,
+   `linux (thread)`, `macos` and `mingw`, with `mingw-nightly` and `mingw-release` skipped, as
+   they are on every pull request (fact `steward-ci-jobs`). Anything else is not green: a job
+   queued, in progress, cancelled, failed or missing. The one exception is `macos` cancelled for
+   want of a runner, under the owner's standing word (`steward-failures`).
 2. **Read the check runs of the head commit, filtered to the latest attempt,** not the pull
    request's summary line and not a webhook alone:
 
@@ -89,12 +90,14 @@ Severity uses the standard's status words.
 - **The reason:** on 2026-11-02 pull request #75 had three runs going at once, two on replaced
   commits, and `macos` was cancelled several times before it ran; only the head's own list said
   which result was current.
-- **What others do, and why:** many projects merge on a required-checks gate. No ruleset here
-  requires a status check: both block only deletion and force-pushes (fact `steward-rulesets`),
-  so GitHub would merge a red pull request, and the read is the gate.
+- **What others do, and why:** many projects merge on a required-checks gate. Since 2026-12-02
+  this one does too: the ruleset `platterpus-fork merges` requires ten jobs by name, every one
+  but `macos` (fact `steward-rulesets`), so GitHub refuses a merge while one of them has not
+  passed. It never sees `macos`, nor a test that skipped, so the read stays.
 - **What it costs:** one API call per check-in.
-- **When to choose differently:** if a ruleset comes to require all ten jobs, the mergeable
-  state answers most of it, though a skipped test still needs reading.
+- **When to choose differently:** never skip it. A job renamed in `ci.yml` needs its new name in
+  that ruleset, which only the owner can set; until then every pull request waits on a check
+  that never reports.
 
 ### A skipped test is not a pass
 
@@ -115,7 +118,7 @@ Versions, dates and defaults, each named elsewhere in this module by its ID. Che
 |---|---|---|---|---|---|
 | `steward-ci-jobs` | The suite rows' names come from the matrix, five of them, and the two Windows publishing jobs run only on a release or upstream's push | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "if: github.event_name == 'release'" | 2026-11-03 | 2027-02-03 |
 | `steward-pr-concurrency` | A pull request's run is cancelled when a newer commit is pushed to it; other runs are never cancelled | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" | 2026-11-03 | 2027-02-03 |
-| `steward-rulesets` | The two rulesets, on the default branch with `master` and on `evidence`, block deletion and non-fast-forward pushes, and require no status check | [rulesets](https://api.github.com/repos/rmccann-hub/cyanrip/rulesets) | "Protected Branches" | 2026-11-03 | 2027-02-03 |
+| `steward-rulesets` | Three rulesets. Two, on the default branch with `master` and on `evidence`, block deletion and non-fast-forward pushes. The third, `platterpus-fork merges`, set by the owner on 2026-12-02 on the default branch alone, requires a pull request with no approval, merge commits only, and ten status checks: every job but `macos` | [rulesets](https://api.github.com/repos/rmccann-hub/cyanrip/rulesets) | "platterpus-fork merges" | 2026-12-02 | 2027-03-02 |
 | `steward-macos-runner` | The macOS job runs on the `macos-26` label | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "runs-on: macos-26" | 2026-11-03 | 2027-02-03 |
 
 ## Sources

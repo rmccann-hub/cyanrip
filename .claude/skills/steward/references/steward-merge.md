@@ -12,7 +12,7 @@ release*, which this module names and does not restate.
 1. **Merge only on the owner's word** in the session, given for this pull request or a standing
    word whose scope covers it, and quote it with its date in the report (`SKILL.md`, *What this
    skill cannot do*).
-2. **Merge only a green head:** all ten jobs passed at the head commit (`steward-checks`),
+2. **Merge only a green head:** every job green at the head commit, as `steward-checks` counts it,
    `mergeable_state` `clean`, every review thread answered, and no push since the checks were
    read.
 3. **Read Platterpus's record first.** In their clone, `git fetch origin main`, then list
