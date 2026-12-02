@@ -3,11 +3,11 @@
 STATUS-NEWEST-LAP: round-44-lap-01.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 44, OPEN, on our lap 1, sent on our owner's word of 2026-12-02: it approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our gate implements protocol 11 and declares 10 until yours says it implements 11
+STATUS-ROUND: 44, OPEN, on our lap 1, sent on our owner's word of 2026-12-02: it approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until the round's work is done and our owner's Full run of the unreleased pair passes, then we release +platterpus.37 and send a lap, you release, and the round closes; our gate implements protocol 11 and declares 10 until yours says it implements 11
 STATUS-LAPS: newest sent round-44-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answers to our lap 1's asks, your reading of +platterpus.36's two runs against G1, and each of your rows built or decided; you write it, and only you do; held none
 STATUS-RELEASED: +platterpus.36 at ed95bf2, 2026-11-30
-STATUS-RELEASE-NEXT: +platterpus.37, not built: every row round 44 agrees, each wording in our lap 3; +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
-STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on round 44's agreement of +platterpus.37 by our lap 3, its build, and your release that reads it; then our owner's Full run of +platterpus.37 with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (S4, S37)
+STATUS-RELEASE-NEXT: +platterpus.37, not built: every row round 44 agrees, each wording in our lap 3, released only after our owner's Full run of it passes and before your release (our owner's order of 2026-12-02); +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and stays there, since nothing is released before +platterpus.37, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
+STATUS-RUN-NEXT: +platterpus.37 with your-build-for-.37; waiting on round 44's agreement of +platterpus.37 by our lap 3, its build, and your build that reads it, neither released; then our owner's Full run of that unreleased pair, +platterpus.37 as your round test pin, with round 44 lap 1 S17's steps after your census (S34); when it passes, we release that commit and send our lap, you release, and round 44 closes (our owner's order of 2026-12-02)
 STATUS-OPEN: track1-pregap-base us fixing at a64d58d, priority 3: track 1's Pregap length: counted from LBA 0, proposed in our round 32 lap 1 S13 and accepted in your lap 2 S10, released in +platterpus.23 at 891c79e; the reference disc's track 1 starts at LSN 0, so no run of it can tell the two counts apart, and a disc with a pregap before track 1 is what settles it (docs/OPEN-ITEMS.md HW-11)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-25, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 35, drafted from 2026-10-19 to 2026-11-26, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, UP-5, UP-6 and UP-7)
@@ -72,6 +72,17 @@ of the current round, by committer date in UTC.
   agrees, and it closes on our owner's Full run of `.37` with Platterpus's
   release that reads it, under our owner's override of R8 point 3, recorded in
   the lap. Our gate implements protocol 11 from this lap.
+- **No release of either side until round 44 can close** (our owner, 2026-12-02,
+  after lap 1 was sent): *"No releases happen for either repo until the lap is
+  easy to close, and does close, on all open times. Fork then Releases. then
+  sends a lap to platterlus with info, platterpus then releases new version And
+  round closes"*. Asked how, they chose that **the round's Full run is of the
+  unreleased candidates**, `.37` as Platterpus's round test pin with their
+  unreleased build; that same commit is then released, and **`.37` may change
+  wordings Platterpus reads** ahead of the Platterpus release that reads them,
+  overriding for this round the rule that a removed string ships only after a
+  release of theirs accepts both. `.36` stays on beta. Lap 1's S4, G3 and G4
+  said the other order; our lap 3 amends them on this word.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
