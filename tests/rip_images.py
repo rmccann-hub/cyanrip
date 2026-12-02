@@ -9809,6 +9809,32 @@ def sc_identify_message_keeps_a_value_in_its_line():
                  f"no identify line with the path escaped in it")
 
 
+def sc_man_page_current():
+    """THE MAN PAGE IS WHAT THIS BINARY'S --help RENDERS.
+
+    F28 of the UX review of 2026-11-17 (US-31; our round 44 lap 3 S12):
+    `cyanrip.1` is generated from --help by tools/gen-man-page.py, committed,
+    and installed by meson under share/man/man1. Rendered here with the
+    generator's own function from the binary under test, so a --help that
+    changes without the page fails, and the page cannot say what --help
+    does not.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "gmp", ROOT / "tools" / "gen-man-page.py")
+    gmp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gmp)
+    page = gmp.render(CRIP)
+    # Non-trivial: the page lists the options --help does
+    if page.count("\n.TP\n") < 40:
+        fail(f"man_page_current: {page.count(chr(10) + '.TP' + chr(10))} "
+             "options rendered, expected over 40")
+        return
+    have = (ROOT / "cyanrip.1").read_text(encoding="utf-8")
+    if have != page:
+        fail("man_page_current: cyanrip.1 is not what this binary's --help "
+             "renders; regenerate with tools/gen-man-page.py > cyanrip.1")
+
+
 def sc_repeat_limit():
     """THE REPEAT-LIMIT LINE SAYS HOW MANY READS AGREED.
 

@@ -84,6 +84,10 @@ install_data(
     install_dir: get_option('datadir') / 'metainfo',
 )
 
+# The manual page, generated from --help by tools/gen-man-page.py and
+# committed; sc_man_page_current fails when it is stale (F28, US-31).
+install_man('cyanrip.1')
+
 configure_file(
     output: 'config.h',
     configuration: conf,
