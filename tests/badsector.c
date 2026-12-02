@@ -69,6 +69,17 @@
  *
  *   CRIP_BAD_SENSE     the sense bytes, in hex, e.g. 70000300...
  *   CRIP_BAD_SENSE_OUT where to write how many times it was asked, at exit
+ *
+ * AND A TRAY LOCK THAT AN IMAGE CANNOT HOLD. libcdio's image drivers send no
+ * MMC command, so --lock-tray's PREVENT ALLOW MEDIUM REMOVAL comes back
+ * unsupported and the rest of its life, the release on each exit, never runs.
+ * With CRIP_TRAY_RC set, mmc_prevent_allow_medium_removal() returns that
+ * value instead, 0 as a drive that holds the tray, and each call appends its
+ * Prevent bit to CRIP_TRAY_OUT, one `prevent=N` line a call, so a test reads
+ * the lock and each release in order (our round 44 lap 3 S18).
+ *
+ *   CRIP_TRAY_RC  the driver_return_code_t to return, e.g. 0 or -1
+ *   CRIP_TRAY_OUT the file each call's `prevent=N` line is appended to
  */
 
 /* The build passes -D_FILE_OFFSET_BITS=64, under which glibc renames fopen
@@ -167,6 +178,34 @@ int mmc_last_cmd_sense(const void *p_cdio, void **pp_sense)
         s[i] = (unsigned char)v;
     }
     return (int)n;
+}
+
+/* libcdio's mmc_prevent_allow_medium_removal(const CdIo_t *, bool, bool,
+ * unsigned int), with void pointers for the same reason as above. */
+int mmc_prevent_allow_medium_removal(const void *p_cdio, _Bool b_persistent,
+                                     _Bool b_prevent, unsigned int i_timeout_ms);
+int mmc_prevent_allow_medium_removal(const void *p_cdio, _Bool b_persistent,
+                                     _Bool b_prevent, unsigned int i_timeout_ms)
+{
+    static int (*real)(const void *, _Bool, _Bool, unsigned int);
+    const char *rc = getenv("CRIP_TRAY_RC");
+    const char *out = getenv("CRIP_TRAY_OUT");
+
+    if (!rc) {
+        if (!real)
+            real = (int (*)(const void *, _Bool, _Bool, unsigned int))
+                   dlsym(RTLD_NEXT, "mmc_prevent_allow_medium_removal");
+        return real ? real(p_cdio, b_persistent, b_prevent, i_timeout_ms) : -2;
+    }
+    if (out) {
+        FILE *(*real_fopen)(const char *, const char *) = dlsym(RTLD_NEXT, "fopen");
+        FILE *f = real_fopen ? real_fopen(out, "a") : NULL;
+        if (f) {
+            fprintf(f, "prevent=%d\n", b_prevent ? 1 : 0);
+            fclose(f);
+        }
+    }
+    return atoi(rc);
 }
 
 FILE *fopen(const char *path, const char *mode)

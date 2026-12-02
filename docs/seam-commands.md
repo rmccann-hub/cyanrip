@@ -138,6 +138,7 @@ has no row in §1, §1b or §2.
 | `--read-vendor-settings` | Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record (default: false) | YES: our round 38 drive-test scripts send it on their first rip (`drivemode.txt`, `drivespeed.txt`); no app rip sends it yet (TASKS R137) | HAVE |
 | `--encoder-option` | Pass key=value to every output's encoder, as FFmpeg names its options (repeatable) | NO: our rips write FLAC at your encoder's defaults; other formats are derived from the FLAC master by our own transcoder | HAVE |
 | `--overwrite-existing` | Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it (default: false) | ? | HAVE from `.36` |
+| `--lock-tray` | Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL) (default: false) | ? | HAVE from `.37` |
 | `-p`, `--pregap` | Track pregap handling: N=default\|drop\|merge\|track (repeatable) | NO: your default pregap handling is kept; a per-track choice is not offered | HAVE |
 | `-P`, `--paranoia` | Paranoia level (0..max, or 'none'/'max') | NO: your default level is kept; a lower level is not offered | HAVE |
 | `-H`, `--hdcd` | Enable HDCD decoding; a disc without HDCD comes out 6.02 dB quieter (default: false) | NO: not in a rip; our acceptance script's section P3 sends it with -E and with -W | HAVE |

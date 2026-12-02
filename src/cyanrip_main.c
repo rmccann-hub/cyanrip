@@ -175,12 +175,90 @@ static void free_track(cyanrip_ctx *ctx, cyanrip_track *t)
     av_free(t->acoustid_fingerprint);
 }
 
+/* --LOCK-TRAY (our round 44 lap 3 S18, Platterpus's R223 and lap 4 S7).
+ *
+ * crip_tray_lock() sends PREVENT ALLOW MEDIUM REMOVAL (1Eh) with Prevent = 1
+ * once the drive is open, and crip_tray_unlock() sends Prevent = 0 on every
+ * exit cyanrip runs: from cyanrip_ctx_end(), which each return from
+ * cyanrip_run() after the open passes through, a refusal, an error, the end
+ * of a rip and the orderly stop after a first SIGINT or SIGTERM alike; and
+ * from atexit, for the one exit() after the open that does not return,
+ * libcdio's error in crip_cdio_log_handler(). A second signal's _exit(),
+ * abort() and SIGKILL send nothing, and what the drive and the kernel do with
+ * the lock then is theirs. Persistent is never set: the lock is the ordinary
+ * kind a drive drops when the device is closed or reset.
+ *
+ * Only a lock that was held is released, and only once. A release that fails
+ * is said on stdout, since the log is closed by then and a tray left shut is
+ * a thing the person meets at the drive. The sense is asked on Linux only, as
+ * crip_read_audio_recording() explains. */
+static CdIo_t *crip_tray_locked_cdio;
+
+static void crip_tray_unlock(void)
+{
+    CdIo_t *cdio = crip_tray_locked_cdio;
+    if (!cdio)
+        return;
+    crip_tray_locked_cdio = NULL;
+    driver_return_code_t rc = mmc_prevent_allow_medium_removal(cdio, false, false, 0);
+    if (rc != DRIVER_OP_SUCCESS)
+        cyanrip_log(NULL, 0, "Unable to release the tray lock: libcdio returned \"%s\"; "
+                    "the tray may stay shut until the drive is closed or reset\n",
+                    cdio_driver_errmsg(rc));
+}
+
+static void crip_tray_lock(cyanrip_ctx *ctx)
+{
+    static int registered;
+    driver_return_code_t rc;
+
+    ctx->tray_lock_asked = 1;
+    crip_stall_wait_begin("the tray lock");
+    rc = mmc_prevent_allow_medium_removal(ctx->cdio, false, true, 0);
+    crip_stall_wait_end();
+
+    if (rc == DRIVER_OP_SUCCESS) {
+        ctx->tray_lock = CRIP_TRAY_LOCK_HELD;
+        crip_tray_locked_cdio = ctx->cdio;
+        if (!registered) {
+            atexit(crip_tray_unlock);
+            registered = 1;
+        }
+        return;
+    }
+    if (ctx->is_image && rc == DRIVER_OP_UNSUPPORTED) {
+        ctx->tray_lock = CRIP_TRAY_LOCK_IMAGE;
+        return;
+    }
+
+    ctx->tray_lock = CRIP_TRAY_LOCK_REFUSED;
+    ctx->tray_lock_rc_text = cdio_driver_errmsg(rc);
+#ifdef __linux__
+    cdio_mmc_request_sense_t *sense = NULL;
+    const int n = mmc_last_cmd_sense(ctx->cdio, &sense);
+    if (n > 0 && sense) {
+        ctx->tray_lock_sense_read = CRIP_SENSE_READ_PRESENT;
+        ctx->tray_lock_sense_len = FFMIN(n, CRIP_SENSE_MAX);
+        memcpy(ctx->tray_lock_sense, sense, ctx->tray_lock_sense_len);
+    } else {
+        ctx->tray_lock_sense_read = CRIP_SENSE_READ_NONE;
+    }
+    free(sense);
+#else
+    ctx->tray_lock_sense_read = CRIP_SENSE_READ_NOT_ASKED;
+#endif
+}
+
 static void cyanrip_ctx_end(cyanrip_ctx **s)
 {
     cyanrip_ctx *ctx;
     if (!s || !*s)
         return;
     ctx = *s;
+
+    /* Before the drive is closed or ejected: a held tray refuses an eject. */
+    if (ctx->cdio && crip_tray_locked_cdio == ctx->cdio)
+        crip_tray_unlock();
 
     for (int i = 0; i < ctx->nb_tracks; i++)
         free_track(ctx, &ctx->tracks[i]);
@@ -540,6 +618,9 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     }
 
     cdio_cddap_verbose_set(ctx->drive, CDDA_MESSAGE_LOGIT, CDDA_MESSAGE_FORGETIT);
+
+    if (settings->lock_tray)
+        crip_tray_lock(ctx);
 
     /* Drives may not advertise a speed setting they honour, so try anyway.
      * A speed that could not be set no longer stops the rip: it reads at the
@@ -3794,6 +3875,8 @@ static int cyanrip_run(int argc, char **argv)
                 "Under -Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit");
     GEN_OPT_ONE(opts_list, bool,    read_vendor_settings, "", 0, 0, 0, 0, 0,
                 "Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record");
+    GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
+                "Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL)");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
                 "Save every distinct -Z read of a track, the kept one too, as WAV in this folder");
     GEN_OPT_ARR(opts_list, char *,  encoder_option, "", 0, 0, 32, 0, 0,
@@ -3962,6 +4045,7 @@ static int cyanrip_run(int argc, char **argv)
     settings.prefer_ar_match            = prefer_accuraterip_match;
     settings.keep_every_read            = keep_every_read;
     settings.read_vendor_settings       = read_vendor_settings;
+    settings.lock_tray                  = lock_tray;
     settings.reread_time_limit          = reread_time_limit;
     settings.reread_until_ar            = reread_until_accuraterip;
     /* Registers the atexit writer, so every route out of main() is covered

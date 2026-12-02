@@ -90,6 +90,29 @@ static void expect_c2(int is_image, int caps_failed, int c2, const char *want)
     }
 }
 
+/* `Tray lock:` (--lock-tray, our round 44 lap 3 S18): each arm, the drive's
+ * among them, which no image reaches without a shim. `hex` is the sense
+ * libcdio returned, or NULL. */
+static void expect_tray(enum CripTrayLock state, enum CripSenseRead read,
+                        const char *hex, const char *rc_text, const char *want)
+{
+    uint8_t sense[64];
+    int n = 0;
+    char buf[192];
+    for (; hex && hex[0] && hex[1] && n < (int)sizeof(sense); hex += 2) {
+        unsigned v;
+        sscanf(hex, "%2x", &v);
+        sense[n++] = (uint8_t)v;
+    }
+    const char *got = crip_tray_lock_text(buf, sizeof(buf), state, read,
+                                          n ? sense : NULL, n, rc_text);
+    if (strcmp(got, want)) {
+        printf("FAIL: tray lock %i, sense %i reads \"%s\", want \"%s\"\n",
+               state, read, got, want);
+        fails++;
+    }
+}
+
 /* `Drive speed:` (R41-2; our round 43 lap 1 S12, Platterpus's round 42
  * lap 2 S17). A reply of GET PERFORMANCE with `nb` descriptors, each a
  * start and an end in kB/s, at LBA 0 and 268706 as the BDR-209D gave them;
@@ -165,6 +188,29 @@ int main(void)
      * bit cannot be set beside it; the failure decides either way */
     expect_c2(0, 1, 0, "unknown (capabilities query failed)");
     expect_c2(0, 1, 1, "unknown (capabilities query failed)");
+
+    /* `Tray lock:`: held, an image, and a refusal with each sense form */
+    expect_tray(CRIP_TRAY_LOCK_HELD, CRIP_SENSE_READ_NONE, NULL, NULL,
+                "held by cyanrip (--lock-tray)");
+    expect_tray(CRIP_TRAY_LOCK_IMAGE, CRIP_SENSE_READ_NONE, NULL, "driver unsupported",
+                "not held: a disc image has no tray");
+    /* Fixed format: ILLEGAL REQUEST, INVALID FIELD IN CDB (24h/00h) */
+    expect_tray(CRIP_TRAY_LOCK_REFUSED, CRIP_SENSE_READ_PRESENT,
+                "700005000000000a000000002400000000000000", "driver I/O error",
+                "not held: the drive refused it (sense key 5h, ASC 24h, ASCQ 00h)");
+    /* Descriptor format: NOT READY, MEDIUM NOT PRESENT (3Ah/01h) */
+    expect_tray(CRIP_TRAY_LOCK_REFUSED, CRIP_SENSE_READ_PRESENT,
+                "72023a0100000000", "driver I/O error",
+                "not held: the drive refused it (sense key 2h, ASC 3Ah, ASCQ 01h)");
+    /* Neither format, or too short to hold the three: the bytes */
+    expect_tray(CRIP_TRAY_LOCK_REFUSED, CRIP_SENSE_READ_PRESENT,
+                "7000050000", "driver I/O error",
+                "not held: the drive refused it (sense 70 00 05 00 00)");
+    expect_tray(CRIP_TRAY_LOCK_REFUSED, CRIP_SENSE_READ_NONE, NULL,
+                "driver operation not permitted",
+                "not held: libcdio returned \"driver operation not permitted\", with no sense data");
+    expect_tray(CRIP_TRAY_LOCK_REFUSED, CRIP_SENSE_READ_NOT_ASKED, NULL, "driver I/O error",
+                "not held: libcdio returned \"driver I/O error\" (sense data not read on this platform)");
 
     /* `Drive speed:`, each form of our round 43 lap 1 S12 word for word.
      * The first is the BDR-209D's one descriptor, 1012 to 2469 kB/s, as

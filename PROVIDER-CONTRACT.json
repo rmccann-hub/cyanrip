@@ -2,7 +2,7 @@
   "contract": 1,
   "generated_from": {
     "version": "0.9.4-rc3+platterpus.36",
-    "commit": "8a3493d"
+    "commit": "8ce1f18"
   },
   "options": [
     {
@@ -185,6 +185,16 @@
       "default": "false",
       "path": "other",
       "help": "Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record"
+    },
+    {
+      "long": "--lock-tray",
+      "short": null,
+      "takes_value": false,
+      "type": "bool",
+      "range": null,
+      "default": "false",
+      "path": "other",
+      "help": "Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL)"
     },
     {
       "long": "--keep-every-read",
