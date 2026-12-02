@@ -22,7 +22,7 @@ reports, rendered as issues ready to paste into cyanreg/cyanrip's tracker.
 The reports themselves are written in two files, and this renders them:
 
   * `docs/upstream/defect-reports.md`, reports 1-7 and 9-35;
-  * `docs/upstream-cachemodel-report.md`, report 8.
+  * `docs/history/upstream-cachemodel-report.md`, report 8.
 
 It exists because filing is the maintainer's act, done in a browser, and a
 report written for this repository is not quite a report written for
@@ -63,7 +63,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FORK = "https://github.com/rmccann-hub/cyanrip"
 UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
-CACHEMODEL = "docs/upstream-cachemodel-report.md"
+CACHEMODEL = "docs/history/upstream-cachemodel-report.md"
 COUNT = 38
 # Where the operator filed the first FILED_COUNT, as one issue, on 2026-10-16.
 # The rest are drafted and not filed, and the header says so.
@@ -173,7 +173,7 @@ def render(ref, short):
         n, title, body = int(parts[i]), parts[i + 1].strip(), parts[i + 2]
         body = re.sub(r"\n---\s*$", "", body.strip())
         body = body.replace(
-            "(Report 8 is `docs/upstream-cachemodel-report.md`.)\n\n", "")
+            "(Report 8 is `docs/history/upstream-cachemodel-report.md`.)\n\n", "")
         body = body.replace("report 4",
                             "the filter-graph issue (item 4 of this set)")
         if n in issues:

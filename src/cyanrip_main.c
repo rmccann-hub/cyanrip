@@ -2770,7 +2770,7 @@ fail:
          * ctx->total_error_count cannot have moved for an encoder yet -- so
          * this is the line catching up with what it was always computing.
          *
-         * Announced to Platterpus in round 22; `docs/ROUND-22-PLAN.md` §1 has
+         * Announced to Platterpus in round 22; `docs/history/ROUND-22-PLAN.md` §1 has
          * the two options that were rejected and why.
          *
          * A PARANOIA SKIP IS A READ ERROR, even though the drive reported

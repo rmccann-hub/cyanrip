@@ -1,5 +1,10 @@
 Unreleased
 ==========
+**Three finished plans, the cache-model report and the 2026-11-04 research moved to `docs/history/`** (R43-7, Platterpus's F11 to F13; our round 44 lap 3 S12, for `.37`). `JOINT-SCRIPT-RUNBOOK.md`, `ROUND-22-PLAN.md`, `DEPENDENCY-PLAN.md`, `upstream-cachemodel-report.md` and `docs/research/`'s three reports moved by `git mv`, unedited but for two banners that said why their plan stayed at the old path.
+- **Every living reference follows:** comments in `src/cyanrip_main.c`, `src/diagnostics.c`, `src/drive_caps.h`, `meson.build`, `src/meson.build` and `ci.yml`; `tools/gen-upstream-issues.py`, which reads the report; and the open items, `SETTLED.md`, the upstream notes, the handshake README, the steward skill and `tests/rip_images.py`.
+- **What keeps the old paths:** laps, run READMEs and evidence, which are never edited; and the archives already in `docs/history/`, kept as they stood. The research reports now sit beside `2026-11-04-misreads-and-pregaps.md`, so its links to them, wrong since 2026-11-16, resolve.
+- **`docs/README.md`'s *History* row** still said these plans stayed at their old paths, and still listed `handshake/PROPOSAL-operator-seam-automation.md` there, which round 44 had already moved. Dumbass us moved that proposal and left its index row pointing at the empty spot; both are fixed, and the history index gains a row for each moved file.
+
 **Every `subprocess.run()` in `tools/` has a time limit** (US-52, our round 44 lap 3 S12, for `.37`): the 30 of today's 57 that had none, the outside audit's item 12, each with its reason beside it.
 - **The limits:**
   - 120 s for a local git read, each under a second here (`git log` over `docs/` took 0.22 s).

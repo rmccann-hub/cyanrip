@@ -4227,7 +4227,7 @@ def sc_encode_failure_reaches_the_log():
     reported.` (`read successfully!` from round 22 until round 36 renamed it)
     and the encode outcome lands in `Encoder errors:` in the footer, where the
     collection loop has joined every encoder thread. Two P2 lines and one new
-    one, announced in round 22 lap 1; `docs/ROUND-22-PLAN.md` §1 has the
+    one, announced in round 22 lap 1; `docs/history/ROUND-22-PLAN.md` §1 has the
     options that were rejected.
 
     `File(s):` stays the request, by agreement (our round 36 lap 4 S12, their

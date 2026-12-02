@@ -617,7 +617,7 @@ per run under one parent, and its last two lines print that path and the
 `tar` command for it. For a parity block of an album without moving any
 audio, `tools/audio-checksums.py digest "<the album's folder>" --tracktotal
 <N>` prints about 60 bytes a track, and refuses an ambiguous folder rather
-than guess. These instructions were in `docs/JOINT-SCRIPT-RUNBOOK.md` §8
+than guess. These instructions were in `docs/history/JOINT-SCRIPT-RUNBOOK.md` §8
 until 2026-11-16; that runbook is superseded and stays only because sent
 laps cite it.
 
