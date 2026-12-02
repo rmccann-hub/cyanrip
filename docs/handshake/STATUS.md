@@ -10,7 +10,7 @@ STATUS-RELEASE-NEXT: +platterpus.37, not built: every row round 44 agrees, each 
 STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on every open row of round 44 settled in laps, our release of +platterpus.37 and the lap that says what it carries, and your release that reads it; then our owner's Full run of that released pair, with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (our owner's order of 2026-12-02)
 STATUS-OPEN: track1-pregap-base us fixing at a64d58d, priority 3: track 1's Pregap length: counted from LBA 0, proposed in our round 32 lap 1 S13 and accepted in your lap 2 S10, released in +platterpus.23 at 891c79e; the reference disc's track 1 starts at LSN 0, so no run of it can tell the two counts apart, and a disc with a pregap before track 1 is what settles it (docs/OPEN-ITEMS.md HW-11)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-25, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
-STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 35, drafted from 2026-10-19 to 2026-11-26, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, UP-5, UP-6 and UP-7)
+STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 38, drafted from 2026-10-19 to 2026-12-02, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, UP-5, UP-6 and UP-7)
 
 **The block above is the proposal's D6, and it is checked, not trusted**
 (`sc_status_block_is_current()`): the round and its state against the release
@@ -209,9 +209,9 @@ Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
 commit on 2026-11-17, and `tools/upstream-delta.py` is how to check again.
-**Thirty-five defects this fork found in upstream's code are drafted; the
+**Thirty-eight defects this fork found in upstream's code are drafted; the
 first twenty-three are filed there, as upstream issue 167**, by our operator
-on 2026-10-16, and 24 to 35 wait for our operator to add them as one comment
+on 2026-10-16, and 24 to 38 wait for our operator to add them as one comment
 (`docs/OPEN-ITEMS.md` OW-8). The fork had report 33's defect too, and part
 of report 34's; `.36` fixes both, as each report now says.
 Three more found here and in upstream's code are not yet drafted (UP-5 to

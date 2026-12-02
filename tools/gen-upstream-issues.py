@@ -64,7 +64,7 @@ FORK = "https://github.com/rmccann-hub/cyanrip"
 UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
 CACHEMODEL = "docs/upstream-cachemodel-report.md"
-COUNT = 35
+COUNT = 38
 # Where the operator filed the first FILED_COUNT, as one issue, on 2026-10-16.
 # The rest are drafted and not filed, and the header says so.
 FILED_COUNT = 23
