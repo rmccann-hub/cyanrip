@@ -371,8 +371,9 @@ def rows_cover_help(text, binary):
     one. Reads the flag cell of each table row only, never the prose, which
     is jointly owned. Returns the number of flags --help listed and those
     without a row; none listed is a refusal, not a pass."""
+    # 60 s: --help prints and exits, reading no drive.
     helptext = subprocess.run([binary, "--help"], capture_output=True,
-                              text=True, encoding="utf-8").stdout
+                              text=True, encoding="utf-8", timeout=60).stdout
     flags = HELP_FLAG.findall(helptext)
     tabled = set()
     for head in (r"## 1\. ", r"## 1b\. ", r"## 2\. "):

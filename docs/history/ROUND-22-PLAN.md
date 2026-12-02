@@ -10,8 +10,8 @@ deliberately outside it.*
 > and `File(s):` stays the request by agreement
 > (`docs/history/KNOWN-ISSUES-2026-11-16.md`). §1b's K1, K2 and K3 are
 > `PROTOCOL.md` v6, §4a, §5a and §5d. §2 shipped in `.20` (`394ab17`), and §3
-> at `9207def`. The plan stays at this path because `src/cyanrip_main.c` cites
-> it; what is open is in `docs/OPEN-ITEMS.md`.
+> at `9207def`. It moved here from `docs/` on 2026-12-02 (R43-7), and
+> `src/cyanrip_main.c` cites it here; what is open is in `docs/OPEN-ITEMS.md`.
 
 > **STATUS, 2026-09-22 — round 22 CLOSED `GO`/`GO` on 2026-09-21, and this
 > index was stale for a day saying it was open.** It said *"nothing here is

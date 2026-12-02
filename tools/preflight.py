@@ -71,8 +71,17 @@ def check(ok, name, detail, fix=None):
     results.append((ok, name, detail, fix))
 
 
-def run(cmd, **kw):
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+# 120 s by default: local git reads and this repository's own checkers, each
+# a few seconds at most here; the limit ends only a hang. The suite passes
+# its own, SUITE_TIMEOUT.
+def run(cmd, timeout=120, **kw):
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                          timeout=timeout, **kw)
+
+
+# An hour: the full suite's 205 tests added up to 768 s here on 2026-12-02,
+# and ran in about 7 minutes; CI's instrumented rows run longer.
+SUITE_TIMEOUT = 3600
 
 
 def check_tree():
@@ -93,7 +102,7 @@ def check_tree():
 
 
 def check_suite():
-    r = run(["meson", "test", "-C", "build"])
+    r = run(["meson", "test", "-C", "build"], timeout=SUITE_TIMEOUT)
     m = re.search(r"^Fail:\s+(\d+)", r.stdout, re.M)
     ok_m = re.search(r"^Ok:\s+(\d+)", r.stdout, re.M)
     if not m:

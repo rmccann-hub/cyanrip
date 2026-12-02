@@ -11,7 +11,7 @@ rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
-its own file, `docs/upstream-cachemodel-report.md`. There are thirty-eight:
+its own file, `docs/history/upstream-cachemodel-report.md`. There are thirty-eight:
 thirty-seven here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
@@ -219,7 +219,7 @@ truncating and logging").
 
 ## 9. `-r` reaches libcdio-paranoia unrounded, and `-r 3` never returns on a bad sector
 
-(Report 8 is `docs/upstream-cachemodel-report.md`.)
+(Report 8 is `docs/history/upstream-cachemodel-report.md`.)
 
 **Where:** `src/cyanrip_main.c:486`, `cdio_paranoia_read_limited(ctx->paranoia,
 &status_cb, …)` with the `-r` value as the per-frame retry limit.

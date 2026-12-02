@@ -70,8 +70,9 @@ FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 def git(repo, *args):
+    # 120 s: a local read, under a second here; the limit ends only a hang.
     p = subprocess.run(["git", "-C", repo, *args], capture_output=True,
-                       text=True, encoding="utf-8")
+                       text=True, encoding="utf-8", timeout=120)
     return p.returncode, p.stdout.strip()
 
 

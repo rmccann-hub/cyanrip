@@ -72,7 +72,7 @@ cc = meson.get_compiler('c')
 # (review C item 6.1). 3.11 is the oldest anything here runs: CI's floor row
 # runs Meson under uv's Python 3.11, and the suite passes under 3.11 in the
 # sessions' container. 3.10, the minimum until .29, left security support in
-# October 2026 and nothing ran it (docs/DEPENDENCY-PLAN.md section 3).
+# October 2026 and nothing ran it (docs/history/DEPENDENCY-PLAN.md section 3).
 # Declared here, so an older one stops the setup and says so.
 python3 = find_program('python3', version: '>=3.11')
 
@@ -83,6 +83,10 @@ install_data(
     'com.github.cyanreg.cyanrip.metainfo.xml',
     install_dir: get_option('datadir') / 'metainfo',
 )
+
+# The manual page, generated from --help by tools/gen-man-page.py and
+# committed; sc_man_page_current fails when it is stale (F28, US-31).
+install_man('cyanrip.1')
 
 configure_file(
     output: 'config.h',

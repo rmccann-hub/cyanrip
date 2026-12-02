@@ -97,7 +97,7 @@ dependencies = [
     # libraries, libcdio 2.1.0 and libcurl 8.5.0 are Ubuntu 24.04's, which the
     # Linux job builds with; every other job builds newer ones. Raised from
     # FFmpeg 5.1, libcdio 2.0 and curl 7.66.0, which no job built, for .29
-    # (docs/DEPENDENCY-PLAN.md section 3).
+    # (docs/history/DEPENDENCY-PLAN.md section 3).
     dependency('libavcodec', version: '>= 60.31.102'),
     dependency('libavformat', version: '>= 60.16.100'),
     dependency('libswresample', version: '>= 4.12.100'),

@@ -18,9 +18,9 @@ lap before the release that carries it.*
 > since `0994170` (2026-11-03). **On 2026-12-02** our owner declined the
 > static binary for now, closing OW-7, and handed the tarball pin, with the
 > rest of skillcheck's gaps, to the skills session outside these
-> repositories, closing OW-11. The plan stays at this path because
-> `meson.build` and `src/meson.build` cite its section 3; it is otherwise a
-> record, in the sense of `docs/history/README.md`.
+> repositories, closing OW-11. It moved here from `docs/` on 2026-12-02
+> (R43-7), where `meson.build` and `src/meson.build` cite its section 3; it
+> is a record, in the sense of `docs/history/README.md`.
 
 ## 1. Every pin at its newest release (built 2026-11-02)
 

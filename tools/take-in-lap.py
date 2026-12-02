@@ -51,6 +51,15 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# 120 s for each local git read: each takes under a second here (`git log`
+# over docs/ took 0.22 s on 2026-12-02), so the limit ends only a hang,
+# such as a lock another git process holds.
+GIT_TIMEOUT = 120
+# 300 s for the one network call, the fetch of their main, as
+# tools/seam-sync-check.py gives its own; 600 s for each checker this runs,
+# whose slowest, that seam-sync-check, may fetch with that limit.
+FETCH_TIMEOUT = 300
+CHECK_TIMEOUT = 600
 HS = ROOT / "docs" / "handshake"
 
 
@@ -74,8 +83,15 @@ SHOWN = ("PROTOCOL", "ROUND", "LAP", "FROM", "VERDICT", "READY-TO-READ",
          "NEXT-LAP")
 
 
-def git(repo, *args, binary=False):
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+def git(repo, *args, binary=False, timeout=GIT_TIMEOUT):
+    try:
+        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # 124, timeout(1)'s status: the caller reads a failed git, and says so.
+        print(f"  git {' '.join(args)}: stopped after {timeout} s",
+              file=sys.stderr)
+        return 124, b"" if binary else ""
     out = r.stdout if binary else r.stdout.decode("utf-8", errors="replace")
     return r.returncode, out
 
@@ -111,8 +127,13 @@ class Report:
 
     def run(self, what, cmd, ok_codes=(0,), cwd=ROOT):
         print(f"\n  $ {' '.join(str(c) for c in cmd)}")
-        r = subprocess.run([str(c) for c in cmd], capture_output=True,
-                           text=True, cwd=cwd, encoding="utf-8")
+        try:
+            r = subprocess.run([str(c) for c in cmd], capture_output=True,
+                               text=True, cwd=cwd, encoding="utf-8",
+                               timeout=CHECK_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            self.line(False, what, f"stopped after {CHECK_TIMEOUT} s")
+            return None
         tail = (r.stdout + r.stderr).strip().splitlines()[-4:]
         for t in tail:
             print(f"      {t[:160]}")
@@ -150,7 +171,8 @@ def main():
               f"git clone {SYNC.PEER_URL} {peer}", file=sys.stderr)
         return 2
     if not args.no_fetch:
-        rc, _ = git(peer, "fetch", "-q", "origin", SYNC.PEER_REF)
+        rc, _ = git(peer, "fetch", "-q", "origin", SYNC.PEER_REF,
+                    timeout=FETCH_TIMEOUT)
         if rc != 0:
             print("  CANNOT: fetch failed; nothing read", file=sys.stderr)
             return 2
@@ -259,7 +281,8 @@ def main():
 
     # The gate's line for the round, verbatim: the authority on its state.
     r = subprocess.run([py, "tools/release-gate.py"], capture_output=True,
-                       text=True, cwd=ROOT, encoding="utf-8")
+                       text=True, cwd=ROOT, encoding="utf-8",
+                       timeout=CHECK_TIMEOUT)
     print()
     inside = False
     for ln in r.stdout.splitlines():

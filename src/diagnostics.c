@@ -934,7 +934,7 @@ void crip_diag_write(void)
      * /13 ADDS per track reads, every distinct -Z read with its block_crcs,
      * round 38 (Platterpus's docs/eac-parity.md Part G.5, for their rebuild of
      * a disputed second), and drive_declared, what the drive declares, asked
-     * in full (docs/research/2026-11-04-drive-settings.md). Additions; the
+     * in full (docs/history/2026-11-04-drive-settings.md). Additions; the
      * version moves for the same reason.
      *
      * /14 ADDS drive_declared's read_performance, the read speed the drive

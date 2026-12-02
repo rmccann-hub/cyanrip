@@ -68,7 +68,9 @@ FROM_COMMIT = re.compile(r"(?m)^HANDSHAKE-FROM-COMMIT:\s*(\S+)")
 
 
 def git(*a):
-    r = subprocess.run(["git", *a], capture_output=True, text=True, encoding="utf-8")
+    # 120 s: a local read, under a second here; the limit ends only a hang.
+    r = subprocess.run(["git", *a], capture_output=True, text=True,
+                       encoding="utf-8", timeout=120)
     if r.returncode:
         sys.exit(f"git {' '.join(a)}: {r.stderr.strip()}")
     return r.stdout

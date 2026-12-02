@@ -4227,7 +4227,7 @@ def sc_encode_failure_reaches_the_log():
     reported.` (`read successfully!` from round 22 until round 36 renamed it)
     and the encode outcome lands in `Encoder errors:` in the footer, where the
     collection loop has joined every encoder thread. Two P2 lines and one new
-    one, announced in round 22 lap 1; `docs/ROUND-22-PLAN.md` §1 has the
+    one, announced in round 22 lap 1; `docs/history/ROUND-22-PLAN.md` §1 has the
     options that were rejected.
 
     `File(s):` stays the request, by agreement (our round 36 lap 4 S12, their
@@ -5955,6 +5955,39 @@ def sc_contract_build():
              f"{anchor.group(1)} but src/ hashes to {gpc.source_hash()}. It "
              "was generated from a different tree, so its line numbers cite "
              "source that is not this source. Regenerate.")
+
+
+def sc_contract_json_current():
+    """PROVIDER-CONTRACT.JSON IS WHAT THIS BINARY AND THIS TREE GIVE.
+
+    US-10, our round 44 lap 3 S15: P1 for a program, one entry per option in
+    --help's order, with its type, whether it takes a value, its range, its
+    default as --help prints it, its path from seam-commands.md, and its
+    help. Rendered here by the generator's own function from the binary under
+    test, the commit normalised as --check does, so the committed file cannot
+    lag the options. And each option --help lists is in it, once.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "gpc_json", ROOT / "tools" / "gen-provider-contract.py")
+    gpc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gpc)
+    gpc.SRC = str(ROOT / "src")
+    text = gpc.contract_json(CRIP)
+    have = (ROOT / "PROVIDER-CONTRACT.json").read_text(encoding="utf-8")
+    norm = lambda s: re.sub(r'("commit": )"[^"]*"', r'\1"<commit>"', s)
+    if norm(have) != norm(text):
+        fail("contract_json_current: PROVIDER-CONTRACT.json is not what this "
+             "binary renders; regenerate with tools/gen-provider-contract.py "
+             "--json > PROVIDER-CONTRACT.json")
+    helptext = subprocess.run([CRIP, "--help"], capture_output=True, text=True,
+                              encoding="utf-8", timeout=60).stdout
+    listed = re.findall(r"^    (--[a-z0-9-]+)", helptext, re.M)
+    doc = json.loads(have)
+    longs = [o["long"] for o in doc["options"]]
+    # Non-trivial, and one entry each, in --help's order
+    if len(listed) < 40 or longs != listed:
+        fail(f"contract_json_current: {len(longs)} options in the file, "
+             f"{len(listed)} in --help, or not in its order")
 
 
 def sc_format_guard():
@@ -9764,6 +9797,75 @@ def sc_log_values_cannot_forge_a_line():
     if "\u0085Accurip" not in title:
         fail(f"log_values_cannot_forge_a_line: the file's title is {title!r}, "
              f"not the disc's own words with U+0085 kept")
+
+
+def sc_identify_message_keeps_a_value_in_its_line():
+    """A NEWLINE IN THE SOURCE PATH STAYS IN PARANOIA'S IDENTIFY LINE.
+
+    US-1, our round 44 lap 3 S13. paranoia's identify message names the
+    source libcdio opened, `Checking <source> for cdrom...`, and was logged a
+    line at a time, so a newline in that path started a line of its own in
+    the log's pre-log block: here, one reading as a track verdict. The path's
+    newline is now escaped, `<U+000A>`, inside its line, as every value's is.
+    The drive's INQUIRY strings, the message's other value, are held the same
+    way, but an image driver names no drive, so only a drive shows them
+    (`docs/OPEN-ITEMS.md` HW-14).
+    """
+    forged = "Track 1 read with no error reported. (forged by a path)"
+    where = WORK / ("ident\n" + forged)
+    where.mkdir(exist_ok=True)
+    shutil.copy(FIX / "cdda.nrg", where / "cdda.nrg")
+    out = WORK / "out_identify"
+    ec, stdout = crip("-d", where / "cdda.nrg", "-N", "-A", "-U", "-s", "0",
+                      "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
+                      "-L", "log", cwd=WORK)
+    if ec != 0:
+        fail(f"identify_message_keeps_a_value_in_its_line: cyanrip exited {ec}")
+        return
+    lines = (out / "log.log").read_bytes().decode("utf-8").splitlines()
+    # Non-trivial: the rip read a track, and the block the message sits in
+    # is in the log
+    if not any(l.startswith("Track 1 read with no error reported.")
+               and "forged" not in l for l in lines):
+        fail("identify_message_keeps_a_value_in_its_line: track 1 was not "
+             "read, so nothing below tests a log")
+        return
+    pattern = (r"^Checking .*/ident<U\+000A>" + re.escape(forged)
+               + r"/cdda\.nrg for cdrom\.\.\.$")
+    for name, body in (("log", lines), ("stdout", stdout.splitlines())):
+        started = [l for l in body if l.startswith(forged)]
+        if started:
+            fail(f"identify_message_keeps_a_value_in_its_line: the {name} has "
+                 f"a line the path started: {started[0]!r}")
+        if not any(re.match(pattern, l) for l in body):
+            fail(f"identify_message_keeps_a_value_in_its_line: the {name} has "
+                 f"no identify line with the path escaped in it")
+
+
+def sc_man_page_current():
+    """THE MAN PAGE IS WHAT THIS BINARY'S --help RENDERS.
+
+    F28 of the UX review of 2026-11-17 (US-31; our round 44 lap 3 S12):
+    `cyanrip.1` is generated from --help by tools/gen-man-page.py, committed,
+    and installed by meson under share/man/man1. Rendered here with the
+    generator's own function from the binary under test, so a --help that
+    changes without the page fails, and the page cannot say what --help
+    does not.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "gmp", ROOT / "tools" / "gen-man-page.py")
+    gmp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gmp)
+    page = gmp.render(CRIP)
+    # Non-trivial: the page lists the options --help does
+    if page.count("\n.TP\n") < 40:
+        fail(f"man_page_current: {page.count(chr(10) + '.TP' + chr(10))} "
+             "options rendered, expected over 40")
+        return
+    have = (ROOT / "cyanrip.1").read_text(encoding="utf-8")
+    if have != page:
+        fail("man_page_current: cyanrip.1 is not what this binary's --help "
+             "renders; regenerate with tools/gen-man-page.py > cyanrip.1")
 
 
 def sc_repeat_limit():

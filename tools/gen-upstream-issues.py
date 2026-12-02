@@ -22,7 +22,7 @@ reports, rendered as issues ready to paste into cyanreg/cyanrip's tracker.
 The reports themselves are written in two files, and this renders them:
 
   * `docs/upstream/defect-reports.md`, reports 1-7 and 9-35;
-  * `docs/upstream-cachemodel-report.md`, report 8.
+  * `docs/history/upstream-cachemodel-report.md`, report 8.
 
 It exists because filing is the maintainer's act, done in a browser, and a
 report written for this repository is not quite a report written for
@@ -63,7 +63,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FORK = "https://github.com/rmccann-hub/cyanrip"
 UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
-CACHEMODEL = "docs/upstream-cachemodel-report.md"
+CACHEMODEL = "docs/history/upstream-cachemodel-report.md"
 COUNT = 38
 # Where the operator filed the first FILED_COUNT, as one issue, on 2026-10-16.
 # The rest are drafted and not filed, and the header says so.
@@ -96,9 +96,16 @@ PINNED_AT = re.compile(
     r"`([0-9a-f]{7,40})`\*\*", re.M)
 
 
+# 120 s for each local git read: each takes under a second here (`git log`
+# over docs/ took 0.22 s on 2026-12-02), so the limit ends only a hang,
+# such as a lock another git process holds.
+GIT_TIMEOUT = 120
+
+
 def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args],
-                          capture_output=True, text=True, encoding="utf-8")
+                          capture_output=True, text=True, encoding="utf-8",
+                          timeout=GIT_TIMEOUT)
 
 
 def is_commit(sha, ref):
@@ -107,12 +114,14 @@ def is_commit(sha, ref):
     648b1dd to read it linked that commit as the fork's, a link to nothing,
     and rendered a file CI's clone, without the object, called stale."""
     r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e",
-                        sha + "^{commit}"], capture_output=True)
+                        sha + "^{commit}"], capture_output=True,
+                       timeout=GIT_TIMEOUT)
     if r.returncode != 0:
         return False
     return any(subprocess.run(
         ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", sha, tip],
-        capture_output=True).returncode == 0 for tip in ("HEAD", ref) if tip)
+        capture_output=True, timeout=GIT_TIMEOUT).returncode == 0
+        for tip in ("HEAD", ref) if tip)
 
 
 def upstream_tip():
@@ -133,7 +142,7 @@ def is_upstream(sha, ref):
     upstream's, as commits of the fork (the operator, 2026-10-15)."""
     return ref is not None and subprocess.run(
         ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", sha, ref],
-        capture_output=True).returncode == 0
+        capture_output=True, timeout=GIT_TIMEOUT).returncode == 0
 
 
 def link_commits(text, ref):
@@ -164,7 +173,7 @@ def render(ref, short):
         n, title, body = int(parts[i]), parts[i + 1].strip(), parts[i + 2]
         body = re.sub(r"\n---\s*$", "", body.strip())
         body = body.replace(
-            "(Report 8 is `docs/upstream-cachemodel-report.md`.)\n\n", "")
+            "(Report 8 is `docs/history/upstream-cachemodel-report.md`.)\n\n", "")
         body = body.replace("report 4",
                             "the filter-graph issue (item 4 of this set)")
         if n in issues:

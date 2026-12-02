@@ -57,8 +57,11 @@ HEADING = re.compile(r"(?m)^(## P[0-9]+[a-z]?\b.*)$")
 
 
 def contract_at(ref):
+    # 120 s: a local read of one file, under a second here; the limit ends
+    # only a hang.
     r = subprocess.run(["git", "show", f"{ref}:PROVIDER-CONTRACT.md"],
-                       capture_output=True, text=True, encoding="utf-8")
+                       capture_output=True, text=True, encoding="utf-8",
+                       timeout=120)
     if r.returncode:
         sys.exit(f"cannot read PROVIDER-CONTRACT.md at {ref}: "
                  f"{r.stderr.strip()}")

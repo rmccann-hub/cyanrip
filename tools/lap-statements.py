@@ -383,7 +383,10 @@ SHA256_RE = re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
 
 
 def git(repo, *args):
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)
+    # 120 s: local reads, and a worktree of one commit, each a second or two
+    # here; the limit ends only a hang.
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
+                       timeout=120)
     return subprocess.CompletedProcess(r.args, r.returncode,
                                        _decoded(r.stdout), _decoded(r.stderr))
 

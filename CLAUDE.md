@@ -45,7 +45,8 @@ one build directory write a log that is neither run.
 Regenerate, never hand-edit, what is derived: `tools/gen-provider-contract.py >
 PROVIDER-CONTRACT.md` after a `cyanrip_log()` call site or the option table
 changes; `tools/gen-dependency-map.py` after a dependency, subprocess call or
-URL; the golden reference after a lap or a log line. A stale one fails a check.
+URL; `tools/gen-man-page.py > cyanrip.1` after `--help` changes; the golden
+reference after a lap or a log line. A stale one fails a check.
 
 ## Where things live
 

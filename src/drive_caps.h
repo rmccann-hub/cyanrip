@@ -92,7 +92,7 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
 const char *crip_c2_text(int is_image, int caps_failed, int c2);
 
 /* WHAT THE DRIVE DECLARES, ASKED IN FULL AND KEPT AS IT ANSWERED (round 38,
- * for +platterpus.30; docs/research/2026-11-04-drive-settings.md). Three
+ * for +platterpus.30; docs/history/2026-11-04-drive-settings.md). Three
  * standard read-only commands any MMC drive answers, new or legacy: INQUIRY,
  * GET CONFIGURATION for every feature, and MODE SENSE (10) for every mode
  * page (3Fh) under each page control. Kept whole and raw, so nothing has to
