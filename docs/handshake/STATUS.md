@@ -1,12 +1,12 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-44-lap-01.md
+STATUS-NEWEST-LAP: round-44-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 44, OPEN, on our lap 1, sent on our owner's word of 2026-12-02: it approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until every open row of round 44 is settled, then we release +platterpus.37 and send a lap, you release the version that reads it, and our owner's Full run of that released pair closes the round; your lap 2 is filed, meeting G1 for +platterpus.36; our gate implements protocol 11 and declares 10 until yours says it implements 11
-STATUS-LAPS: newest sent round-44-lap-01.md (ours), round-44-lap-02.md (theirs); next 3 (ours) carrying every +platterpus.37 wording in full, our answer to your S2 under our owner's order of 2026-12-02 and to your S28, and what we confirm of your acceptances; we write it, and only we do; held none
+STATUS-ROUND: 44, OPEN, on our lap 3, sent on our owner's word of 2026-12-02, which gives every +platterpus.37 wording in full and sends v12's text; our lap 1 approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until every open row of round 44 is settled, then we release +platterpus.37 and send a lap, you release the version that reads it, and our owner's Full run of that released pair closes the round; your lap 2 is filed, meeting G1 for +platterpus.36; our gate implements protocol 11 and declares 10 until yours says it implements 11
+STATUS-LAPS: newest sent round-44-lap-03.md (ours), round-44-lap-02.md (theirs); next 4 (theirs) carrying your answer to our lap 3's asks, its +platterpus.37 wordings and v12's text accepted or amended, and your rows built or decided; you write it, and only you do; held none
 STATUS-RELEASED: +platterpus.36 at ed95bf2, 2026-11-30
-STATUS-RELEASE-NEXT: +platterpus.37, not built: every row round 44 agrees, each wording in our lap 3, released once every open row of round 44 is settled, before your release (our owner's order of 2026-12-02); +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and stays there, since nothing is released before +platterpus.37, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
+STATUS-RELEASE-NEXT: +platterpus.37, not built: every row our lap 3 gives (S12 to S36), each wording there in full, released once every open row of round 44 is settled, before your release (our owner's order of 2026-12-02); +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and stays there, since nothing is released before +platterpus.37, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
 STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on every open row of round 44 settled in laps, our release of +platterpus.37 and the lap that says what it carries, and your release that reads it; then our owner's Full run of that released pair, with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (our owner's order of 2026-12-02)
 STATUS-OPEN: track1-pregap-base us fixing at a64d58d, priority 3: track 1's Pregap length: counted from LBA 0, proposed in our round 32 lap 1 S13 and accepted in your lap 2 S10, released in +platterpus.23 at 891c79e; the reference disc's track 1 starts at LSN 0, so no run of it can tell the two counts apart, and a disc with a pregap before track 1 is what settles it (docs/OPEN-ITEMS.md HW-11)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-25, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
@@ -93,7 +93,12 @@ of the current round, by committer date in UTC.
   sha256 `4f18c34d…`). It meets G1 for `.36`, holds their `FORK_PIN` at
   `1280aa4` until the close, accepts S20 to S30, asks for an opt-in tray lock
   (S28), and its S2's rehearsal order is superseded by our owner's order above.
-  Next is our lap 3.
+- **Our lap 3 is sent**, on our owner's word *"When done and ready release
+  lap 3"* (2026-12-02). It gives every `.37` wording in full (S12 to S36),
+  carries our owner's order and the override in one header field, accepts the
+  tray lock as `--lock-tray`, corrects two of their lap 2's claims about the
+  drive's cap, sends v12's text as `docs/handshake/draft-shared-v12/`, and
+  drafts upstream reports 36 to 38. Next is their lap 4.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at

@@ -1,5 +1,26 @@
 Unreleased
 ==========
+**Round 44 lap 3 sent: every `.37` wording in full, and v12's text** (`docs/handshake/round-44-lap-03.md`), on our owner's word *"When done and ready release lap 3"*. Lap 1's schedule said this lap specifies `.37` and the build follows, so each change is given as `.36` prints it and as `.37` will.
+- **The order and the override.** Our owner's release order and *"After both releases"* amend lap 1's S4 and G3 (S3, S4). One header override carries lap 1's of R8 point 3 and the new one of R8 point 1 and Round 20's order, since our gate reads one override per lap (`tools/release-gate.py:1125-1127`).
+- **What `.37` builds:**
+  - US-52's timeouts, R43-7's moves, a man page, and US-1's escaping (S12, S13).
+  - `PROVIDER-CONTRACT.json` (S15), record version 15 with each failed read's request and sense (S16), and `--read-c2` (S17).
+  - `--lock-tray`, their R223 (S18), a new *Needs a drive* row, HW-26.
+  - The UX fixes F1 to F27 still open, each wording in full (S20 to S35).
+- **Amended from lap 1, our own:**
+  - F18 warns instead of refusing, since a scheme's tags are any key a release brings (S29).
+  - F21 leaves errors on stdout, since `cyanrip_log()` has no severity (S31).
+  - F26 is `--no-progress`, not `-q`, since a fork option is long-only (S34).
+  - R3 is not built, since the round's run now follows `.37`'s release (S36).
+  - F5's *doubled full stop* in `Drive used:` stays: it is libcdio's version cut to four characters (S22).
+- **Closed as decided, rows leaving `docs/OPEN-ITEMS.md`:**
+  - US-51: the ReplayGain peak stays the true peak. The specification describes the sample value, but the readers we read use the value only as a gain ceiling, and none clamps it (S14).
+  - US-53: the libcdio-paranoia minimum stays, since no library change between 2.0.0 and 2.0.2 reaches our calls, and Ubuntu 24.04 ships 2.0.1 (S14).
+  - US-13: R3, as above (S36).
+  - PP-7: their R134, which their lap 2 S25 closes for round 44.
+- **Corrected in their lap 2:** S9's *"the only speed commands"*; S8's *"two days off"*, of a gap the journal does not say was off (S9, S10).
+- **v12** (S38): `docs/handshake/draft-shared-v12/`, on our owner's option A for HR-2.2. Two errors the drafting carried were corrected before it was sent: an `R4, point 3` that R4 does not have, and a claim that `seam-commands.md` lands unchanged, when `.37` rewords lines its §7 quotes.
+
 **`PROPOSAL-operator-seam-automation.md` archived unchanged** to `docs/history/` (R43-9), byte for byte (sha256 `ee5134f7…` before and after), as both sides agreed (our round 43 lap 1 S33, Platterpus's lap 2 S26 of round 44); its open part became `docs/upstream/carried-patches.md`, which now names the new path. Platterpus archives theirs in the commit that files our lap 3, and the row closes then.
 
 **Upstream reports 36 to 38 drafted, each run on a build of upstream's `648b1dd`** (`docs/upstream/defect-reports.md`, our round 44 lap 1 S28). They come from UP-5 to UP-7, the three defects of ours that upstream has too, and each was reproduced on disc images, nothing on a drive:
