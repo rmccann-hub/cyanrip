@@ -25,7 +25,7 @@ Print the version number (\-V accepted as an alias)
 Set device path (can be a TOC file)
 .TP
 .BR \-\-offset ", " \-s
-CD drive offset in samples (default: 0)
+Drive read offset in samples (find it with \-f; images need none) (default: 0)
 .TP
 .BR \-\-retries ", " \-r
 Maximum number of retries for frames and repeated rips (default: 10)
@@ -129,7 +129,7 @@ Overwrite files this rip would write that already exist, which every rip does no
 Only print CD and track info (default: false)
 .TP
 .BR \-\-cue\-only ", " \-J
-Only generate and print a CUE sheet, don't rip (default: false)
+Write only the CUE sheet, to the output folder; rip nothing (default: false)
 .TP
 .BR \-\-album\-meta ", " \-a
 Album metadata, key=value:key=value
@@ -156,7 +156,7 @@ Disable AccurateRip database query and validation (default: false)
 Disable AcoustID fingerprinting (default: false)
 .TP
 .B \-\-acoustid\-key
-AcoustID user API key, to submit fingerprints of verified rips
+AcoustID user API key, to submit fingerprints of verified rips; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list
 .TP
 .BR \-\-no\-coverart\-db ", " \-U
 Disable Cover art DB query and retrieval (default: false)
@@ -172,7 +172,7 @@ Disable embedding of cover art images (default: false)
 Eject tray once successfully done (default: false)
 .TP
 .BR \-\-find\-offset ", " \-f
-Find drive offset (requires a disc with an AccuRip entry) (default: false)
+Find drive offset (requires a disc with an AccurateRip entry) (default: false)
 .TP
 .BR \-\-verify\-log ", " \-Y
 Verify a rip log's FUN512 checksum
