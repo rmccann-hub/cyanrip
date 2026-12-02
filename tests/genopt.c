@@ -22,8 +22,11 @@
 
 #include <libavutil/attributes.h>
 
-/* Keep the parser's messages, rather than printing them */
+/* Keep the parser's messages, rather than printing them: the last one, and
+ * all of them since reset_out() */
 static char last_msg[512];
+static char all_out[16384];
+static void reset_out(void) { last_msg[0] = all_out[0] = '\0'; }
 static void test_log(void *ctx, int level, const char *fmt, ...)
     av_printf_format(3, 4);
 static void test_log(void *ctx, int level, const char *fmt, ...)
@@ -32,10 +35,20 @@ static void test_log(void *ctx, int level, const char *fmt, ...)
     va_start(args, fmt);
     vsnprintf(last_msg, sizeof(last_msg), fmt, args);
     va_end(args);
+    strncat(all_out, last_msg, sizeof(all_out) - strlen(all_out) - 1);
 }
 #define GEN_OPT_LOG test_log
 #define GEN_OPT_LOG_INFO 0
 #define GEN_OPT_LOG_ERROR 1
+
+/* As cyanrip sets them (its round 44 lap 3 S26 to S28) */
+#define GEN_OPT_PROGNAME "prog"
+#define GEN_OPT_ERROR_TAIL " See prog --help."
+#define GEN_OPT_HELP_HEAD "Usage: prog [options]\n\nExamples:\n    prog -s 6\n\n"
+#define GEN_OPT_HELP_GENERAL "General options"
+#define GEN_OPT_HELP_FOOT "The rest: see the README."
+#define GEN_OPT_HELP_WIDTH() 40
+#define GEN_OPT_WITHHOLD_REFUSED_VALUE
 
 #include "genopt.h"
 
@@ -201,14 +214,137 @@ static void test_errors(void)
     test_rejected("rational without slash", "-q", "30", NULL);
     test_rejected("rational garbage", "-q", "30/x", NULL);
 
-    /* Accepted compromises against getopt: no combined short flags, and no
-     * values attached to their flags */
-    test_rejected("combined short flags", "-NA", NULL);
+    /* The one compromise left against getopt: no value attached to a short
+     * flag, and no letter that takes a value in a group */
     test_rejected("attached short value", "-s100", NULL);
-    test_rejected("attached long value", "--offset=100", NULL);
+    test_rejected("value-taking letter grouped", "-NAs", "6", NULL);
+    test_rejected("unknown letter grouped", "-NAx", NULL);
+    test_rejected("value given to a switch", "--no-accurip=1", NULL);
+    test_rejected("a word, not an option", "file.cue", NULL);
+    test_rejected("a dash alone", "-", NULL);
+    test_rejected("an option after --", "--", "-A", NULL);
 
     /* Long names take dashes, not the underscores of the variable names */
     test_rejected("underscored long name", "--repeat_rips", "1", NULL);
+}
+
+/* Each refusal names the flag as typed and ends by pointing at --help, and a
+ * value nothing read is not repeated (S27, S28) */
+static void test_messages(void)
+{
+    static const struct { const char *a[4]; const char *want; } cases[] = {
+        { { "-s", "abc" },        "-s: \"abc\" is not a whole number. See prog --help.\n" },
+        { { "--offset=abc" },     "--offset: \"abc\" is not a whole number. See prog --help.\n" },
+        { { "-Z", "-1" },         "-Z: -1 is outside 0 to 2147483647. See prog --help.\n" },
+        { { "-u", "-1" },         "-u: -1 is outside 0 to 4294967295. See prog --help.\n" },
+        { { "-b", "x" },          "-b: \"x\" is not a number. See prog --help.\n" },
+        { { "--bitrate", "1e9" }, "--bitrate: 1e9 is outside 0 to 10000. See prog --help.\n" },
+        { { "-q", "30" },         "-q: \"30\" is not a ratio such as 1/2. See prog --help.\n" },
+        { { "-s" },               "-s needs a value. See prog --help.\n" },
+        { { "-o", "a,b,c,d,e" },  "-o takes at most 4 values. See prog --help.\n" },
+        { { "--bogus" },          "Unknown option --bogus. See prog --help.\n" },
+        { { "--ofset", "6" },     "Unknown option --ofset. Did you mean --offset? See prog --help.\n" },
+        { { "--ofset=secret" },   "Unknown option --ofset=[withheld]. Did you mean --offset? See prog --help.\n" },
+        { { "-offset" },          "Unknown option -offset. Did you mean --offset? See prog --help.\n" },
+        { { "--no-acurip" },      "Unknown option --no-acurip. Did you mean --no-accurip? See prog --help.\n" },
+        { { "-NAs", "6" },        "-NAs: -s takes a value, so it cannot be grouped. See prog --help.\n" },
+        { { "-NAx" },             "Unknown option -NAx. See prog --help.\n" },
+        { { "--no-accurip=1" },   "--no-accurip takes no value. See prog --help.\n" },
+        { { "file.cue" },         "Unexpected argument \"file.cue\": prog takes no file arguments. See prog --help.\n" },
+        { { "--", "--key=v" },    "Unexpected argument \"--key=[withheld]\": prog takes no file arguments. See prog --help.\n" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        DECLARE_OPTS;
+        int argc = set_args(cases[i].a[0], cases[i].a[1], cases[i].a[2], NULL);
+        reset_out();
+        int r = GEN_OPT_PARSE(NULL, opts_list, argc, args);
+        if (r != -EINVAL || strcmp(last_msg, cases[i].want)) {
+            printf("FAIL: %s: returned %i, said \"%s\", want \"%s\"\n",
+                   cases[i].a[0], r, last_msg, cases[i].want);
+            fails++;
+        }
+    }
+
+    /* Two options within two edits of the name: neither is suggested */
+    {
+        GEN_OPT_INIT(opts_list, 4);
+        GEN_OPT_ONE(opts_list, bool, abcd, "", 0, 0, 0, 0, 0, "");
+        GEN_OPT_ONE(opts_list, bool, abce, "", 0, 0, 0, 0, 0, "");
+        int argc = set_args("--abcf", NULL);
+        reset_out();
+        CHECK(GEN_OPT_PARSE(NULL, opts_list, argc, args) == -EINVAL);
+        CHECK(!strcmp(last_msg, "Unknown option --abcf. See prog --help.\n"));
+        CHECK(abcd == 0 && abce == 0);
+    }
+}
+
+/* The GNU forms (S28), each meaning what its spelled-out form does */
+static void test_gnu_forms(void)
+{
+    {
+        DECLARE_OPTS;
+        int argc = set_args("--offset=-6", "-NA", "--device=/dev/sr1",
+                            "--outputs=flac,mp3", "--device=", "--", NULL);
+        CHECK(GEN_OPT_PARSE(NULL, opts_list, argc, args) == 0);
+        CHECK(offset == -6 && opts_list[0].present);
+        CHECK(!strcmp(opts_list[0].typed, "--offset"));
+        CHECK(no_accurip && no_musicbrainz);
+        CHECK(!strcmp(opts_list[6].typed, "-A") && !strcmp(opts_list[7].typed, "-N"));
+        CHECK(device && !strcmp(device, ""));
+        CHECK(opts_list[9].nb_vals == 2 && !strcmp(outputs[1], "mp3"));
+    }
+    /* A value after -- is still a value, and -- as a value is one */
+    {
+        DECLARE_OPTS;
+        int argc = set_args("-d", "--", "-A", NULL);
+        CHECK(GEN_OPT_PARSE(NULL, opts_list, argc, args) == 0);
+        CHECK(!strcmp(device, "--") && no_accurip);
+    }
+}
+
+/* --help's layout (S26): the head, -h and -v under their heading, each
+ * option's words on the lines under it wrapped to the width, a default in %g,
+ * none for a switch that is off or one declared hidden, and the foot */
+static void test_help_layout(void)
+{
+    GEN_OPT_INIT(opts_list, 8);
+    GEN_OPT_SEC(opts_list, "Ripping options");
+    GEN_OPT_ONE(opts_list, int32_t, offset, "s", 1, 1, 0, -10, 10,
+                "Drive read offset in samples, which is a long sentence");
+    GEN_OPT_HIDE_DEFAULT(opts_list);
+    GEN_OPT_ONE(opts_list, float, bitrate, "b", 1, 1, 256.0f, 0.0f, 1000.0f, "Bitrate");
+    GEN_OPT_ONE(opts_list, bool, quiet, "", 0, 0, 0, 0, 0, "Say less");
+    int argc = set_args("--help", NULL);
+    reset_out();
+    CHECK(GEN_OPT_PARSE(NULL, opts_list, argc, args) == -EAGAIN);
+    const char *want =
+        "Usage: prog [options]\n"
+        "\n"
+        "Examples:\n"
+        "    prog -s 6\n"
+        "\n"
+        "General options:\n"
+        "    --help (-h):\n"
+        "        Print this text\n"
+        "    --version (-v):\n"
+        "        Print the version number (-V\n"
+        "        accepted as an alias)\n"
+        "\n"
+        "Ripping options:\n"
+        "    --offset (-s):\n"
+        "        Drive read offset in samples,\n"
+        "        which is a long sentence\n"
+        "    --bitrate (-b):\n"
+        "        Bitrate (default: 256)\n"
+        "    --quiet:\n"
+        "        Say less\n"
+        "\n"
+        "The rest: see the README.\n";
+    if (strcmp(all_out, want)) {
+        printf("FAIL: --help printed:\n%s---\nwant:\n%s---\n", all_out, want);
+        fails++;
+    }
+    (void)offset; (void)bitrate; (void)quiet;
 }
 
 static void test_limits(void)
@@ -246,6 +382,9 @@ int main(void)
     test_arrays();
     test_respecified();
     test_errors();
+    test_messages();
+    test_gnu_forms();
+    test_help_layout();
     test_limits();
     test_help();
 

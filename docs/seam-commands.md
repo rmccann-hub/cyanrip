@@ -131,33 +131,33 @@ has no row in §1, §1b or §2.
 | flag | meaning (cyanrip's `--help`) | **PP** | **CR** |
 |---|---|---|---|
 | `-h`, `--help` | Print this text | NO: we never print help; our probes read --version (§2) | HAVE |
-| `--stall-secs` | Seconds a frame read must stall before reporting liveness (0 disables) (default: 10) | NO: your default is kept | HAVE |
-| `--cache-probe` | Measure the drive's readback cache before ripping (costs seconds; with -I to measure without ripping) (default: false) | NO: not in a rip; our acceptance script's section P and --rig-check send it with -I, probe-only | HAVE |
-| `--reread-time-limit` | Seconds a -Z track's reads may take, checked between whole-track reads; then no further read starts (default: 0) | YES: on the securing pass only, to `.28` and later: the largest of the re-read tracks' budgets, each the greater of 5 × the track's length and 2 × its album-pass read time, in seconds; not sent when any track's budget cannot be computed. | HAVE |
-| `--keep-every-read` | Save every distinct -Z read of a track, the kept one too, as WAV in this folder | NO: not sent yet; our rebuild of a disputed second from several reads (TASKS R134) is what will send it; your `.30` and later carry it | HAVE |
-| `--read-vendor-settings` | Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record (default: false) | YES: our round 38 drive-test scripts send it on their first rip (`drivemode.txt`, `drivespeed.txt`); no app rip sends it yet (TASKS R137) | HAVE |
-| `--encoder-option` | Pass key=value to every output's encoder, as FFmpeg names its options (repeatable) | NO: our rips write FLAC at your encoder's defaults; other formats are derived from the FLAC master by our own transcoder | HAVE |
-| `--overwrite-existing` | Overwrite files this rip would write that already exist (default: false) | ? | HAVE from `.36` |
-| `--lock-tray` | Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL) (default: false) | ? | HAVE from `.37` |
-| `--no-progress` | Print no progress line while reading; every other line as before (default: false) | ? | HAVE from `.37` |
+| `--stall-secs` | Report a frame read stalled this many seconds (0 disables) (default: 10) | NO: your default is kept | HAVE |
+| `--cache-probe` | Measure the drive's cache first (-I to measure without ripping) | NO: not in a rip; our acceptance script's section P and --rig-check send it with -I, probe-only | HAVE |
+| `--reread-time-limit` | Seconds a -Z track's reads may take before none starts | YES: on the securing pass only, to `.28` and later: the largest of the re-read tracks' budgets, each the greater of 5 × the track's length and 2 × its album-pass read time, in seconds; not sent when any track's budget cannot be computed. | HAVE |
+| `--keep-every-read` | Save each distinct -Z read, the kept one too, as WAV here | NO: not sent yet; our rebuild of a disputed second from several reads (TASKS R134) is what will send it; your `.30` and later carry it | HAVE |
+| `--read-vendor-settings` | Read a Pioneer drive's settings into the --diagnostics record | YES: our round 38 drive-test scripts send it on their first rip (`drivemode.txt`, `drivespeed.txt`); no app rip sends it yet (TASKS R137) | HAVE |
+| `--encoder-option` | Pass key=value to every encoder, in FFmpeg's names (repeatable) | NO: our rips write FLAC at your encoder's defaults; other formats are derived from the FLAC master by our own transcoder | HAVE |
+| `--overwrite-existing` | Overwrite files this rip would write that already exist | ? | HAVE from `.36` |
+| `--lock-tray` | Hold the drive's tray shut from its open to cyanrip's exit | ? | HAVE from `.37` |
+| `--no-progress` | Print no progress line while reading; every other line as before | ? | HAVE from `.37` |
 | `-p`, `--pregap` | Track pregap handling: N=default\|drop\|merge\|track (repeatable) | NO: your default pregap handling is kept; a per-track choice is not offered | HAVE |
 | `-P`, `--paranoia` | Paranoia level (0..max, or 'none'/'max') | NO: your default level is kept; a lower level is not offered | HAVE |
-| `-H`, `--hdcd` | Enable HDCD decoding; a disc without HDCD comes out 6.02 dB quieter (default: false) | NO: not in a rip; our acceptance script's section P3 sends it with -E and with -W | HAVE |
-| `-E`, `--force-deemphasis` | Force CD deemphasis (default: false) | NO: a rip keeps the disc's own samples with -W (§1); section P3 sends -E once, to test the other side | HAVE |
-| `-K`, `--no-replaygain` | Disable ReplayGain tagging (default: false) | NO: we keep and read your ReplayGain tags | HAVE |
-| `-X`, `--no-data-tracks` | Skip data tracks instead of ripping them to raw binaries (default: false) | NO: your default is kept; a data track is copied to its `.bin`, and our report records its CRC32 and sector-EDC verdict as fields of its own (`rip_report.py`, the data-track fields) | HAVE |
-| `-b`, `--bitrate` | Bitrate of lossy files in kbps (default: 256.000000) | NO: lossy files are derived from the FLAC master by our own transcoder | HAVE |
+| `-H`, `--hdcd` | Enable HDCD decoding; a disc without HDCD comes out 6.02 dB quieter | NO: not in a rip; our acceptance script's section P3 sends it with -E and with -W | HAVE |
+| `-E`, `--force-deemphasis` | Force CD deemphasis | NO: a rip keeps the disc's own samples with -W (§1); section P3 sends -E once, to test the other side | HAVE |
+| `-K`, `--no-replaygain` | Disable ReplayGain tagging | NO: we keep and read your ReplayGain tags | HAVE |
+| `-X`, `--no-data-tracks` | Skip data tracks instead of ripping them to raw binaries | NO: your default is kept; a data track is copied to its `.bin`, and our report records its CRC32 and sector-EDC verdict as fields of its own (`rip_report.py`, the data-track fields) | HAVE |
+| `-b`, `--bitrate` | Bitrate of lossy files in kbps (default: 256) | NO: lossy files are derived from the FLAC master by our own transcoder | HAVE |
 | `-L`, `--log-scheme` | Log file name scheme (default: {album}{if #totaldiscs# > #1# CD\|disc\|}) | NO: your default names are kept; the album folder comes from -D (§1) | HAVE |
 | `-M`, `--cue-scheme` | CUE file name scheme (default: {album}{if #totaldiscs# > #1# CD\|disc\|}) | NO: your default names are kept; the album folder comes from -D (§1) | HAVE |
-| `-J`, `--cue-only` | Write only the CUE sheet, to the output folder; rip nothing (default: false) | NO: we never ask for a cue without a rip | HAVE |
+| `-J`, `--cue-only` | Write only the CUE sheet, to the output folder; rip nothing | NO: we never ask for a cue without a rip | HAVE |
 | `-R`, `--release` | MusicBrainz release: 1-based index or ID string | NO: our MusicBrainz lookup chooses the release, and its tags reach you with -a and -t under -N | HAVE |
 | `-C`, `--cover` | Cover art: title=path (or N=path per-track, repeatable) | NO: we fetch the cover from the Cover Art Archive and embed it ourselves after the rip, and send `-G` so you embed none (`adapters/cyanrip_backend.py`, the `-G` comment) | HAVE |
-| `-A`, `--no-accurip` | Disable AccurateRip database query and validation (default: false) | NO: AccurateRip is the verification we read | HAVE |
-| `-B`, `--no-acoustid` | Disable AcoustID fingerprinting (default: false) | NO: fingerprinting stays on the machine, and a submission needs `--acoustid-key`, which we never send (`cyanrip@fb28088:src/acoustid.c:168-169`) | HAVE |
+| `-A`, `--no-accurip` | Disable AccurateRip database query and validation | NO: AccurateRip is the verification we read | HAVE |
+| `-B`, `--no-acoustid` | Disable AcoustID fingerprinting | NO: fingerprinting stays on the machine, and a submission needs `--acoustid-key`, which we never send (`cyanrip@fb28088:src/acoustid.c:168-169`) | HAVE |
 | `--acoustid-key` | AcoustID user API key, to submit fingerprints of verified rips; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list | NO: we submit nothing to AcoustID | HAVE |
 | `-m`, `--cover-size` | Cover art max size: 250, 500, 1200, or -1 for original (default: -1) | NO: under -N and -U you fetch no cover art | HAVE |
-| `-Q`, `--eject` | Eject tray once successfully done (default: false) | NO: the app ejects after it has read the results | HAVE |
-| `-f`, `--find-offset` | Find drive offset (requires a disc with an AccurateRip entry) (default: false) | NO: not in a rip; our acceptance script's section O runs cyanrip -N -f against the reference drive's +667 | HAVE |
+| `-Q`, `--eject` | Eject tray once successfully done | NO: the app ejects after it has read the results | HAVE |
+| `-f`, `--find-offset` | Find drive offset (requires a disc with an AccurateRip entry) | NO: not in a rip; our acceptance script's section O runs cyanrip -N -f against the reference drive's +667 | HAVE |
 
 ## 2. Probe-path flags, which is a separate call and a separate risk
 

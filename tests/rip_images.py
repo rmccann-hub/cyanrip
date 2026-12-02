@@ -150,6 +150,17 @@ def needs_preload_shim(scenario):
              f"not on Linux, whose loader is the one that honours it")
 
 
+def help_words(helptext):
+    """{"--long": (short or None, words)} from cyanrip's --help, read by
+    tools/cyanrip_help.py, the one reader of its layout: since `.37` each
+    option's words are on the lines under it (round 44 lap 3 S26)."""
+    spec = importlib.util.spec_from_file_location(
+        "cyanrip_help", ROOT / "tools" / "cyanrip_help.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {long: (short, words) for _, long, short, words in mod.options(helptext)}
+
+
 def crip(*args, cwd=None, env=None):
     r = subprocess.run([CRIP, *map(str, args)], stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, timeout=60, cwd=cwd, env=env)
@@ -458,7 +469,8 @@ def sc_cli():
                        "-P", "0", "-s", str(v))
         if ec != want:
             fail(f"cli: -s {v} exited {ec}, wanted {want}")
-        if want and "range" not in out:
+        # the range, as `.37` words it (round 44 lap 3 S27)
+        if want and "is outside -1048576 to 1048576." not in out:
             fail(f"cli: -s {v} was refused without naming the range: {out.strip()[:90]!r}")
 
     # The magnitude is printed unsigned, so no accepted value can double the
@@ -548,10 +560,8 @@ def sc_cli():
     # Each is refused now, naming what the caller typed; the message words
     # are the ones a smaller bad value always got.
     for flag, val, want in (
-            ("-P", "4294967296",
-             "Invalid paranoia level 4294967296 must be between 0 and "),
-            ("-P", "4294967297",
-             "Invalid paranoia level 4294967297 must be between 0 and "),
+            ("-P", "4294967296", "-P: 4294967296 is outside 0 to "),
+            ("-P", "4294967297", "-P: 4294967297 is outside 0 to "),
             ("-c", "4294967297/4294967297", "Invalid discnumber 4294967297"),
             ("-c", "2147483648/2147483648", "Invalid discnumber 2147483648"),
             ("-c", "1/4294967298", "Invalid totaldiscs 4294967298"),
@@ -569,19 +579,20 @@ def sc_cli():
             # typed. One it read OUT of range was refused already and keeps
             # its words, which seam-commands.md section 7 records: a value
             # past long long's range as its limit, abc and =drop as 0
-            ("-P", "abc", "Invalid paranoia level abc must be between 0 and "),
+            ("-P", "abc", '-P: "abc" is not a whole number. See cyanrip --help.'),
             ("-c", "2junk/3", "Invalid discnumber 2junk"),
             ("-c", "2/3x", "Invalid totaldiscs 3x"),
             ("-p", "1x=drop", "Invalid track idx for pregap: 1x"),
+            # since .37 (round 44 lap 3 S27) as typed, not as strtoll() read it
             ("-P", "99999999999999999999",
-             "Invalid paranoia level 9223372036854775807 must be between "),
+             "-P: 99999999999999999999 is outside 0 to "),
             ("-c", "abc/3", "Invalid discnumber 0\n"),
             ("-p", "=drop", "Invalid track idx for pregap: 0\n"),
             # strtoll() also skips a leading space and takes a '+', and -R
             # read a number and a space as the number: each in range, and
             # each refused as typed
-            ("-P", " 2", "Invalid paranoia level  2 must be between 0 and "),
-            ("-P", "+2", "Invalid paranoia level +2 must be between 0 and "),
+            ("-P", " 2", '-P: " 2" is not a whole number.'),
+            ("-P", "+2", '-P: "+2" is not a whole number.'),
             ("-c", "+1/2", "Invalid discnumber +1\n"),
             ("-c", "1/ 2", "Invalid totaldiscs  2\n"),
             ("-p", " 1=drop", "Invalid track idx for pregap:  1\n"),
@@ -618,7 +629,7 @@ def sc_cli():
     ec, out = crip("--no-such-flag")
     if ec != 64:
         fail(f"cli: unknown flag exited {ec}, wanted 64, a flag this build lacks")
-    if "Unable to parse" not in out:
+    if not re.search(r"(?m)^Unknown option --no-such-flag\. See cyanrip --help\.$", out):
         fail(f"cli: unknown flag gave no diagnosable message: {out.strip()!r}")
 
 
@@ -1714,10 +1725,9 @@ def sc_overwrite_existing_accepted():
     """
     text = "Overwrite files this rip would write that already exist"
     _, helptext = crip("--help")
-    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--overwrite-existing")]
-    if len(rows) != 1 or not re.fullmatch(r"    --overwrite-existing: +" + re.escape(text)
-                                          + r" \(default: false\)", rows[0]):
-        fail(f"overwrite_existing_accepted: --help's row is {rows}, want one, "
+    row = help_words(helptext).get("--overwrite-existing")
+    if row != (None, text):
+        fail(f"overwrite_existing_accepted: --help's row is {row}, want one, "
              f"long-only, reading {text!r}")
     out = WORK / "out_overwrite"
     shutil.rmtree(out, ignore_errors=True)
@@ -2573,28 +2583,28 @@ def sc_acoustid_key_withheld():
     # the spelling is from the flag's (`--akustid-key` is two edits from it),
     # and wherever the key is (here after another refused argument). Upstream's
     # -k is this option there and refused here. Each exits 64 with the key in
-    # neither stdout nor the record, and says what it withheld.
-    for n, (args, shown, refused) in enumerate((
+    # neither stdout nor the record, and says what it withheld. From `.37` the
+    # refusal names the flag where one is within two edits (round 44 lap 3
+    # S27): the last field says whether it must.
+    for n, (args, shown, refused, near) in enumerate((
             (["--acoustid-kye", key], "--acoustid-kye [withheld]",
-             "--acoustid-kye"),
+             "--acoustid-kye", True),
             (["--acousticid-key", key], "--acousticid-key [withheld]",
-             "--acousticid-key"),
+             "--acousticid-key", True),
             (["--acoustd-key", key], "--acoustd-key [withheld]",
-             "--acoustd-key"),
+             "--acoustd-key", True),
             (["-acoustid-key", key], "-acoustid-key [withheld]",
-             "-acoustid-key"),
+             "-acoustid-key", True),
             (["--akustid-key", key], "--akustid-key [withheld]",
-             "--akustid-key"),
+             "--akustid-key", True),
             (["--no-such-flag", "x", "--acoustid-key", key],
              "--no-such-flag [withheld] [withheld] [withheld]",
-             "--no-such-flag"),
-            ([f"--acoustid-key={key}"], "--acoustid-key=[withheld]",
-             "--acoustid-key=[withheld]"),
+             "--no-such-flag", False),
             ([f"--AcoustID-Key={key}"], "--AcoustID-Key=[withheld]",
-             "--AcoustID-Key=[withheld]"),
+             "--AcoustID-Key=[withheld]", False),
             ([f"--acousticid-key={key}"], "--acousticid-key=[withheld]",
-             "--acousticid-key=[withheld]"),
-            (["-k", key], "-k [withheld]", "-k"))):
+             "--acousticid-key=[withheld]", True),
+            (["-k", key], "-k [withheld]", "-k", False))):
         record = WORK / f"akey-bad{n}.json"
         ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-I",
                         "--diagnostics", record, *args)
@@ -2607,9 +2617,27 @@ def sc_acoustid_key_withheld():
         if f' {shown}"' not in body:
             fail(f"acoustid_key_withheld: the record of {args[0]!r} does not "
                  f"end its invocation with {shown!r}")
-        want = f"Unable to parse command line argument: {refused}"
+        want = (f"Unknown option {refused}."
+                + (" Did you mean --acoustid-key?" if near else "")
+                + " See cyanrip --help.")
         if not re.search(rf"(?m)^{re.escape(want)}$", text):
             fail(f"acoustid_key_withheld: no line {want!r}")
+
+    # `--acoustid-key=KEY` is the option since `.37` (S28): taken, and its
+    # value withheld from the invocation in stdout and the record as the
+    # spaced form's is
+    record = WORK / "akey-eq.json"
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-I",
+                    "--diagnostics", record, f"--acoustid-key={key}")
+    body = record.read_text(encoding="utf-8") if record.exists() else ""
+    if ec != 0:
+        fail(f"acoustid_key_withheld: --acoustid-key=KEY exited {ec}, wanted 0")
+    if key in text or key in body:
+        fail("acoustid_key_withheld: --acoustid-key=KEY left the key in "
+             f"{'stdout' if key in text else 'the record'}")
+    if ' --acoustid-key=[withheld]"' not in body:
+        fail("acoustid_key_withheld: the record of --acoustid-key=KEY does not "
+             "end its invocation with --acoustid-key=[withheld]")
 
     # CYANRIP_ACOUSTID_KEY, which no process list shows, is read: its value,
     # without the trailing space and line break a file read into it can
@@ -2860,7 +2888,7 @@ def sc_exit_codes():
     cases = [
         # (argv, expected exit, a string the output must contain)
         (("-d", str(WORK / "nonexistent.cue"), "-I", "-N", "-A", "-U"), 74, None),
-        (("--no-such-flag",), 64, "Unable to parse command line argument"),
+        (("--no-such-flag",), 64, "Unknown option --no-such-flag."),
         (("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
           "-o", "flac", "-D", WORK / "out_ec", "-F", "{track}", "-t", "99"),
          64, "Invalid track number 99"),
@@ -5811,10 +5839,11 @@ def sc_disc_isrc_line():
     # Its help says so, the qualifier the malformed codes above need: `is
     # always used` was more than the rip does (US-47, our round 43 lap 1 S5)
     _, helptext = crip("--help")
-    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--prefer-disc-isrc")]
-    if len(rows) != 1 or "where it is valid ISO 3901" not in rows[0] or "always" in rows[0]:
-        fail(f"disc_isrc_line: --help's --prefer-disc-isrc row is {rows}; want one "
-             f"saying the disc's ISRC is used where it is valid ISO 3901, not always")
+    row = help_words(helptext).get("--prefer-disc-isrc", (None, ""))[1]
+    if "where it is valid ISO 3901" not in row or "always" in row:
+        fail(f"disc_isrc_line: --help's --prefer-disc-isrc row is {row!r}; want "
+             f"one saying the disc's ISRC is used where it is valid ISO 3901, "
+             f"not always")
     if not any(passed.get(n) and usable.get(n) and passed[n] != usable[n]
                and results.get("plain", {}).get(n) == usable[n]
                for n in tracks):
@@ -6542,7 +6571,7 @@ def sc_diagnostics():
         if a.get("exit_code") != 64 or ec != 64:
             fail(f"diagnostics: argfail exited {ec} and recorded exit_code "
                  f"{a.get('exit_code')!r}; a flag this build lacks is 64")
-        if not any("Unable to parse command line argument" in m
+        if not any("Unknown option --not-a-real-flag." in m
                    for m in a.get("messages", [])):
             fail(f"diagnostics: genopt's own error is not in the record: "
                  f"{a.get('messages')}")
@@ -9778,12 +9807,18 @@ def sc_failed_reads():
                  f"are {fr[:2]!r}")
 
 
-def _crip_on_terminal(args, cwd):
+def _crip_on_terminal(args, cwd, cols=None):
     """cyanrip with a pseudo-terminal as its stdout, as a person runs it:
-    (exit, text). Only where the platform has one."""
+    (exit, text). Only where the platform has one. `cols` sets the terminal's
+    width before cyanrip starts."""
     import pty
     import select
     master, slave = pty.openpty()
+    if cols:
+        import fcntl
+        import struct
+        import termios
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, cols, 0, 0))
     p = subprocess.Popen([CRIP, *map(str, args)], stdout=slave, stderr=slave,
                          stdin=subprocess.DEVNULL, cwd=cwd)
     os.close(slave)
@@ -9802,6 +9837,119 @@ def _crip_on_terminal(args, cwd):
     p.wait(timeout=60)
     os.close(master)
     return p.returncode, out.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def sc_help_and_argument_forms():
+    """--HELP'S LAYOUT, THE ARGUMENT ERRORS AND THE GNU FORMS, AS `.37` HAS THEM.
+
+    Our round 44 lap 3 S26 to S28, accepted in Platterpus's lap 4 S8 (UX F11,
+    F12, F14 and F15). Read from the binary, never from genopt.h:
+
+    - --help opens with the usage line and the two examples, puts -h and -v
+      under a heading, each option's words under it, ends by pointing at the
+      README, prints no `(default: false)`, -b's default in %g and none for
+      -s; it wraps to 80 columns on a pipe and to a terminal's own width.
+    - Each refusal names the flag as typed and ends `See cyanrip --help.`, at
+      64, as S27 and S28 give it; a refused `--name=value` withholds the value.
+    - `--name=value`, grouped switches and `--` each do what the spelled-out
+      form does: the header and the record are compared, not the exit alone.
+    """
+    _, helptext = crip("--help")
+    lines = helptext.splitlines()
+    head = ["Usage: cyanrip [options]", "", "Examples:", "    cyanrip -s 6"]
+    if lines[:4] != head:
+        fail(f"help_and_argument_forms: --help opens {lines[:4]}, want {head}")
+    if "    cyanrip -N -s 6 -o flac,mp3" not in lines:
+        fail("help_and_argument_forms: --help lacks S26's second example")
+    if lines[-1] != "Naming schemes and the rest: see the README.":
+        fail(f"help_and_argument_forms: --help ends {lines[-1]!r}")
+    if "General options:" not in lines:
+        fail("help_and_argument_forms: -h and -v have no heading")
+    if "(default: false)" in helptext:
+        fail("help_and_argument_forms: a switch still prints (default: false)")
+    words = help_words(helptext)
+    if not words.get("--bitrate", (0, ""))[1].endswith("(default: 256)"):
+        fail(f"help_and_argument_forms: -b reads {words.get('--bitrate')}")
+    if "(default:" in words.get("--offset", (0, "(default:"))[1]:
+        fail(f"help_and_argument_forms: -s prints a default: {words.get('--offset')}")
+    # Wider than the width only where one word is: the scheme defaults
+    for width, text in ((80, helptext),
+                        (60, _crip_on_terminal(["--help"], WORK, cols=60)[1])):
+        long_lines = [ln for ln in text.splitlines() if len(ln) > width
+                      and " " in ln.strip() and not ln.startswith("    cyanrip")
+                      and not ln.startswith("        Rip the disc")]
+        if long_lines:
+            fail(f"help_and_argument_forms: at {width} columns, {long_lines[:2]}")
+    # seam-commands.md §1b's second column is titled as --help's words, and
+    # until `.37` nothing held it to them: each row's cell is compared
+    sc = (ROOT / "docs" / "seam-commands.md").read_text(encoding="utf-8")
+    b = re.search(r"(?ms)^## 1b\. .*?(?=^## )", sc)
+    quoted = 0
+    for row in re.finditer(r"^\| (`[^|]*`) \| ((?:[^|\\]|\\.)*?) \| ",
+                           b.group(0) if b else "", re.M):
+        flag = next((f for f in re.findall(r"`(-[^`]+)`", row.group(1))
+                     if f.startswith("--")), None)
+        if flag in words:
+            quoted += 1
+            cell = row.group(2).replace("\\|", "|")
+            if cell != words[flag][1]:
+                fail(f"help_and_argument_forms: seam-commands.md §1b quotes "
+                     f"{flag} as {cell!r}; --help says {words[flag][1]!r}")
+    if quoted < 20:
+        fail(f"help_and_argument_forms: only {quoted} §1b rows read")
+    narrow = _crip_on_terminal(["--help"], WORK, cols=60)[1]
+    if narrow == helptext or help_words(narrow) != words:
+        fail("help_and_argument_forms: at 60 columns --help did not rewrap, or "
+             "its words changed with the width")
+
+    # Each refusal, exactly, at 64
+    for args, line in (
+            (["-s", "abc"], '-s: "abc" is not a whole number.'),
+            (["--offset=abc"], '--offset: "abc" is not a whole number.'),
+            (["-b", "x"], '-b: "x" is not a number.'),
+            (["-s", "1048577"], "-s: 1048577 is outside -1048576 to 1048576."),
+            (["--bitrate", "10001"], "--bitrate: 10001 is outside 0 to 10000."),
+            (["-r"], "-r needs a value."),
+            (["--bogus"], "Unknown option --bogus."),
+            (["--ofset", "6"], "Unknown option --ofset. Did you mean --offset?"),
+            (["--ofset=6"], "Unknown option --ofset=[withheld]. Did you mean --offset?"),
+            (["-NAs", "6"], "-NAs: -s takes a value, so it cannot be grouped."),
+            (["-NAy"], "Unknown option -NAy."),
+            (["--hdcd=yes"], "--hdcd takes no value."),
+            (["image.cue"], 'Unexpected argument "image.cue": cyanrip takes no file arguments.'),
+            (["--", "-I"], 'Unexpected argument "-I": cyanrip takes no file arguments.'),
+            (["-P", "4"], "-P: 4 is outside 0 to 3."),
+            (["--paranoia", "x"], '--paranoia: "x" is not a whole number.'),
+            (["-o", "mp9"], '-o: "mp9" is not a format cyanrip writes; -o help lists them.'),
+            (["--outputs=mp9"], '--outputs: "mp9" is not a format cyanrip writes; -o help lists them.')):
+        ec, out = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", *args)
+        want = line + " See cyanrip --help."
+        if ec != 64 or want not in out.splitlines():
+            fail(f"help_and_argument_forms: {args} exited {ec}, want 64 and "
+                 f"{want!r}; got {out.strip().splitlines()[-1:]}")
+
+    # Each GNU form does what its spelled-out form does
+    def header(*args):
+        rec = WORK / f"gnu-{len(list(WORK.glob('gnu-*.json')))}.json"
+        ec, out = crip("-d", WORK / "basic.cue", "-I", "-P", "0",
+                       "--diagnostics", rec, *args)
+        keep = [ln for ln in out.splitlines()
+                if re.match(r"(Offset|MusicBrainz|AccurateRip|Paranoia level|"
+                            r"Outputs|Album Art|Speed):", ln)]
+        return ec, keep, rec.exists()
+    spelled = header("-N", "-A", "-U", "-s", "6", "-o", "flac,wav")
+    for args in (["-NAU", "--offset=6", "--outputs=flac,wav"],
+                 ["-UNA", "--offset", "6", "-o", "flac,wav", "--"],
+                 ["-N", "-AU", "-s", "6", "--outputs=flac,wav", "--"]):
+        got = header(*args)
+        if got != spelled or spelled[0] != 0 or not spelled[1]:
+            fail(f"help_and_argument_forms: {args} gave {got}, where the "
+                 f"spelled-out form gave {spelled}")
+    rec = WORK / "gnu-eq.json"
+    ec, _ = crip("-d", WORK / "basic.cue", "-I", "-NAU", f"--diagnostics={rec}")
+    if ec != 0 or not rec.exists():
+        fail(f"help_and_argument_forms: --diagnostics=PATH exited {ec} or wrote "
+             "no record")
 
 
 def sc_terminal_only_lines():
@@ -10683,7 +10831,8 @@ def sc_reread_time_limit():
         fail("reread_time_limit: a line names the repeat limit, which the "
              "reads never reached")
     for args, why, said in ((["-Z", "0"], "without -Z", "--reread-time-limit needs -Z"),
-                            (["-Z", "2", "--reread-time-limit", "0"], "at 0", "not in [1:")):
+                            (["-Z", "2", "--reread-time-limit", "0"], "at 0",
+                             "--reread-time-limit: 0 is outside 1 to")):
         extra = [] if "--reread-time-limit" in args else ["--reread-time-limit", "5"]
         ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U",
                         *args, *extra)
@@ -11034,7 +11183,8 @@ def sc_reread_until_accuraterip():
     line names an overrule.
     """
     for args, why, said in ((["-Z", "0"], "without -Z", "--reread-until-accuraterip needs -Z"),
-                            (["-Z", "2", "--reread-until-accuraterip", "0"], "at 0", "not in [1:")):
+                            (["-Z", "2", "--reread-until-accuraterip", "0"], "at 0",
+                             "--reread-until-accuraterip: 0 is outside 1 to")):
         extra = [] if "--reread-until-accuraterip" in args else ["--reread-until-accuraterip", "2"]
         ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U",
                         *args, *extra)

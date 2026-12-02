@@ -1125,6 +1125,7 @@ rip_scenarios = [
     'naming_scheme_warning',
     'no_progress',
     'terminal_only_lines',
+    'help_and_argument_forms',
     'p0_bad_sector',
     'repeat_limit',
     'block_crcs',

@@ -108,7 +108,10 @@ def cli_flags(binary):
     p = subprocess.run([str(binary), "--help"], capture_output=True, text=True,
                        encoding="utf-8", timeout=60)
     text = p.stdout + p.stderr
-    return set(re.findall(r"^\s+(--[a-z0-9-]+)", text, re.M))
+    # An option's own line, four spaces in, in either layout: upstream's, its
+    # words after the colon, and ours since `.37`, its words on the lines
+    # under it, one of which may begin with a flag
+    return set(re.findall(r"^ {4}(--[a-z0-9-]+)(?: \(-.\))?:", text, re.M))
 
 
 def log_lines(ref):

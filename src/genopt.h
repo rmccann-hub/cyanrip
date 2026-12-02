@@ -98,6 +98,40 @@ static inline void genopt_log(void *ctx, int error, const char *fmt, ...)
 #define GEN_OPT_HELPSTRING "Program help"
 #endif
 
+/* The fork's additions (cyanrip's round 44 lap 3 S26 to S28). Each is a hook a
+ * program may set before including this file; left unset, the output is the
+ * same shape with no program's name in it. */
+
+/* The program's name, in "takes no file arguments" */
+#ifndef GEN_OPT_PROGNAME
+#define GEN_OPT_PROGNAME "this program"
+#endif
+
+/* Appended to each argument error after its full stop, such as
+ * " See prog --help." */
+#ifndef GEN_OPT_ERROR_TAIL
+#define GEN_OPT_ERROR_TAIL ""
+#endif
+
+/* --help prints GEN_OPT_HELP_HEAD first (a usage line and examples, ending in
+ * a blank line), then GEN_OPT_HELP_GENERAL as the heading over -h and -v, and
+ * GEN_OPT_HELP_FOOT last, after a blank line. Unset, it opens with
+ * GEN_OPT_HELPSTRING as upstream's did. */
+#ifndef GEN_OPT_HELP_HEAD
+#define GEN_OPT_HELP_HEAD NULL
+#endif
+#ifndef GEN_OPT_HELP_GENERAL
+#define GEN_OPT_HELP_GENERAL NULL
+#endif
+#ifndef GEN_OPT_HELP_FOOT
+#define GEN_OPT_HELP_FOOT NULL
+#endif
+
+/* The columns --help wraps each description to */
+#ifndef GEN_OPT_HELP_WIDTH
+#define GEN_OPT_HELP_WIDTH() 80
+#endif
+
 #ifndef GEN_OPT_RATIONAL
 typedef struct GenOptRational {
     int num;
@@ -146,9 +180,15 @@ typedef struct GenOpt {
     int64_t range_high_i;
     uint64_t range_high_u;
 
+    /* --help prints no default for it (GEN_OPT_HIDE_DEFAULT()) */
+    bool hide_default;
+
     /* Set at parse-time */
     bool present;
     int nb_vals;
+    /* The flag as the caller typed it, the last time: "-s", "--offset", or
+     * "--offset" from "--offset=6", which each message about it names */
+    char typed[64];
 } GenOpt;
 
 #define GEN_OPT_SET(optlist, val, valname, valflag,                            \
@@ -249,6 +289,13 @@ typedef struct GenOpt {
         };                                   \
     } while (0)
 
+/* --help prints no default for the option declared last: one whose default is
+ * not a value a caller should take as one, such as an offset left unset */
+#define GEN_OPT_HIDE_DEFAULT(optlist)                \
+    do {                                             \
+        optlist[opts_list_nb - 1].hide_default = 1; \
+    } while (0)
+
 /* Set option in an array/struct, rather than creating one */
 #define GEN_OPT_VAR(optlist, struc, valname, valflag,                          \
                     has_arg, req_val, rangelow, rangehigh, helpstr)            \
@@ -266,20 +313,17 @@ typedef struct GenOpt {
         type lval = fn(data, &endp);                                           \
         if (endp == data || *endp != '\0') {                                   \
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                            \
-                        "Error parsing \"%s\" as a " #type " for "             \
-                        "argument \"%s\"\n",                                   \
-                        data, l->name);                                        \
+                        "%s: \"%s\" is not a number." GEN_OPT_ERROR_TAIL "\n",  \
+                        l->typed, data);                                       \
             return -EINVAL;                                                    \
         }                                                                      \
         /* Written so that NaN is out of range too. The value is printed as  \
-         * parsed, %f, not as typed as upstream's b40c1f0 prints it: the      \
-         * refusal is quoted in the shared docs/seam-commands.md table, and   \
-         * a shared document moves by a round (sync-2026-10-12-rc3.md). */    \
+         * typed, as upstream's b40c1f0 prints it, and the bounds in %g:      \
+         * cyanrip's round 44 lap 3 S27 */                                     \
         if (!(lval >= l->range_low_f && lval <= l->range_high_f)) {            \
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                            \
-                        "Error parsing %f for argument \"%s\": "               \
-                        "not in [%f:%f] range!\n",                             \
-                        lval, l->name, l->range_low_f, l->range_high_f);       \
+                        "%s: %s is outside %g to %g." GEN_OPT_ERROR_TAIL "\n",  \
+                        l->typed, data, l->range_low_f, l->range_high_f);      \
             return -EINVAL;                                                    \
         }                                                                      \
         *((type *)opt->val[idx]) = lval;                                       \
@@ -291,17 +335,16 @@ typedef struct GenOpt {
         int64_t lval = fn(data, &endp, base);                                  \
         if (endp == data || *endp != '\0') {                                   \
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                            \
-                        "Error parsing \"%s\" as a " #type " for "             \
-                        "argument \"%s\"\n",                                   \
-                        data, l->name);                                        \
+                        "%s: \"%s\" is not a whole number."                     \
+                        GEN_OPT_ERROR_TAIL "\n", l->typed, data);              \
             return -EINVAL;                                                    \
         }                                                                      \
         if (errno == ERANGE ||                                                 \
             lval > l->range_high_i || lval < l->range_low_i) {                 \
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                            \
-                        "Error parsing %s for argument \"%s\": "               \
-                        "not in [%" PRIi64 ":%" PRIi64 "] range!\n",           \
-                        data, l->name, l->range_low_i, l->range_high_i);       \
+                        "%s: %s is outside %" PRIi64 " to %" PRIi64 "."         \
+                        GEN_OPT_ERROR_TAIL "\n",                               \
+                        l->typed, data, l->range_low_i, l->range_high_i);      \
             return -EINVAL;                                                    \
         }                                                                      \
         *((type *)opt->val[idx]) = lval;                                       \
@@ -313,18 +356,17 @@ typedef struct GenOpt {
         uint64_t lval = fn(data, &endp, base);                                 \
         if (endp == data || *endp != '\0') {                                   \
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                            \
-                        "Error parsing \"%s\" as a " #type " for "             \
-                        "argument \"%s\"\n",                                   \
-                        data, l->name);                                        \
+                        "%s: \"%s\" is not a whole number."                     \
+                        GEN_OPT_ERROR_TAIL "\n", l->typed, data);              \
             return -EINVAL;                                                    \
         }                                                                      \
         /* strtoull() takes negative numbers, wrapping them around */          \
         if (errno == ERANGE || data[strspn(data, " \t")] == '-' ||             \
             lval > l->range_high_u || lval < l->range_low_u) {                 \
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                            \
-                        "Error parsing %s for argument \"%s\": "               \
-                        "not in [%" PRIu64 ":%" PRIu64 "] range!\n",           \
-                        data, l->name, l->range_low_u, l->range_high_u);       \
+                        "%s: %s is outside %" PRIu64 " to %" PRIu64 "."         \
+                        GEN_OPT_ERROR_TAIL "\n",                               \
+                        l->typed, data, l->range_low_u, l->range_high_u);      \
             return -EINVAL;                                                    \
         }                                                                      \
         *((type *)opt->val[idx]) = lval;                                       \
@@ -366,8 +408,8 @@ typedef struct GenOpt {
             GEN_OPT_RATIONAL *out;                                             \
             if (!arg2) {                                                       \
                 GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                        \
-                            "Error parsing value for argument \"%s\"\n",       \
-                            l->name);                                          \
+                            "%s: \"%s\" is not a ratio such as 1/2."          \
+                            GEN_OPT_ERROR_TAIL "\n", l->typed, data);          \
                 return -EINVAL;                                                \
             }                                                                  \
             *arg2++ = '\0';                                                    \
@@ -376,8 +418,8 @@ typedef struct GenOpt {
             if (end1 == arg1 || *end1 != '\0' ||                               \
                 end2 == arg2 || *end2 != '\0') {                               \
                 GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                        \
-                            "Error parsing value for argument \"%s\"\n",       \
-                            l->name);                                          \
+                            "%s: \"%s/%s\" is not a ratio such as 1/2."       \
+                            GEN_OPT_ERROR_TAIL "\n", l->typed, arg1, arg2);    \
                 return -EINVAL;                                                \
             }                                                                  \
             out = (GEN_OPT_RATIONAL *)opt->val[idx];                           \
@@ -386,9 +428,8 @@ typedef struct GenOpt {
             if ((out->num/(double)out->den) > l->range_high_f ||               \
                 (out->num/(double)out->den) < l->range_low_f) {                \
                 GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,                        \
-                            "Error parsing %f for argument \"%s\": "           \
-                            "range [%f:%f]!\n",                                \
-                            (out->num/(double)out->den), l->name,              \
+                            "%s: %s/%s is outside %g to %g."                   \
+                            GEN_OPT_ERROR_TAIL "\n", l->typed, arg1, arg2,     \
                             l->range_low_f, l->range_high_f);                  \
                 return -EINVAL;                                                \
             }                                                                  \
@@ -402,89 +443,111 @@ typedef struct GenOpt {
         }                                                                      \
     } while (0)
 
-#define GEN_OPT_PRINT_DEFAULT_VAL(opt, idx)                                    \
-    do {                                                                       \
-        if (opt.max_vals > 1)                                                  \
-            break;                                                             \
-        switch (opt.type) {                                                    \
-        case GEN_OPT_TYPE_FLOAT:                                               \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %f)",                                      \
-                        *((float *)opt.val[idx]));                             \
-            break;                                                             \
-        case GEN_OPT_TYPE_DOUBLE:                                              \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %f)",                                      \
-                        *((double *)opt.val[idx]));                            \
-            break;                                                             \
-        case GEN_OPT_TYPE_I16:                                                 \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %" PRIi16 ")",                             \
-                        *((int16_t *)opt.val[idx]));                           \
-            break;                                                             \
-        case GEN_OPT_TYPE_I32:                                                 \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %" PRIi32 ")",                             \
-                        *((int32_t *)opt.val[idx]));                           \
-            break;                                                             \
-        case GEN_OPT_TYPE_I64:                                                 \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %" PRIi64 ")",                             \
-                        *((int64_t *)opt.val[idx]));                           \
-            break;                                                             \
-        case GEN_OPT_TYPE_U16:                                                 \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %" PRIu16 ")",                             \
-                        *((uint16_t *)opt.val[idx]));                          \
-            break;                                                             \
-        case GEN_OPT_TYPE_U32:                                                 \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %" PRIu32 ")",                             \
-                        *((uint32_t *)opt.val[idx]));                          \
-            break;                                                             \
-        case GEN_OPT_TYPE_U64:                                                 \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %" PRIu64 ")",                             \
-                        *((uint64_t *)opt.val[idx]));                          \
-            break;                                                             \
-        case GEN_OPT_TYPE_BOOL:                                                \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %s)",                                      \
-                        *((bool *)opt.val[idx]) ? "true" : "false");           \
-            break;                                                             \
-        case GEN_OPT_TYPE_RATIONAL: {                                          \
-            GEN_OPT_RATIONAL *r = (GEN_OPT_RATIONAL *)opt.val[idx];            \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %i/%i)", r->num, r->den);                  \
-            break;                                                             \
-        }                                                                      \
-        case GEN_OPT_TYPE_STRING:                                              \
-            if (!(*(char **)opt.val[idx]))                                     \
-                break;                                                         \
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO,                             \
-                        " (default: %s)",                                      \
-                        (*(char **)opt.val[idx]));                             \
-            break;                                                             \
-        default:                                                               \
-            break;                                                             \
-        }                                                                      \
-    } while (0)
+/* The default --help prints after an option's description, into buf, or
+ * nothing (0). A switch prints none when it is off, which every one is by
+ * default; a float prints in %g, so 256 and not 256.000000 (cyanrip's round 44
+ * lap 3 S26). */
+static inline int gen_opt_default_str(const GenOpt *opt, char *buf, size_t n)
+{
+    if (opt->max_vals > 1 || opt->hide_default)
+        return 0;
+    switch (opt->type) {
+    case GEN_OPT_TYPE_FLOAT:
+        return snprintf(buf, n, "%g", *((float *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_DOUBLE:
+        return snprintf(buf, n, "%g", *((double *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_I16:
+        return snprintf(buf, n, "%" PRIi16, *((int16_t *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_I32:
+        return snprintf(buf, n, "%" PRIi32, *((int32_t *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_I64:
+        return snprintf(buf, n, "%" PRIi64, *((int64_t *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_U16:
+        return snprintf(buf, n, "%" PRIu16, *((uint16_t *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_U32:
+        return snprintf(buf, n, "%" PRIu32, *((uint32_t *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_U64:
+        return snprintf(buf, n, "%" PRIu64, *((uint64_t *)opt->val[0])) > 0;
+    case GEN_OPT_TYPE_BOOL:
+        return *((bool *)opt->val[0]) && snprintf(buf, n, "true") > 0;
+    case GEN_OPT_TYPE_RATIONAL: {
+        GEN_OPT_RATIONAL *r = (GEN_OPT_RATIONAL *)opt->val[0];
+        return snprintf(buf, n, "%i/%i", r->num, r->den) > 0;
+    }
+    case GEN_OPT_TYPE_STRING:
+        return *(char **)opt->val[0] &&
+               snprintf(buf, n, "%s", *(char **)opt->val[0]) > 0;
+    default:
+        return 0;
+    }
+}
 
-#define GEN_OPT_PHDR log_ctx, GEN_OPT_LOG_INFO, "    %s (%s):%*s%s"
+/* text, wrapped at its spaces to `width` columns, each line indented by
+ * `indent`. A word longer than a line has its own. Joining the lines with one
+ * space gives the text back. */
+static inline void gen_opt_print_wrapped(void *log_ctx, int indent, int width,
+                                         const char *text)
+{
+    int room = width - indent;
+    if (room < 20)
+        room = 20;
+    while (*text) {
+        int len = (int)strlen(text), cut = len;
+        if (len > room) {
+            cut = room;
+            while (cut > 0 && text[cut] != ' ')
+                cut--;
+            if (!cut) {
+                cut = room;
+                while (text[cut] && text[cut] != ' ')
+                    cut++;
+            }
+        }
+        GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "%*s%.*s\n", indent, "",
+                    cut, text);
+        text += cut;
+        if (*text == ' ')
+            text++;
+    }
+}
+
+/* One option in --help: its names on a line, then its description and
+ * default under it, wrapped */
+static inline void gen_opt_print_entry(void *log_ctx, int width,
+                                       const char *flagname, const char *flag,
+                                       const char *help, const char *def)
+{
+    char text[2048];
+    GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "    %s%s%s%s:\n", flagname,
+                flag ? " (" : "", flag ? flag : "", flag ? ")" : "");
+    if (def)
+        snprintf(text, sizeof(text), "%s (default: %s)", help, def);
+    else
+        snprintf(text, sizeof(text), "%s", help);
+    if (*text)
+        gen_opt_print_wrapped(log_ctx, 8, width, text);
+}
 
 /* Match argv flag against a registered flagname, translating '_' in the
  * registered name to '-'. So a variable named foo_bar registers as --foo-bar,
- * and only --foo-bar matches (--foo_bar does not). */
-static inline int genopt_flagname_eq(const char *argv_str, const char *flagname)
+ * and only --foo-bar matches (--foo_bar does not). Only the first `len` bytes
+ * of argv_str are compared, so that --foo-bar=value matches. */
+static inline int genopt_flagname_eqn(const char *argv_str, size_t len,
+                                      const char *flagname)
 {
     size_t i = 0;
     while (flagname[i]) {
         char c = flagname[i] == '_' ? '-' : flagname[i];
-        if (argv_str[i] != c)
+        if (i >= len || argv_str[i] != c)
             return 0;
         i++;
     }
-    return argv_str[i] == '\0';
+    return i == len;
+}
+
+static inline int genopt_flagname_eq(const char *argv_str, const char *flagname)
+{
+    return genopt_flagname_eqn(argv_str, strlen(argv_str), flagname);
 }
 
 /* Copy a registered flagname into buf, translating '_' to '-' for display. */
@@ -500,16 +563,120 @@ static inline const char *genopt_flagname_fmt(char *buf, size_t buflen,
     return buf;
 }
 
+/* Edits (insertions, deletions, substitutions) between a[0..an) and b,
+ * stopping at 3: only "within two" is asked */
+static inline int genopt_edits(const char *a, size_t an, const char *b)
+{
+    size_t bn = strlen(b);
+    int row[66];
+    if (an > 64 || bn > 64)
+        return 3;
+    for (size_t j = 0; j <= bn; j++)
+        row[j] = (int)j;
+    for (size_t i = 1; i <= an; i++) {
+        int diag = row[0];
+        row[0] = (int)i;
+        for (size_t j = 1; j <= bn; j++) {
+            int up = row[j];
+            int cost = a[i - 1] == (b[j - 1] == '_' ? '-' : b[j - 1]) ? 0 : 1;
+            int best = diag + cost;
+            if (row[j - 1] + 1 < best)
+                best = row[j - 1] + 1;
+            if (up + 1 < best)
+                best = up + 1;
+            row[j] = best;
+            diag = up;
+        }
+    }
+    return row[bn] < 3 ? row[bn] : 3;
+}
+
+/* The one long option within two edits of an unknown argument's name, or
+ * NULL when none is or more than one is. A single letter is within two of
+ * every other, so a name of fewer than three letters gets none. */
+static inline const char *genopt_suggest(const GenOpt *opts_list, int opts_list_nb,
+                                         const char *arg)
+{
+    static const char *const builtin[] = { "--help", "--version" };
+    const char *name = arg + strspn(arg, "-");
+    size_t len = strcspn(name, "=");
+    const char *found = NULL;
+    int nb_found = 0;
+    if (len < 3)
+        return NULL;
+    for (int j = 0; j < opts_list_nb + 2; j++) {
+        const char *cand = j < 2 ? builtin[j] : opts_list[j - 2].flagname;
+        if (j >= 2 && opts_list[j - 2].type == GEN_OPT_TYPE_SECTION)
+            continue;
+        if (genopt_edits(name, len, cand + 2) <= 2) {
+            found = cand;
+            nb_found++;
+        }
+    }
+    return nb_found == 1 ? found : NULL;
+}
+
+static inline int gen_opt_unknown(void *log_ctx, const GenOpt *opts_list,
+                                  int opts_list_nb, const char *arg)
+{
+    char fnbuf[64];
+    const char *near = genopt_suggest(opts_list, opts_list_nb, arg);
+    char hint[96] = "";
+    if (near)
+        snprintf(hint, sizeof(hint), " Did you mean %s?",
+                 genopt_flagname_fmt(fnbuf, sizeof(fnbuf), near));
+#ifdef GEN_OPT_WITHHOLD_REFUSED_VALUE
+    /* A refused `--flag=value`: nothing read the value, so whether it is a
+     * secret is not known, and it is not repeated */
+    const char *eq = strchr(arg, '=');
+    if (eq) {
+        GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
+                    "Unknown option %.*s[withheld].%s" GEN_OPT_ERROR_TAIL "\n",
+                    (int)(eq - arg) + 1, arg, hint);
+        return -EINVAL;
+    }
+#endif
+    GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
+                "Unknown option %s.%s" GEN_OPT_ERROR_TAIL "\n", arg, hint);
+    return -EINVAL;
+}
+
 static inline int gen_opt_parse_fn(void *log_ctx, GenOpt *opts_list,
                                    int opts_list_nb, int argc, char **argv)
 {
+    int options_ended = 0;
+
     for (int i = 1; i < argc; i++) {
         GenOpt *l = NULL;
+        char *arg = argv[i];
 
 #ifdef GEN_OPT_READING
         /* Where parsing stopped, if it stops: nothing after it was read */
         GEN_OPT_READING(i);
 #endif
+
+        /* Not an option: after `--`, a word with no dash, or a dash alone
+         * (cyanrip's round 44 lap 3 S28) */
+        if (options_ended || arg[0] != '-' || !arg[1]) {
+#ifdef GEN_OPT_WITHHOLD_REFUSED_VALUE
+            const char *eq = strchr(arg, '=');
+            if (eq) {
+                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
+                            "Unexpected argument \"%.*s[withheld]\": "
+                            GEN_OPT_PROGNAME " takes no file arguments."
+                            GEN_OPT_ERROR_TAIL "\n", (int)(eq - arg) + 1, arg);
+                return -EINVAL;
+            }
+#endif
+            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
+                        "Unexpected argument \"%s\": " GEN_OPT_PROGNAME
+                        " takes no file arguments." GEN_OPT_ERROR_TAIL "\n", arg);
+            return -EINVAL;
+        }
+        if (!strcmp(arg, "--")) {
+            options_ended = 1;
+            continue;
+        }
 
         /* -V is accepted as an alias for -v. cyanrip 0.9.3 and earlier parsed
          * options with getopt and spelled this flag -V; replacing getopt with
@@ -520,93 +687,122 @@ static inline int gen_opt_parse_fn(void *log_ctx, GenOpt *opts_list,
          * -V is otherwise unused, so accepting both costs nothing and no
          * upstream-compatible invocation changes meaning. Prefer --version:
          * it has never changed and never will. */
-        if (!strcmp(argv[i], "-v") || !strcmp(argv[i], "-V") ||
-            !strcmp(argv[i], "--version")) {
+        if (!strcmp(arg, "-v") || !strcmp(arg, "-V") ||
+            !strcmp(arg, "--version")) {
             GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "%s\n", GEN_OPT_HELPSTRING);
             return -EAGAIN;
-        } else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
-            int pad_to = strlen("--version");
-            for (int j = 0; j < opts_list_nb; j++) {
-                if (opts_list[j].type == GEN_OPT_TYPE_SECTION)
-                    continue;
-                int opt_nl = strlen(opts_list[j].flagname);
-                pad_to = opt_nl > pad_to ? opt_nl : pad_to;
+        } else if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) {
+            const int width = GEN_OPT_HELP_WIDTH();
+            const char *head = GEN_OPT_HELP_HEAD;
+            const char *general = GEN_OPT_HELP_GENERAL;
+            const char *foot = GEN_OPT_HELP_FOOT;
+            /* A line per call: a logger may treat a line break inside one
+             * message as data (cyanrip's escapes it) */
+            for (const char *h = head; h && *h;) {
+                int n = (int)strcspn(h, "\n");
+                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "%.*s\n", n, h);
+                h += n + (h[n] == '\n');
             }
-            pad_to += 1;
-
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "%s\n", GEN_OPT_HELPSTRING);
-            GEN_OPT_LOG(GEN_OPT_PHDR,
-                        "--help", "-h", pad_to - (int)strlen("--help"), " ",
-                        "Print this text");
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "\n");
-            GEN_OPT_LOG(GEN_OPT_PHDR,
-                        "--version", "-v", pad_to - (int)strlen("--version"), " ",
-                        "Print the version number (-V accepted as an alias)");
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "\n");
+            if (!head)
+                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "%s\n", GEN_OPT_HELPSTRING);
+            if (general)
+                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "%s:\n", general);
+            gen_opt_print_entry(log_ctx, width, "--help", "-h",
+                                "Print this text", NULL);
+            gen_opt_print_entry(log_ctx, width, "--version", "-v",
+                                "Print the version number (-V accepted as an alias)",
+                                NULL);
             for (int j = 0; j < opts_list_nb; j++) {
                 if (opts_list[j].type == GEN_OPT_TYPE_SECTION) {
                     GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "\n%s:\n",
                                 opts_list[j].name);
                     continue;
                 }
-                char fnbuf[64];
-                const char *flag = opts_list[j].flag;
-                /* Long-only options have no "(-x)", pad its width instead */
-                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "    %s%s%s%s:%*s%s",
-                            genopt_flagname_fmt(fnbuf, sizeof(fnbuf),
-                                                opts_list[j].flagname),
-                            flag ? " (" : "", flag ? flag : "", flag ? ")" : "",
-                            pad_to - (int)strlen(opts_list[j].flagname) +
-                            (flag ? 0 : (int)strlen(" (-x)")), " ",
-                            opts_list[j].help);
-                GEN_OPT_PRINT_DEFAULT_VAL(opts_list[j], 0);
-                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "\n");
+                char fnbuf[64], def[1024];
+                gen_opt_print_entry(log_ctx, width,
+                                    genopt_flagname_fmt(fnbuf, sizeof(fnbuf),
+                                                        opts_list[j].flagname),
+                                    opts_list[j].flag, opts_list[j].help,
+                                    gen_opt_default_str(&opts_list[j], def,
+                                                        sizeof(def)) ? def : NULL);
             }
+            if (foot)
+                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_INFO, "\n%s\n", foot);
             return -EAGAIN;
         }
 
+        /* --name=value: the name is what is before the '=' (S28) */
+        const char *eq = arg[1] == '-' ? strchr(arg, '=') : NULL;
+        size_t name_len = eq ? (size_t)(eq - arg) : strlen(arg);
+
         for (int j = 0; j < opts_list_nb; j++) {
-            if ((opts_list[j].flag && !strcmp(argv[i], opts_list[j].flag)) ||
+            if ((!eq && opts_list[j].flag && !strcmp(arg, opts_list[j].flag)) ||
                 (opts_list[j].flagname &&
-                 genopt_flagname_eq(argv[i], opts_list[j].flagname))) {
+                 genopt_flagname_eqn(arg, name_len, opts_list[j].flagname))) {
                 l = &opts_list[j];
                 break;
             }
         }
 
-        if (!l) {
-#ifdef GEN_OPT_WITHHOLD_REFUSED_VALUE
-            /* A refused `--flag=value`: nothing read the value, so whether it
-             * is a secret is not known, and it is not repeated */
-            const char *eq = strchr(argv[i], '=');
-            if (eq) {
-                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
-                            "Unable to parse command line argument: %.*s[withheld]\n",
-                            (int)(eq - argv[i]) + 1, argv[i]);
-                return -EINVAL;
+        /* Single-letter switches grouped, -NAI as -N -A -I (S28). Every
+         * letter must be a switch: one that takes a value is refused by name,
+         * and a letter that is no option makes the whole an unknown one. */
+        if (!l && arg[1] != '-' && arg[2]) {
+            GenOpt *group[64];
+            int nb = 0;
+            for (const char *c = arg + 1; *c; c++) {
+                GenOpt *g = NULL;
+                for (int j = 0; j < opts_list_nb && !g; j++)
+                    if (opts_list[j].flag && opts_list[j].flag[1] == *c &&
+                        !opts_list[j].flag[2])
+                        g = &opts_list[j];
+                if (!g || nb >= 64)
+                    return gen_opt_unknown(log_ctx, opts_list, opts_list_nb, arg);
+                group[nb++] = g;
             }
-#endif
-            GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
-                        "Unable to parse command line argument: %s\n",
-                        argv[i]);
-            return -EINVAL;
-        } else if (l->max_vals == 0) {
+            for (int k = 0; k < nb; k++) {
+                if (group[k]->max_vals) {
+                    GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
+                                "%s: %s takes a value, so it cannot be grouped."
+                                GEN_OPT_ERROR_TAIL "\n", arg, group[k]->flag);
+                    return -EINVAL;
+                }
+            }
+            for (int k = 0; k < nb; k++) {
+                *((bool *)group[k]->val[0]) = 1;
+                group[k]->present = 1;
+                snprintf(group[k]->typed, sizeof(group[k]->typed), "%s",
+                         group[k]->flag);
+            }
+            continue;
+        }
+
+        if (!l)
+            return gen_opt_unknown(log_ctx, opts_list, opts_list_nb, arg);
+
+        snprintf(l->typed, sizeof(l->typed), "%.*s", (int)name_len, arg);
+
+        if (l->max_vals == 0) {
             if (l->type != GEN_OPT_TYPE_BOOL) {
                 GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
                             "Programming error, incorrect type for: %s\n",
                             l->name);
                 return -EINVAL;
             }
+            if (eq) {
+                GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
+                            "%s takes no value." GEN_OPT_ERROR_TAIL "\n",
+                            l->typed);
+                return -EINVAL;
+            }
             bool *valptr = (bool *)l->val[0];
             *valptr = 1;
             l->present = 1;
         } else if (l->max_vals >= 1) {
-            char fnbuf[64];
-            if ((i + 1) >= argc) {
+            if (!eq && (i + 1) >= argc) {
                 GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
-                            "Missing value for argument \"%s\"\n",
-                            genopt_flagname_fmt(fnbuf, sizeof(fnbuf),
-                                                l->flagname));
+                            "%s needs a value." GEN_OPT_ERROR_TAIL "\n",
+                            l->typed);
                 return -EINVAL;
             }
 
@@ -619,7 +815,7 @@ static inline int gen_opt_parse_fn(void *log_ctx, GenOpt *opts_list,
                 l->nb_vals = 0;
             }
 
-            char *data = argv[++i];
+            char *data = eq ? arg + name_len + 1 : argv[++i];
             while (data) {
                 char *next = NULL;
                 if (l->sep && ((next = strchr(data, l->sep)) != NULL))
@@ -627,11 +823,9 @@ static inline int gen_opt_parse_fn(void *log_ctx, GenOpt *opts_list,
 
                 if (l->nb_vals >= l->max_vals) {
                     GEN_OPT_LOG(log_ctx, GEN_OPT_LOG_ERROR,
-                                "Too many values for argument \"%s\" "
-                                "(at most %i)\n",
-                                genopt_flagname_fmt(fnbuf, sizeof(fnbuf),
-                                                    l->flagname),
-                                l->max_vals);
+                                "%s takes at most %i values."
+                                GEN_OPT_ERROR_TAIL "\n",
+                                l->typed, l->max_vals);
                     return -EINVAL;
                 }
 

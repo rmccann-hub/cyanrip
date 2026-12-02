@@ -25,6 +25,7 @@
 #include <fcntl.h>
 #ifndef _WIN32
 #include <grp.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 #endif
 
@@ -99,6 +100,42 @@ static int crip_genopt_reading;
 #define GEN_OPT_READING(i) (crip_genopt_reading = (i))
 #define GEN_OPT_WITHHOLD_REFUSED_VALUE
 
+/* --help's layout and the argument errors' wording: our round 44 lap 3 S26 to
+ * S28, accepted in Platterpus's lap 4 S8 (UX F11, F12, F14 and F15). Each
+ * argument error names the flag as typed and ends by pointing at --help. */
+#define GEN_OPT_PROGNAME "cyanrip"
+#define GEN_OPT_ERROR_TAIL " See cyanrip --help."
+#define GEN_OPT_HELP_HEAD                                                          \
+    "Usage: cyanrip [options]\n"                                                \
+    "\n"                                                                        \
+    "Examples:\n"                                                               \
+    "    cyanrip -s 6\n"                                                        \
+    "        Rip the disc in the default drive, with a read offset of 6 samples\n" \
+    "    cyanrip -N -s 6 -o flac,mp3\n"                                         \
+    "        The same without MusicBrainz, writing FLAC and MP3\n"              \
+    "\n"
+#define GEN_OPT_HELP_GENERAL "General options"
+#define GEN_OPT_HELP_FOOT "Naming schemes and the rest: see the README."
+
+/* The terminal's width when stdout is one, else 80 (S26) */
+static int crip_help_width(void)
+{
+#ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    if (_isatty(_fileno(stdout)) &&
+        GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi) &&
+        csbi.srWindow.Right > csbi.srWindow.Left)
+        return csbi.srWindow.Right - csbi.srWindow.Left + 1;
+#else
+    struct winsize ws;
+    if (isatty(STDOUT_FILENO) && !ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) &&
+        ws.ws_col > 0)
+        return ws.ws_col;
+#endif
+    return 80;
+}
+#define GEN_OPT_HELP_WIDTH() crip_help_width()
+
 #include "genopt.h"
 
 static int genopt_nb_vals(GenOpt *opts_list, int n, const char *name)
@@ -107,6 +144,18 @@ static int genopt_nb_vals(GenOpt *opts_list, int n, const char *name)
         if (opts_list[i].name && !strcmp(opts_list[i].name, name))
             return opts_list[i].present ? opts_list[i].nb_vals : 0;
     return 0;
+}
+
+/* The flag as the caller typed it for option `name` (-P or --paranoia), or
+ * `dflt` when it was not given: what a message about its value names (S27) */
+static const char *genopt_typed(GenOpt *opts_list, int n, const char *name,
+                                const char *dflt)
+{
+    for (int i = 0; i < n; i++)
+        if (opts_list[i].name && !strcmp(opts_list[i].name, name))
+            return opts_list[i].present && opts_list[i].typed[0] ?
+                   opts_list[i].typed : dflt;
+    return dflt;
 }
 
 volatile sig_atomic_t quit_now = 0;
@@ -4006,14 +4055,18 @@ static int cyanrip_run(int argc, char **argv)
     GEN_OPT_ONE(opts_list, int32_t, offset, "s", 1, 1, 0,
                 -CRIP_MAX_OFFSET_SAMPLES, CRIP_MAX_OFFSET_SAMPLES,
                 "Drive read offset in samples (find it with -f; images need none)");
+    /* Its 0 is not an offset to take (our round 44 lap 3 S21) */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, int32_t, retries, "r", 1, 1, 10, 0, INT32_MAX,
                 "Maximum number of retries for frames and repeated rips");
     GEN_OPT_ONE(opts_list, int32_t, repeat_rips, "Z", 1, 1, 0, 0, INT32_MAX,
                 "Rip tracks until checksums match N times (for damaged CDs)");
     GEN_OPT_ONE(opts_list, int32_t, speed, "S", 1, 1, 0, 0, INT32_MAX,
                 "Set drive speed");
+    /* 0 is "not asked", not a speed (UX F12) */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, int32_t, stall_secs, "", 1, 1, 10, 0, INT32_MAX,
-                "Seconds a frame read must stall before reporting liveness (0 disables)");
+                "Report a frame read stalled this many seconds (0 disables)");
     /* "with -I to measure without ripping" is not padding. -x is a MODIFIER,
      * not a command: it measures and then rips, which is what its old help
      * said and what the code does. Platterpus read the name as a command,
@@ -4024,32 +4077,36 @@ static int cyanrip_run(int argc, char **argv)
      * where a caller reads it, rather than to change what a documented flag
      * does. sc_cache_probe_only() runs both halves so this stays true. */
     GEN_OPT_ONE(opts_list, bool,    cache_probe, "", 0, 0, 0, 0, 0,
-                "Measure the drive's readback cache before ripping (costs seconds; with -I to measure without ripping)");
+                "Measure the drive's cache first (-I to measure without ripping)");
     GEN_OPT_ONE(opts_list, char *,  consumer, "", 1, 1, NULL, 0, 0,
-                "Identify the calling program in the log (recorded verbatim, not verified)");
+                "Name the calling program in the log, verbatim and unverified");
     GEN_OPT_ONE(opts_list, char *,  diagnostics, "", 1, 1, NULL, 0, 0,
                 "Write a machine-readable diagnostics record to this path (JSON)");
     /* `is always used` said more than the rip does: a code the disc returned
      * that is not an ISO 3901 code is written to no file (US-47; our round
      * 43 lap 1 S5) */
     GEN_OPT_ONE(opts_list, bool,    prefer_disc_isrc, "", 0, 0, 0, 0, 0,
-                "Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with -t or CD-TEXT");
+                "Ignored since .35: the disc's ISRC is used where it is valid ISO 3901");
     GEN_OPT_ONE(opts_list, bool,    prefer_accuraterip_match, "", 0, 0, 0, 0, 0,
-                "At the -Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does");
+                "At -Z's limit, keep the read AccurateRip matches with most confidence");
     GEN_OPT_ONE(opts_list, int32_t, reread_time_limit, "", 1, 1, 0, 1, INT32_MAX,
-                "Seconds a -Z track's reads may take, checked between whole-track reads; then no further read starts");
+                "Seconds a -Z track's reads may take before none starts");
+    /* 0 is "no limit", and refused when given (UX F12) */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, int32_t, reread_until_accuraterip, "", 1, 1, 0, 1, INT32_MAX,
-                "Under -Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit");
+                "Under -Z, read on until AccurateRip matches at this confidence");
+    /* 0 is "off", and refused when given */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, bool,    read_vendor_settings, "", 0, 0, 0, 0, 0,
-                "Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record");
+                "Read a Pioneer drive's settings into the --diagnostics record");
     GEN_OPT_ONE(opts_list, bool,    no_progress, "", 0, 0, 0, 0, 0,
                 "Print no progress line while reading; every other line as before");
     GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
-                "Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL)");
+                "Hold the drive's tray shut from its open to cyanrip's exit");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
-                "Save every distinct -Z read of a track, the kept one too, as WAV in this folder");
+                "Save each distinct -Z read, the kept one too, as WAV here");
     GEN_OPT_ARR(opts_list, char *,  encoder_option, "", 0, 0, 32, 0, 0,
-                "Pass key=value to every output's encoder, as FFmpeg names its options (repeatable)");
+                "Pass key=value to every encoder, in FFmpeg's names (repeatable)");
     GEN_OPT_ARR(opts_list, char *,  pregap, "p", 0, 0, 198, 0, 0,
                 "Track pregap handling: N=default|drop|merge|track (repeatable)");
     GEN_OPT_ONE(opts_list, char *,  paranoia, "P", 1, 1, NULL, 0, 0,
@@ -4155,12 +4212,10 @@ static int cyanrip_run(int argc, char **argv)
             return CRIP_EXIT_USAGE;
     }
 
-    for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "-s") || !strcmp(argv[i], "--offset")) {
-            offset_set = 1;
-            break;
-        }
-    }
+    /* genopt's own record, so --offset=6 counts as -s 6 does (S28) */
+    for (int i = 0; i < opts_list_nb; i++)
+        if (opts_list[i].name && !strcmp(opts_list[i].name, "offset"))
+            offset_set = opts_list[i].present;
 
     if (verify_log) {
         /* One exit code per verdict, never a shared 1 (Platterpus ask 2). The
@@ -4301,16 +4356,21 @@ static int cyanrip_run(int argc, char **argv)
             level = crip_max_paranoia_level;
         else
             level = crip_parse_ll(paranoia, &whole);
-        if (level < 0 || level > crip_max_paranoia_level) {
-            cyanrip_log(ctx, 0,
-                        "Invalid paranoia level %lli must be between 0 and %i!\n",
-                        level, crip_max_paranoia_level);
+        /* As genopt's own (S27): digits that are not a level are outside
+         * the range, as typed, and anything else is not a whole number */
+        const char *flag = genopt_typed(opts_list, opts_list_nb, "paranoia", "-P");
+        const int digits = paranoia[0] &&
+                           strspn(paranoia + (paranoia[0] == '-'), "0123456789") ==
+                           strlen(paranoia + (paranoia[0] == '-')) &&
+                           paranoia[paranoia[0] == '-'];
+        if (!whole && !digits && strcmp(paranoia, "none") && strcmp(paranoia, "max")) {
+            cyanrip_log(ctx, 0, "%s: \"%s\" is not a whole number. "
+                        "See cyanrip --help.\n", flag, paranoia);
             return CRIP_EXIT_USAGE;
         }
-        if (!whole) {
-            cyanrip_log(ctx, 0,
-                        "Invalid paranoia level %s must be between 0 and %i!\n",
-                        paranoia, crip_max_paranoia_level);
+        if (!whole || level < 0 || level > crip_max_paranoia_level) {
+            cyanrip_log(ctx, 0, "%s: %s is outside 0 to %i. See cyanrip --help.\n",
+                        flag, paranoia, crip_max_paranoia_level);
             return CRIP_EXIT_USAGE;
         }
         settings.paranoia_level = level;
@@ -4418,7 +4478,10 @@ static int cyanrip_run(int argc, char **argv)
         for (int i = 0; i < nb_outputs; i++) {
             int res = cyanrip_validate_fmt(outputs[i]);
             if (res == -1) {
-                cyanrip_log(ctx, 0, "Invalid format \"%s\"\n", outputs[i]);
+                cyanrip_log(ctx, 0, "%s: \"%s\" is not a format cyanrip writes; "
+                            "-o help lists them. See cyanrip --help.\n",
+                            genopt_typed(opts_list, opts_list_nb, "outputs", "-o"),
+                            outputs[i]);
                 return CRIP_EXIT_USAGE;
             }
             for (int k = 0; k < settings.outputs_num; k++) {
@@ -5623,9 +5686,9 @@ int main(int argc, char **argv)
      * so without this it is a non-zero exit with nothing on disk explaining
      * it. Deliberately a scan and not a parse: it must not change which
      * arguments are accepted, only when the sink becomes known. genopt takes
-     * values space-separated with no '=' form, so exact matches are the whole
-     * grammar. cyanrip_run() calls crip_diag_enable() again with genopt's
-     * value.
+     * a value after its flag or, since .37, after `--diagnostics=`, and
+     * nothing after `--`, so those two forms up to `--` are the whole grammar.
+     * cyanrip_run() calls crip_diag_enable() again with genopt's value.
      *
      * TAKE THE LAST --diagnostics, NOT THE FIRST: GENOPT TAKES THE LAST. This
      * loop used to `break` on the first one while genopt kept the last, so a
@@ -5642,9 +5705,13 @@ int main(int argc, char **argv)
      * see which file won, because nothing said. */
     const char *diag_arg = NULL;
     int diag_given = 0;
-    for (int i = 1; i + 1 < argc; i++) {
-        if (!strcmp(argv[i], "--diagnostics")) {
-            diag_arg = argv[i + 1];
+    for (int i = 1; i < argc && strcmp(argv[i], "--"); i++) {
+        if (!strcmp(argv[i], "--diagnostics") && i + 1 < argc) {
+            diag_arg = argv[++i];
+            diag_given++;
+        } else if (!strncmp(argv[i], "--diagnostics=", strlen("--diagnostics="))) {
+            /* the `--name=value` form genopt takes since .37 (S28) */
+            diag_arg = argv[i] + strlen("--diagnostics=");
             diag_given++;
         }
     }

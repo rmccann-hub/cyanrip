@@ -181,6 +181,13 @@ into the log, still terminating where libcdio would (`crip_cdio_log_handler()`,
 routed into the log by defining `GEN_OPT_LOG` (`81eedbf8`), where upstream's
 `src/genopt.h:84-95` `vprintf()`s even its errors to stdout; here the route also
 feeds the diagnostics record (§4). And `-V` accepted again for `--version` (`e1d800ef`).
+From `.37` (our round 44 lap 3 S26 to S28), `src/genopt.h` takes `--name=value`,
+grouped switches and `--`, names the flag as typed in each argument error,
+suggests an option within two edits, and lays `--help` out with a usage head,
+wrapped words and a foot. Each piece a program sees is a hook with a default
+(`GEN_OPT_PROGNAME`, `GEN_OPT_ERROR_TAIL`, `GEN_OPT_HELP_HEAD`, `-_GENERAL`,
+`-_FOOT`, `-_WIDTH`, `GEN_OPT_HIDE_DEFAULT`), so the file stays generic; its
+messages differ from upstream's in every line.
 
 **Fixed upstream as well, independently, and retired:** `catalognumber` (ours
 `72080ca`, theirs `52fbc89`); AccurateRip replies checked before use (ours
@@ -230,10 +237,12 @@ party to, which is why none of it is offered (inferred from the design;
 - **Run evidence and CI.** The `evidence` branch, `docs/evidence-manifest.tsv`
   and `tools/evidence.py`; and `.github/workflows/ci.yml`, with upstream's
   `main.yml` kept deleted at each sync (`docs/upstream/sync-2026-11-03-ci.md`).
-- **The CLI.** Eleven options are ours and long-only: `--cache-probe`,
+- **The CLI.** Fourteen options are ours and long-only: `--cache-probe`,
   `--consumer`, `--diagnostics`, `--encoder-option`, `--keep-every-read`,
+  `--lock-tray`, `--no-progress`, `--overwrite-existing`,
   `--prefer-accuraterip-match`, `--prefer-disc-isrc`, `--read-vendor-settings`,
-  `--reread-time-limit`, `--reread-until-accuraterip` and `--stall-secs`.
+  `--reread-time-limit`, `--reread-until-accuraterip` and `--stall-secs`
+  (`tests/option_letters.py` lists them from the binary).
   Upstream's `-k` is refused here: `--acoustid-key` became long-only at the rc3
   merge `56c1a56`, and the letter was retired by `dc0f79f9`
   (`tests/option_letters.py`). **Retire when** a decision of the owner's says

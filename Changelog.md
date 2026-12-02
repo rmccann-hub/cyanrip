@@ -1,5 +1,30 @@
 Unreleased
 ==========
+**`--help`'s layout, the argument errors and the GNU forms** (our round 44 lap 3 S26 to S28, accepted in Platterpus's lap 4 S8; UX F11, F12, F14 and F15; US-32). `genopt.h` is upstream's, and this is the fork's largest patch to it.
+- **S26, `--help`:**
+  - It opens with `Usage: cyanrip [options]` and the two examples, `cyanrip -s 6` and `cyanrip -N -s 6 -o flac,mp3`, each with what it does, and ends `Naming schemes and the rest: see the README.` It no longer prints the version banner: `--version` does.
+  - `-h` and `-v` sit under `General options:`. Each option's names are on a line of their own and its words on the lines under it, wrapped at spaces to the terminal's width, or to 80 columns when stdout is not a terminal.
+  - No switch prints `(default: false)`, and a float's default prints in `%g`: `--bitrate`'s reads `(default: 256)`. `-s`, as S21 gave it, prints no default, and nor do `-S`, `--reread-time-limit` and `--reread-until-accuraterip`, whose 0 means not set (F12 named the first two); so `PROVIDER-CONTRACT.json`'s `default` is `null` for them and for every switch, `--help` printing none (S15).
+  - The fork's own options' words are about 60 characters, the detail in the README's table, which gains rows for `--no-progress`, `--lock-tray` and `--overwrite-existing`; its `--prefer-disc-isrc` row no longer says "always". `--acoustid-key`'s are upstream's option's, with S32's ending, and stay.
+  - `cyanrip_log()` escapes a line break inside one message, so genopt prints the usage head a line at a time.
+- **S27, argument errors in the flag as typed, each ending `See cyanrip --help.`, at 64 as before:**
+  - `<flag>: "<value>" is not a whole number.` / `... is not a number.`
+  - `<flag>: <value> is outside <low> to <high>.`, the value as typed and a float's bounds in `%g`
+  - `<flag> needs a value.`
+  - `Unknown option <arg>.`, then ` Did you mean <option>?` where exactly one option is within two edits; a refused `--name=value` still withholds the value.
+  - `-P: <n> is outside 0 to 3.`, or `-P: "<value>" is not a whole number.` for anything not digits, which `.36` called out of range, and `-o: "<f>" is not a format cyanrip writes; -o help lists them.`
+- **S28, the GNU forms:** `--name=value` for every option that takes one; single-letter switches grouped, `-NAI` as `-N -A -I`; and `--` ending the options. Every form `.36` accepts means the same.
+- **Forms lap 3 did not give, which our lap 5 sends:** `<flag> takes at most <n> values.`; `<group>: -s takes a value, so it cannot be grouped.`; `<flag> takes no value.` for a switch given `=value`; and `Unexpected argument "<arg>": cyanrip takes no file arguments.` for a word with no dash even before `--`, which `.36` refused as an unparseable argument. A word after `--` that holds `=` has its value withheld, as an unknown `--name=value` does.
+- **What else reads argv:** the `--diagnostics` pre-pass takes `--diagnostics=PATH` and stops at `--`, and whether `-s` was given is genopt's own record, so `--offset=6` counts. `--acoustid-key=KEY` is taken, and its value is withheld from `Invoked as:` as the spaced form's is.
+- **One reader of `--help`:** `tools/cyanrip_help.py`, which `gen-provider-contract.py`'s P1 and JSON and `gen-man-page.py` use. The three that read only flag names, `probe-argv-surface.py`, `option_letters.py` and `upstream-delta.py`, match an option's own line, four spaces in, so a wrapped description beginning with a flag is not one.
+- **P5 publishes genopt's messages whole:** the generator continues a message through a macro defined in `src/` as one string literal, a `.c` file's over a header's, as it does through `PRI*` macros. Without it, every genopt refusal lost `See cyanrip --help.` and the unexpected-argument line was cut mid-sentence.
+- **P1** notes the forms.
+- **`seam-commands.md` §1b** quotes `.37`'s `--help` in 19 rows, in the text our lap 5 sends by its hash.
+- **Held:**
+  - `sc_help_and_argument_forms` reads the layout on a pipe and on a 60-column terminal, eighteen refusals line for line, three GNU spellings against the spelled-out form's header and record, and §1b's quotes against `--help`, which nothing held before.
+  - `tests/genopt.c` checks each message, the GNU forms and the layout, at 40 columns.
+  - Revert-proved one at a time, each failing one or both: grouping, `--name=value`, `--`, the suggestion, the terminal's width, the closing pointer, a switch's default, and `-s`'s hidden default.
+
 **Four more of `.37`'s wordings: the folders written, a naming tag with no value, `--no-progress`, and a rip that will not overwrite** (our round 44 lap 3 S23, S29, S33 and S34, accepted in Platterpus's lap 4 S8; US-32).
 - **S23, F8:** after `Rip completed:`, one `Output folder:  <path>` per output format whose folder the rip made a file in, in `-o`'s order.
   - The path is the folder `-D` names, where that format's log goes; a file of the rip is a track, a data track, cover art or the cue sheet.

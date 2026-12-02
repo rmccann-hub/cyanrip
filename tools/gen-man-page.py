@@ -5,7 +5,8 @@ F28 of the UX review of 2026-11-17 (US-31; our round 44 lap 3 S12): there
 was no man page, only --help and the README. This writes one from --help, so
 the page says what the binary says and nothing else, and cannot drift from
 it: `--check` fails when the committed page is not what the binary renders,
-and sc_man_page_current runs that on every build.
+and sc_man_page_current runs that on every build. --help is read by
+tools/cyanrip_help.py, as every tool reads it.
 
     tools/gen-man-page.py [BINARY] > cyanrip.1
     tools/gen-man-page.py --check cyanrip.1 [BINARY]
@@ -15,24 +16,22 @@ share/man/man1.
 
 DERIVED, NOT DESCRIBED. Every option, its letter, its words and its section
 come from --help. The page carries no version and no date, which change with
-every release and every commit, so it changes only when --help does; the
-header line --help opens with is not copied, since its build hash names the
-commit that rendered it. The fixed text is the NAME line, the SYNOPSIS, the
-DESCRIPTION's two sentences and SEE ALSO, none of which --help has.
+every release and every commit, so it changes only when --help does; --help
+has carried no version since `.37` (round 44 lap 3 S26), and its usage line,
+examples and closing line are not copied. The fixed text is the NAME line,
+the SYNOPSIS, the DESCRIPTION's two sentences and SEE ALSO.
 """
 
 import argparse
 import pathlib
-import re
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_BINARY = ROOT / "build" / "src" / "cyanrip"
 
-# `    --long (-x):   words` or `    --long:   words`
-OPTION = re.compile(r"^ {4}(--[a-z0-9-]+)(?: \((-[A-Za-z0-9])\))?:\s+(.*)$")
-SECTION = re.compile(r"^(\S.*):$")
+sys.path.insert(0, str(ROOT / "tools"))
+import cyanrip_help  # noqa: E402  the one reader of --help's layout
 
 
 def roff(text):
@@ -43,28 +42,17 @@ def roff(text):
 
 
 def sections(helptext):
-    """[(section title, [(long, short or None, words)])] in --help's order.
-    The options before the first heading are --help's own, shown first."""
-    lines = helptext.splitlines()
-    if not lines or not lines[0].startswith("cyanrip "):
-        raise SystemExit("--help did not open with cyanrip's banner line; "
-                         "is this the cyanrip binary?")
-    out = [("General options", [])]
-    for ln in lines[1:]:
-        if not ln.strip():
-            continue
-        m = SECTION.match(ln)
-        if m:
-            out.append((m.group(1), []))
-            continue
-        m = OPTION.match(ln)
-        if not m:
-            raise SystemExit(f"--help line not understood: {ln!r}")
-        out[-1][1].append((m.group(1), m.group(2), m.group(3)))
-    out = [(t, opts) for t, opts in out if opts]
-    if sum(len(o) for _, o in out) < 20:
-        raise SystemExit("fewer than 20 options read from --help; the "
-                         "format has changed or this is not cyanrip")
+    """[(section title, [(long, short or None, words)])] in --help's order,
+    read by tools/cyanrip_help.py, the one reader of --help's layout."""
+    try:
+        rows = cyanrip_help.options(helptext)
+    except ValueError as e:
+        raise SystemExit(f"--help not read: {e}; is this the cyanrip binary?")
+    out = []
+    for section, long, short, words in rows:
+        if not out or out[-1][0] != section:
+            out.append((section, []))
+        out[-1][1].append((long, short, words))
     return out
 
 

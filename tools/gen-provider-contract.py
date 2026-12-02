@@ -30,6 +30,9 @@ import sys
 import tempfile
 import textwrap
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cyanrip_help  # noqa: E402  the one reader of --help's layout
+
 SRC = "src"
 
 # Lines whose wording we explicitly reserve the right to change. Everything else
@@ -432,6 +435,36 @@ INTTYPE_RUN = re.compile(
     r'[\s\\]*(PRI[diux](?:8|16|32|64))[\s\\]*'
     r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)*)')
 
+# A macro whose whole definition is one string literal, between two literals:
+# genopt's `"... is not a number." GEN_OPT_ERROR_TAIL "\n"`, since `.37`
+# (round 44 lap 3 S27). Joining only the literals published the message
+# without it, or, with GEN_OPT_PROGNAME, cut it mid-sentence. Which macros
+# these are is read from the tree, never listed: every `#define NAME "text"`
+# in src/. A header's is the default a .c file overrides before including it
+# (genopt.h's hooks are #ifndef-guarded), so a .c file's definition wins.
+STRMACRO_RUN = re.compile(
+    r'[\s\\]*([A-Z_][A-Z0-9_]*)[\s\\]*'
+    r'((?:"(?:[^"\\]|\\.)*"[\s\\]*)*)')
+STRMACRO_DEF = re.compile(r'^[ \t]*#[ \t]*define[ \t]+([A-Z_][A-Z0-9_]*)[ \t]+'
+                          r'("(?:[^"\\]|\\.)*")[ \t]*$', re.M)
+_STRING_MACROS = None
+
+
+def string_macros():
+    """{NAME: its text} for every macro in src/ defined as one string literal;
+    a .c file's definition over a header's."""
+    global _STRING_MACROS
+    if _STRING_MACROS is None:
+        found = {}
+        for ext in (".h", ".c"):
+            for name in sorted(os.listdir(SRC)):
+                if name.endswith(ext):
+                    text = open(os.path.join(SRC, name), encoding="utf-8").read()
+                    for m in STRMACRO_DEF.finditer(text):
+                        found[m.group(1)] = joined(m.group(2))
+        _STRING_MACROS = found
+    return _STRING_MACROS
+
 
 def render_literal(raw):
     r"""A format string as a consumer would have to match it.
@@ -483,6 +516,11 @@ def splice_inttypes(text, end, base):
         m = STRINGIFY_RUN.match(text, pos)
         if m:
             out += "<" + m.group(1) + ">" + joined(m.group(2))
+            pos = m.end()
+            continue
+        m = STRMACRO_RUN.match(text, pos)
+        if m and m.group(1) in string_macros():
+            out += string_macros()[m.group(1)] + joined(m.group(2))
             pos = m.end()
             continue
         m = INTTYPE_RUN.match(text, pos)
@@ -1080,22 +1118,21 @@ def flags(binary):
     2026-10-12, when the fork's own four letters were retired, --consumer,
     --diagnostics, --stall-secs and --cache-probe with it, though a consumer
     reads P1 for --consumer by name. Its Short cell says `none`.
+
+    --help is read by tools/cyanrip_help.py, the one reader of its layout:
+    since `.37` each option's words are on the lines under it (round 44 lap 3
+    S26).
     """
     # 60 s, as this file's other runs of the binary have: --help prints and
     # exits, reading no drive.
     out = subprocess.run([binary, "--help"], capture_output=True, text=True,
                          encoding="utf-8", timeout=60).stdout
-    rows, section = [], "General"
-    for ln in out.splitlines():
-        if ln.endswith(":") and not ln.startswith(" "):
-            section = ln.rstrip(":")
-            continue
-        m = re.match(r"\s+--(?P<long>[a-z0-9-]+)(?:\s+\((?P<short>-[A-Za-z])\))?:"
-                     r"\s+(?P<desc>.+)", ln)
-        if m:
-            rows.append((section, m.group("short"), "--" + m.group("long"),
-                         m.group("desc").strip()))
-    return rows
+    try:
+        rows = cyanrip_help.options(out)
+    except ValueError as e:
+        raise SystemExit(f"{binary} --help not read: {e}")
+    # (section, short, long, words): the order every caller here unpacks
+    return [(sec, short, long, words) for sec, long, short, words in rows]
 
 
 
@@ -2327,6 +2364,10 @@ def emit(binary):
     w("- `-J` and `-I` are mutually exclusive; combining them exits 64, an argument refused.")
     w("- `-d` accepts a device path **or** a TOC/CUE/NRG image file.")
     w("- `-a`/`-t` values are `:`-separated; a literal colon must be escaped `\\:`.")
+    w("- Since `.37` (round 44 lap 3 S28): a value may follow `--name=` as well as")
+    w("  its flag; single-letter switches may be grouped, `-NAI` as `-N -A -I`, and a")
+    w("  letter that takes a value may not be; `--` ends the options, and any")
+    w("  argument after it, or any not starting with `-`, is refused at 64.")
     w("- `-t N=` and `-l N` are 1-based and validated against the disc's real track")
     w("  count; out of range exits 64 with a message naming both numbers.")
     w("- Multiple `-o` formats produce **one logfile and one cue per format**.")
