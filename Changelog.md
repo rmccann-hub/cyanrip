@@ -1,5 +1,15 @@
 Unreleased
 ==========
+**`PROVIDER-CONTRACT.json`: P1 for a program** (US-10, our round 44 lap 3 S15, for `.37`). `tools/gen-provider-contract.py --json` writes one object: `"contract"`, its format version, `1`; `"generated_from"`, the release version and commit; and `"options"`, one entry per option in `--help`'s order.
+- **Each entry's fields:** `"long"`, `"short"`, `"takes_value"`, `"type"`, `"range"`, `"default"`, `"path"` and `"help"`.
+- **Each field from the source that decides it:**
+  - `--help` gives the option, its letter, its words and its default as printed.
+  - Its declaration in `src/cyanrip_main.c` gives its type, whether it takes a value and its range, with the tree's `#define`s and `<stdint.h>`'s limits resolved.
+  - `seam-commands.md`'s §1, §2 and §1b give its path: `rip`, `probe` or `other`. All 52 options are in exactly one of the three.
+- **An option a source lacks stops the generator**, so nothing in the file is a guess.
+- **Held current:** `sc_contract_json_current` renders it from the binary under test, normalising the commit as `--check` does, and checks it lists `--help`'s options once each, in order.
+- **What closes later:** `seam-commands.md` §4 NEED 1 and §5 WANT 1, in its next shared version, which is shared and not ours to edit alone.
+
 **A man page, `cyanrip.1`** (F28 of the UX review of 2026-11-17, US-31; our round 44 lap 3 S12, for `.37`): `tools/gen-man-page.py` renders it from the built binary's `--help`, each option with its letter and words under its heading, and meson installs it under `share/man/man1`, a new file on disk. It carries no version or date, so it changes only when `--help` does.
 - **Held current:** `sc_man_page_current` renders the page from the binary under test with the generator's own function and fails when the committed page differs; proved by deleting one line of it. `CLAUDE.md`'s list of what to regenerate names it.
 - **Checked rendered:** groff 1.23 with every warning on reports none, and all 52 options in `--help` appear in the rendered page. A FILES section drafted by hand said `-D` names the output folder; it names the folder's naming scheme, so the section went, and the page holds nothing `--help` does not but its NAME, SYNOPSIS, two sentences of DESCRIPTION and SEE ALSO.

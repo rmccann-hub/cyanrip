@@ -1094,6 +1094,192 @@ def flags(binary):
     return rows
 
 
+
+# ---------------------------------------------------------------------------
+# PROVIDER-CONTRACT.json (US-10, our round 44 lap 3 S15): P1 for a program.
+#
+# `seam-commands.md` §4 NEED 1 asked for each argument's type, and §5 WANT 1
+# for a contract a program can read; P1 gives a person only the letter and
+# the words. One entry per option in --help's order, from three sources, each
+# the one that decides its field: --help for the option, its letter, its
+# words and its default as printed; each option's GEN_OPT_ONE/GEN_OPT_ARR
+# declaration in src/cyanrip_main.c for its type, whether it takes a value
+# and its range; and `docs/seam-commands.md`'s three tables for its path,
+# rip (§1), probe (§2) or other (§1b). An option any source lacks stops the
+# generator, so the file cannot describe an option by a guess.
+# ---------------------------------------------------------------------------
+
+CONTRACT_JSON_VERSION = 1
+JSON_TYPE = {"bool": "bool", "int32_t": "int", "int16_t": "int",
+             "uint32_t": "uint", "uint16_t": "uint", "float": "float",
+             "double": "float", "char *": "string"}
+# <stdint.h>'s, which the declarations use by name
+STDINT = {"INT32_MAX": 2**31 - 1, "INT32_MIN": -2**31, "UINT32_MAX": 2**32 - 1,
+          "INT16_MAX": 2**15 - 1, "INT16_MIN": -2**15, "UINT16_MAX": 2**16 - 1}
+INT_MACRO = re.compile(r"^#define\s+(?P<name>[A-Z_][A-Z0-9_]*)\s+(?P<val>[^\n/]+?)\s*(?:/[/*].*)?$",
+                       re.M)
+
+
+def macro_args(text, open_paren):
+    """The comma-separated arguments of the call whose '(' is at open_paren,
+    with strings, character literals and nested parentheses kept whole."""
+    out, cur, depth, i = [], "", 0, open_paren
+    while i < len(text):
+        ch = text[i]
+        if ch in "\"'":
+            j = i + 1
+            while text[j] != ch:
+                j += 2 if text[j] == "\\" else 1
+            cur += text[i:j + 1]
+            i = j + 1
+            continue
+        if ch == "(":
+            depth += 1
+            if depth > 1:
+                cur += ch
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                out.append(cur.strip())
+                return out
+            cur += ch
+        elif ch == "," and depth == 1:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    raise SystemExit("an option declaration does not close")
+
+
+def const_value(expr, macros):
+    """A declaration's numeric bound as a number: literals, the tree's
+    integer #defines and <stdint.h>'s limits, with + - * / and parentheses.
+    Anything else stops the generator rather than be published as a guess."""
+    import ast
+    expr = re.sub(r"(\d)[fFuUlL]+\b", r"\1", expr.strip())
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.Name):
+            if n.id in STDINT:
+                return STDINT[n.id]
+            if n.id in macros:
+                return const_value(macros[n.id], macros)
+            raise SystemExit(f"option range names {n.id}, which no #define gives")
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+            v = ev(n.operand)
+            return -v if isinstance(n.op, ast.USub) else v
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            a, b = ev(n.left), ev(n.right)
+            return {ast.Add: a + b, ast.Sub: a - b, ast.Mult: a * b,
+                    ast.Div: a / b}[type(n.op)]
+        raise SystemExit(f"option range {expr!r} is not a constant this reads")
+    return ev(ast.parse(expr, mode="eval"))
+
+
+def option_decls():
+    """{"--long": {"ctype", "takes_value", "range"}} from each declaration."""
+    macros = {}
+    for name in sorted(os.listdir(SRC)):
+        if name.endswith(".h"):
+            text = open(os.path.join(SRC, name), encoding="utf-8").read()
+            for m in INT_MACRO.finditer(text):
+                macros.setdefault(m.group("name"), m.group("val"))
+    text = open(os.path.join(SRC, "cyanrip_main.c"), encoding="utf-8").read()
+    out = {}
+    for m in re.finditer(r"\bGEN_OPT_(ONE|ARR)\(", text):
+        a = macro_args(text, m.end() - 1)
+        ctype, name = a[1], a[2]
+        if m.group(1) == "ONE":
+            takes = a[4] != "0"
+        else:
+            takes = True   # an array option always takes its values
+        lo, hi = a[7], a[8]
+        rng = None
+        if JSON_TYPE.get(ctype) in ("int", "uint", "float") and not (
+                lo.strip() in ("0", "0.0f") and hi.strip() in ("0", "0.0f")):
+            rng = [const_value(lo, macros), const_value(hi, macros)]
+        out["--" + name.replace("_", "-")] = {"ctype": ctype, "takes_value": takes,
+                                              "range": rng}
+    return out
+
+
+def seam_paths(rows):
+    """{"--long": "rip" | "probe" | "other"}, from `seam-commands.md`'s §1,
+    §2 and §1b tables; a flag cell may give the letter, the long name or
+    both. An option in two tables, or in none, stops the generator."""
+    short2long = {s: l for _, s, l, _ in rows if s}
+    # Beside SRC, so a caller that points SRC at the tree reads this tree's
+    text = open(os.path.join(os.path.dirname(os.path.abspath(SRC)), "docs",
+                             "seam-commands.md"), encoding="utf-8").read()
+    out = {}
+    for path, heading in (("rip", r"^## 1\. "), ("other", r"^## 1b\. "),
+                          ("probe", r"^## 2\. ")):
+        m = re.search(heading, text, re.M)
+        if not m:
+            raise SystemExit(f"seam-commands.md has no section matching {heading!r}")
+        body = text[m.end():]
+        nxt = re.search(r"^## ", body, re.M)
+        body = body[:nxt.start()] if nxt else body
+        for cell in re.findall(r"^\| (`[^|]*`) \|", body, re.M):
+            for f in re.findall(r"`(-[^`]+)`", cell):
+                long = f if f.startswith("--") else short2long.get(f)
+                if long is None:
+                    continue
+                if out.setdefault(long, path) != path:
+                    raise SystemExit(f"{long} is in seam-commands.md's {out[long]} "
+                                     f"and {path} tables")
+    return out
+
+
+def contract_json(binary):
+    """PROVIDER-CONTRACT.json's text: P1 with each option's type, value,
+    range, default, path and help, in --help's order."""
+    import json
+    rows = flags(binary)
+    decls = option_decls()
+    paths = seam_paths(rows)
+    banner = version(binary)
+    m = re.match(r"cyanrip (?P<v>\S+) \((?P<tag>[^)]*)\)", banner)
+    if not m:
+        raise SystemExit(f"--version printed {banner!r}, not cyanrip's banner")
+    commit = m.group("tag").rsplit("-g", 1)[-1]
+    options = []
+    for _, short, long, desc in rows:
+        d = re.search(r" \(default: (.*)\)$", desc)
+        default = d.group(1) if d else None
+        help_text = desc[:d.start()] if d else desc
+        if long in ("--help", "--version"):
+            # genopt's own two, which take nothing and are declared by
+            # GEN_OPT_INIT, not by a declaration of ours
+            decl = {"ctype": "bool", "takes_value": False, "range": None}
+        else:
+            decl = decls.get(long)
+        if decl is None:
+            raise SystemExit(f"{long} is in --help but no declaration in "
+                             "src/cyanrip_main.c gives it")
+        if long not in paths:
+            raise SystemExit(f"{long} is in no table of docs/seam-commands.md")
+        options.append({
+            "long": long,
+            "short": short[1:] if short else None,
+            "takes_value": decl["takes_value"],
+            "type": JSON_TYPE[decl["ctype"]],
+            "range": decl["range"],
+            "default": default,
+            "path": paths[long],
+            "help": help_text,
+        })
+    doc = {"contract": CONTRACT_JSON_VERSION,
+           "generated_from": {"version": m.group("v"), "commit": commit},
+           "options": options}
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+
 def blank_noncode(text):
     """Comments and string literals replaced by spaces, newlines preserved.
 
@@ -3297,6 +3483,8 @@ def main():
     ap.add_argument("--binary", default="build/src/cyanrip")
     ap.add_argument("--check", metavar="FILE",
                     help="compare against FILE and exit non-zero on drift")
+    ap.add_argument("--json", action="store_true",
+                    help="write PROVIDER-CONTRACT.json's text instead")
     args = ap.parse_args()
 
     if not os.path.isdir(SRC):
@@ -3304,7 +3492,20 @@ def main():
     if not os.path.exists(args.binary):
         sys.exit(f"binary not found: {args.binary} (build first)")
 
-    text = emit(args.binary)
+    text = contract_json(args.binary) if args.json else emit(args.binary)
+
+    if args.check and args.json:
+        # The commit is normalised on both sides, as the Markdown's build tag
+        # is below, so committing the file does not make it stale.
+        def norm(s):
+            return re.sub(r'("commit": )"[^"]*"', r'\1"<commit>"', s)
+        have = open(args.check, encoding="utf-8").read()
+        if norm(have) != norm(text):
+            sys.stderr.write(f"{args.check} is stale -- regenerate with "
+                             f"tools/gen-provider-contract.py --json\n")
+            return 1
+        print(f"{args.check} is up to date")
+        return 0
 
     if args.check:
         have = open(args.check, encoding="utf-8").read()

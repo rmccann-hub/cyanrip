@@ -1136,6 +1136,7 @@ rip_scenarios = [
     'log_values_cannot_forge_a_line',
     'identify_message_keeps_a_value_in_its_line',
     'man_page_current',
+    'contract_json_current',
     'gaps_unknown_pregap',
     'unknown_pregap_reasons_agree',
     'drive_answers_as_answers',

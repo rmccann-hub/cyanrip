@@ -5957,6 +5957,39 @@ def sc_contract_build():
              "source that is not this source. Regenerate.")
 
 
+def sc_contract_json_current():
+    """PROVIDER-CONTRACT.JSON IS WHAT THIS BINARY AND THIS TREE GIVE.
+
+    US-10, our round 44 lap 3 S15: P1 for a program, one entry per option in
+    --help's order, with its type, whether it takes a value, its range, its
+    default as --help prints it, its path from seam-commands.md, and its
+    help. Rendered here by the generator's own function from the binary under
+    test, the commit normalised as --check does, so the committed file cannot
+    lag the options. And each option --help lists is in it, once.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "gpc_json", ROOT / "tools" / "gen-provider-contract.py")
+    gpc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gpc)
+    gpc.SRC = str(ROOT / "src")
+    text = gpc.contract_json(CRIP)
+    have = (ROOT / "PROVIDER-CONTRACT.json").read_text(encoding="utf-8")
+    norm = lambda s: re.sub(r'("commit": )"[^"]*"', r'\1"<commit>"', s)
+    if norm(have) != norm(text):
+        fail("contract_json_current: PROVIDER-CONTRACT.json is not what this "
+             "binary renders; regenerate with tools/gen-provider-contract.py "
+             "--json > PROVIDER-CONTRACT.json")
+    helptext = subprocess.run([CRIP, "--help"], capture_output=True, text=True,
+                              encoding="utf-8", timeout=60).stdout
+    listed = re.findall(r"^    (--[a-z0-9-]+)", helptext, re.M)
+    doc = json.loads(have)
+    longs = [o["long"] for o in doc["options"]]
+    # Non-trivial, and one entry each, in --help's order
+    if len(listed) < 40 or longs != listed:
+        fail(f"contract_json_current: {len(longs)} options in the file, "
+             f"{len(listed)} in --help, or not in its order")
+
+
 def sc_format_guard():
     # Every cyanrip_log() format string is compiler-checked, and stays that way.
     #
