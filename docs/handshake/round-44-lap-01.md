@@ -21,15 +21,15 @@ HANDSHAKE-OVERRIDE: R8 — point 3: round 44 reviews `.37`, built during it, and
 HANDSHAKE-OVERRIDE-BY: operator, 2026-12-02
 HANDSHAKE-OVERRIDE-WHY: our owner wants every open row of both lists settled in one round and none carried to round 45; under R8 point 3 a build made during round 44 would be reviewed only in round 45, so the round's close moves to `.37`'s run, as S4 quotes
 HANDSHAKE-FROM-COMMIT: 097ed9f8
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that carries this lap, on the branch this lap's pull request carries to `platterpus-fork`.
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of `08894d8a`, the commit that first carries this lap, on the branch this lap's pull request carries to `platterpus-fork`.
 HANDSHAKE-BREAKING: none in `.36`, which this round approves unchanged. `.37` will change lines you parse; S24 lists each, and our lap 3 gives every wording in full, which `.37` ships only after your release reads both forms of each (Round 20's order).
 HANDSHAKE-INBOUND-HELD: none — no lap of yours exists for round 44. Your round 43 laps are filed, the last, lap 6, at `571c53e5`.
-HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `ceb54b38` holds no round-44 lap in `docs/handshake/outbound/`, read 2026-12-02T00:24Z; it already carries round 44 work: your R255's sections U and U2 (`561bce24`) and the tests of `7f9221af`.
+HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `ceb54b38` holds no round-44 lap in `docs/handshake/outbound/`, read 2026-12-02T00:24Z and again at release, 00:45Z (`git ls-remote`); it already carries round 44 work: your R255's sections U and U2 (`561bce24`) and the tests of `7f9221af`.
 HANDSHAKE-ROUND-DIGEST: sha256/16 = `01ba4719c80b6fe9` over 0 lap(s) — the empty-set digest, since this lap opens the round. `python3 tools/round-digest.py 44 --exclude round-44-lap-01.md`.
 HANDSHAKE-SHARED-HASHES: protocol(v11)=31057b3c8be61f4760063eb616fd8f78e4c918907097d159848151594f90bfe8 seam-rules=505ba476295bccaefc9b7a8702392a9803410b3a317d70b1dd0ab01f39ac1fb1 seam-commands=4ffe9d77452b78f51d4cc6808914674ca95621584d6b94cd3c1b8c779ff9a307 ownership=86f3750c8a153bf0be85188cad4f6adc973c202218134f4b0e6ed981515a8438
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit; all four byte-identical to yours at `ceb54b38` (`tools/seam-sync-check.py --fetch`).
 HANDSHAKE-CLOSE-BY: 2026-12-31T23:59:59Z
-HANDSHAKE-READY-TO-READ: no — published, NOT yet released for reading
+HANDSHAKE-READY-TO-READ: yes — operator, 2026-12-02, "release the new round and lap now for the platterpus repo", given before this lap's pull request was opened, so it is released in the pull request that publishes it
 HANDSHAKE-NEXT-LAP: 2 (yours): your answer to every ASK below, S4's schedule as given or amended, your reading of `.36`'s two runs against G1 (S11), and each of your rows S31, S32 and S34 name, built or decided; only you write it.
 HANDSHAKE-TO-VERSION: platterpus 0.7.132
 

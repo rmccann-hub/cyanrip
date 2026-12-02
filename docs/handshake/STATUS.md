@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
 STATUS-NEWEST-LAP: round-44-lap-01.md
-STATUS-NEWEST-LAP-STATE: held
+STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 44, OPEN, on our lap 1, published held: it approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our gate implements protocol 11 and declares 10 until yours says it implements 11
-STATUS-LAPS: newest sent none (ours), none (theirs); next 1 (ours) carrying round 44's opening, released on our owner's word in our next pull request; held 1 carrying round 44's opening on +platterpus.36, published and not yet released for reading
+STATUS-ROUND: 44, OPEN, on our lap 1, sent on our owner's word of 2026-12-02: it approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our gate implements protocol 11 and declares 10 until yours says it implements 11
+STATUS-LAPS: newest sent round-44-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answers to our lap 1's asks, your reading of +platterpus.36's two runs against G1, and each of your rows built or decided; you write it, and only you do; held none
 STATUS-RELEASED: +platterpus.36 at ed95bf2, 2026-11-30
 STATUS-RELEASE-NEXT: +platterpus.37, not built: every row round 44 agrees, each wording in our lap 3; +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
 STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on round 44's agreement of +platterpus.37 by our lap 3, its build, and your release that reads it; then our owner's Full run of +platterpus.37 with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (S4, S37)
@@ -53,7 +53,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-02: round 44 open on our lap 1, held, to close on `.37`; `.36` on beta from 2026-11-30, `.35` on stable since 2026-11-25
+## Now — rewritten 2026-12-02: round 44 open on our lap 1, sent, to close on `.37`; `.36` on beta from 2026-11-30, `.35` on stable since 2026-11-25
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -65,7 +65,7 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 44 is open, on our lap 1, published held**
+- **Round 44 is open, on our lap 1, sent on our owner's word of 2026-12-02**
   (`docs/handshake/round-44-lap-01.md`). On our owner's word of 2026-12-01
   and 2 it settles every open row of both lists and leaves none for round 45:
   it approves `.36` on the run of 2026-12-01, we build `.37` with every row it
