@@ -296,8 +296,8 @@ static void test_accurip_disabled_says_disabled(void)
     /* "disabled" and "not found" are different claims about why there is no
      * verdict, and collapsing them is the defect this project is built to
      * avoid. Nothing asserted either until now. */
-    expect_line(out, "  Accurip:       disabled", "accurip/disabled");
-    expect_no_line(out, "  Accurip:       not found", "accurip/disabled");
+    expect_line(out, "  AccurateRip:   disabled", "accurip/disabled");
+    expect_no_line(out, "  AccurateRip:   not found", "accurip/disabled");
     free_ctx(ctx);
 }
 
@@ -312,10 +312,10 @@ static void test_accurip_disc_absent_says_not_found(void)
     cyanrip_log_track_end(ctx, &t);
     const char *out = drain(ctx);
 
-    expect_line(out, "  Accurip:       not found", "accurip/absent");
+    expect_line(out, "  AccurateRip:   not found", "accurip/absent");
     /* No database, so no verdict may be attached to either checksum. */
-    expect_line(out, "    Accurip v1:  00000000", "accurip/absent");
-    expect_line(out, "    Accurip v2:  00000000", "accurip/absent");
+    expect_line(out, "    AccurateRip v1:  00000000", "accurip/absent");
+    expect_line(out, "    AccurateRip v2:  00000000", "accurip/absent");
     free_ctx(ctx);
 }
 
@@ -336,20 +336,20 @@ static void test_accurip_exact_match_reports_confidence(void)
     cyanrip_log_track_end(ctx, &t);
     const char *out = drain(ctx);
 
-    expect_line(out, "  Accurip:       disc found in database (max confidence: 7)",
+    expect_line(out, "  AccurateRip:   disc found in database (max confidence: 7)",
                 "accurip/v1-exact");
-    expect_line(out, "    Accurip v1:  AAAABBBB (accurately ripped, confidence 7)",
+    expect_line(out, "    AccurateRip v1:  AAAABBBB (accurately ripped, confidence 7)",
                 "accurip/v1-exact");
     /* The v2 line must stay BARE. v2 did not match, but v1 did, so the track
      * is verified and v2 has nothing of its own to report -- "not found,
      * either a new pressing, or bad rip" beside a verified track would read as
      * a defect in a rip that is exactly right. */
-    expect_line(out, "    Accurip v2:  CCCCDDDD", "accurip/v1-exact");
+    expect_line(out, "    AccurateRip v2:  CCCCDDDD", "accurip/v1-exact");
     expect_no_line(out,
-                   "    Accurip v2:  CCCCDDDD (not found, either a new pressing, or bad rip)",
+                   "    AccurateRip v2:  CCCCDDDD (not found, either a new pressing, or bad rip)",
                    "accurip/v1-exact");
     /* And the 450 block is not reached at all when either version matched. */
-    if (strstr(out, "Accurip 450"))
+    if (strstr(out, "AccurateRip 450"))
         FAIL("accurip/v1-exact: the 450 line was printed for a verified track");
     free_ctx(ctx);
 }
@@ -372,7 +372,7 @@ static void test_accurip_v2_match_reports_confidence(void)
     cyanrip_log_track_end(ctx, &t);
     const char *out = drain(ctx);
 
-    expect_line(out, "    Accurip v2:  CCCCDDDD (accurately ripped, confidence 3)",
+    expect_line(out, "    AccurateRip v2:  CCCCDDDD (accurately ripped, confidence 3)",
                 "accurip/v2-exact");
     /* The v1 line stays BARE, and the first version of this test asserted the
      * opposite -- that v1 would say "not found, either a new pressing, or bad
@@ -385,9 +385,9 @@ static void test_accurip_v2_match_reports_confidence(void)
      * above, and the source spells the two conditions differently
      * (`match_v2 < 1` against `match_v1 < 0`) which is what made it look
      * asymmetric. */
-    expect_line(out, "    Accurip v1:  AAAABBBB", "accurip/v2-exact");
+    expect_line(out, "    AccurateRip v1:  AAAABBBB", "accurip/v2-exact");
     expect_no_line(out,
-                   "    Accurip v1:  AAAABBBB (not found, either a new pressing, or bad rip)",
+                   "    AccurateRip v1:  AAAABBBB (not found, either a new pressing, or bad rip)",
                    "accurip/v2-exact");
     free_ctx(ctx);
 }
@@ -422,17 +422,17 @@ static void test_zero_confidence_entry_is_spelled_asymmetrically(void)
     const char *out = drain(ctx);
 
     expect_line(out,
-                "    Accurip v1:  AAAABBBB (not found, either a new pressing, or bad rip)",
+                "    AccurateRip v1:  AAAABBBB (not found, either a new pressing, or bad rip)",
                 "accurip/zero-confidence");
-    expect_line(out, "    Accurip v2:  AAAABBBB", "accurip/zero-confidence");
+    expect_line(out, "    AccurateRip v2:  AAAABBBB", "accurip/zero-confidence");
     expect_no_line(out,
-                   "    Accurip v2:  AAAABBBB (not found, either a new pressing, or bad rip)",
+                   "    AccurateRip v2:  AAAABBBB (not found, either a new pressing, or bad rip)",
                    "accurip/zero-confidence");
     /* And the 450 fallback is NOT reached: it is gated on both versions having
      * been compared and disagreed (`< 0`), which a confidence of 0 is not.
      * Asserting the absence is what pins the `< 0` -- the presence assertions
      * above are satisfied by `<= 0` just as well. */
-    if (strstr(out, "Accurip 450"))
+    if (strstr(out, "AccurateRip 450"))
         FAIL("accurip/zero-confidence: the 450 fallback was reached for "
              "checksums that DID match the database");
     free_ctx(ctx);
@@ -457,13 +457,13 @@ static void test_accurip_other_matched_at_confidence_one(void)
     cyanrip_log_track_end(ctx, &t);
     const char *out = drain(ctx);
 
-    expect_line(out, "    Accurip v2:  CCCCDDDD (accurately ripped, confidence 1)",
+    expect_line(out, "    AccurateRip v2:  CCCCDDDD (accurately ripped, confidence 1)",
                 "accurip/confidence-one");
     /* One agreeing submission is thin evidence, but it IS a match, so the v1
      * line must stay bare exactly as it does at confidence 3. */
-    expect_line(out, "    Accurip v1:  AAAABBBB", "accurip/confidence-one");
+    expect_line(out, "    AccurateRip v1:  AAAABBBB", "accurip/confidence-one");
     expect_no_line(out,
-                   "    Accurip v1:  AAAABBBB (not found, either a new pressing, or bad rip)",
+                   "    AccurateRip v1:  AAAABBBB (not found, either a new pressing, or bad rip)",
                    "accurip/confidence-one");
     free_ctx(ctx);
 }
@@ -494,9 +494,9 @@ static void test_accurip_450_zero_checksum_at_the_threshold(void)
     const char *out = drain(ctx);
 
     expect_line(out,
-                "    Accurip 450: 00000000 (no comparison possible, a checksum of 0 is meaningless)",
+                "    AccurateRip 450: 00000000 (no comparison possible, a checksum of 0 is meaningless)",
                 "accurip/450-zero-at-threshold");
-    expect_no_line(out, "    Accurip 450: 00000000 (not found)",
+    expect_no_line(out, "    AccurateRip 450: 00000000 (not found)",
                    "accurip/450-zero-at-threshold");
     free_ctx(ctx);
 }
@@ -520,12 +520,12 @@ static void test_accurip_both_fail_reaches_the_450_block(void)
     const char *out = drain(ctx);
 
     expect_line(out,
-                "    Accurip v1:  DEADBEEF (not found, either a new pressing, or bad rip)",
+                "    AccurateRip v1:  DEADBEEF (not found, either a new pressing, or bad rip)",
                 "accurip/both-fail");
     expect_line(out,
-                "    Accurip v2:  FEEDFACE (not found, either a new pressing, or bad rip)",
+                "    AccurateRip v2:  FEEDFACE (not found, either a new pressing, or bad rip)",
                 "accurip/both-fail");
-    expect_line(out, "    Accurip 450: 0BADF00D (not found)", "accurip/both-fail");
+    expect_line(out, "    AccurateRip 450: 0BADF00D (not found)", "accurip/both-fail");
     free_ctx(ctx);
 }
 
@@ -571,8 +571,8 @@ static void test_accurip_450_never_compares_the_whole_track_checksum(void)
     cyanrip_log_track_end(ctx, &t);
     const char *out = drain(ctx);
 
-    expect_line(out, "    Accurip 450: 0BADF00D (not found)", "accurip/450-lookup");
-    if (strstr(out, "matches Accurip DB"))
+    expect_line(out, "    AccurateRip 450: 0BADF00D (not found)", "accurip/450-lookup");
+    if (strstr(out, "matches AccurateRip"))
         FAIL("accurip/450-lookup: the log claims a 450 match for a checksum "
              "that equals only an entry's whole-track checksum");
     free_ctx(ctx);
@@ -615,10 +615,10 @@ static void test_accurip_450_partial_needs_three_quarters(void)
 
         char want[160], found[200], bare[32];
         snprintf(want, sizeof(want),
-                 "    Accurip 450: 0BADF00D (matches Accurip DB, confidence %i, "
+                 "    AccurateRip 450: 0BADF00D (matches AccurateRip, confidence %i, "
                  "one frame only; whole-track checksums not found)", cases[i].conf);
         snprintf(found, sizeof(found),
-                 "    Accurip 450: 0BADF00D (found in Accurip DB with a confidence of %i, "
+                 "    AccurateRip 450: 0BADF00D (found in AccurateRip with a confidence of %i, "
                  "not above 6, the threshold for a one-frame match; whole-track "
                  "checksums not found)", cases[i].conf);
         snprintf(bare, sizeof(bare), "confidence %i", cases[i].conf);
@@ -630,7 +630,7 @@ static void test_accurip_450_partial_needs_three_quarters(void)
         } else {
             expect_no_line(out, want, "accurip/450-under-threshold");
             expect_line(out, found, "accurip/450-under-threshold");
-            expect_no_line(out, "    Accurip 450: 0BADF00D (not found)",
+            expect_no_line(out, "    AccurateRip 450: 0BADF00D (not found)",
                            "accurip/450-under-threshold");
             /* The shape a consumer reads as a match must not appear. */
             if (strstr(out, bare))
@@ -666,7 +666,7 @@ static void test_accurip_450_zero_checksum_claims_nothing(void)
     const char *out = drain(ctx);
 
     expect_line(out,
-                "    Accurip 450: 00000000 (no comparison possible, a checksum of 0 is meaningless)",
+                "    AccurateRip 450: 00000000 (no comparison possible, a checksum of 0 is meaningless)",
                 "accurip/450-zero");
     /* The number must not appear anywhere on that line: the machine-readable
      * shape has to agree with the prose, or a consumer reading (result,
@@ -704,7 +704,7 @@ static void test_accurip_450_gate_needs_both_compared_and_failed(void)
         cyanrip_log_track_end(ctx, &t);
         const char *out = drain(ctx);
 
-        if (strstr(out, "Accurip 450"))
+        if (strstr(out, "AccurateRip 450"))
             FAIL("accurip/450-gate: the fallback was reached with %s matched "
                  "at confidence 0 -- that is a match, not a disagreement",
                  zero_is_v1 ? "v1" : "v2");
@@ -1794,8 +1794,8 @@ static void test_disc_tally_counts_tracks_asked(void)
     free_ctx(ctx);
 }
 
-/* The footer's one-frame tally counts exactly the per-track `Accurip 450:`
- * lines that say `matches Accurip DB`. The per-track block is printed only when
+/* The footer's one-frame tally counts exactly the per-track `AccurateRip 450:`
+ * lines that say `matches AccurateRip`. The per-track block is printed only when
  * both whole-track lookups MISSED (< 0); the tally tested "neither > 0", and
  * the two part on a confidence of exactly 0, which only a malformed response
  * carries. Here v1 matches such an entry, so no 450 line is printed, while
@@ -1821,7 +1821,7 @@ static void test_disc_tally_matches_the_per_track_450_gate(void)
 
     cyanrip_log_track_end(ctx, t);
     const char *track = drain(ctx);
-    if (strstr(track, "Accurip 450"))
+    if (strstr(track, "AccurateRip 450"))
         FAIL("disc-tally/450-gate: the per-track 450 line was printed, so this "
              "input no longer separates the two gates");
 
@@ -2000,7 +2000,7 @@ static void test_disc_tally_450_threshold_boundary(void)
  *
  * Round 26's real test: a SIGTERM mid-way through track 1 left the log
  * printing `Tracks ripped partially accurately: 1/14` above `0 of 14 tracks`,
- * with no track block to hold a matching `Accurip 450` line. The read had
+ * with no track block to hold a matching `AccurateRip 450` line. The read had
  * passed sector 450, so that one-sector checksum was complete and matched; v1
  * and v2 over a partial read could not. Both arms are given a would-count
  * checksum here, so the gate is tested on the exact line as well as on the

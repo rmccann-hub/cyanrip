@@ -38,6 +38,11 @@
  *                       thirteen zeros, or "" for an empty one; see below
  *   CRIP_IMAGE_MCN_OUT  a file to create when it does, as CRIP_IMAGE_CAP_OUT
  *   CRIP_INVALID_END_LSN  a track whose end libcdio cannot place; see below
+ *   CRIP_IMAGE_AS_DRIVE  answer cdio_get_driver_id() for an image as Linux's
+ *                       drive driver, so cyanrip takes the image for a drive
+ *                       where only a drive is checked: with the ISRC bit
+ *                       above, `Offset is unset!` and its hint (our round 44
+ *                       lap 3 S21), which no image otherwise reaches
  */
 
 #define _GNU_SOURCE
@@ -50,6 +55,24 @@
 
 #include <cdio/cdio.h>
 
+/* libcdio's own answer, for this shim's checks, whatever it answers cyanrip */
+static driver_id_t real_driver_id(const CdIo_t *p_cdio)
+{
+    static driver_id_t (*real)(const CdIo_t *);
+    if (!real)
+        real = (driver_id_t (*)(const CdIo_t *))dlsym(RTLD_NEXT, "cdio_get_driver_id");
+    return real ? real(p_cdio) : DRIVER_UNKNOWN;
+}
+
+driver_id_t cdio_get_driver_id(const CdIo_t *p_cdio)
+{
+    const driver_id_t id = real_driver_id(p_cdio);
+    if (getenv("CRIP_IMAGE_AS_DRIVE") &&
+        (id == DRIVER_BINCUE || id == DRIVER_NRG || id == DRIVER_CDRDAO))
+        return DRIVER_LINUX;
+    return id;
+}
+
 void cdio_get_drive_cap(const CdIo_t *p_cdio,
                         cdio_drive_read_cap_t  *p_read_cap,
                         cdio_drive_write_cap_t *p_write_cap,
@@ -61,7 +84,7 @@ void cdio_get_drive_cap(const CdIo_t *p_cdio,
         real = dlsym(RTLD_NEXT, "cdio_get_drive_cap");
     real(p_cdio, p_read_cap, p_write_cap, p_misc_cap);
 
-    switch (cdio_get_driver_id(p_cdio)) {
+    switch (real_driver_id(p_cdio)) {
     case DRIVER_BINCUE:
     case DRIVER_NRG:
     case DRIVER_CDRDAO:
@@ -159,7 +182,7 @@ char *cdio_get_mcn(const CdIo_t *p_cdio)
     const char *v = getenv("CRIP_IMAGE_MCN");
     if (!v)
         return real(p_cdio);
-    switch (cdio_get_driver_id(p_cdio)) {
+    switch (real_driver_id(p_cdio)) {
     case DRIVER_BINCUE:
     case DRIVER_NRG:
     case DRIVER_CDRDAO:

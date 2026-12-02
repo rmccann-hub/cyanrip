@@ -310,7 +310,8 @@ static void test_disc_status_says_what_the_response_held(const char *bin)
 
 /* A response whose size is not a whole number of entries is an ERROR, and the
  * parser says so by its return value rather than by printing: the caller
- * prints `AccuRIP DB data error, got unexpected number of bytes!` and leaves by
+ * prints `AccurateRip lookup failed: the response has an unexpected number of bytes`
+ * (`AccuRIP DB data error, got unexpected number of bytes!` to `.36`) and leaves by
  * `goto end`, which is what keeps that line in the provider contract's P5a
  * (src/accurip.c, above crip_parse_accurip()). No test reached this branch
  * until round 28 lap 5 found the row missing from the contract. */

@@ -524,7 +524,8 @@ int crip_fill_coverart(cyanrip_ctx *ctx, int info_only)
              * only source at this point is cyanrip's own MusicBrainz lookup.
              * Says what was observed -- the field is unset here -- rather than
              * the stronger "the release has no ID". */
-            cyanrip_log(ctx, 0, "No MusicBrainz release ID at cover art lookup, cannot search Cover Art DB!\n");
+            /* F9, our round 44 lap 3 S24: an expected condition, said plainly. */
+            cyanrip_log(ctx, 0, "Cover art not looked up: no MusicBrainz release ID.\n");
         } else if (!ctx->settings.disable_coverart_db) {
             int has_err = 0;
             /* The room checked before each write: -C takes up to 31 album

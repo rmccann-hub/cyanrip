@@ -22,6 +22,11 @@
 #include <inttypes.h>
 #include <pthread.h>
 #include <sys/stat.h>
+#include <fcntl.h>
+#ifndef _WIN32
+#include <grp.h>
+#include <unistd.h>
+#endif
 
 #ifdef _WIN32
 #include <locale.h>
@@ -246,6 +251,59 @@ static void crip_tray_lock(cyanrip_ctx *ctx)
     free(sense);
 #else
     ctx->tray_lock_sense_read = CRIP_SENSE_READ_NOT_ASKED;
+#endif
+}
+
+/* F1, OUR ROUND 44 LAP 3 S20: A CAUSE AND A NEXT STEP AFTER A FAILED OPEN.
+ *
+ * libcdio says only that it could not open the path. This opens it itself,
+ * read-only and without waiting for a disc (O_NONBLOCK, as a drive with no
+ * medium must be opened), closes it at once, and says what the system said:
+ * its reason, or that the open succeeded, in which case the refusal was
+ * libcdio's and any lines above are its own. Where the reason is a
+ * permission and the path's group is not one of this process's groups, it
+ * names the group. Nothing is read or sent to a drive. */
+static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
+{
+#ifdef O_NONBLOCK
+    const int flags = O_RDONLY | O_NONBLOCK;
+#else
+    const int flags = O_RDONLY;
+#endif
+    errno = 0;
+    int fd = open(path, flags);
+    const int err = errno;
+    if (fd >= 0) {
+        close(fd);
+        cyanrip_log(ctx, 0, "open(2) of %s: succeeded, so the refusal is libcdio's "
+                    "(any lines above are its own)\n", path);
+        return;
+    }
+    cyanrip_log(ctx, 0, "open(2) of %s: %s\n", path, strerror(err));
+#ifndef _WIN32
+    struct stat st;
+    if ((err != EACCES && err != EPERM) || stat(path, &st))
+        return;
+    if (st.st_gid == getegid())
+        return;
+    int n = getgroups(0, NULL);
+    gid_t *groups = n > 0 ? calloc(n, sizeof(*groups)) : NULL;
+    if (groups)
+        n = getgroups(n, groups);
+    for (int i = 0; groups && i < n; i++) {
+        if (groups[i] == st.st_gid) {
+            free(groups);
+            return;
+        }
+    }
+    free(groups);
+    const struct group *g = getgrgid(st.st_gid);
+    if (g && g->gr_name)
+        cyanrip_log(ctx, 0, "%s belongs to group %s, and this user is not in it.\n",
+                    path, g->gr_name);
+    else
+        cyanrip_log(ctx, 0, "%s belongs to group %u, and this user is not in it.\n",
+                    path, (unsigned)st.st_gid);
 #endif
 }
 
@@ -530,6 +588,8 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         ctx->settings.dev_path = cdio_get_default_device(NULL);
         if (!ctx->settings.dev_path) {
             cyanrip_log(ctx, 0, "No device specified and unable to get default device!\n");
+            /* F1, our round 44 lap 3 S20: the next step. */
+            cyanrip_log(ctx, 0, "libcdio found no CD drive; connect one, or name it with -d, for example -d /dev/sr0.\n");
             cyanrip_ctx_end(&ctx);
             return AVERROR(EINVAL);
         }
@@ -538,6 +598,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
     if (!ctx->cdio) {
         cyanrip_log(ctx, 0, "Unable to open device: %s\n", ctx->settings.dev_path);
+        crip_explain_open_failure(ctx, ctx->settings.dev_path);
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
@@ -1410,7 +1471,7 @@ end:
         }
         if (!had_ar) {
             ctx->offset_search = CRIP_OFFSET_SEARCH_NO_AR;
-            cyanrip_log(ctx, 0, "No track had AccuRip entry, cannot find offset!\n");
+            cyanrip_log(ctx, 0, "No track has an AccurateRip entry, so the offset cannot be found.\n");
             return 1;
         }
         if (!did_check) {
@@ -3104,10 +3165,12 @@ static void sig_write(const char *s, size_t n)
 static void on_quit_signal(int signo)
 {
     if (quit_now) {
-        SIG_WRITE_LIT("Force quitting\n");
+        SIG_WRITE_LIT("Quitting at once; the log is not finished.\n");
         _exit(1);
     }
-    SIG_WRITE_LIT("\r\nTrying to quit\n");
+    /* F19, our round 44 lap 3 S30: what each Ctrl-C does, in words. */
+    SIG_WRITE_LIT("\r\nStopping after this read; press Ctrl-C again to quit at once, "
+                  "which leaves the log unfinished.\n");
     quit_signal = signo;
     quit_now = 1;
 }
@@ -3838,7 +3901,7 @@ static int cyanrip_run(int argc, char **argv)
      * Platterpus in round 7 lap 30. */
     GEN_OPT_ONE(opts_list, int32_t, offset, "s", 1, 1, 0,
                 -CRIP_MAX_OFFSET_SAMPLES, CRIP_MAX_OFFSET_SAMPLES,
-                "CD drive offset in samples");
+                "Drive read offset in samples (find it with -f; images need none)");
     GEN_OPT_ONE(opts_list, int32_t, retries, "r", 1, 1, 10, 0, INT32_MAX,
                 "Maximum number of retries for frames and repeated rips");
     GEN_OPT_ONE(opts_list, int32_t, repeat_rips, "Z", 1, 1, 0, 0, INT32_MAX,
@@ -3932,7 +3995,7 @@ static int cyanrip_run(int argc, char **argv)
     GEN_OPT_ONE(opts_list, bool,    info, "I", 0, 0, 0, 0, 0,
                 "Only print CD and track info");
     GEN_OPT_ONE(opts_list, bool,    cue_only, "J", 0, 0, 0, 0, 0,
-                "Only generate and print a CUE sheet, don't rip");
+                "Write only the CUE sheet, to the output folder; rip nothing");
     GEN_OPT_ONE(opts_list, char *,  album_meta, "a", 1, 1, NULL, 0, 0,
                 "Album metadata, key=value:key=value");
     GEN_OPT_ARR(opts_list, char *,  track_meta, "t", 0, 0, 198, 0, 0,
@@ -3955,7 +4018,7 @@ static int cyanrip_run(int argc, char **argv)
      * for a release before it means anything else: an old `-k 10` must not
      * become an AcoustID key. tests/option_letters.py records the choice. */
     GEN_OPT_ONE(opts_list, char *,  acoustid_key, "", 1, 1, NULL, 0, 0,
-                "AcoustID user API key, to submit fingerprints of verified rips");
+                "AcoustID user API key, to submit fingerprints of verified rips; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list");
     GEN_OPT_ONE(opts_list, bool,    no_coverart_db, "U", 0, 0, 0, 0, 0,
                 "Disable Cover art DB query and retrieval");
     GEN_OPT_ONE(opts_list, int32_t, cover_size, "m", 1, 1, -1, -1, 1200,
@@ -3967,7 +4030,7 @@ static int cyanrip_run(int argc, char **argv)
     GEN_OPT_ONE(opts_list, bool,    eject, "Q", 0, 0, 0, 0, 0,
                 "Eject tray once successfully done");
     GEN_OPT_ONE(opts_list, bool,    find_offset, "f", 0, 0, 0, 0, 0,
-                "Find drive offset (requires a disc with an AccuRip entry)");
+                "Find drive offset (requires a disc with an AccurateRip entry)");
     GEN_OPT_ONE(opts_list, char *,  verify_log, "Y", 1, 1, NULL, 0, 0,
                 "Verify a rip log's FUN512 checksum");
 
@@ -4447,7 +4510,7 @@ static int cyanrip_run(int argc, char **argv)
         settings.disable_coverart_db = 1;
         settings.offset = 0;
         settings.eject_on_success_rip = 0;
-        cyanrip_log(ctx, 0, "Searching for drive offset, enabling AccuRip and disabling MusicBrainz and Cover art fetching...\n");
+        cyanrip_log(ctx, 0, "Searching for the drive offset, with AccurateRip on and MusicBrainz and cover art off...\n");
     }
 
     /* Allocated here rather than with the rest of the settings, and the
@@ -4538,6 +4601,9 @@ static int cyanrip_run(int argc, char **argv)
         !find_drive_offset_range && (ctx->rcap & CDIO_DRIVE_CAP_READ_ISRC) &&
         !crip_is_image_driver(ctx)) {
         cyanrip_log(ctx, 0, "Offset is unset! To continue with an offset of 0, run with -s 0!\n");
+        /* F3, our round 44 lap 3 S21: the next step, after the line itself,
+         * which is unchanged. */
+        cyanrip_log(ctx, 0, "Find this drive's offset with -f, on a disc AccurateRip knows, then pass it with -s.\n");
         fatal_abort = 1;
         ctx->exit_class = CRIP_EXIT_USAGE;
         goto end;

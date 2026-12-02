@@ -37,8 +37,8 @@ SRC = "src"
 # explicit is the point: an unlisted line is a promise.
 UNSTABLE_SUBSTRINGS = (
     "Flushing encoders",      # stdout only
-    "Trying to quit",         # stdout only
-    "Force quitting",         # stdout only
+    "Stopping after this read; press Ctrl-C again",  # stdout only
+    "Quitting at once; the log is not finished",     # stdout only
     "folder: [",              # -o help listing, stdout only
 )
 

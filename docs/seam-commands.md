@@ -148,15 +148,15 @@ has no row in §1, §1b or §2.
 | `-b`, `--bitrate` | Bitrate of lossy files in kbps (default: 256.000000) | NO: lossy files are derived from the FLAC master by our own transcoder | HAVE |
 | `-L`, `--log-scheme` | Log file name scheme (default: {album}{if #totaldiscs# > #1# CD\|disc\|}) | NO: your default names are kept; the album folder comes from -D (§1) | HAVE |
 | `-M`, `--cue-scheme` | CUE file name scheme (default: {album}{if #totaldiscs# > #1# CD\|disc\|}) | NO: your default names are kept; the album folder comes from -D (§1) | HAVE |
-| `-J`, `--cue-only` | Only generate and print a CUE sheet, don't rip (default: false) | NO: we never ask for a cue without a rip | HAVE |
+| `-J`, `--cue-only` | Write only the CUE sheet, to the output folder; rip nothing (default: false) | NO: we never ask for a cue without a rip | HAVE |
 | `-R`, `--release` | MusicBrainz release: 1-based index or ID string | NO: our MusicBrainz lookup chooses the release, and its tags reach you with -a and -t under -N | HAVE |
 | `-C`, `--cover` | Cover art: title=path (or N=path per-track, repeatable) | NO: we fetch the cover from the Cover Art Archive and embed it ourselves after the rip, and send `-G` so you embed none (`adapters/cyanrip_backend.py`, the `-G` comment) | HAVE |
 | `-A`, `--no-accurip` | Disable AccurateRip database query and validation (default: false) | NO: AccurateRip is the verification we read | HAVE |
 | `-B`, `--no-acoustid` | Disable AcoustID fingerprinting (default: false) | NO: fingerprinting stays on the machine, and a submission needs `--acoustid-key`, which we never send (`cyanrip@fb28088:src/acoustid.c:168-169`) | HAVE |
-| `--acoustid-key` | AcoustID user API key, to submit fingerprints of verified rips | NO: we submit nothing to AcoustID | HAVE |
+| `--acoustid-key` | AcoustID user API key, to submit fingerprints of verified rips; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list | NO: we submit nothing to AcoustID | HAVE |
 | `-m`, `--cover-size` | Cover art max size: 250, 500, 1200, or -1 for original (default: -1) | NO: under -N and -U you fetch no cover art | HAVE |
 | `-Q`, `--eject` | Eject tray once successfully done (default: false) | NO: the app ejects after it has read the results | HAVE |
-| `-f`, `--find-offset` | Find drive offset (requires a disc with an AccuRip entry) (default: false) | NO: not in a rip; our acceptance script's section O runs cyanrip -N -f against the reference drive's +667 | HAVE |
+| `-f`, `--find-offset` | Find drive offset (requires a disc with an AccurateRip entry) (default: false) | NO: not in a rip; our acceptance script's section O runs cyanrip -N -f against the reference drive's +667 | HAVE |
 
 ## 2. Probe-path flags, which is a separate call and a separate risk
 

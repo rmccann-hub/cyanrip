@@ -1,5 +1,28 @@
 Unreleased
 ==========
+**`.37`'s first wordings, each as our round 44 lap 3 gives it and Platterpus's lap 4 S8 accepts it** (US-32, the UX review of 2026-11-17).
+- **S20, F1: a cause and a next step after a failed open.**
+  - After `No device specified and unable to get default device!`: `libcdio found no CD drive; connect one, or name it with -d, for example -d /dev/sr0.`
+  - After `Unable to open device: <path>`, cyanrip opens the path itself, read-only and without waiting for a disc, and closes it. It then prints `open(2) of <path>: <the system's reason>`, or `open(2) of <path>: succeeded, so the refusal is libcdio's (any lines above are its own)`.
+  - On a permission refusal by a group this process is not in: `<path> belongs to group <group>, and this user is not in it.`
+  - Nothing is read or sent to a drive.
+- **S21, F3:** after `Offset is unset!`, `Find this drive's offset with -f, on a disc AccurateRip knows, then pass it with -s.`, and `-s`'s help reads `Drive read offset in samples (find it with -f; images need none)`. Its `(default: 0)` goes with S26's `--help` layout.
+- **S24, F9:** `Cover art not looked up: no MusicBrainz release ID.`, and `AccurateRip has no entry for this disc.` for each missing entry.
+- **S25, F10: AccurateRip spelled one way.**
+  - The track block's `AccurateRip:`, `AccurateRip v1:`, `AccurateRip v2:` and `AccurateRip 450:`.
+  - The verdicts' `matches AccurateRip` and `found in AccurateRip`.
+  - `AccurateRip not looked up: the disc has no audio tracks.`, and `AccurateRip lookup failed: <reason>` for every other lookup failure.
+  - `No track has an AccurateRip entry, so the offset cannot be found.` and `Searching for the drive offset, with AccurateRip on and MusicBrainz and cover art off...`.
+  - `-f`'s help says AccurateRip too.
+- **S30, F19:** Ctrl-C prints `Stopping after this read; press Ctrl-C again to quit at once, which leaves the log unfinished.`; a second, `Quitting at once; the log is not finished.` Nothing else about the stop changes.
+- **S31 and S32: help text.** `-J`: `Write only the CUE sheet, to the output folder; rip nothing`. `--acoustid-key`'s help ends `; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list`.
+- **S35, F27:** `Retrying in <n> seconds (attempt <i> of <m>; -N skips MusicBrainz)...`.
+- **Our readers of our own logs read both spellings:** `tools/cross-rip.py`, `tools/rig-check.py` and `tools/audio-checksums.py` take `Accurip` and `AccurateRip`, since every filed log has the first. The tests of `.37`'s own output (`tests/logrender.c`, `tests/rip_images.py`) take the new one, the four checks that a 450 line is absent among them, which would otherwise have passed vacuously.
+- **Held:**
+  - `sc_open_and_offset_hints` reads S20's two forms and S21's hint. The hint is reached on an image by `tests/imagecap.c`'s new `CRIP_IMAGE_AS_DRIVE`, since only a drive meets that gate. Revert-proved: without the two changes, its 3 checks fail.
+  - The group line was seen in a run as `nobody` while this was built; the suite runs as root.
+- **`seam-commands.md`:** §1b's rows for `-J`, `--acoustid-key` and `-f` quote the new help. Its §7 block regenerates from this build in its own commit. Both are in the text our lap 5 sends by its hash.
+
 **`--lock-tray` holds the drive's tray shut from the open to the exit** (our round 44 lap 3 S18, Platterpus's R223, accepted in their lap 4 S7; for `.37`). Opt-in and long-only. Once the drive opens, cyanrip sends PREVENT ALLOW MEDIUM REMOVAL (1Eh) with Prevent = 1, never persistent.
 - **The release:** Prevent = 0 on every exit cyanrip runs. `cyanrip_ctx_end()` sends it, which each return after the open passes through: a refusal, an error, the end of a rip, and the orderly stop after a first SIGINT or SIGTERM. An `atexit` handler covers libcdio's error exit, the one `exit()` after the open. It runs before an eject, which a held tray refuses. A second signal's `_exit()`, `abort()` and SIGKILL send nothing. A release that fails is said on stdout, since the log is closed by then.
 - **The header line, under the flag only:**

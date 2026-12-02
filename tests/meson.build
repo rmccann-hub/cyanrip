@@ -1120,6 +1120,7 @@ rip_scenarios = [
     'bad_sector',
     'failed_reads',
     'lock_tray',
+    'open_and_offset_hints',
     'p0_bad_sector',
     'repeat_limit',
     'block_crcs',
