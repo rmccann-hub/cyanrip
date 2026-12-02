@@ -4474,9 +4474,9 @@ def sc_encode_failure_reaches_the_log():
     except Exception as exc:
         fail(f"encfail: could not read the --diagnostics record: {exc}")
     else:
-        if rec["schema"] != "cyanrip-diagnostics/14":
+        if rec["schema"] != "cyanrip-diagnostics/15":
             fail(f"encfail: --diagnostics schema is {rec['schema']!r}, not "
-                 f"'cyanrip-diagnostics/14'; a schema move needs its own "
+                 f"'cyanrip-diagnostics/15'; a schema move needs its own "
                  f"announcement, as round 32's had")
         else:
             truncated = {int(Path(path).stem) for path in named
@@ -6191,8 +6191,9 @@ def sc_diagnostics():
     # /12 from round 38 adds block_crcs, checked in sc_block_crcs(). /13, for
     # +platterpus.30, adds reads, checked in sc_every_read() and
     # tests/diagrecord.c. /14, for +platterpus.33, adds drive_declared's
-    # read_performance, which only a drive answers: tests/diagrecord.c.
-    if d.get("schema") != "cyanrip-diagnostics/14":
+    # read_performance, which only a drive answers: tests/diagrecord.c. /15,
+    # for +platterpus.37, adds failed_reads, checked in sc_failed_reads().
+    if d.get("schema") != "cyanrip-diagnostics/15":
         fail(f"diagnostics: schema is {d.get('schema')!r}")
 
     # TWO INSTANTS, AND THEY MUST BE TWO. The record is written from atexit, so
@@ -9540,6 +9541,105 @@ def sc_bad_sector():
              f"does not cover every read")
 
 
+def sc_failed_reads():
+    """EACH READ THE CDDA LAYER FAILED, WITH THE SENSE LIBCDIO HELD (US-14).
+
+    Our round 44 lap 3 S16, built for `.37` as record /15. tests/badsector.c
+    fails every read of the image that overlaps sector 400, in track 2, and
+    with CRIP_BAD_SENSE set its mmc_last_cmd_sense() returns fixed bytes, as
+    libcdio's Linux driver returns a failed READ CD's sense. Checked against
+    the shim and SPC's layout, not against our own wording:
+      * track 1, which reads clean, has [] and 0;
+      * every entry of track 2 spans sector 400, the sector the shim failed;
+      * each entry's sense is the shim's bytes, and its key, ASC and ASCQ are
+        those bytes' 2 (low four bits), 12 and 13;
+      * the entries kept plus those dropped equal the times the shim was
+        asked, so each failed read asked once and no other read asked;
+      * -Z 3 passes the cap: 64 kept, the rest counted as dropped;
+      * without CRIP_BAD_SENSE the same reads say libcdio returned none,
+        which an image driver always does.
+    A drive's own sense is the round's run's to show (HW-1 and HW-22).
+    """
+    needs_preload_shim("failed_reads")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"failed_reads: the shim was not built or not passed ({shim!r})")
+        return
+    bad = 400
+    # Fixed format, VALID set, MEDIUM ERROR, information 190h (sector 400),
+    # ASC 11h, ASCQ 00h: an unrecovered read error, as a drive reports one.
+    sense = "f00003000001900a000000001100000000000000"
+    raw = bytes.fromhex(sense)
+    want = (raw[2] & 0x0f, raw[12], raw[13])
+
+    def rip(tag, extra, with_sense):
+        out, rec = WORK / f"out_failed_reads_{tag}", WORK / f"failed_reads_{tag}.json"
+        asked = WORK / f"failed_reads_{tag}.asked"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+                   CRIP_BAD_SECTOR=str(bad),
+                   CRIP_BAD_OUT=str(WORK / f"failed_reads_{tag}.count"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if with_sense:
+            env.update(CRIP_BAD_SENSE=sense, CRIP_BAD_SENSE_OUT=str(asked))
+        try:
+            crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-r", "10", *extra, "-o", "pcm", "-D", out, "-F", "{track}",
+                 "-L", "log", "-M", "sheet", "--diagnostics", rec, env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"failed_reads: {tag}: the rip did not return")
+            return None, 0
+        try:
+            states = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            fail(f"failed_reads: {tag}: no record to read: {exc}")
+            return None, 0
+        n = int(asked.read_text(encoding="utf-8").strip()) if asked.exists() else 0
+        return states, n
+
+    for tag, extra in (("once", []), ("z3", ["-Z", "3"])):
+        states, asked = rip(tag, extra, True)
+        if not states:
+            continue
+        t1, t2 = states[0], states[1]
+        if t1.get("failed_reads") != [] or t1.get("failed_reads_dropped") != 0:
+            fail(f"failed_reads: {tag}: track 1 read clean, and has "
+                 f"{t1.get('failed_reads')!r} and {t1.get('failed_reads_dropped')!r}")
+        fr, dropped = t2.get("failed_reads"), t2.get("failed_reads_dropped")
+        if not isinstance(fr, list) or not fr or not isinstance(dropped, int):
+            fail(f"failed_reads: {tag}: track 2's failed_reads is {fr!r}, "
+                 f"dropped {dropped!r}, after the shim failed sector {bad}")
+            continue
+        if asked < 1 or len(fr) + dropped != asked:
+            fail(f"failed_reads: {tag}: {len(fr)} kept and {dropped} dropped, "
+                 f"and the shim was asked for sense {asked} time(s)")
+        if len(fr) > 64:
+            fail(f"failed_reads: {tag}: {len(fr)} entries, more than the cap of 64")
+        if tag == "z3" and (len(fr) != 64 or dropped < 1):
+            fail(f"failed_reads: z3: three reads of track 2 keep {len(fr)} with "
+                 f"{dropped} dropped; they should pass the cap of 64")
+        for e in fr:
+            if not (e["lsn"] <= bad < e["lsn"] + e["sectors"]):
+                fail(f"failed_reads: {tag}: entry {e!r} does not span sector "
+                     f"{bad}, the one the shim failed")
+                break
+            if e.get("sense") != sense or \
+                    (e.get("sense_key"), e.get("asc"), e.get("ascq")) != want:
+                fail(f"failed_reads: {tag}: entry {e!r} is not the shim's sense "
+                     f"{sense} with key, ASC and ASCQ {want}")
+                break
+        note(f"failed_reads: {tag}: track 2 keeps {len(fr)} failed read(s), "
+             f"{dropped} dropped, sense asked {asked} time(s)")
+
+    states, _ = rip("nosense", [], False)
+    if states:
+        fr = states[1].get("failed_reads") or []
+        if not fr or any(e.get("sense") is not None or
+                         e.get("sense_reason") != "libcdio returned none" for e in fr):
+            fail(f"failed_reads: an image holds no sense, and track 2's entries "
+                 f"are {fr[:2]!r}")
+
+
 def sc_p0_bad_sector():
     """WITH PARANOIA DISABLED, ONE UNREADABLE SECTOR NO LONGER HANGS THE RIP.
 
@@ -10675,9 +10775,9 @@ def sc_every_read():
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             fail(f"every_read: {tag}: no record of track 1 to read: {e}")
             continue
-        if record.get("schema") != "cyanrip-diagnostics/14":
+        if record.get("schema") != "cyanrip-diagnostics/15":
             fail(f"every_read: {tag}: the record is {record.get('schema')!r}, "
-                 f"not cyanrip-diagnostics/14")
+                 f"not cyanrip-diagnostics/15")
         reads = track.get("reads")
         if not isinstance(reads, list) or len(reads) != 3:
             fail(f"every_read: {tag}: track 1's reads are {reads!r}, not the "

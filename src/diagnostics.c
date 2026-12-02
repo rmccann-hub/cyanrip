@@ -350,6 +350,80 @@ void crip_error_pos_free(cyanrip_track *t)
     t->error_pos_dropped = 0;
 }
 
+/* The same head and tail as crip_error_pos_add(), for the same reason. */
+void crip_failed_read_add(cyanrip_track *t, const CRIPFailedRead *e)
+{
+    if (!t->failed_reads) {
+        t->failed_reads = av_calloc(2 * CRIP_FAILED_READS_HALF,
+                                    sizeof(*t->failed_reads));
+        if (!t->failed_reads) {
+            t->failed_reads_dropped++;
+            return;
+        }
+    }
+
+    if (t->nb_failed_reads_head < CRIP_FAILED_READS_HALF) {
+        t->failed_reads[t->nb_failed_reads_head++] = *e;
+        return;
+    }
+
+    if (t->nb_failed_reads_tail == CRIP_FAILED_READS_HALF)
+        t->failed_reads_dropped++;
+    else
+        t->nb_failed_reads_tail++;
+    t->failed_reads[CRIP_FAILED_READS_HALF + t->failed_reads_tail_next] = *e;
+    t->failed_reads_tail_next = (t->failed_reads_tail_next + 1) % CRIP_FAILED_READS_HALF;
+}
+
+void crip_failed_reads_free(cyanrip_track *t)
+{
+    av_freep(&t->failed_reads);
+    t->nb_failed_reads_head = t->nb_failed_reads_tail = 0;
+    t->failed_reads_tail_next = 0;
+    t->failed_reads_dropped = 0;
+}
+
+/* One failed read. The sense data is written as the bytes libcdio returned,
+ * in hex, and its sense key, ASC and ASCQ are read from it only in the two
+ * formats SPC defines (response code 70h or 71h, fixed; 72h or 73h,
+ * descriptor) and only when it is long enough to hold them; otherwise the
+ * three are null and the bytes are still there. Nothing here says what a
+ * sense means: the record reports what the drive answered, not a verdict. */
+static void diag_failed_read_entry(AVBPrint *b, const CRIPFailedRead *e, int first)
+{
+    av_bprintf(b, "%s{\"lsn\":%i,\"sectors\":%li,\"sense\":", first ? "" : ",",
+               (int)e->lsn, e->sectors);
+    if (e->sense_state != CRIP_SENSE_PRESENT) {
+        av_bprintf(b, "null,\"sense_reason\":");
+        diag_json_str(b, e->sense_state == CRIP_SENSE_NONE ?
+                         "libcdio returned none" : "not read on this platform");
+        av_bprintf(b, "}");
+        return;
+    }
+
+    av_bprintf(b, "\"");
+    for (int k = 0; k < e->sense_len; k++)
+        av_bprintf(b, "%02x", e->sense[k]);
+    av_bprintf(b, "\"");
+
+    const uint8_t *s = e->sense;
+    const int code = e->sense_len ? s[0] & 0x7f : -1;
+    int key = -1, asc = -1, ascq = -1;
+    if ((code == 0x70 || code == 0x71) && e->sense_len >= 14) {
+        key = s[2] & 0x0f;
+        asc = s[12];
+        ascq = s[13];
+    } else if ((code == 0x72 || code == 0x73) && e->sense_len >= 4) {
+        key = s[1] & 0x0f;
+        asc = s[2];
+        ascq = s[3];
+    }
+    if (key < 0)
+        av_bprintf(b, ",\"sense_key\":null,\"asc\":null,\"ascq\":null}");
+    else
+        av_bprintf(b, ",\"sense_key\":%i,\"asc\":%i,\"ascq\":%i}", key, asc, ascq);
+}
+
 static void diag_error_pos_entry(AVBPrint *b, const CRIPErrorPos *e, int first)
 {
     av_bprintf(b, "%s{\"lsn\":%i,\"kind\":\"%s\"}", first ? "" : ",",
@@ -752,10 +826,20 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                  * paranoia passed, not a sector we located. A -Z re-read
                  * that disagreed has no position, since -Z compares
                  * whole-track checksums, so it is not here. */
+                /* /15, US-14 (our round 44 lap 3 S16). failed_reads is each
+                 * read the cdda layer failed while the track was being read,
+                 * over every read of it, in order: the first sector asked
+                 * for, how many sectors, and the sense data libcdio held
+                 * when the read returned. See crip_read_audio_recording()
+                 * for which reads those are and when the sense is the
+                 * read's own. null, as the two above, for a track whose read
+                 * never ran. */
                 if (!t->read_attempted) {
                     av_bprintf(&b, ",\"paranoia_all_reads\":null"
                                    ",\"error_positions\":null"
-                                   ",\"error_positions_dropped\":null}");
+                                   ",\"error_positions_dropped\":null"
+                                   ",\"failed_reads\":null"
+                                   ",\"failed_reads_dropped\":null}");
                 } else {
                     av_bprintf(&b, ",\"paranoia_all_reads\":{");
                     for (int k = 0; k <= PARANOIA_CB_FINISHED; k++)
@@ -773,8 +857,20 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                     for (int k = 0; k < t->nb_error_pos_tail; k++)
                         diag_error_pos_entry(&b, &t->error_pos[CRIP_ERROR_POS_HALF +
                                              (from + k) % CRIP_ERROR_POS_HALF], !n++);
-                    av_bprintf(&b, "],\"error_positions_dropped\":%" PRIu64 "}",
+                    av_bprintf(&b, "],\"error_positions_dropped\":%" PRIu64,
                                t->error_pos_dropped);
+
+                    av_bprintf(&b, ",\"failed_reads\":[");
+                    n = 0;
+                    for (int k = 0; k < t->nb_failed_reads_head; k++)
+                        diag_failed_read_entry(&b, &t->failed_reads[k], !n++);
+                    const int ffrom = t->nb_failed_reads_tail == CRIP_FAILED_READS_HALF ?
+                                      t->failed_reads_tail_next : 0;
+                    for (int k = 0; k < t->nb_failed_reads_tail; k++)
+                        diag_failed_read_entry(&b, &t->failed_reads[CRIP_FAILED_READS_HALF +
+                                               (ffrom + k) % CRIP_FAILED_READS_HALF], !n++);
+                    av_bprintf(&b, "],\"failed_reads_dropped\":%" PRIu64 "}",
+                               t->failed_reads_dropped);
                 }
 
                 if (av_bprint_is_complete(&b))
@@ -940,8 +1036,12 @@ void crip_diag_write(void)
      * /14 ADDS drive_declared's read_performance, the read speed the drive
      * declares through GET PERFORMANCE, round 41 (our round 38 lap 8 S19,
      * accepted in Platterpus's lap 9 S12 as a record field first). An
-     * addition; the version moves for the same reason. */
-    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/14\",\n");
+     * addition; the version moves for the same reason.
+     *
+     * /15 ADDS per track failed_reads and failed_reads_dropped, US-14 (our
+     * round 44 lap 3 S16): each read the cdda layer failed, with the sense
+     * data libcdio held. Additions; the version moves for the same reason. */
+    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/15\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");
     av_bprintf(&b, "    \"version\": ");

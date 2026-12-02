@@ -1118,6 +1118,7 @@ rip_scenarios = [
     'consumer_argv',
     'abort_footer',
     'bad_sector',
+    'failed_reads',
     'p0_bad_sector',
     'repeat_limit',
     'block_crcs',

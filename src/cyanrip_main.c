@@ -170,6 +170,7 @@ static void free_track(cyanrip_ctx *ctx, cyanrip_track *t)
     av_freep(&t->reads);
     t->nb_reads = 0;
     crip_error_pos_free(t);
+    crip_failed_reads_free(t);
     av_free(t->ar_db_entries);
     av_free(t->acoustid_fingerprint);
 }
@@ -275,6 +276,11 @@ static CdIo_t *cyanrip_open_dev(const char *dev_path)
  * passed back as a failure, so paranoia still stops on it. */
 static long (*crip_cdda_read_audio)(cdrom_drive_t *d, void *p, lsn_t begin,
                                     long sectors);
+/* The cdda layer's own read, beneath crip_read_audio_recording(). */
+static long (*crip_cdda_read_audio_lib)(cdrom_drive_t *d, void *p, lsn_t begin,
+                                        long sectors);
+static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
+                                      long sectors);
 
 static long crip_read_audio_salvaging(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors)
@@ -587,6 +593,13 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     }
 
     cdio_paranoia_modeset(ctx->paranoia, paranoia_level_map[settings->paranoia_level]);
+
+    /* See crip_read_audio_recording(): installed first, so the salvaging hook
+     * below reads through it. */
+    if (ctx->drive->read_audio) {
+        crip_cdda_read_audio_lib = ctx->drive->read_audio;
+        ctx->drive->read_audio = crip_read_audio_recording;
+    }
 
     /* See crip_read_audio_salvaging(): disable mode alone cannot get past a
      * block in which nothing reads. */
@@ -998,6 +1011,65 @@ static void status_cb(long int n, paranoia_cb_mode_t status)
         crip_error_pos_add(crip_positions_track, n / CD_FRAMEWORDS,
                            status == PARANOIA_CB_SKIP ? CRIP_ERROR_POS_SKIP :
                                                         CRIP_ERROR_POS_READ_ERROR);
+}
+
+/* EACH READ THE CDDA LAYER FAILS, AND WHAT LIBCDIO HELD WHEN IT RETURNED
+ * (US-14, our round 44 lap 3 S16): the record's failed_reads.
+ *
+ * Installed as the cdda layer's read once paranoia is set up, beneath -P 0's
+ * salvaging hook, so every read made through the cdda layer while a track is
+ * being read passes through it: paranoia's own, its cache-defeat reads, -O's
+ * reads beyond the disc and the pregap peak read. It sends nothing to the
+ * drive itself and changes nothing it returns. A read is failed when the cdda
+ * layer returns a negative count; a short count is a read that succeeded in
+ * part, not a failure.
+ *
+ * WHAT ONE ENTRY IS. libcdio-paranoia's cdda layer (read_blocks() in
+ * lib/cdda_interface/cddap_interface.c, read at 10.2+2.0.2) retries a failed
+ * request up to 8 times before it returns, shrinking it after the fifth, and
+ * the command libcdio built for it is never handed back. So an entry is one
+ * failed cdda-layer read, as asked: its first sector and the sectors asked
+ * for. It is not one command, and carries no command block: one this program
+ * never saw would be a guess.
+ *
+ * WHEN THE SENSE IS THE READ'S OWN. mmc_last_cmd_sense() returns libcdio's
+ * copy of the sense data of the last MMC command it ran. Its Linux driver
+ * reads audio by MMC READ CD only (read_audio_sectors_linux() calls
+ * mmc_read_sectors(), lib/driver/gnu_linux.c, read at 2.4.0-116-gf94c9cae and
+ * unchanged since 2013), and clears that copy before each command it runs
+ * (run_mmc_cmd_linux()), and nothing else is
+ * sent between the cdda layer's last attempt and the line below. So on Linux
+ * what it returns is the last attempt's sense, or none. Other platforms'
+ * drivers can read audio by an ioctl that leaves an earlier command's sense in
+ * place, so there it is not asked, and the record says so. An image driver
+ * holds no sense, so on an image libcdio returns none. */
+static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
+                                      long sectors)
+{
+    const long got = crip_cdda_read_audio_lib(d, p, begin, sectors);
+    if (got >= 0 || !crip_positions_track)
+        return got;
+
+    /* The salvaging hook reads errno for ENOMEDIUM after this returns. */
+    const int saved_errno = errno;
+    CRIPFailedRead e = { .lsn = begin, .sectors = sectors };
+#ifdef __linux__
+    cdio_mmc_request_sense_t *sense = NULL;
+    const int n = mmc_last_cmd_sense(d->p_cdio, &sense);
+    if (n > 0 && sense) {
+        e.sense_state = CRIP_SENSE_PRESENT;
+        e.sense_len = FFMIN(n, CRIP_SENSE_MAX);
+        memcpy(e.sense, sense, e.sense_len);
+    } else {
+        e.sense_state = CRIP_SENSE_NONE;
+    }
+    free(sense);
+#else
+    e.sense_state = CRIP_SENSE_NOT_READ;
+#endif
+    crip_failed_read_add(crip_positions_track, &e);
+    errno = saved_errno;
+    return got;
 }
 
 /* Under -O, a frame outside the disc is read once, through the cdda layer
@@ -2159,10 +2231,12 @@ static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
     ctx->track_read_incomplete = t->number;
 
     /* Every read of this track, taken once, before the label a -Z re-read
-     * returns to: paranoia_all_reads and error_positions cover them all. */
+     * returns to: paranoia_all_reads, error_positions and failed_reads cover
+     * them all. */
     uint64_t start_paranoia_all[PARANOIA_CB_FINISHED + 1];
     memcpy(start_paranoia_all, paranoia_status, sizeof(start_paranoia_all));
     crip_error_pos_free(t);
+    crip_failed_reads_free(t);
     crip_positions_track = t;
 
 repeat_ripping:;
