@@ -1,7 +1,7 @@
 # What this fork carries over upstream
 
 Made on 2026-11-16 for `docs/OPEN-ITEMS.md` US-18. It answers P7 of
-`docs/handshake/PROPOSAL-operator-seam-automation.md` (the patches we carry,
+`docs/history/PROPOSAL-operator-seam-automation.md` (the patches we carry,
 *"each with a retirement condition: landed upstream, superseded, or no longer
 needed"*) and §7 of `docs/history/upstream-audit-2026-08-21-prs-and-forks.md`
 (an index of what upstream could take). It has four lists: code carried from
@@ -105,7 +105,7 @@ commit of ours added it; ours touch it only later (`81eedbf8`, `ed50558d`).
 The reports are in `docs/upstream/defect-reports.md`; report 8 is
 `docs/upstream-cachemodel-report.md`. Reports 1 to 35 are rendered for upstream's
 tracker in `docs/upstream/issues-to-file.md`. The operator says 1 to 23 were filed on
-2026-10-16 as upstream issue 167; that is relayed, not read. Reports 24 to 35 are
+2026-10-16 as upstream issue 167; that is relayed, not read. Reports 24 to 38 are
 drafted and not filed (OW-8). Reports 1 to 28 had a check row in
 `docs/SETTLED.md`'s upstream section when this list was made, and all of that
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs

@@ -64,7 +64,7 @@ FORK = "https://github.com/rmccann-hub/cyanrip"
 UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
 CACHEMODEL = "docs/upstream-cachemodel-report.md"
-COUNT = 35
+COUNT = 38
 # Where the operator filed the first FILED_COUNT, as one issue, on 2026-10-16.
 # The rest are drafted and not filed, and the header says so.
 FILED_COUNT = 23
@@ -142,7 +142,9 @@ def link_commits(text, ref):
         if not is_commit(sha, ref):
             return m.group(0)
         return f"[`{sha}`]({UPSTREAM if is_upstream(sha, ref) else FORK}/commit/{sha})"
-    return re.sub(r"`([0-9a-f]{7})`", link, text)
+    # Seven to twelve characters: reports 33 and 34 give eight, which a
+    # pattern of exactly seven left as plain text until 2026-12-02.
+    return re.sub(r"`([0-9a-f]{7,12})`", link, text)
 
 
 def render(ref, short):
