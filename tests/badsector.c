@@ -59,6 +59,16 @@
  * was added for.
  *
  *   CRIP_READ_DELAY_US microseconds to sleep per sector read from the image
+ *
+ * AND SENSE DATA, AS A DRIVE WOULD RETURN IT. An image driver runs no MMC
+ * command, so libcdio holds no sense and mmc_last_cmd_sense() returns none.
+ * With CRIP_BAD_SENSE set to hex bytes, this returns those bytes instead,
+ * as libcdio's Linux driver returns a failed command's sense, so the record's
+ * failed_reads can be shown carrying one (US-14, our round 44 lap 3 S16). It
+ * changes nothing a read returns.
+ *
+ *   CRIP_BAD_SENSE     the sense bytes, in hex, e.g. 70000300...
+ *   CRIP_BAD_SENSE_OUT where to write how many times it was asked, at exit
  */
 
 /* The build passes -D_FILE_OFFSET_BITS=64, under which glibc renames fopen
@@ -82,6 +92,7 @@ static long flip_cycle = 1;
 static long flip_run = 1;
 static long flipped_reads;
 static long read_delay_us;
+static long sense_asked;
 
 static void report(void)
 {
@@ -103,6 +114,59 @@ static void report_flips(void)
         return;
     fprintf(f, "%ld\n", flipped_reads);
     fclose(f);
+}
+
+static void report_sense(void)
+{
+    const char *out = getenv("CRIP_BAD_SENSE_OUT");
+    FILE *(*real_fopen)(const char *, const char *) = dlsym(RTLD_NEXT, "fopen");
+    FILE *f;
+    if (!out || !real_fopen || !(f = real_fopen(out, "w")))
+        return;
+    fprintf(f, "%ld\n", sense_asked);
+    fclose(f);
+}
+
+/* libcdio's mmc_last_cmd_sense(const CdIo_t *, cdio_mmc_request_sense_t **),
+ * declared with void pointers so this file needs no libcdio header: the
+ * loader matches the name. Without CRIP_BAD_SENSE it is libcdio's own. */
+int mmc_last_cmd_sense(const void *p_cdio, void **pp_sense);
+int mmc_last_cmd_sense(const void *p_cdio, void **pp_sense)
+{
+    static int (*real)(const void *, void **);
+    static int registered;
+    const char *hex = getenv("CRIP_BAD_SENSE");
+
+    if (!hex) {
+        if (!real)
+            real = (int (*)(const void *, void **))dlsym(RTLD_NEXT, "mmc_last_cmd_sense");
+        if (real)
+            return real(p_cdio, pp_sense);
+        *pp_sense = NULL;
+        return 0;
+    }
+
+    if (!registered) {
+        atexit(report_sense);
+        registered = 1;
+    }
+    sense_asked++;
+
+    const size_t n = strlen(hex) / 2;
+    unsigned char *s = n ? calloc(1, n) : NULL;
+    *pp_sense = s;
+    if (!s)
+        return 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned v;
+        if (sscanf(hex + 2 * i, "%2x", &v) != 1) {
+            free(s);
+            *pp_sense = NULL;
+            return 0;
+        }
+        s[i] = (unsigned char)v;
+    }
+    return (int)n;
 }
 
 FILE *fopen(const char *path, const char *mode)

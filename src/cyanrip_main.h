@@ -290,6 +290,26 @@ typedef struct CRIPErrorPos {
     enum CRIPErrorPosKind kind;
 } CRIPErrorPos;
 
+/* One read the cdda layer failed while a track was being read, and the sense
+ * data libcdio held when it returned: the record's failed_reads (US-14, our
+ * round 44 lap 3 S16). See crip_read_audio_recording(). CRIP_SENSE_MAX is the
+ * size of libcdio's own copy (generic_img_private_t.scsi_mmc_sense), the most
+ * mmc_last_cmd_sense() returns. */
+#define CRIP_FAILED_READS_HALF 32
+#define CRIP_SENSE_MAX 263
+enum CRIPSenseState {
+    CRIP_SENSE_NONE,        /* mmc_last_cmd_sense() returned none */
+    CRIP_SENSE_PRESENT,     /* sense[0..sense_len) is what it returned */
+    CRIP_SENSE_NOT_READ,    /* not asked: see crip_read_audio_recording() */
+};
+typedef struct CRIPFailedRead {
+    lsn_t lsn;              /* the first sector asked for */
+    long sectors;           /* how many the cdda layer was asked for */
+    enum CRIPSenseState sense_state;
+    int sense_len;
+    uint8_t sense[CRIP_SENSE_MAX];
+} CRIPFailedRead;
+
 /* One distinct read of a -Z track: its checksum, how many whole-track reads
  * gave it, the newest of them, whether it is the read kept, its AccurateRip
  * checksums, the EAC CRC32's algorithm over each second of it as block_crcs
@@ -350,6 +370,16 @@ typedef struct cyanrip_track {
     int nb_error_pos_tail;
     int error_pos_tail_next;
     uint64_t error_pos_dropped;
+    /* Each read the cdda layer failed while this track was being read, over
+     * every read of it as error_pos is: the record's failed_reads (US-14, our
+     * round 44 lap 3 S16). The first CRIP_FAILED_READS_HALF, then a ring of
+     * the last, the middle counted in failed_reads_dropped. See
+     * crip_failed_read_add(). */
+    CRIPFailedRead *failed_reads;
+    int nb_failed_reads_head;
+    int nb_failed_reads_tail;
+    int failed_reads_tail_next;
+    uint64_t failed_reads_dropped;
     enum cyanrip_secure_rip_state secure_rip_state; /* -Z convergence verdict */
     uint32_t secure_rip_overruled; /* the first agreement --reread-until-accuraterip
                                     * overruled, as printed; set with AR_MATCHED */

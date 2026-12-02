@@ -75,6 +75,14 @@ struct cyanrip_track;
 void crip_error_pos_add(struct cyanrip_track *t, long lsn, int kind);
 void crip_error_pos_free(struct cyanrip_track *t);
 
+/* The same, for one read the cdda layer failed (US-14), keeping the first and
+ * last CRIP_FAILED_READS_HALF and counting the middle in
+ * t->failed_reads_dropped. Called from inside the cdda layer's read, so it
+ * never logs. Freed by crip_failed_reads_free(). */
+struct CRIPFailedRead;
+void crip_failed_read_add(struct cyanrip_track *t, const struct CRIPFailedRead *e);
+void crip_failed_reads_free(struct cyanrip_track *t);
+
 /* The value main() is about to return. */
 void crip_diag_set_exit(int code);
 
