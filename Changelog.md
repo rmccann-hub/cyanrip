@@ -1,5 +1,17 @@
 Unreleased
 ==========
+**Our owner's rows decided** (`docs/OPEN-ITEMS.md`, *The owner's decisions and actions*), on their answers of 2026-12-02, each asked as options with a recommendation.
+- **Closed, four rows leaving the list:**
+  - OW-7, a static Linux binary: *"Decline for now"*. It was deferred on 2026-11-16 until CI's `fedora` job had run a while, and comes back if someone asks for one.
+  - OW-11, skillcheck's gaps: handed to the claude-code-skills session, outside these repositories, in our handoff of 2026-12-02.
+  - OW-12, three repository settings the outside audit found stale, all fixed that day. Upstream's `main.yml` workflow is disabled here, through the API. Our owner set the description and a new ruleset, `platterpus-fork merges`, both read back here: a pull request with no approval, merge commits only, and ten jobs by name, every one but `macos`. One setting in it nobody chose, *extra approval for unattributed changes*, is on, and what it does here is not checked.
+  - OW-13, four process questions: *"Keep today's practice for all four"*. No workflow lockfiles beside SHA-pinned actions; no deny rules, `AGENTS.md` or `scratch/`; the tier as it is; and decisions dated inline, with no separate record.
+- **Still open:**
+  - OW-8, upstream items 24 to 38: *"Hold until .37 ships"*, then our owner files them.
+  - OW-9, the names. Dumbass us offered our owner *"Set the variable"*, but `tools/redact.py` reads a *file*, the one `$CYANRIP_REDACT_NAMES` names or else `~/.config/cyanrip/redact-names`, so the variable alone would have given the tools nothing. Our owner put the file into the cloud environment's setup script instead; the rip PC's copy is next. The row's Security tab half is done: Dependabot 0 open alerts, code scanning not set up, secret scanning 0 open, and private vulnerability reporting turned on, which `SECURITY.md` already sends reporters to first.
+- **#128 closed**, the outside reviews' import of 2026-11-17, on our owner's word: all 96 of its files are on the `evidence` branch at `60ec8702`, 88 byte-identical and 8 differing by the nine lines `tools/redact.py` changed, as that folder's README says.
+- **The steward skill's checks** still said no ruleset requires a check, and counted ten jobs without `fedora`: dumbass us added that job on 2026-11-16 and never told the skill. It now names eleven, the new ruleset, and our owner's standing word of 2026-11-16 that a pull request with nothing under `src/` merges on the other jobs when `macos` is cancelled for want of a runner. The failures module had said to ask instead.
+
 **Round 44 lap 3 sent: every `.37` wording in full, and v12's text** (`docs/handshake/round-44-lap-03.md`), on our owner's word *"When done and ready release lap 3"*. Lap 1's schedule said this lap specifies `.37` and the build follows, so each change is given as `.36` prints it and as `.37` will.
 - **The order and the override.** Our owner's release order and *"After both releases"* amend lap 1's S4 and G3 (S3, S4). One header override carries lap 1's of R8 point 3 and the new one of R8 point 1 and Round 20's order, since our gate reads one override per lap (`tools/release-gate.py:1125-1127`).
 - **What `.37` builds:**
