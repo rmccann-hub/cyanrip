@@ -2,7 +2,7 @@
   "contract": 1,
   "generated_from": {
     "version": "0.9.4-rc3+platterpus.36",
-    "commit": "8ce1f18"
+    "commit": "2c18132"
   },
   "options": [
     {
@@ -46,7 +46,7 @@
       ],
       "default": "0",
       "path": "rip",
-      "help": "CD drive offset in samples"
+      "help": "Drive read offset in samples (find it with -f; images need none)"
     },
     {
       "long": "--retries",
@@ -410,7 +410,7 @@
       "range": null,
       "default": "false",
       "path": "other",
-      "help": "Only generate and print a CUE sheet, don't rip"
+      "help": "Write only the CUE sheet, to the output folder; rip nothing"
     },
     {
       "long": "--album-meta",
@@ -500,7 +500,7 @@
       "range": null,
       "default": null,
       "path": "other",
-      "help": "AcoustID user API key, to submit fingerprints of verified rips"
+      "help": "AcoustID user API key, to submit fingerprints of verified rips; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list"
     },
     {
       "long": "--no-coverart-db",
@@ -553,7 +553,7 @@
       "range": null,
       "default": "false",
       "path": "other",
-      "help": "Find drive offset (requires a disc with an AccuRip entry)"
+      "help": "Find drive offset (requires a disc with an AccurateRip entry)"
     },
     {
       "long": "--verify-log",
