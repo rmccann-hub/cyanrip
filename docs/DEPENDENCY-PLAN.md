@@ -15,7 +15,10 @@ lap before the release that carries it.*
 > on the owner's word of 2026-11-16, and §5's static binary is OW-7, deferred
 > that day until the Fedora job has run a while; §5's macOS runner wait is US-19 and its
 > tarball pin is OW-11. §5's evidence scan reads its files in one git process
-> since `0994170` (2026-11-03). The plan stays at this path because
+> since `0994170` (2026-11-03). **On 2026-12-02** our owner declined the
+> static binary for now, closing OW-7, and handed the tarball pin, with the
+> rest of skillcheck's gaps, to the skills session outside these
+> repositories, closing OW-11. The plan stays at this path because
 > `meson.build` and `src/meson.build` cite its section 3; it is otherwise a
 > record, in the sense of `docs/history/README.md`.
 
