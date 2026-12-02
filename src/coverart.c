@@ -22,6 +22,7 @@
 
 #include "coverart.h"
 #include "cyanrip_log.h"
+#include "os_compat.h"
 #include "utils.h"
 
 #define COVERART_DB_URL_BASE "https://coverartarchive.org/release"
@@ -80,7 +81,17 @@ int crip_save_art(cyanrip_ctx *ctx, CRIPArt *art, const cyanrip_out_fmt *fmt)
     av_dict_copy(&st->metadata, art->meta, 0);
     av_dict_copy(&avf->metadata, art->meta, 0);
 
-    /* Open for writing */
+    /* Open for writing; S33's third stage (cyanrip_main.c, at
+     * crip_refuse_existing()) */
+    if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
+                                ctx->files_written, filepath)) {
+        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                    "the rip stops here. Pass --overwrite-existing "
+                    "to replace it, or choose another folder with -D.\n", filepath);
+        ret = AVERROR(EEXIST);
+        goto fail;
+    }
+    cyanrip_note_written(&ctx->files_written, filepath);
     ret = avio_open(&avf->pb, ffpath, AVIO_FLAG_WRITE);
     if (ret < 0) {
         cyanrip_log(ctx, 0, "Couldn't open %s for writing: %s!\n", filepath, av_err2str(ret));

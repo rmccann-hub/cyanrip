@@ -1,5 +1,35 @@
 Unreleased
 ==========
+**Four more of `.37`'s wordings: the folders written, a naming tag with no value, `--no-progress`, and a rip that will not overwrite** (our round 44 lap 3 S23, S29, S33 and S34, accepted in Platterpus's lap 4 S8; US-32).
+- **S23, F8:** after `Rip completed:`, one `Output folder:  <path>` per output format whose folder the rip made a file in, in `-o`'s order.
+  - The path is the folder `-D` names, where that format's log goes; a file of the rip is a track, a data track, cover art or the cue sheet.
+  - `-J` names the folder its cue sheet went to. A refusal and `-I` make no file, so they name none.
+- **S29, F18, as a warning:** a naming scheme's `{tag}` with no value in the rip's tags is written as its own name, as it always was, and now says so. `Naming scheme: {<tag>} has no value in this rip's tags, so it is written as "<tag>".` prints once per scheme and tag, at column 0, and the rip goes on. A tag in a condition is a comparison's operand and is not warned of.
+- **S34, F26 as `--no-progress`:** long-only. No progress line is drawn, and the newlines that ended it are not printed either, so every other line on stdout is as before, blank ones included. The log never had the progress line.
+- **Held:**
+  - `sc_output_folders` checks each named folder on disk holds that format's tracks.
+  - `sc_naming_scheme_warning` reads the warning once on stdout and once in the log, over two tracks, and none for a scheme whose tags all have values.
+  - `sc_no_progress` compares stdout, split at each `\r` as a terminal shows it, with a rip without the flag.
+  - Revert-proved together: without the three changes, each scenario fails.
+- **`seam-commands.md` §1b** gains `--no-progress`'s row, Platterpus's cell open, in the text our lap 5 sends by its hash.
+- **S22, F5 and F6: lines for a person at a terminal only.** At a terminal with no `--consumer`, stdout leaves out:
+  - the `Handshake:` and `Consumer:` lines with their qualifiers;
+  - the `Pregap searches:` block;
+  - libavfilter's loudness block (`Summary:` to the end of `True peak:`) after each track and the album.
+  The log file, the diagnostics record and the replay of early output keep every line. A pipe, which is how any program reads cyanrip, and any `--consumer` get every line on stdout as before. `sc_terminal_only_lines` runs both on a pseudo-terminal against the log of the same rip, and fails on a build whose hold never holds. F5's `Drive used:` item stays: it is libcdio's version cut by its own field.
+- **S33, F24's second step: a rip never overwrites a file without `--overwrite-existing`.** A file already where this run would write one is named at column 0, and the run refuses at exit 64. `--overwrite-existing`'s help is now S33's: `Overwrite files this rip would write that already exist`. A name is known in three stages, so the check runs in three places:
+  - **Before the log opens:** the log (unless `-J`) and the cue sheet, with S33's own line, `<path> already exists and this rip would overwrite it; nothing was read. Pass --overwrite-existing to replace it, or choose another folder with -D.` Opening the log would truncate the earlier rip's, so this refusal is on stdout only.
+  - **Once every tag a name can use is set, before any track is read:** each track to be ripped, each data track unless skipped, and each cover art. A track's name takes `-t`'s tags, applied after the log opens, and the TOC and the Gaps searches have been read by then, so the line ends `no track was read.` and the refused run's log has it.
+  - **At each file's open:** a name that took what its own track's read set, the disc's ISRC above all, ends `the rip stops at this track.` (`the rip stops here.` for cover art). A file this run wrote is not refused: a `-Z` re-read reopens its own, and a scheme sending two tracks to one file keeps its warning that one overwrites the other.
+  - A directory at a file's path is not refused: a rip cannot overwrite one, and opening it fails with its own line, as before.
+  - Lap 3 gave the first form only; our lap 5 sends the other two.
+  - `sc_overwrite_refused` reads each stage's line, the folder unchanged after each refusal, `-l` and `-J`'s files only, and the flag letting the rip through. The third stage is reached through the imagecap shim, with a cue's `ISRC` line returned as the disc's and `-F {isrc}`. Revert-proved one stage at a time: each, removed alone, fails it.
+- **Four scenarios the refusal caught writing into a folder that already held their files:**
+  - Dumbass `sc_timestamp_offset` named each zone's folder by the zone's first letter, and `America/Los_Angeles` and `Asia/Kolkata` both start with A. Its two-zone rips shared one folder from the day it was written, which passed only because a rip overwrote. One folder per zone now.
+  - `sc_lost_writes` puts a symlink to `/dev/full` where the log and the sheet go, on purpose, so it passes `--overwrite-existing`.
+  - `sc_early_log`'s probe puts a directory where the sheet goes, which is not refused.
+  - `sc_overwrite_existing_accepted` reads S33's help.
+
 **`.37`'s first wordings, each as our round 44 lap 3 gives it and Platterpus's lap 4 S8 accepts it** (US-32, the UX review of 2026-11-17).
 - **S20, F1: a cause and a next step after a failed open.**
   - After `No device specified and unable to get default device!`: `libcdio found no CD drive; connect one, or name it with -d, for example -d /dev/sr0.`

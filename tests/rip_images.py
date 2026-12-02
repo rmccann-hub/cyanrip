@@ -3,6 +3,7 @@
 # Usage: rip_images.py <cyanrip-binary> <fixtures-dir> <scenario>
 
 import calendar
+import difflib
 import errno
 import hashlib
 import importlib.util
@@ -1701,18 +1702,17 @@ def raw_tags(path):
 
 
 def sc_overwrite_existing_accepted():
-    """--overwrite-existing IS ACCEPTED, LONG-ONLY, AND CHANGES NOTHING.
+    """--overwrite-existing IS ACCEPTED, LONG-ONLY, AND OVERWRITES.
 
     UX F24's first step, our round 42 lap 1 S21, which Platterpus's lap 2 S12
-    accepted: every rip overwrites what it writes, so the flag is a no-op a
-    caller can send before a later build refuses to overwrite without it.
-    Its `--help` text is our round 43 lap 1 S6's, word for word, held here
-    against that lap's wording. A second rip into the first's folder, with
-    the flag, leaves the same files with the same audio and sheet, and its
-    own log, which names the flag where the first's does not.
+    accepted, made the flag a no-op a caller could send before a later build
+    refused to overwrite without it; `.37` is that build (our round 44 lap 3
+    S33, sc_overwrite_refused). Its `--help` text is S33's, word for word. A
+    second rip into the first's folder, with the flag, leaves the same files
+    with the same audio and sheet, and its own log, which names the flag
+    where the first's does not.
     """
-    text = ("Overwrite files this rip would write that already exist, which every "
-            "rip does now; accepted so a caller can ask for it")
+    text = "Overwrite files this rip would write that already exist"
     _, helptext = crip("--help")
     rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--overwrite-existing")]
     if len(rows) != 1 or not re.fullmatch(r"    --overwrite-existing: +" + re.escape(text)
@@ -1740,6 +1740,138 @@ def sc_overwrite_existing_accepted():
     if named != [False, True]:
         fail(f"overwrite_existing_accepted: the flag is named in the first and "
              f"second logs {named}; want only the second, the log it rewrote")
+
+
+def sc_overwrite_refused():
+    """A RIP REFUSES TO OVERWRITE A FILE IT WOULD WRITE, UNLESS TOLD TO.
+
+    F24's second step, our round 44 lap 3 S33, which Platterpus's lap 4 S8
+    accepted as given. Before anything is read, each file the run would write
+    is looked for, and the first found is named at column 0, at exit 64, with
+    nothing in the folder changed: the earlier rip's log above all, since
+    opening the log would truncate it. Only files this run writes count: -J
+    writes no log and no track, and -l names the tracks. A directory at a
+    file's path is not a file to overwrite; sc_early_log's probe meets one.
+    """
+    def run(out, *extra):
+        return crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-P", "0", "-o", "wav", "-D", out, "-F", "{track}",
+                    "-L", "log", "-M", "sheet", *extra)
+
+    def refusal(path, read="nothing was read"):
+        return (f"{path} already exists and this rip would overwrite it; "
+                f"{read}. Pass --overwrite-existing to replace it, or "
+                "choose another folder with -D.")
+
+    def files(out):
+        return {p.name: p.read_bytes() for p in out.iterdir()}
+
+    out = WORK / "out_refuse"
+    shutil.rmtree(out, ignore_errors=True)
+    ec, _ = run(out, "-l", "1")
+    before = files(out)
+    if ec != 0 or sorted(before) != ["1.wav", "log.log", "sheet.cue"]:
+        fail(f"overwrite_refused: the first rip exited {ec} with {sorted(before)}")
+        return
+    ec, text = run(out, "-l", "1")
+    lines = text.splitlines()
+    if ec != 64:
+        fail(f"overwrite_refused: a second rip into the folder exited {ec}, want 64")
+    # the log is looked for first, and it is the file a refusal must not cost
+    if refusal(out / "log.log") not in lines:
+        fail(f"overwrite_refused: no line {refusal(out / 'log.log')!r}")
+    if files(out) != before:
+        fail("overwrite_refused: the refused rip changed the folder: "
+             f"{sorted(files(out))}")
+    if any("Track 1" in ln for ln in lines):
+        fail("overwrite_refused: the refused rip read a track")
+
+    # only the files this run writes: a track -l leaves out is not one
+    other = WORK / "out_refuse_l"
+    shutil.rmtree(other, ignore_errors=True)
+    other.mkdir()
+    (other / "2.wav").write_bytes(b"not this rip's")
+    ec, _ = run(other, "-l", "1")
+    if ec != 0 or (other / "2.wav").read_bytes() != b"not this rip's":
+        fail(f"overwrite_refused: a track -l leaves out was refused or "
+             f"touched (exit {ec})")
+    # A track's name is known once every tag is set, after the log opens: the
+    # second stage, before any track is read, whose line says so and is in
+    # the refused run's own log.
+    (other / "log.log").unlink()
+    (other / "sheet.cue").unlink()
+    ec, text = run(other, "-l", "1")
+    line = refusal(other / "1.wav", "no track was read")
+    if ec != 64 or line not in text.splitlines():
+        fail(f"overwrite_refused: an existing 1.wav under -l 1 was not refused "
+             f"by name (exit {ec})")
+    elif line not in (other / "log.log").read_text(encoding="utf-8").splitlines():
+        fail("overwrite_refused: the second stage's refusal is not in the "
+             "refused run's log")
+    if any(ln.startswith("Track 1 ") or ln == "Track 1:" for ln in text.splitlines()) \
+       or (other / "1.wav").read_bytes() != before["1.wav"]:
+        fail("overwrite_refused: the second stage read or rewrote track 1")
+
+    # -J writes the sheet alone: a log is not looked for, the sheet is
+    cue = WORK / "out_refuse_j"
+    shutil.rmtree(cue, ignore_errors=True)
+    cue.mkdir()
+    (cue / "log.log").write_bytes(b"an earlier log")
+    ec, _ = run(cue, "-J")
+    if ec != 0 or not (cue / "sheet.cue").exists():
+        fail(f"overwrite_refused: -J was refused over a log it does not write "
+             f"(exit {ec})")
+    ec, text = run(cue, "-J")
+    if ec != 64 or refusal(cue / "sheet.cue") not in text.splitlines():
+        fail(f"overwrite_refused: -J's second sheet was not refused by name "
+             f"(exit {ec})")
+    if (cue / "log.log").read_bytes() != b"an earlier log":
+        fail("overwrite_refused: -J touched a log it does not write")
+
+    # A name that takes what the track's own read returns, the disc's ISRC,
+    # is known only at the track's open: the third stage. The imagecap shim
+    # lets libcdio return a cue's ISRC line as the disc's (sc_disc_isrc_line).
+    shim = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if os.environ.get("CYANRIP_PRELOAD_SHIMS") != "0" and not (shim and Path(shim).exists()):
+        fail(f"overwrite_refused: the imagecap shim was not built or not passed "
+             f"({shim!r})")
+    elif os.environ.get("CYANRIP_PRELOAD_SHIMS") != "0":
+        d = WORK / "refuse_isrc"
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir()
+        (d / "isrc.cue").write_text(
+            'FILE "isrc.bin" BINARY\n  TRACK 01 AUDIO\n    ISRC USRC17607839\n'
+            '    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    INDEX 01 00:03:00\n',
+            encoding="utf-8")
+        (d / "isrc.bin").write_bytes((FIX / "cdda.bin").read_bytes())
+        isrc_out = d / "out"
+        isrc_out.mkdir()
+        (isrc_out / "USRC17607839.wav").write_bytes(b"an earlier file")
+        env = dict(os.environ, LD_PRELOAD=shim,
+                   CRIP_IMAGE_CAP_OUT=str(d / "cap.added"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, text = crip("-d", "isrc.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                        "-o", "wav", "-D", isrc_out, "-F", "{isrc}", "-L", "log",
+                        "-M", "sheet", "-l", "1", env=env, cwd=d)
+        line = refusal(isrc_out / "USRC17607839.wav", "the rip stops at this track")
+        if not (d / "cap.added").exists():
+            fail("overwrite_refused: the imagecap shim never reported the ISRC "
+                 "capability, so the third stage was not reached")
+        elif ec == 0 or line not in text.splitlines():
+            fail(f"overwrite_refused: a file named by the disc's ISRC was not "
+                 f"refused at its open (exit {ec})")
+        if (isrc_out / "USRC17607839.wav").read_bytes() != b"an earlier file":
+            fail("overwrite_refused: the third stage overwrote the file it named")
+    else:
+        print("UNPROBED: overwrite_refused's third stage, which needs an "
+              "LD_PRELOAD shim this platform's loader does not honour")
+
+    # and the flag lets it through
+    ec, _ = run(out, "-l", "1", "--overwrite-existing")
+    if ec != 0 or b"--overwrite-existing" not in (out / "log.log").read_bytes():
+        fail(f"overwrite_refused: with --overwrite-existing the rip exited {ec} "
+             "or wrote no new log")
 
 
 def sc_cue_rem_keys():
@@ -2245,7 +2377,10 @@ def sc_lost_writes():
         r = subprocess.run(
             [CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U", "-s", "0",
              "-P", "0", "-o", "flac", "-D", str(out), "-F", "{track}",
-             "-L", "log", "-M", "sheet", *extra],
+             "-L", "log", "-M", "sheet", *extra,
+             # the symlink is at the path on purpose, and from .37 a file
+             # already there is refused without this (S33)
+             "--overwrite-existing"],
             stdout=stdout, stderr=subprocess.PIPE, timeout=60)
         return out, r
 
@@ -8029,16 +8164,19 @@ def sc_timestamp_offset():
     import datetime
 
     stamps = {}
+    # One folder per zone. Each was named by its zone's first letter, and both
+    # zones start with A, so the two rips shared one folder until .37's
+    # refusal to overwrite (S33) refused the second.
     for zone in ("America/Los_Angeles", "Asia/Kolkata"):
         env = dict(os.environ, TZ=zone)
+        folder = WORK / f"tz_{zone.replace('/', '_')}"
         ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                     "-P", "0", "-o", "flac", "-D", WORK / f"tz_{zone[0]}",
+                     "-P", "0", "-o", "flac", "-D", folder,
                      "-L", "log", "-M", "sheet", env=env)
         if ec != 0:
             fail(f"timestamp_offset: rip under TZ={zone} exited {ec}")
             return
-        log = (WORK / f"tz_{zone[0]}" / "log.log").read_text(encoding="utf-8",
-                                                             errors="replace")
+        log = (folder / "log.log").read_text(encoding="utf-8", errors="replace")
         line = [l for l in log.splitlines() if l.startswith("Ripping finished at")]
         if not line:
             fail(f"timestamp_offset: no completion timestamp under TZ={zone}")
@@ -9638,6 +9776,181 @@ def sc_failed_reads():
                          e.get("sense_reason") != "libcdio returned none" for e in fr):
             fail(f"failed_reads: an image holds no sense, and track 2's entries "
                  f"are {fr[:2]!r}")
+
+
+def _crip_on_terminal(args, cwd):
+    """cyanrip with a pseudo-terminal as its stdout, as a person runs it:
+    (exit, text). Only where the platform has one."""
+    import pty
+    import select
+    master, slave = pty.openpty()
+    p = subprocess.Popen([CRIP, *map(str, args)], stdout=slave, stderr=slave,
+                         stdin=subprocess.DEVNULL, cwd=cwd)
+    os.close(slave)
+    out = b""
+    while True:
+        ready, _, _ = select.select([master], [], [], 60)
+        if not ready:
+            break
+        try:
+            chunk = os.read(master, 65536)
+        except OSError:
+            break
+        if not chunk:
+            break
+        out += chunk
+    p.wait(timeout=60)
+    os.close(master)
+    return p.returncode, out.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def sc_terminal_only_lines():
+    """F5 AND F6: AT A TERMINAL WITH NO --consumer, STDOUT LEAVES OUT THE RECORD'S
+    LINES A PERSON CANNOT ACT ON, AND THE LOG KEEPS EVERY ONE.
+
+    Our round 44 lap 3 S22, accepted in Platterpus's lap 4 S8, for `.37`.
+    Left out: `Handshake:` and `Consumer:` with their qualifier lines, the
+    `Pregap searches:` block, and libavfilter's loudness block (`Summary:` to
+    `True peak:`) after each track and the album. A pipe, which is how any
+    program reads cyanrip, and any --consumer get every line as before, which
+    the rest of this suite holds through crip()'s pipe. Checked here on a
+    pseudo-terminal, against the log of the same rip.
+    """
+    if not hasattr(os, "openpty"):
+        skip("terminal_only_lines: this platform has no pseudo-terminal")
+    held = (r"^Handshake:", r"^Consumer:", r"^Pregap searches:", r"^Summary:",
+            r"^  True peak:", r"^                \((declared|not declared|reported)")
+
+    def counts(text):
+        return {h: len(re.findall(h, text, re.M)) for h in held}
+
+    ec, tty = _crip_on_terminal(["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                                 "-o", "flac", "-D", "tt_plain", "-F", "{track}",
+                                 "-L", "log"], WORK)
+    log = WORK / "tt_plain" / "log.log"
+    in_log = counts(log.read_text(encoding="utf-8")) if log.exists() else {}
+    on_tty = counts(tty)
+    if ec != 0 or any(on_tty.values()):
+        fail(f"terminal_only_lines: at a terminal with no --consumer (exit {ec}) "
+             f"stdout still has {[h for h, n in on_tty.items() if n]}")
+    for h in held:
+        if not in_log.get(h):
+            fail(f"terminal_only_lines: the log has no {h!r} line, so this rip "
+                 f"tests nothing for it or the log lost it")
+
+    ec, tty = _crip_on_terminal(["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                                 "--consumer", "suite/1", "-o", "flac",
+                                 "-D", "tt_consumer", "-F", "{track}", "-L", "log"], WORK)
+    log = WORK / "tt_consumer" / "log.log"
+    want = counts(log.read_text(encoding="utf-8")) if log.exists() else None
+    if ec != 0 or counts(tty) != want:
+        fail(f"terminal_only_lines: with --consumer at a terminal stdout has "
+             f"{counts(tty)}, the log {want}; every line should reach both")
+
+
+def sc_output_folders():
+    """F8: AFTER `Rip completed:`, EACH FORMAT'S FOLDER THE RIP WROTE INTO.
+
+    Our round 44 lap 3 S23, accepted in Platterpus's lap 4 S8, for `.37`:
+    one `Output folder:  <path>` per output format whose folder the rip made a
+    file in, in -o's order, between `Rip completed:` and `Ripping finished
+    at`. Checked against the disc: each named folder exists and holds that
+    format's track files. -J writes the cue sheet, so it names its folder; a
+    refusal and -I make no file, so they name none.
+    """
+    out = "of [{format}]"
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac,wav", "-D", out, "-F", "{track}", "-L", "log",
+                    cwd=WORK)
+    lines = text.splitlines()
+    try:
+        done = next(i for i, ln in enumerate(lines) if ln.startswith("Rip completed:"))
+    except StopIteration:
+        fail(f"output_folders: no `Rip completed:` line (exit {ec})")
+        return
+    got = lines[done + 1:done + 3]
+    want = ["Output folder:  of [FLAC]", "Output folder:  of [WAV]"]
+    if ec != 0 or got != want or not lines[done + 3].startswith("Ripping finished at"):
+        fail(f"output_folders: after `Rip completed:` the footer has "
+             f"{lines[done + 1:done + 4]!r}, want {want!r} then `Ripping finished at`")
+    for line, ext in zip(want, ("flac", "wav")):
+        folder = WORK / line.split("  ", 1)[1]
+        if sorted(p.name for p in folder.glob(f"*.{ext}")) != [f"1.{ext}", f"2.{ext}"]:
+            fail(f"output_folders: {folder} does not hold the rip's .{ext} files")
+
+    for tag, args, want_lines in (
+            ("-J", ("-J", "-D", "of_cue"), ["Output folder:  of_cue"]),
+            ("refusal", ("-l", "9", "-D", "of_refused"), []),
+            ("-I", ("-I",), [])):
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                        *args, cwd=WORK)
+        got = [ln for ln in text.splitlines() if ln.startswith("Output folder:")]
+        if got != want_lines:
+            fail(f"output_folders: {tag} (exit {ec}) prints {got!r}, want {want_lines!r}")
+
+
+def sc_naming_scheme_warning():
+    """F18: A SCHEME'S TAG WITH NO VALUE IS SAID, ONCE, AND THE RIP GOES ON.
+
+    Our round 44 lap 3 S29, which amends our lap 1 S24 to a warning, accepted
+    in Platterpus's lap 4 S8, for `.37`. The tag is still written as its own
+    name, as it always was, so the folder on disk carries `nosuchtag`; the
+    warning is printed once although two tracks render the scheme, and a
+    scheme whose every tag has a value prints none.
+    """
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac", "-D", "nw {nosuchtag}", "-F", "{track}",
+                    "-L", "log", cwd=WORK)
+    want = ('Naming scheme: {nosuchtag} has no value in this rip\'s tags, '
+            'so it is written as "nosuchtag".')
+    got = [ln for ln in text.splitlines() if ln.startswith("Naming scheme:")]
+    log = WORK / "nw nosuchtag" / "log.log"
+    in_log = [ln for ln in log.read_text(encoding="utf-8").splitlines()
+              if ln.startswith("Naming scheme:")] if log.exists() else None
+    if ec != 0 or got != [want] or in_log != [want]:
+        fail(f"naming_scheme_warning: exit {ec}; stdout has {got!r} and the log "
+             f"{in_log!r}, want {want!r} once in each, beside the folder written "
+             f"as `nw nosuchtag`")
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac", "-D", "nw2 {format}", "-F", "{track}", cwd=WORK)
+    if ec != 0 or any(ln.startswith("Naming scheme:") for ln in text.splitlines()):
+        fail(f"naming_scheme_warning: a scheme whose tags all have values "
+             f"warned, or exited {ec}")
+
+
+def sc_no_progress():
+    """F26 AS --no-progress: NO PROGRESS LINE, EVERY OTHER LINE AS BEFORE.
+
+    Our round 44 lap 3 S34, which amends our lap 1 S24 from `-q`, accepted in
+    Platterpus's lap 4 S8, for `.37`. The progress line is drawn with `\\r` on
+    stdout only, so stdout is split at each `\\r` as a terminal shows it: with
+    the flag no `progress -` line is drawn, and every other line, blank ones
+    included, is the same as a rip without it, the times and the invocation
+    apart.
+    """
+    def rip(tag, extra):
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                        *extra, "-o", "pcm", "-D", f"np_{tag}", "-F", "{track}",
+                        cwd=WORK)
+        moving = re.compile(r"^(Invoked as:|Ripping (started|finished) at|"
+                            r"\s+(Extraction speed|Elapsed|Kept read began):|"
+                            r"\s+CREATION_TIME:)")
+        lines = [ln.replace(f"np_{tag}", "np_X")
+                 for ln in text.replace("\r", "\n").split("\n")]
+        return ec, [ln for ln in lines if not moving.match(ln)]
+
+    ec1, plain = rip("on", [])
+    ec2, quiet = rip("off", ["--no-progress"])
+    drawn = [ln for ln in plain if " progress - " in ln]
+    if not drawn:
+        fail("no_progress: a rip without the flag drew no progress line, so "
+             "nothing here tests its absence")
+    if any(" progress - " in ln for ln in quiet):
+        fail("no_progress: --no-progress still drew a progress line")
+    rest = [ln for ln in plain if " progress - " not in ln]
+    if ec1 != 0 or ec2 != 0 or rest != quiet:
+        diff = [ln for ln in difflib.unified_diff(rest, quiet, lineterm="")][:8]
+        fail(f"no_progress: exits {ec1}, {ec2}; the other lines differ: {diff}")
 
 
 def sc_open_and_offset_hints():

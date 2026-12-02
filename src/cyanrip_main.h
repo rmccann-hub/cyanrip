@@ -206,6 +206,8 @@ typedef struct cyanrip_settings {
     char *keep_every_read; /* --keep-every-read DIR: every distinct -Z read's audio, as WAV, in DIR */
     int read_vendor_settings; /* --read-vendor-settings: send a vendor's read-only settings query (drive_caps.h) */
     int lock_tray;            /* --lock-tray: hold the tray shut from the open to the exit (crip_tray_lock()) */
+    int no_progress;          /* --no-progress: draw no progress line (crip_progress_draw()) */
+    int overwrite_existing;   /* --overwrite-existing: replace files the rip would write (crip_refuse_overwrite()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
     int reread_until_ar; /* --reread-until-accuraterip: the AccurateRip confidence at which an
                           * agreement it does not match is overruled; 0 is off */
@@ -633,6 +635,17 @@ typedef struct cyanrip_ctx {
     CdIo_t            *cdio;
     int64_t            last_media_check; /* When get_media_changed() last asked the drive */
     FILE              *logfile[CYANRIP_FORMATS_NB];
+    /* F8, our round 44 lap 3 S23: a file of the rip (a track, a data track,
+     * cover art or the cue sheet; never the log) was made in this format's
+     * folder, so the footer names the folder (`Output folder:`). */
+    const struct cyanrip_out_fmt *folders_written[CYANRIP_FORMATS_NB];
+    int nb_folders_written;
+    /* F18, our round 44 lap 3 S29: each naming scheme and tag already warned of
+     * as having no value, so each is said once (crip_warn_missing_tag()). */
+    AVDictionary *naming_warned;
+    /* Each file this run opened to write, so S33's check at an open does not
+     * refuse one of its own (cyanrip_would_overwrite()). */
+    AVDictionary *files_written;
     FILE              *cuefile[CYANRIP_FORMATS_NB];
     /* The first error a write to each log or CUE sheet met, as an errno, or 0,
      * so the end of the run can name the file that lost text and say why */

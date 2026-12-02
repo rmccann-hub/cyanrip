@@ -307,6 +307,81 @@ static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
 #endif
 }
 
+/* F24'S SECOND STEP, OUR ROUND 44 LAP 3 S33: A RIP NEVER OVERWRITES A FILE
+ * WITHOUT BEING TOLD TO.
+ *
+ * Without --overwrite-existing, each file this run would write is looked for
+ * in each output format's folder, and the first there is named and the run
+ * refuses, at 64. In three places, because a name is known in three stages:
+ *
+ *  - before the log opens, the log (unless -J) and the cue sheet
+ *    (crip_refuse_overwrite_records()). Opening the log would truncate an
+ *    earlier rip's, the one file a refusal must not cost, so this refusal is
+ *    on stdout only, and nothing has been read: S33's own line.
+ *  - once every tag a name can use is set, after -t's and before any track
+ *    is read, each track to be ripped (each data track too, unless they are
+ *    skipped) and each cover art (crip_refuse_overwrite_files()). The TOC,
+ *    and the Gaps searches, have been read by then, so the line says no
+ *    track was, and the log has it.
+ *  - at each file's open (cyanrip_encode.c, coverart.c, crip_copy_data_track()),
+ *    for a name that took a tag the track's own read set, the disc's ISRC
+ *    among them, or a file made since: that track stops the rip.
+ *
+ * A path that cannot be rendered is left to the code that renders it. */
+/* Names `path`, with `read` saying what was read, when a file is there; frees
+ * the path either way. Nonzero when one is. */
+static int crip_refuse_existing(cyanrip_ctx *ctx, char *path, const char *read)
+{
+    const int exists = cyanrip_file_exists(path);
+    if (exists)
+        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                    "%s. Pass --overwrite-existing to replace it, "
+                    "or choose another folder with -D.\n", path, read);
+    av_free(path);
+    return exists;
+}
+
+static int crip_refuse_overwrite_records(cyanrip_ctx *ctx)
+{
+    for (int f = 0; f < ctx->settings.outputs_num; f++) {
+        const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[f]];
+        if (!ctx->settings.generate_cue_only &&
+            crip_refuse_existing(ctx, crip_get_path(ctx, CRIP_PATH_LOG, 0, fmt, NULL),
+                                 "nothing was read"))
+            return 1;
+        if (crip_refuse_existing(ctx, crip_get_path(ctx, CRIP_PATH_CUE, 0, fmt, NULL),
+                                 "nothing was read"))
+            return 1;
+    }
+    return 0;
+}
+
+static int crip_refuse_overwrite_files(cyanrip_ctx *ctx)
+{
+    const char *read = "no track was read";
+    for (int f = 0; f < ctx->settings.outputs_num; f++) {
+        const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[f]];
+        for (int i = 0; i < ctx->nb_tracks; i++) {
+            cyanrip_track *t = &ctx->tracks[i];
+            if (t->track_is_data && ctx->settings.disable_data_tracks)
+                continue;
+            int wanted = ctx->settings.rip_indices_count == -1;
+            for (int k = 0; !wanted && k < ctx->settings.rip_indices_count; k++)
+                wanted = ctx->settings.rip_indices[k] == t->number;
+            if (wanted &&
+                crip_refuse_existing(ctx, crip_get_path(ctx, t->track_is_data ?
+                                                             CRIP_PATH_DATA : CRIP_PATH_TRACK,
+                                                        0, fmt, t), read))
+                return 1;
+        }
+        for (int i = 0; i < ctx->nb_cover_arts; i++)
+            if (crip_refuse_existing(ctx, crip_get_path(ctx, CRIP_PATH_COVERART, 0, fmt,
+                                                        &ctx->cover_arts[i]), read))
+                return 1;
+    }
+    return 0;
+}
+
 static void cyanrip_ctx_end(cyanrip_ctx **s)
 {
     cyanrip_ctx *ctx;
@@ -342,6 +417,8 @@ static void cyanrip_ctx_end(cyanrip_ctx **s)
     av_dict_free(&ctx->settings.encoder_opts);
     av_dict_free(&ctx->meta);
     av_dict_free(&ctx->cdtext);
+    av_dict_free(&ctx->naming_warned);
+    av_dict_free(&ctx->files_written);
     av_freep(&ctx);
 
     *s = NULL;
@@ -1699,9 +1776,17 @@ static void crip_progress_init(CRIPRipProgress *p)
     p->frame_last_read = av_gettime_relative();
 }
 
+/* --no-progress (F26, our round 44 lap 3 S34): no progress line is drawn,
+ * every other line as before. Set once from the settings before any rip. */
+static int crip_progress_off;
+
 /* Draws the newest state, over the line last drawn */
 static void crip_progress_draw(CRIPRipProgress *p)
 {
+    if (crip_progress_off) {
+        p->pending = 0;
+        return;
+    }
     if (p->line_len > 0) {
         cyanrip_log(NULL, 0, "\r");
         p->line_len = 0;
@@ -2043,6 +2128,16 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * each write and close below: AVERROR(0) is 0, and a track whose
          * file was never written counted as copied (the check of #68,
          * item 3) */
+        if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
+                                    ctx->files_written, path)) {
+            cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                        "the rip stops at this track. Pass --overwrite-existing "
+                        "to replace it, or choose another folder with -D.\n", path);
+            ret = AVERROR(EEXIST);
+            av_free(path);
+            goto end;
+        }
+        cyanrip_note_written(&ctx->files_written, path);
         errno = 0;
         files[nb_files] = fopen(path, "wb");
         if (!files[nb_files]) {
@@ -2158,7 +2253,9 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
     t->eac_crc = crc ^ UINT32_MAX;
     t->computed_crcs = 1;
 
-    cyanrip_log(NULL, 0, "\n");
+    /* Ends the progress line, so not under --no-progress (S34) */
+    if (!crip_progress_off)
+        cyanrip_log(NULL, 0, "\n");
 
     if (ctx->total_error_count - start_err)
         cyanrip_log(ctx, 0, "Track %i ripped with errors.\n", t->number);
@@ -2967,7 +3064,11 @@ spool_encode: {
     }
 
 finalize_ripping:
-    cyanrip_log(NULL, 0, "\nFlushing encoders...\n");
+    /* The newline ends the progress line; with none drawn (--no-progress)
+     * it would only print an empty line. */
+    if (!crip_progress_off)
+        cyanrip_log(NULL, 0, "\n");
+    cyanrip_log(NULL, 0, "Flushing encoders...\n");
 
     /* Flush encoders */
     ret = cyanrip_send_pcm_to_encoders(ctx, t->enc_ctx, ctx->settings.outputs_num,
@@ -3547,6 +3648,8 @@ static void setup_track_offsets_and_report(cyanrip_ctx *ctx)
     for (int i = 0; i < ctx->nb_tracks; i++)
         searched += !!ctx->tracks[i].pregap_stats.searched;
     if (searched) {
+        /* The record's, not a person's at a terminal (S22) */
+        cyanrip_log_hold_stdout(ctx, 1);
         cyanrip_log(ctx, 0, "Pregap searches:\n");
         for (int i = 0; i < ctx->nb_tracks; i++) {
             const cyanrip_track *t = &ctx->tracks[i];
@@ -3566,6 +3669,7 @@ static void setup_track_offsets_and_report(cyanrip_ctx *ctx)
                         st->harder ? "; 200-retry pass ran" : "", undecided);
         }
         cyanrip_log(ctx, 0, "\n");
+        cyanrip_log_hold_stdout(ctx, 0);
     }
 }
 
@@ -3938,6 +4042,8 @@ static int cyanrip_run(int argc, char **argv)
                 "Under -Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit");
     GEN_OPT_ONE(opts_list, bool,    read_vendor_settings, "", 0, 0, 0, 0, 0,
                 "Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record");
+    GEN_OPT_ONE(opts_list, bool,    no_progress, "", 0, 0, 0, 0, 0,
+                "Print no progress line while reading; every other line as before");
     GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
                 "Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL)");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
@@ -3982,14 +4088,14 @@ static int cyanrip_run(int argc, char **argv)
                 "Comma separated list of tracks to rip (default: all)");
     GEN_OPT_ONE(opts_list, char *,  sanitize, "T", 1, 1, NULL, 0, 0,
                 "Filename sanitation: simple, os_simple, unicode, os_unicode");
-    /* UX F24's first step (the outside UX review of 2026-11-17): accepted and
-     * ignored, since every rip overwrites what it writes, so a caller can
-     * send it before a later build refuses to overwrite without it. Our
-     * round 42 lap 1 S21, which Platterpus's lap 2 S12 accepted; the help is
-     * our round 43 lap 1 S6's, word for word. Long-only, as every option
-     * this fork adds (CLAUDE.md, "Watching upstream"). */
+    /* UX F24. Its first step, in `.36`, accepted the flag and ignored it, so a
+     * caller could send it before this build: our round 42 lap 1 S21, which
+     * Platterpus's lap 2 S12 accepted. Its second, our round 44 lap 3 S33,
+     * accepted in their lap 4 S8: without it, a rip refuses before reading
+     * when a file it would write exists (crip_refuse_overwrite()). Long-only,
+     * as every option this fork adds (CLAUDE.md, "Watching upstream"). */
     GEN_OPT_ONE(opts_list, bool,    overwrite_existing, "", 0, 0, 0, 0, 0,
-                "Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it");
+                "Overwrite files this rip would write that already exist");
 
     GEN_OPT_SEC(opts_list, "Metadata options");
     GEN_OPT_ONE(opts_list, bool,    info, "I", 0, 0, 0, 0, 0,
@@ -4109,6 +4215,9 @@ static int cyanrip_run(int argc, char **argv)
     settings.keep_every_read            = keep_every_read;
     settings.read_vendor_settings       = read_vendor_settings;
     settings.lock_tray                  = lock_tray;
+    settings.overwrite_existing         = overwrite_existing;
+    settings.no_progress                = no_progress;
+    crip_progress_off                   = no_progress;
     settings.reread_time_limit          = reread_time_limit;
     settings.reread_until_ar            = reread_until_accuraterip;
     /* Registers the atexit writer, so every route out of main() is covered
@@ -4846,6 +4955,11 @@ static int cyanrip_run(int argc, char **argv)
          * strictly worse than the missing footer it was fixing. total_error_count
          * counts READ errors and this is an operational refusal to start, which
          * is the distinction `fatal_abort` exists to carry. */
+        if (!ctx->settings.overwrite_existing && crip_refuse_overwrite_records(ctx)) {
+            fatal_abort = 1;
+            ctx->exit_class = CRIP_EXIT_USAGE;
+            goto end;
+        }
         if (!ctx->settings.generate_cue_only && cyanrip_log_init(ctx)) {
             fatal_abort = 1;
             goto end;
@@ -5005,6 +5119,15 @@ static int cyanrip_run(int argc, char **argv)
      * logged, so the block follows Pregap searches: as our round 37 lap 1 S7
      * placed it */
     crip_log_short_names(ctx);
+
+    /* S33's second stage: every name a track or a cover art takes is known
+     * now, and no track has been read */
+    if (!ctx->settings.print_info_only && !ctx->settings.generate_cue_only &&
+        !ctx->settings.overwrite_existing && crip_refuse_overwrite_files(ctx)) {
+        fatal_abort = 1;
+        ctx->exit_class = CRIP_EXIT_USAGE;
+        goto end;
+    }
 
     /* Only generate the CUE sheet, print it, and exit */
     if (ctx->settings.generate_cue_only) {

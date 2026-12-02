@@ -331,6 +331,25 @@ static void crip_render_mark(CRIPPathRender *r, const char *tag)
         r->from[r->marked] = from;
 }
 
+/* F18, OUR ROUND 44 LAP 3 S29, AS IT AMENDS OUR LAP 1 S24. A {tag} with no
+ * value in the rip's tags is written as its own name, as it always was; this
+ * says so, once per scheme and tag, and the rip goes on. A tag cannot be called
+ * unknown before the rip's tags arrive, since any key a release or -a/-t brings
+ * is one, so nothing is refused. Only a real render warns: a scheme checked
+ * with no tags at all (crip_check_scheme()) would name every tag. */
+static void crip_warn_missing_tag(cyanrip_ctx *ctx, const char *scheme, const char *tag)
+{
+    char *key = av_asprintf("%s\x1f%s", scheme, tag);
+    if (!key)
+        return;
+    if (!av_dict_get(ctx->naming_warned, key, NULL, AV_DICT_MATCH_CASE)) {
+        av_dict_set(&ctx->naming_warned, key, "1", 0);
+        cyanrip_log(ctx, 0, "Naming scheme: {%s} has no value in this rip's tags, "
+                    "so it is written as \"%s\".\n", tag, tag);
+    }
+    av_free(key);
+}
+
 static int process_cond(cyanrip_ctx *ctx, CRIPPathRender *r, AVDictionary *meta,
                         const char *ofmt, const char *scheme)
 {
@@ -485,6 +504,8 @@ static int process_cond(cyanrip_ctx *ctx, CRIPPathRender *r, AVDictionary *meta,
         if (!val) {
             val = av_strdup(tok);
             origin_is_tag = 0;
+            if (meta)
+                crip_warn_missing_tag(ctx, scheme, tok);
         }
 
         crip_bprint_sanitize(ctx, &r->buf, val, origin_is_tag);
@@ -963,6 +984,16 @@ char *crip_get_path(cyanrip_ctx *ctx, enum CRIPPathType type, int create_dirs,
     char *ret = crip_render_path(ctx, type, fmt, arg, NULL, NULL);
     if (!ret)
         return NULL;
+
+    /* A file of the rip is about to be made in this format's folder; the
+     * log, made by every run that opens it, refusals included, is not one. */
+    if (create_dirs && type != CRIP_PATH_LOG && fmt) {
+        int seen = 0;
+        for (int i = 0; i < ctx->nb_folders_written; i++)
+            seen |= ctx->folders_written[i] == fmt;
+        if (!seen && ctx->nb_folders_written < CYANRIP_FORMATS_NB)
+            ctx->folders_written[ctx->nb_folders_written++] = fmt;
+    }
 
     if (create_dirs) {
         /* Create every directory making up the path */
