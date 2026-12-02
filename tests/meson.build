@@ -1134,6 +1134,7 @@ rip_scenarios = [
     'toc_starts_increase',
     'z_extraction_speed',
     'log_values_cannot_forge_a_line',
+    'identify_message_keeps_a_value_in_its_line',
     'gaps_unknown_pregap',
     'unknown_pregap_reasons_agree',
     'drive_answers_as_answers',

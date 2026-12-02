@@ -9766,6 +9766,49 @@ def sc_log_values_cannot_forge_a_line():
              f"not the disc's own words with U+0085 kept")
 
 
+def sc_identify_message_keeps_a_value_in_its_line():
+    """A NEWLINE IN THE SOURCE PATH STAYS IN PARANOIA'S IDENTIFY LINE.
+
+    US-1, our round 44 lap 3 S13. paranoia's identify message names the
+    source libcdio opened, `Checking <source> for cdrom...`, and was logged a
+    line at a time, so a newline in that path started a line of its own in
+    the log's pre-log block: here, one reading as a track verdict. The path's
+    newline is now escaped, `<U+000A>`, inside its line, as every value's is.
+    The drive's INQUIRY strings, the message's other value, are held the same
+    way, but an image driver names no drive, so only a drive shows them
+    (`docs/OPEN-ITEMS.md` HW-14).
+    """
+    forged = "Track 1 read with no error reported. (forged by a path)"
+    where = WORK / ("ident\n" + forged)
+    where.mkdir(exist_ok=True)
+    shutil.copy(FIX / "cdda.nrg", where / "cdda.nrg")
+    out = WORK / "out_identify"
+    ec, stdout = crip("-d", where / "cdda.nrg", "-N", "-A", "-U", "-s", "0",
+                      "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
+                      "-L", "log", cwd=WORK)
+    if ec != 0:
+        fail(f"identify_message_keeps_a_value_in_its_line: cyanrip exited {ec}")
+        return
+    lines = (out / "log.log").read_bytes().decode("utf-8").splitlines()
+    # Non-trivial: the rip read a track, and the block the message sits in
+    # is in the log
+    if not any(l.startswith("Track 1 read with no error reported.")
+               and "forged" not in l for l in lines):
+        fail("identify_message_keeps_a_value_in_its_line: track 1 was not "
+             "read, so nothing below tests a log")
+        return
+    pattern = (r"^Checking .*/ident<U\+000A>" + re.escape(forged)
+               + r"/cdda\.nrg for cdrom\.\.\.$")
+    for name, body in (("log", lines), ("stdout", stdout.splitlines())):
+        started = [l for l in body if l.startswith(forged)]
+        if started:
+            fail(f"identify_message_keeps_a_value_in_its_line: the {name} has "
+                 f"a line the path started: {started[0]!r}")
+        if not any(re.match(pattern, l) for l in body):
+            fail(f"identify_message_keeps_a_value_in_its_line: the {name} has "
+                 f"no identify line with the path escaped in it")
+
+
 def sc_repeat_limit():
     """THE REPEAT-LIMIT LINE SAYS HOW MANY READS AGREED.
 

@@ -314,22 +314,45 @@ static long crip_read_audio_salvaging(cdrom_drive_t *d, void *p, lsn_t begin,
  * Used for paranoia's identify messages and its read errors ("010: Unable to
  * access sector N: skipping..."), which arrive as one string of lines.
  *
- * THE ONE PLACE A VALUE'S NEWLINE IS KEPT. The identify messages name the
- * device path the caller passed, "Checking <path> for cdrom...", and the
- * drive's INQUIRY strings, so a newline in either would still start a line
- * here; every other control character in them is escaped. The path is the
- * caller's own argument, recorded escaped on `Invoked as:`. */
-static void crip_log_library_text(cyanrip_ctx *ctx, const char *text)
+ * A VALUE'S NEWLINE IS THE VALUE'S (US-1, our round 44 lap 3 S13). The
+ * identify message names the source libcdio opened, "Checking <source> for
+ * cdrom...", and the drive's INQUIRY strings, "CDROM sensed: <vendor> <model>
+ * <revision>" (libcdio-paranoia 10.2+2.0.2, lib/cdda_interface/
+ * scan_devices.c:199-200 and :320-321). Until `.37` a newline inside either
+ * started a line of its own here. `values` lists those strings as paranoia
+ * holds them, given at the identify calls and none for its read errors. A
+ * newline inside an occurrence of one stays in its line and is escaped,
+ * `<U+000A>`, as every value's is, and only the newlines between them end a
+ * line. A value with no newline changes nothing. */
+static void crip_log_library_text(cyanrip_ctx *ctx, const char *text,
+                                  const char *const *values, int nb_values)
 {
-    const char *p = text;
-    const char *nl;
-    while ((nl = strchr(p, '\n'))) {
-        cyanrip_log(ctx, 0, "%.*s\n", (int)(nl - p), p);
-        p = nl + 1;
+    const size_t len = strlen(text);
+    char *held = NULL;   /* held[i]: byte i is inside a value with a newline */
+
+    for (int v = 0; v < nb_values; v++) {
+        const char *val = values[v];
+        if (!val || !strchr(val, '\n'))
+            continue;
+        const size_t vlen = strlen(val);
+        if (!held && !(held = calloc(len ? len : 1, 1)))
+            break;   /* out of memory: every newline ends a line, as before */
+        for (const char *at = strstr(text, val); at; at = strstr(at + 1, val))
+            memset(held + (at - text), 1, vlen);
     }
-    if (*p)
-        cyanrip_log(ctx, 0, "%s", p);
+
+    size_t start = 0;
+    for (size_t i = 0; i < len; i++) {
+        if (text[i] != '\n' || (held && held[i]))
+            continue;
+        cyanrip_log(ctx, 0, "%.*s\n", (int)(i - start), text + start);
+        start = i + 1;
+    }
+    if (start < len)
+        cyanrip_log(ctx, 0, "%s", text + start);
+    free(held);
 }
+
 
 /* WHAT THE DRIVE DECLARES, ASKED IN FULL (drive_caps.h), once before ripping
  * and kept as it answered, for the --diagnostics record. Six standard
@@ -474,8 +497,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     if (!(ctx->drive = cdio_cddap_identify_cdio(ctx->cdio, CDDA_MESSAGE_LOGIT, &msg))) {
         cyanrip_log(ctx, 0, "Unable to init cddap context!\n");
         if (msg) {
+            /* No drive was built, so only the source is named */
+            const char *named[] = { cdio_get_arg(ctx->cdio, "source") };
             cyanrip_log(ctx, 0, "cdio: \"");
-            crip_log_library_text(ctx, msg);
+            crip_log_library_text(ctx, msg, named, FF_ARRAY_ELEMS(named));
             cyanrip_log(ctx, 0, "\"\n");
             cdio_cddap_free_messages(msg);
         }
@@ -484,7 +509,9 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     }
 
     if (msg) {
-        crip_log_library_text(ctx, msg);
+        const char *named[] = { cdio_get_arg(ctx->cdio, "source"),
+                                ctx->drive->drive_model };
+        crip_log_library_text(ctx, msg, named, FF_ARRAY_ELEMS(named));
         cyanrip_log(ctx, 0, "\n");
         cdio_cddap_free_messages(msg);
     }
@@ -522,7 +549,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         msg = cdio_cddap_errors(ctx->drive);
         if (msg) {
             cyanrip_log(ctx, 0, "cdio error: ");
-            crip_log_library_text(ctx, msg);
+            crip_log_library_text(ctx, msg, NULL, 0);
             cyanrip_log(ctx, 0, "\n");
             cdio_cddap_free_messages(msg);
         }
@@ -1040,7 +1067,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     msg = cdio_cddap_errors(ctx->drive);
     if (msg) {
         cyanrip_log(ctx, 0, "\ncdio error: ");
-        crip_log_library_text(ctx, msg);
+        crip_log_library_text(ctx, msg, NULL, 0);
         cyanrip_log(ctx, 0, "\n");
         cdio_cddap_free_messages(msg);
         err = 1;
