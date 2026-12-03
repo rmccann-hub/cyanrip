@@ -1,5 +1,17 @@
 Unreleased
 ==========
+**`+platterpus.37` is built: every row our round 44 lap 3 gives for it, S12 to S35, in one build**, each accepted in Platterpus's lap 4 (S6 to S8). It is not yet published; `release-manifest.json` names it only once its artifacts agree, and Platterpus's release that reads it comes after (our owner's order, lap 3 S3).
+
+- **What a reader of the log or the record meets**, each in its entry below:
+  - the record's `cyanrip-diagnostics/15`: `failed_reads` (S16) and `--read-c2`'s `c2_reads` (S17);
+  - `--lock-tray`'s `Tray lock:` line (S18);
+  - the wordings of S20 to S35: the open-failure hints, the offset hint, AccurateRip spelled one way, the expected conditions, the Ctrl-C lines, `Output folder:`, the naming-scheme warning, the overwrite refusal, the retry line and `--no-progress`;
+  - `--help`'s layout and the argument errors and forms (S26 to S28);
+  - a value's newline escaped in paranoia's identify message (S13, US-1).
+- **What no line a reader matches carries**: `PROVIDER-CONTRACT.json` (S15), the man page (S12), and the tools' time limits and archived plans (S12).
+- **What needs a drive**: `--read-c2` (HW-1), `--lock-tray` (HW-26) and the sense data in `failed_reads`, which no image driver returns.
+- **Forms lap 3 did not give**, which our lap 5 sends: two `Tray lock:` forms, two overwrite-refusal forms, four argument-error forms, `--read-c2`'s refusal without `--diagnostics` and its `flagged_total`, and `failed_reads` without the `cdb` S16 named.
+
 **`--read-c2`: each sector read with its C2 error pointers** (our round 44 lap 3 S17, accepted in Platterpus's lap 4 S8; *Needs a drive* HW-1). **It changes drive I/O, so it needs a drive: no run has shown what one returns.**
 - **The read:** opt-in and long-only, and only with `--diagnostics`, where the pointers go (`--read-c2 needs --diagnostics: the C2 pointers are kept only in the record!`, at 64, a form S17 did not give).
   - On a drive, each read made while a track is read is sent as one READ CD with byte 9 = `12h`, user data and the C2 error bits, as round 42's probe sent it, from a new read hook beneath US-14's recorder.
