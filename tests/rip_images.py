@@ -3,6 +3,7 @@
 # Usage: rip_images.py <cyanrip-binary> <fixtures-dir> <scenario>
 
 import calendar
+import difflib
 import errno
 import hashlib
 import importlib.util
@@ -147,6 +148,17 @@ def needs_preload_shim(scenario):
     if os.environ.get("CYANRIP_PRELOAD_SHIMS") == "0":
         skip(f"{scenario}: rips through an LD_PRELOAD shim, and this build is "
              f"not on Linux, whose loader is the one that honours it")
+
+
+def help_words(helptext):
+    """{"--long": (short or None, words)} from cyanrip's --help, read by
+    tools/cyanrip_help.py, the one reader of its layout: since `.37` each
+    option's words are on the lines under it (round 44 lap 3 S26)."""
+    spec = importlib.util.spec_from_file_location(
+        "cyanrip_help", ROOT / "tools" / "cyanrip_help.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {long: (short, words) for _, long, short, words in mod.options(helptext)}
 
 
 def crip(*args, cwd=None, env=None):
@@ -457,7 +469,8 @@ def sc_cli():
                        "-P", "0", "-s", str(v))
         if ec != want:
             fail(f"cli: -s {v} exited {ec}, wanted {want}")
-        if want and "range" not in out:
+        # the range, as `.37` words it (round 44 lap 3 S27)
+        if want and "is outside -1048576 to 1048576." not in out:
             fail(f"cli: -s {v} was refused without naming the range: {out.strip()[:90]!r}")
 
     # The magnitude is printed unsigned, so no accepted value can double the
@@ -547,10 +560,8 @@ def sc_cli():
     # Each is refused now, naming what the caller typed; the message words
     # are the ones a smaller bad value always got.
     for flag, val, want in (
-            ("-P", "4294967296",
-             "Invalid paranoia level 4294967296 must be between 0 and "),
-            ("-P", "4294967297",
-             "Invalid paranoia level 4294967297 must be between 0 and "),
+            ("-P", "4294967296", "-P: 4294967296 is outside 0 to "),
+            ("-P", "4294967297", "-P: 4294967297 is outside 0 to "),
             ("-c", "4294967297/4294967297", "Invalid discnumber 4294967297"),
             ("-c", "2147483648/2147483648", "Invalid discnumber 2147483648"),
             ("-c", "1/4294967298", "Invalid totaldiscs 4294967298"),
@@ -568,19 +579,20 @@ def sc_cli():
             # typed. One it read OUT of range was refused already and keeps
             # its words, which seam-commands.md section 7 records: a value
             # past long long's range as its limit, abc and =drop as 0
-            ("-P", "abc", "Invalid paranoia level abc must be between 0 and "),
+            ("-P", "abc", '-P: "abc" is not a whole number. See cyanrip --help.'),
             ("-c", "2junk/3", "Invalid discnumber 2junk"),
             ("-c", "2/3x", "Invalid totaldiscs 3x"),
             ("-p", "1x=drop", "Invalid track idx for pregap: 1x"),
+            # since .37 (round 44 lap 3 S27) as typed, not as strtoll() read it
             ("-P", "99999999999999999999",
-             "Invalid paranoia level 9223372036854775807 must be between "),
+             "-P: 99999999999999999999 is outside 0 to "),
             ("-c", "abc/3", "Invalid discnumber 0\n"),
             ("-p", "=drop", "Invalid track idx for pregap: 0\n"),
             # strtoll() also skips a leading space and takes a '+', and -R
             # read a number and a space as the number: each in range, and
             # each refused as typed
-            ("-P", " 2", "Invalid paranoia level  2 must be between 0 and "),
-            ("-P", "+2", "Invalid paranoia level +2 must be between 0 and "),
+            ("-P", " 2", '-P: " 2" is not a whole number.'),
+            ("-P", "+2", '-P: "+2" is not a whole number.'),
             ("-c", "+1/2", "Invalid discnumber +1\n"),
             ("-c", "1/ 2", "Invalid totaldiscs  2\n"),
             ("-p", " 1=drop", "Invalid track idx for pregap:  1\n"),
@@ -617,7 +629,7 @@ def sc_cli():
     ec, out = crip("--no-such-flag")
     if ec != 64:
         fail(f"cli: unknown flag exited {ec}, wanted 64, a flag this build lacks")
-    if "Unable to parse" not in out:
+    if not re.search(r"(?m)^Unknown option --no-such-flag\. See cyanrip --help\.$", out):
         fail(f"cli: unknown flag gave no diagnosable message: {out.strip()!r}")
 
 
@@ -1701,23 +1713,21 @@ def raw_tags(path):
 
 
 def sc_overwrite_existing_accepted():
-    """--overwrite-existing IS ACCEPTED, LONG-ONLY, AND CHANGES NOTHING.
+    """--overwrite-existing IS ACCEPTED, LONG-ONLY, AND OVERWRITES.
 
     UX F24's first step, our round 42 lap 1 S21, which Platterpus's lap 2 S12
-    accepted: every rip overwrites what it writes, so the flag is a no-op a
-    caller can send before a later build refuses to overwrite without it.
-    Its `--help` text is our round 43 lap 1 S6's, word for word, held here
-    against that lap's wording. A second rip into the first's folder, with
-    the flag, leaves the same files with the same audio and sheet, and its
-    own log, which names the flag where the first's does not.
+    accepted, made the flag a no-op a caller could send before a later build
+    refused to overwrite without it; `.37` is that build (our round 44 lap 3
+    S33, sc_overwrite_refused). Its `--help` text is S33's, word for word. A
+    second rip into the first's folder, with the flag, leaves the same files
+    with the same audio and sheet, and its own log, which names the flag
+    where the first's does not.
     """
-    text = ("Overwrite files this rip would write that already exist, which every "
-            "rip does now; accepted so a caller can ask for it")
+    text = "Overwrite files this rip would write that already exist"
     _, helptext = crip("--help")
-    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--overwrite-existing")]
-    if len(rows) != 1 or not re.fullmatch(r"    --overwrite-existing: +" + re.escape(text)
-                                          + r" \(default: false\)", rows[0]):
-        fail(f"overwrite_existing_accepted: --help's row is {rows}, want one, "
+    row = help_words(helptext).get("--overwrite-existing")
+    if row != (None, text):
+        fail(f"overwrite_existing_accepted: --help's row is {row}, want one, "
              f"long-only, reading {text!r}")
     out = WORK / "out_overwrite"
     shutil.rmtree(out, ignore_errors=True)
@@ -1740,6 +1750,143 @@ def sc_overwrite_existing_accepted():
     if named != [False, True]:
         fail(f"overwrite_existing_accepted: the flag is named in the first and "
              f"second logs {named}; want only the second, the log it rewrote")
+
+
+def sc_overwrite_refused():
+    """A RIP REFUSES TO OVERWRITE A FILE IT WOULD WRITE, UNLESS TOLD TO.
+
+    F24's second step, our round 44 lap 3 S33, which Platterpus's lap 4 S8
+    accepted as given. Before anything is read, each file the run would write
+    is looked for, and the first found is named at column 0, at exit 64, with
+    nothing in the folder changed: the earlier rip's log above all, since
+    opening the log would truncate it. Only files this run writes count: -J
+    writes no log and no track, and -l names the tracks. A directory at a
+    file's path is not a file to overwrite; sc_early_log's probe meets one.
+    """
+    def run(out, *extra):
+        return crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-P", "0", "-o", "wav", "-D", out, "-F", "{track}",
+                    "-L", "log", "-M", "sheet", *extra)
+
+    def refusal(path, read="nothing was read"):
+        return (f"{path} already exists and this rip would overwrite it; "
+                f"{read}. Pass --overwrite-existing to replace it, or "
+                "choose another folder with -D.")
+
+    def files(out):
+        return {p.name: p.read_bytes() for p in out.iterdir()}
+
+    out = WORK / "out_refuse"
+    shutil.rmtree(out, ignore_errors=True)
+    ec, _ = run(out, "-l", "1")
+    before = files(out)
+    if ec != 0 or sorted(before) != ["1.wav", "log.log", "sheet.cue"]:
+        fail(f"overwrite_refused: the first rip exited {ec} with {sorted(before)}")
+        return
+    ec, text = run(out, "-l", "1")
+    lines = text.splitlines()
+    if ec != 64:
+        fail(f"overwrite_refused: a second rip into the folder exited {ec}, want 64")
+    # the log is looked for first, and it is the file a refusal must not cost
+    if refusal(out / "log.log") not in lines:
+        fail(f"overwrite_refused: no line {refusal(out / 'log.log')!r}")
+    if files(out) != before:
+        fail("overwrite_refused: the refused rip changed the folder: "
+             f"{sorted(files(out))}")
+    if any("Track 1" in ln for ln in lines):
+        fail("overwrite_refused: the refused rip read a track")
+
+    # only the files this run writes: a track -l leaves out is not one
+    other = WORK / "out_refuse_l"
+    shutil.rmtree(other, ignore_errors=True)
+    other.mkdir()
+    (other / "2.wav").write_bytes(b"not this rip's")
+    ec, _ = run(other, "-l", "1")
+    if ec != 0 or (other / "2.wav").read_bytes() != b"not this rip's":
+        fail(f"overwrite_refused: a track -l leaves out was refused or "
+             f"touched (exit {ec})")
+    # A track's name is known once every tag is set, after the log opens: the
+    # second stage, before any track is read, whose line says so and is in
+    # the refused run's own log.
+    (other / "log.log").unlink()
+    (other / "sheet.cue").unlink()
+    ec, text = run(other, "-l", "1")
+    line = refusal(other / "1.wav", "no track was read")
+    if ec != 64 or line not in text.splitlines():
+        fail(f"overwrite_refused: an existing 1.wav under -l 1 was not refused "
+             f"by name (exit {ec})")
+    elif line not in (other / "log.log").read_text(encoding="utf-8").splitlines():
+        fail("overwrite_refused: the second stage's refusal is not in the "
+             "refused run's log")
+    if any(ln.startswith("Track 1 ") or ln == "Track 1:" for ln in text.splitlines()) \
+       or (other / "1.wav").read_bytes() != before["1.wav"]:
+        fail("overwrite_refused: the second stage read or rewrote track 1")
+
+    # -J writes the sheet alone: a log is not looked for, the sheet is
+    cue = WORK / "out_refuse_j"
+    shutil.rmtree(cue, ignore_errors=True)
+    cue.mkdir()
+    (cue / "log.log").write_bytes(b"an earlier log")
+    ec, _ = run(cue, "-J")
+    if ec != 0 or not (cue / "sheet.cue").exists():
+        fail(f"overwrite_refused: -J was refused over a log it does not write "
+             f"(exit {ec})")
+    ec, text = run(cue, "-J")
+    if ec != 64 or refusal(cue / "sheet.cue") not in text.splitlines():
+        fail(f"overwrite_refused: -J's second sheet was not refused by name "
+             f"(exit {ec})")
+    if (cue / "log.log").read_bytes() != b"an earlier log":
+        fail("overwrite_refused: -J touched a log it does not write")
+
+    # A name that takes what the track's own read returns, the disc's ISRC,
+    # is known only at the track's open: the third stage. The imagecap shim
+    # lets libcdio return a cue's ISRC line as the disc's (sc_disc_isrc_line).
+    shim = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if os.environ.get("CYANRIP_PRELOAD_SHIMS") != "0" and not (shim and Path(shim).exists()):
+        fail(f"overwrite_refused: the imagecap shim was not built or not passed "
+             f"({shim!r})")
+    elif os.environ.get("CYANRIP_PRELOAD_SHIMS") != "0":
+        d = WORK / "refuse_isrc"
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir()
+        (d / "isrc.cue").write_text(
+            'FILE "isrc.bin" BINARY\n  TRACK 01 AUDIO\n    ISRC USRC17607839\n'
+            '    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    INDEX 01 00:03:00\n',
+            encoding="utf-8")
+        (d / "isrc.bin").write_bytes((FIX / "cdda.bin").read_bytes())
+        isrc_out = d / "out"
+        isrc_out.mkdir()
+        (isrc_out / "USRC17607839.wav").write_bytes(b"an earlier file")
+        env = dict(os.environ, LD_PRELOAD=shim,
+                   CRIP_IMAGE_CAP_OUT=str(d / "cap.added"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        ec, text = crip("-d", "isrc.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                        "-o", "wav", "-D", isrc_out, "-F", "{isrc}", "-L", "log",
+                        "-M", "sheet", "-l", "1", env=env, cwd=d)
+        line = refusal(isrc_out / "USRC17607839.wav", "the rip stops at this track")
+        if not (d / "cap.added").exists():
+            fail("overwrite_refused: the imagecap shim never reported the ISRC "
+                 "capability, so the third stage was not reached")
+        elif ec != 64 or line not in text.splitlines():
+            fail(f"overwrite_refused: a file named by the disc's ISRC was not "
+                 f"refused at its open at 64 (exit {ec})")
+        # a refusal, as S33's: no encoder failure said or counted
+        if "Error initializing encoder" in text or \
+           "Ripping errors: 0" not in text.splitlines():
+            fail("overwrite_refused: the third stage's refusal reads as an "
+                 "encoder failure or counts a ripping error")
+        if (isrc_out / "USRC17607839.wav").read_bytes() != b"an earlier file":
+            fail("overwrite_refused: the third stage overwrote the file it named")
+    else:
+        print("UNPROBED: overwrite_refused's third stage, which needs an "
+              "LD_PRELOAD shim this platform's loader does not honour")
+
+    # and the flag lets it through
+    ec, _ = run(out, "-l", "1", "--overwrite-existing")
+    if ec != 0 or b"--overwrite-existing" not in (out / "log.log").read_bytes():
+        fail(f"overwrite_refused: with --overwrite-existing the rip exited {ec} "
+             "or wrote no new log")
 
 
 def sc_cue_rem_keys():
@@ -2245,7 +2392,10 @@ def sc_lost_writes():
         r = subprocess.run(
             [CRIP, "-d", str(WORK / "basic.cue"), "-N", "-A", "-U", "-s", "0",
              "-P", "0", "-o", "flac", "-D", str(out), "-F", "{track}",
-             "-L", "log", "-M", "sheet", *extra],
+             "-L", "log", "-M", "sheet", *extra,
+             # the symlink is at the path on purpose, and from .37 a file
+             # already there is refused without this (S33)
+             "--overwrite-existing"],
             stdout=stdout, stderr=subprocess.PIPE, timeout=60)
         return out, r
 
@@ -2438,28 +2588,28 @@ def sc_acoustid_key_withheld():
     # the spelling is from the flag's (`--akustid-key` is two edits from it),
     # and wherever the key is (here after another refused argument). Upstream's
     # -k is this option there and refused here. Each exits 64 with the key in
-    # neither stdout nor the record, and says what it withheld.
-    for n, (args, shown, refused) in enumerate((
+    # neither stdout nor the record, and says what it withheld. From `.37` the
+    # refusal names the flag where one is within two edits (round 44 lap 3
+    # S27): the last field says whether it must.
+    for n, (args, shown, refused, near) in enumerate((
             (["--acoustid-kye", key], "--acoustid-kye [withheld]",
-             "--acoustid-kye"),
+             "--acoustid-kye", True),
             (["--acousticid-key", key], "--acousticid-key [withheld]",
-             "--acousticid-key"),
+             "--acousticid-key", True),
             (["--acoustd-key", key], "--acoustd-key [withheld]",
-             "--acoustd-key"),
+             "--acoustd-key", True),
             (["-acoustid-key", key], "-acoustid-key [withheld]",
-             "-acoustid-key"),
+             "-acoustid-key", True),
             (["--akustid-key", key], "--akustid-key [withheld]",
-             "--akustid-key"),
+             "--akustid-key", True),
             (["--no-such-flag", "x", "--acoustid-key", key],
              "--no-such-flag [withheld] [withheld] [withheld]",
-             "--no-such-flag"),
-            ([f"--acoustid-key={key}"], "--acoustid-key=[withheld]",
-             "--acoustid-key=[withheld]"),
+             "--no-such-flag", False),
             ([f"--AcoustID-Key={key}"], "--AcoustID-Key=[withheld]",
-             "--AcoustID-Key=[withheld]"),
+             "--AcoustID-Key=[withheld]", False),
             ([f"--acousticid-key={key}"], "--acousticid-key=[withheld]",
-             "--acousticid-key=[withheld]"),
-            (["-k", key], "-k [withheld]", "-k"))):
+             "--acousticid-key=[withheld]", True),
+            (["-k", key], "-k [withheld]", "-k", False))):
         record = WORK / f"akey-bad{n}.json"
         ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-I",
                         "--diagnostics", record, *args)
@@ -2472,9 +2622,27 @@ def sc_acoustid_key_withheld():
         if f' {shown}"' not in body:
             fail(f"acoustid_key_withheld: the record of {args[0]!r} does not "
                  f"end its invocation with {shown!r}")
-        want = f"Unable to parse command line argument: {refused}"
+        want = (f"Unknown option {refused}."
+                + (" Did you mean --acoustid-key?" if near else "")
+                + " See cyanrip --help.")
         if not re.search(rf"(?m)^{re.escape(want)}$", text):
             fail(f"acoustid_key_withheld: no line {want!r}")
+
+    # `--acoustid-key=KEY` is the option since `.37` (S28): taken, and its
+    # value withheld from the invocation in stdout and the record as the
+    # spaced form's is
+    record = WORK / "akey-eq.json"
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-I",
+                    "--diagnostics", record, f"--acoustid-key={key}")
+    body = record.read_text(encoding="utf-8") if record.exists() else ""
+    if ec != 0:
+        fail(f"acoustid_key_withheld: --acoustid-key=KEY exited {ec}, wanted 0")
+    if key in text or key in body:
+        fail("acoustid_key_withheld: --acoustid-key=KEY left the key in "
+             f"{'stdout' if key in text else 'the record'}")
+    if ' --acoustid-key=[withheld]"' not in body:
+        fail("acoustid_key_withheld: the record of --acoustid-key=KEY does not "
+             "end its invocation with --acoustid-key=[withheld]")
 
     # CYANRIP_ACOUSTID_KEY, which no process list shows, is read: its value,
     # without the trailing space and line break a file read into it can
@@ -2725,7 +2893,7 @@ def sc_exit_codes():
     cases = [
         # (argv, expected exit, a string the output must contain)
         (("-d", str(WORK / "nonexistent.cue"), "-I", "-N", "-A", "-U"), 74, None),
-        (("--no-such-flag",), 64, "Unable to parse command line argument"),
+        (("--no-such-flag",), 64, "Unknown option --no-such-flag."),
         (("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
           "-o", "flac", "-D", WORK / "out_ec", "-F", "{track}", "-t", "99"),
          64, "Invalid track number 99"),
@@ -5676,10 +5844,11 @@ def sc_disc_isrc_line():
     # Its help says so, the qualifier the malformed codes above need: `is
     # always used` was more than the rip does (US-47, our round 43 lap 1 S5)
     _, helptext = crip("--help")
-    rows = [ln for ln in helptext.splitlines() if ln.lstrip().startswith("--prefer-disc-isrc")]
-    if len(rows) != 1 or "where it is valid ISO 3901" not in rows[0] or "always" in rows[0]:
-        fail(f"disc_isrc_line: --help's --prefer-disc-isrc row is {rows}; want one "
-             f"saying the disc's ISRC is used where it is valid ISO 3901, not always")
+    row = help_words(helptext).get("--prefer-disc-isrc", (None, ""))[1]
+    if "where it is valid ISO 3901" not in row or "always" in row:
+        fail(f"disc_isrc_line: --help's --prefer-disc-isrc row is {row!r}; want "
+             f"one saying the disc's ISRC is used where it is valid ISO 3901, "
+             f"not always")
     if not any(passed.get(n) and usable.get(n) and passed[n] != usable[n]
                and results.get("plain", {}).get(n) == usable[n]
                for n in tracks):
@@ -6407,7 +6576,7 @@ def sc_diagnostics():
         if a.get("exit_code") != 64 or ec != 64:
             fail(f"diagnostics: argfail exited {ec} and recorded exit_code "
                  f"{a.get('exit_code')!r}; a flag this build lacks is 64")
-        if not any("Unable to parse command line argument" in m
+        if not any("Unknown option --not-a-real-flag." in m
                    for m in a.get("messages", [])):
             fail(f"diagnostics: genopt's own error is not in the record: "
                  f"{a.get('messages')}")
@@ -8029,16 +8198,19 @@ def sc_timestamp_offset():
     import datetime
 
     stamps = {}
+    # One folder per zone. Each was named by its zone's first letter, and both
+    # zones start with A, so the two rips shared one folder until .37's
+    # refusal to overwrite (S33) refused the second.
     for zone in ("America/Los_Angeles", "Asia/Kolkata"):
         env = dict(os.environ, TZ=zone)
+        folder = WORK / f"tz_{zone.replace('/', '_')}"
         ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                     "-P", "0", "-o", "flac", "-D", WORK / f"tz_{zone[0]}",
+                     "-P", "0", "-o", "flac", "-D", folder,
                      "-L", "log", "-M", "sheet", env=env)
         if ec != 0:
             fail(f"timestamp_offset: rip under TZ={zone} exited {ec}")
             return
-        log = (WORK / f"tz_{zone[0]}" / "log.log").read_text(encoding="utf-8",
-                                                             errors="replace")
+        log = (folder / "log.log").read_text(encoding="utf-8", errors="replace")
         line = [l for l in log.splitlines() if l.startswith("Ripping finished at")]
         if not line:
             fail(f"timestamp_offset: no completion timestamp under TZ={zone}")
@@ -9640,6 +9812,306 @@ def sc_failed_reads():
                  f"are {fr[:2]!r}")
 
 
+def _crip_on_terminal(args, cwd, cols=None):
+    """cyanrip with a pseudo-terminal as its stdout, as a person runs it:
+    (exit, text). Only where the platform has one. `cols` sets the terminal's
+    width before cyanrip starts."""
+    import pty
+    import select
+    master, slave = pty.openpty()
+    if cols:
+        import fcntl
+        import struct
+        import termios
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, cols, 0, 0))
+    p = subprocess.Popen([CRIP, *map(str, args)], stdout=slave, stderr=slave,
+                         stdin=subprocess.DEVNULL, cwd=cwd)
+    os.close(slave)
+    out = b""
+    while True:
+        ready, _, _ = select.select([master], [], [], 60)
+        if not ready:
+            break
+        try:
+            chunk = os.read(master, 65536)
+        except OSError:
+            break
+        if not chunk:
+            break
+        out += chunk
+    p.wait(timeout=60)
+    os.close(master)
+    return p.returncode, out.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def sc_help_and_argument_forms():
+    """--HELP'S LAYOUT, THE ARGUMENT ERRORS AND THE GNU FORMS, AS `.37` HAS THEM.
+
+    Our round 44 lap 3 S26 to S28, accepted in Platterpus's lap 4 S8 (UX F11,
+    F12, F14 and F15). Read from the binary, never from genopt.h:
+
+    - --help opens with the usage line and the two examples, puts -h and -v
+      under a heading, each option's words under it, ends by pointing at the
+      README, prints no `(default: false)`, -b's default in %g and none for
+      -s; it wraps to 80 columns on a pipe and to a terminal's own width.
+    - Each refusal names the flag as typed and ends `See cyanrip --help.`, at
+      64, as S27 and S28 give it; a refused `--name=value` withholds the value.
+    - `--name=value`, grouped switches and `--` each do what the spelled-out
+      form does: the header and the record are compared, not the exit alone.
+    """
+    _, helptext = crip("--help")
+    lines = helptext.splitlines()
+    head = ["Usage: cyanrip [options]", "", "Examples:", "    cyanrip -s 6"]
+    if lines[:4] != head:
+        fail(f"help_and_argument_forms: --help opens {lines[:4]}, want {head}")
+    if "    cyanrip -N -s 6 -o flac,mp3" not in lines:
+        fail("help_and_argument_forms: --help lacks S26's second example")
+    if lines[-1] != "Naming schemes and the rest: see the README.":
+        fail(f"help_and_argument_forms: --help ends {lines[-1]!r}")
+    if "General options:" not in lines:
+        fail("help_and_argument_forms: -h and -v have no heading")
+    if "(default: false)" in helptext:
+        fail("help_and_argument_forms: a switch still prints (default: false)")
+    words = help_words(helptext)
+    if not words.get("--bitrate", (0, ""))[1].endswith("(default: 256)"):
+        fail(f"help_and_argument_forms: -b reads {words.get('--bitrate')}")
+    if "(default:" in words.get("--offset", (0, "(default:"))[1]:
+        fail(f"help_and_argument_forms: -s prints a default: {words.get('--offset')}")
+    # Wider than the width only where one word is: the scheme defaults. At a
+    # terminal only where the platform has one, as sc_terminal_only_lines.
+    narrow = (_crip_on_terminal(["--help"], WORK, cols=60)[1]
+              if hasattr(os, "openpty") else None)
+    if narrow is None:
+        print("UNPROBED: help_and_argument_forms: no pseudo-terminal here, so "
+              "--help's wrap to a terminal's width is not read")
+    for width, text in ((80, helptext), (60, narrow)):
+        if text is None:
+            continue
+        long_lines = [ln for ln in text.splitlines() if len(ln) > width
+                      and " " in ln.strip() and not ln.startswith("    cyanrip")
+                      and not ln.startswith("        Rip the disc")]
+        if long_lines:
+            fail(f"help_and_argument_forms: at {width} columns, {long_lines[:2]}")
+    # seam-commands.md §1b's second column is titled as --help's words, and
+    # until `.37` nothing held it to them: each row's cell is compared
+    sc = (ROOT / "docs" / "seam-commands.md").read_text(encoding="utf-8")
+    b = re.search(r"(?ms)^## 1b\. .*?(?=^## )", sc)
+    quoted = 0
+    for row in re.finditer(r"^\| (`[^|]*`) \| ((?:[^|\\]|\\.)*?) \| ",
+                           b.group(0) if b else "", re.M):
+        flag = next((f for f in re.findall(r"`(-[^`]+)`", row.group(1))
+                     if f.startswith("--")), None)
+        if flag in words:
+            quoted += 1
+            cell = row.group(2).replace("\\|", "|")
+            if cell != words[flag][1]:
+                fail(f"help_and_argument_forms: seam-commands.md §1b quotes "
+                     f"{flag} as {cell!r}; --help says {words[flag][1]!r}")
+    if quoted < 20:
+        fail(f"help_and_argument_forms: only {quoted} §1b rows read")
+    if narrow is not None and (narrow == helptext or help_words(narrow) != words):
+        fail("help_and_argument_forms: at 60 columns --help did not rewrap, or "
+             "its words changed with the width")
+
+    # Each refusal, exactly, at 64
+    for args, line in (
+            (["-s", "abc"], '-s: "abc" is not a whole number.'),
+            (["--offset=abc"], '--offset: "abc" is not a whole number.'),
+            (["-b", "x"], '-b: "x" is not a number.'),
+            (["-s", "1048577"], "-s: 1048577 is outside -1048576 to 1048576."),
+            (["--bitrate", "10001"], "--bitrate: 10001 is outside 0 to 10000."),
+            (["-r"], "-r needs a value."),
+            (["--bogus"], "Unknown option --bogus."),
+            (["--ofset", "6"], "Unknown option --ofset. Did you mean --offset?"),
+            (["--ofset=6"], "Unknown option --ofset=[withheld]. Did you mean --offset?"),
+            (["-NAs", "6"], "-NAs: -s takes a value, so it cannot be grouped."),
+            (["-NAy"], "Unknown option -NAy."),
+            (["--hdcd=yes"], "--hdcd takes no value."),
+            (["image.cue"], 'Unexpected argument "image.cue": cyanrip takes no file arguments.'),
+            (["--", "-I"], 'Unexpected argument "-I": cyanrip takes no file arguments.'),
+            (["-P", "4"], "-P: 4 is outside 0 to 3."),
+            (["--paranoia", "x"], '--paranoia: "x" is not a whole number.'),
+            (["-o", "mp9"], '-o: "mp9" is not a format cyanrip writes; -o help lists them.'),
+            (["--outputs=mp9"], '--outputs: "mp9" is not a format cyanrip writes; -o help lists them.')):
+        ec, out = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", *args)
+        want = line + " See cyanrip --help."
+        if ec != 64 or want not in out.splitlines():
+            fail(f"help_and_argument_forms: {args} exited {ec}, want 64 and "
+                 f"{want!r}; got {out.strip().splitlines()[-1:]}")
+
+    # Each GNU form does what its spelled-out form does
+    def header(*args):
+        rec = WORK / f"gnu-{len(list(WORK.glob('gnu-*.json')))}.json"
+        ec, out = crip("-d", WORK / "basic.cue", "-I", "-P", "0",
+                       "--diagnostics", rec, *args)
+        keep = [ln for ln in out.splitlines()
+                if re.match(r"(Offset|MusicBrainz|AccurateRip|Paranoia level|"
+                            r"Outputs|Album Art|Speed):", ln)]
+        return ec, keep, rec.exists()
+    spelled = header("-N", "-A", "-U", "-s", "6", "-o", "flac,wav")
+    for args in (["-NAU", "--offset=6", "--outputs=flac,wav"],
+                 ["-UNA", "--offset", "6", "-o", "flac,wav", "--"],
+                 ["-N", "-AU", "-s", "6", "--outputs=flac,wav", "--"]):
+        got = header(*args)
+        if got != spelled or spelled[0] != 0 or not spelled[1]:
+            fail(f"help_and_argument_forms: {args} gave {got}, where the "
+                 f"spelled-out form gave {spelled}")
+    rec = WORK / "gnu-eq.json"
+    ec, _ = crip("-d", WORK / "basic.cue", "-I", "-NAU", f"--diagnostics={rec}")
+    if ec != 0 or not rec.exists():
+        fail(f"help_and_argument_forms: --diagnostics=PATH exited {ec} or wrote "
+             "no record")
+
+
+def sc_terminal_only_lines():
+    """F5 AND F6: AT A TERMINAL WITH NO --consumer, STDOUT LEAVES OUT THE RECORD'S
+    LINES A PERSON CANNOT ACT ON, AND THE LOG KEEPS EVERY ONE.
+
+    Our round 44 lap 3 S22, accepted in Platterpus's lap 4 S8, for `.37`.
+    Left out: `Handshake:` and `Consumer:` with their qualifier lines, the
+    `Pregap searches:` block, and libavfilter's loudness block (`Summary:` to
+    `True peak:`) after each track and the album. A pipe, which is how any
+    program reads cyanrip, and any --consumer get every line as before, which
+    the rest of this suite holds through crip()'s pipe. Checked here on a
+    pseudo-terminal, against the log of the same rip.
+    """
+    if not hasattr(os, "openpty"):
+        skip("terminal_only_lines: this platform has no pseudo-terminal")
+    held = (r"^Handshake:", r"^Consumer:", r"^Pregap searches:", r"^Summary:",
+            r"^  True peak:", r"^                \((declared|not declared|reported)")
+
+    def counts(text):
+        return {h: len(re.findall(h, text, re.M)) for h in held}
+
+    ec, tty = _crip_on_terminal(["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                                 "-o", "flac", "-D", "tt_plain", "-F", "{track}",
+                                 "-L", "log"], WORK)
+    log = WORK / "tt_plain" / "log.log"
+    in_log = counts(log.read_text(encoding="utf-8")) if log.exists() else {}
+    on_tty = counts(tty)
+    if ec != 0 or any(on_tty.values()):
+        fail(f"terminal_only_lines: at a terminal with no --consumer (exit {ec}) "
+             f"stdout still has {[h for h, n in on_tty.items() if n]}")
+    for h in held:
+        if not in_log.get(h):
+            fail(f"terminal_only_lines: the log has no {h!r} line, so this rip "
+                 f"tests nothing for it or the log lost it")
+
+    ec, tty = _crip_on_terminal(["-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                                 "--consumer", "suite/1", "-o", "flac",
+                                 "-D", "tt_consumer", "-F", "{track}", "-L", "log"], WORK)
+    log = WORK / "tt_consumer" / "log.log"
+    want = counts(log.read_text(encoding="utf-8")) if log.exists() else None
+    if ec != 0 or counts(tty) != want:
+        fail(f"terminal_only_lines: with --consumer at a terminal stdout has "
+             f"{counts(tty)}, the log {want}; every line should reach both")
+
+
+def sc_output_folders():
+    """F8: AFTER `Rip completed:`, EACH FORMAT'S FOLDER THE RIP WROTE INTO.
+
+    Our round 44 lap 3 S23, accepted in Platterpus's lap 4 S8, for `.37`:
+    one `Output folder:  <path>` per output format whose folder the rip made a
+    file in, in -o's order, between `Rip completed:` and `Ripping finished
+    at`. Checked against the disc: each named folder exists and holds that
+    format's track files. -J writes the cue sheet, so it names its folder; a
+    refusal and -I make no file, so they name none.
+    """
+    out = "of [{format}]"
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac,wav", "-D", out, "-F", "{track}", "-L", "log",
+                    cwd=WORK)
+    lines = text.splitlines()
+    try:
+        done = next(i for i, ln in enumerate(lines) if ln.startswith("Rip completed:"))
+    except StopIteration:
+        fail(f"output_folders: no `Rip completed:` line (exit {ec})")
+        return
+    got = lines[done + 1:done + 3]
+    want = ["Output folder:  of [FLAC]", "Output folder:  of [WAV]"]
+    if ec != 0 or got != want or not lines[done + 3].startswith("Ripping finished at"):
+        fail(f"output_folders: after `Rip completed:` the footer has "
+             f"{lines[done + 1:done + 4]!r}, want {want!r} then `Ripping finished at`")
+    for line, ext in zip(want, ("flac", "wav")):
+        folder = WORK / line.split("  ", 1)[1]
+        if sorted(p.name for p in folder.glob(f"*.{ext}")) != [f"1.{ext}", f"2.{ext}"]:
+            fail(f"output_folders: {folder} does not hold the rip's .{ext} files")
+
+    for tag, args, want_lines in (
+            ("-J", ("-J", "-D", "of_cue"), ["Output folder:  of_cue"]),
+            ("refusal", ("-l", "9", "-D", "of_refused"), []),
+            ("-I", ("-I",), [])):
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                        *args, cwd=WORK)
+        got = [ln for ln in text.splitlines() if ln.startswith("Output folder:")]
+        if got != want_lines:
+            fail(f"output_folders: {tag} (exit {ec}) prints {got!r}, want {want_lines!r}")
+
+
+def sc_naming_scheme_warning():
+    """F18: A SCHEME'S TAG WITH NO VALUE IS SAID, ONCE, AND THE RIP GOES ON.
+
+    Our round 44 lap 3 S29, which amends our lap 1 S24 to a warning, accepted
+    in Platterpus's lap 4 S8, for `.37`. The tag is still written as its own
+    name, as it always was, so the folder on disk carries `nosuchtag`; the
+    warning is printed once although two tracks render the scheme, and a
+    scheme whose every tag has a value prints none.
+    """
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac", "-D", "nw {nosuchtag}", "-F", "{track}",
+                    "-L", "log", cwd=WORK)
+    want = ('Naming scheme: {nosuchtag} has no value in this rip\'s tags, '
+            'so it is written as "nosuchtag".')
+    got = [ln for ln in text.splitlines() if ln.startswith("Naming scheme:")]
+    log = WORK / "nw nosuchtag" / "log.log"
+    in_log = [ln for ln in log.read_text(encoding="utf-8").splitlines()
+              if ln.startswith("Naming scheme:")] if log.exists() else None
+    if ec != 0 or got != [want] or in_log != [want]:
+        fail(f"naming_scheme_warning: exit {ec}; stdout has {got!r} and the log "
+             f"{in_log!r}, want {want!r} once in each, beside the folder written "
+             f"as `nw nosuchtag`")
+    ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                    "-o", "flac", "-D", "nw2 {format}", "-F", "{track}", cwd=WORK)
+    if ec != 0 or any(ln.startswith("Naming scheme:") for ln in text.splitlines()):
+        fail(f"naming_scheme_warning: a scheme whose tags all have values "
+             f"warned, or exited {ec}")
+
+
+def sc_no_progress():
+    """F26 AS --no-progress: NO PROGRESS LINE, EVERY OTHER LINE AS BEFORE.
+
+    Our round 44 lap 3 S34, which amends our lap 1 S24 from `-q`, accepted in
+    Platterpus's lap 4 S8, for `.37`. The progress line is drawn with `\\r` on
+    stdout only, so stdout is split at each `\\r` as a terminal shows it: with
+    the flag no `progress -` line is drawn, and every other line, blank ones
+    included, is the same as a rip without it, the times and the invocation
+    apart.
+    """
+    def rip(tag, extra):
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                        *extra, "-o", "pcm", "-D", f"np_{tag}", "-F", "{track}",
+                        cwd=WORK)
+        moving = re.compile(r"^(Invoked as:|Ripping (started|finished) at|"
+                            r"\s+(Extraction speed|Elapsed|Kept read began):|"
+                            r"\s+CREATION_TIME:)")
+        lines = [ln.replace(f"np_{tag}", "np_X")
+                 for ln in text.replace("\r", "\n").split("\n")]
+        return ec, [ln for ln in lines if not moving.match(ln)]
+
+    ec1, plain = rip("on", [])
+    ec2, quiet = rip("off", ["--no-progress"])
+    drawn = [ln for ln in plain if " progress - " in ln]
+    if not drawn:
+        fail("no_progress: a rip without the flag drew no progress line, so "
+             "nothing here tests its absence")
+    if any(" progress - " in ln for ln in quiet):
+        fail("no_progress: --no-progress still drew a progress line")
+    rest = [ln for ln in plain if " progress - " not in ln]
+    if ec1 != 0 or ec2 != 0 or rest != quiet:
+        diff = [ln for ln in difflib.unified_diff(rest, quiet, lineterm="")][:8]
+        fail(f"no_progress: exits {ec1}, {ec2}; the other lines differ: {diff}")
+
+
 def sc_open_and_offset_hints():
     """A CAUSE AND A NEXT STEP AFTER A FAILED OPEN AND AN UNSET OFFSET (F1, F3).
 
@@ -9697,6 +10169,115 @@ def sc_open_and_offset_hints():
         fail(f"open_and_offset_hints: an unset offset on a drive exits {ec} and "
              f"prints {lines[at[0]:at[0] + 2] if at else 'no gate'!r}, want the "
              f"gate then {hint!r} at 64")
+
+
+def sc_read_c2():
+    """--READ-C2 READS EACH SECTOR WITH ITS C2 POINTERS, AND THE AUDIO IS UNCHANGED.
+
+    Our round 44 lap 3 S17, accepted in Platterpus's lap 4 S8; *Needs a
+    drive* HW-1, since a drive's answer is its own. An image driver runs no
+    READ CD, so tests/imagecap.c reports the image as a drive and
+    tests/badsector.c answers READ CD with C2 bits, flagging bytes 0, 7 and
+    2351 of the sectors CRIP_C2_FLAG_LSNS names, or refusing the form. Read
+    against those, not against what cyanrip says it did:
+
+    - without --diagnostics, refused at 64 by name;
+    - on a plain image, the header's `unknown (image)` and the record's
+      three fields null: nothing is sent;
+    - under the flag, the header's S17 line, and each c2_reads entry's
+      offsets exactly the flagged bytes in its read, with at least one
+      entry; c2_refused_reads 0;
+    - refused, no entry, and c2_refused_reads the shim's count of calls;
+    - each with the same audio, byte for byte, as the same rip without the
+      flag, and the shim asked nothing without it.
+    """
+    needs_preload_shim("read_c2")
+    ec, out = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "--read-c2")
+    line = "--read-c2 needs --diagnostics: the C2 pointers are kept only in the record!"
+    if ec != 64 or line not in out.splitlines():
+        fail(f"read_c2: without --diagnostics exited {ec}; want 64 and {line!r}")
+
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    bad = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not cap or not Path(cap).exists() or not bad or not Path(bad).exists():
+        fail(f"read_c2: a shim was not built or not passed ({cap!r}, {bad!r})")
+        return
+    flagged_lsns = (100, 101, 300)
+
+    def rip_c2(tag, flag, mode=None, drive=True):
+        out = WORK / f"out_c2_{tag}"
+        shutil.rmtree(out, ignore_errors=True)
+        rec = WORK / f"c2_{tag}.json"
+        calls = WORK / f"c2_{tag}.calls"
+        calls.unlink(missing_ok=True)
+        env = dict(os.environ, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if drive:
+            env.update(LD_PRELOAD=f"{cap}:{bad}", CRIP_IMAGE_AS_DRIVE="1",
+                       CRIP_C2_OUT=str(calls),
+                       CRIP_C2_FLAG_LSNS=",".join(map(str, flagged_lsns)))
+            if mode:
+                env["CRIP_C2_MODE"] = mode
+        # Track 1 alone, where the flagged sectors are: read as a drive, the
+        # last track's read asks for a sector past the image's end, with or
+        # without the flag
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                        "-P", "0", "-o", "wav", "-D", out, "-F", "{track}", "-l", "1",
+                        "--diagnostics", rec, *(["--read-c2"] if flag else []),
+                        env=env)
+        c2 = [ln for ln in text.splitlines() if ln.startswith("C2 errors:")]
+        state = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"] \
+            if rec.exists() else []
+        audio = {f.name: f.read_bytes() for f in out.glob("*.wav")}
+        n_calls = (len(calls.read_text(encoding="utf-8").splitlines())
+                   if calls.exists() else 0)
+        return ec, c2, state, audio, n_calls
+
+    ec, c2, state, audio_img, _ = rip_c2("image", True, drive=False)
+    if ec != 0 or c2 != ["C2 errors:      unknown (image)"]:
+        fail(f"read_c2: on an image exited {ec} with {c2}")
+    if any(s.get(k) is not None for s in state
+           for k in ("c2_reads", "c2_reads_dropped", "c2_refused_reads")) or not state:
+        fail(f"read_c2: an image's record is not null for C2: {state}")
+
+    ec, c2, state, audio_plain, n_calls = rip_c2("plain", False, mode="flag")
+    if ec != 0 or len(audio_plain) != 1 or n_calls:
+        fail(f"read_c2: without the flag exited {ec}, {len(audio_plain)} files, "
+             f"{n_calls} C2 reads asked")
+    if any(s.get("c2_reads") is not None for s in state):
+        fail("read_c2: without the flag the record has c2_reads")
+
+    ec, c2, state, audio_flag, n_calls = rip_c2("flag", True, mode="flag")
+    want_line = ("C2 errors:      read with each sector (--read-c2); positions "
+                 "in the --diagnostics record")
+    if ec != 0 or c2 != [want_line]:
+        fail(f"read_c2: under the flag exited {ec} with {c2}")
+    if audio_flag != audio_plain:
+        fail("read_c2: the audio under --read-c2 differs from the rip without it")
+    entries = [e for s in state for e in (s.get("c2_reads") or [])]
+    if not entries or n_calls == 0:
+        fail(f"read_c2: no c2_reads entry ({entries}), {n_calls} reads asked")
+    for e in entries:
+        want = [(f - e["lsn"]) * 2352 + b for f in flagged_lsns
+                if e["lsn"] <= f < e["lsn"] + e["sectors"] for b in (0, 7, 2351)]
+        if e["flagged"] != want or e["flagged_total"] != len(want) or not want:
+            fail(f"read_c2: entry {e} flags {e['flagged']}, want {want}")
+    seen = {e["lsn"] + o // 2352 for e in entries for o in e["flagged"]}
+    if seen != set(flagged_lsns):
+        fail(f"read_c2: the entries flag sectors {sorted(seen)}, want {flagged_lsns}")
+    read = [s for s in state if s.get("audio_ripped")]
+    if len(read) != 1 or any(s.get("c2_refused_reads") != 0 or
+                             s.get("c2_reads_dropped") != 0 for s in read):
+        fail(f"read_c2: counts not 0 where every read was answered: {state}")
+
+    ec, c2, state, audio_ref, n_calls = rip_c2("refuse", True, mode="refuse")
+    if ec != 0 or audio_ref != audio_plain:
+        fail(f"read_c2: refused, exited {ec} or the audio differs")
+    refused = sum(s.get("c2_refused_reads") or 0 for s in state)
+    if any(s.get("c2_reads") for s in state) or not n_calls or refused != n_calls:
+        fail(f"read_c2: refused, the record counts {refused} refusals and "
+             f"{[s.get('c2_reads') for s in state]} entries; the shim was "
+             f"asked {n_calls} times")
 
 
 def sc_lock_tray():
@@ -10370,7 +10951,8 @@ def sc_reread_time_limit():
         fail("reread_time_limit: a line names the repeat limit, which the "
              "reads never reached")
     for args, why, said in ((["-Z", "0"], "without -Z", "--reread-time-limit needs -Z"),
-                            (["-Z", "2", "--reread-time-limit", "0"], "at 0", "not in [1:")):
+                            (["-Z", "2", "--reread-time-limit", "0"], "at 0",
+                             "--reread-time-limit: 0 is outside 1 to")):
         extra = [] if "--reread-time-limit" in args else ["--reread-time-limit", "5"]
         ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U",
                         *args, *extra)
@@ -10721,7 +11303,8 @@ def sc_reread_until_accuraterip():
     line names an overrule.
     """
     for args, why, said in ((["-Z", "0"], "without -Z", "--reread-until-accuraterip needs -Z"),
-                            (["-Z", "2", "--reread-until-accuraterip", "0"], "at 0", "not in [1:")):
+                            (["-Z", "2", "--reread-until-accuraterip", "0"], "at 0",
+                             "--reread-until-accuraterip: 0 is outside 1 to")):
         extra = [] if "--reread-until-accuraterip" in args else ["--reread-until-accuraterip", "2"]
         ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U",
                         *args, *extra)

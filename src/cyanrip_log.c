@@ -30,6 +30,7 @@
 
 #include "cyanrip_encode.h"
 #include "cyanrip_log.h"
+#include "os_compat.h"
 #include "handshake_state.h"
 #include "fun512.h"
 #include "accurip.h"
@@ -1401,6 +1402,8 @@ static void crip_log_identity(cyanrip_ctx *ctx)
      * printed no suffix at all, so the strongest claim in the line was made by
      * omission -- the `Cache defeat:` defect exactly inverted, where a reader
      * who greps the field is entitled to believe more than we established. */
+    /* For the record, not for a person at a terminal (S22) */
+    cyanrip_log_hold_stdout(ctx, 1);
     cyanrip_log(ctx, 0, "Handshake:      %s%s\n", HANDSHAKE_STATE,
                 HANDSHAKE_RELEASED ? " -- released build"
                                    : " -- NOT a released build");
@@ -1426,6 +1429,7 @@ static void crip_log_identity(cyanrip_ctx *ctx)
                                           : "not identified (no --consumer given)");
     if (ctx->settings.consumer_id)
         cyanrip_log(ctx, 0, "                (reported by the caller, not verified by cyanrip)\n");
+    cyanrip_log_hold_stdout(ctx, 0);
 }
 
 void cyanrip_log_start_report(cyanrip_ctx *ctx)
@@ -1489,7 +1493,8 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
     cyanrip_log(ctx, 0, "C2 errors:      %s\n",
                 crip_c2_text(ctx->is_image,
                              !!(ctx->rcap & CDIO_DRIVE_CAP_ERROR),
-                             !!(ctx->rcap & CDIO_DRIVE_CAP_READ_C2_ERRS)));
+                             !!(ctx->rcap & CDIO_DRIVE_CAP_READ_C2_ERRS),
+                             ctx->read_c2_active));
     cyanrip_log(ctx, 0, "Accurate stream: %s\n", crip_accurate_stream_text(ctx->accurate_stream));
     char recordable[64];
     cyanrip_log(ctx, 0, "Recordable:     %s\n",
@@ -1810,6 +1815,26 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "Rip completed:  yes (%i of %i tracks)\n",
                     ctx->tracks_completed, ctx->nb_tracks);
 
+    /* F8, our round 44 lap 3 S23: each format's folder the rip made a file
+     * in, in -o's order: the folder its log is written to, which is the
+     * one -D names. None where no file was made, as under -I or a refusal. */
+    for (int i = 0; i < ctx->settings.outputs_num; i++) {
+        const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[i]];
+        int written = 0;
+        for (int k = 0; k < ctx->nb_folders_written; k++)
+            written |= ctx->folders_written[k] == fmt;
+        if (!written)
+            continue;
+        char *log_path = crip_get_path(ctx, CRIP_PATH_LOG, 0, fmt, NULL);
+        if (!log_path)
+            continue;
+        char *sep = strrchr(log_path, OS_DIR_CHAR);
+        if (sep)
+            *sep = '\0';
+        cyanrip_log(ctx, 0, "Output folder:  %s\n", sep ? log_path : ".");
+        av_free(log_path);
+    }
+
     cyanrip_log(ctx, 0, "Ripping finished at %s\n", t_s);
 }
 
@@ -1979,6 +2004,9 @@ fail:
 static cyanrip_ctx *av_global_ctx = NULL;
 static int av_max_log_level = AV_LOG_QUIET;
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
+/* See cyanrip_log_hold_stdout() */
+static int crip_stdout_held;
+static int crip_stdout_tty = -1;
 
 /* Everything printed before the logfile exists, kept so it can be replayed into
  * it the moment it opens.
@@ -2087,7 +2115,8 @@ static av_printf_format(3, 0) void av_log_capture(void *ptr, int lvl,
         }
     }
 
-    crip_stdout_put(msg.str, msg.len);
+    if (!crip_stdout_held)
+        crip_stdout_put(msg.str, msg.len);
     av_bprint_finalize(&msg, NULL);
 
     /* The flush cyanrip_vlog() does and this function did not. Capture is
@@ -2125,6 +2154,25 @@ void cyanrip_set_av_log_capture(cyanrip_ctx *ctx, int enable,
         av_max_log_level = AV_LOG_QUIET;
     }
 
+    pthread_mutex_unlock(&log_lock);
+}
+
+/* F5 AND F6, OUR ROUND 44 LAP 3 S22: LINES FOR A PERSON AT A TERMINAL ONLY.
+ *
+ * While held, stdout leaves a message out and the log file, the diagnostics
+ * record and the replay of early output keep it, so nothing is lost from the
+ * record. It holds only when stdout is a terminal and no --consumer was given:
+ * a pipe, which is how any program reads cyanrip, and every caller that names
+ * itself get every line on stdout as before. The callers that hold it are the
+ * identity lines a person cannot act on (`Handshake:`, `Consumer:` and their
+ * qualifiers), the `Pregap searches:` block and libavfilter's loudness block
+ * after each track and the album. */
+void cyanrip_log_hold_stdout(cyanrip_ctx *ctx, int hold)
+{
+    if (crip_stdout_tty < 0)
+        crip_stdout_tty = !!isatty(CRIP_STDOUT_FD);
+    pthread_mutex_lock(&log_lock);
+    crip_stdout_held = hold && crip_stdout_tty && ctx && !ctx->settings.consumer_id;
     pthread_mutex_unlock(&log_lock);
 }
 
@@ -2169,7 +2217,8 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
     if (!reached_a_logfile)
         crip_early_append(msg.str, msg.len);
 
-    crip_stdout_put(msg.str, msg.len);
+    if (!crip_stdout_held)
+        crip_stdout_put(msg.str, msg.len);
 
     pthread_mutex_unlock(&log_lock);
 

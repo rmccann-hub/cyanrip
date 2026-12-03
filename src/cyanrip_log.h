@@ -56,5 +56,9 @@ void cyanrip_log(cyanrip_ctx *ctx, int verbose, const char *format, ...)
  * including the "Unable to parse command line argument: -V" that once read to
  * a consumer as "cyanrip is not installed" -- reached the terminal and nothing
  * else. */
+/* While held, at a terminal with no --consumer only, stdout leaves out what
+ * is logged; the log file keeps every line (S22; cyanrip_log.c says why). */
+void cyanrip_log_hold_stdout(cyanrip_ctx *ctx, int hold);
+
 void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
                   va_list args) av_printf_format(3, 0);

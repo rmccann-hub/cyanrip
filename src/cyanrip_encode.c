@@ -423,11 +423,17 @@ static AVCodecContext *setup_out_avctx(cyanrip_ctx *ctx, AVFormatContext *avf,
 static void cyanrip_free_filt_ctx(cyanrip_ctx *ctx, cyanrip_filt_ctx *filt_ctx, int capture)
 {
     if (filt_ctx->graph) {
-        if (capture)
+        /* libavfilter's loudness block goes to the log, and to a terminal
+         * only through a pipe or with --consumer (our round 44 lap 3 S22) */
+        if (capture) {
+            cyanrip_log_hold_stdout(ctx, 1);
             cyanrip_set_av_log_capture(ctx, 1, AV_LOG_INFO);
+        }
         avfilter_graph_free(&filt_ctx->graph);
-        if (capture)
+        if (capture) {
             cyanrip_set_av_log_capture(ctx, 0, 0);
+            cyanrip_log_hold_stdout(ctx, 0);
+        }
     }
 }
 
@@ -1605,7 +1611,18 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
         goto fail;
     }
 
-    /* Open for writing */
+    /* Open for writing; S33's third stage (cyanrip_main.c, at
+     * crip_refuse_existing()): a name that took what this track's read set */
+    if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
+                                ctx->files_written, filename)) {
+        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                    "the rip stops at this track. Pass --overwrite-existing "
+                    "to replace it, or choose another folder with -D.\n", filename);
+        ctx->overwrite_refused = 1;
+        ret = AVERROR(EEXIST);
+        goto fail;
+    }
+    cyanrip_note_written(&ctx->files_written, filename);
     ret = avio_open(&s->avf->pb, ffpath, AVIO_FLAG_WRITE);
     if (ret < 0) {
         cyanrip_log(ctx, 0, "Couldn't open %s: %s! Invalid folder name? Try -D <folder>.\n", filename, av_err2str(ret));

@@ -68,7 +68,8 @@ BUILTIN = {"help": "h", "version": "v"}
 
 TABLE = re.compile(r'GEN_OPT_(?!INIT|SEC)[A-Z_]+\(opts_list,\s*[^,]+,\s*'
                    r'(\w+),\s*"(\w?)"')
-HELP = re.compile(r"^\s+--([a-z0-9-]+)(?: \(-(.)\))?:", re.M)
+# An option's own line, four spaces in; its words are under it since `.37`
+HELP = re.compile(r"^ {4}--([a-z0-9-]+)(?: \(-(.)\))?:", re.M)
 
 failures = []
 

@@ -80,6 +80,21 @@
  *
  *   CRIP_TRAY_RC  the driver_return_code_t to return, e.g. 0 or -1
  *   CRIP_TRAY_OUT the file each call's `prevent=N` line is appended to
+ *
+ * AND C2 ERROR POINTERS, AS A DRIVE ANSWERS READ CD WITH THEM. --read-c2 sends
+ * READ CD with C2 error bits through mmc_read_cd(), which an image driver
+ * cannot run. With CRIP_C2_MODE set, a call asking for C2 bits is answered
+ * here: `flag` reads the sectors' audio through the image driver, as the cdda
+ * layer's own read does, and appends each sector's 294 C2 bytes, all zero but
+ * for a sector CRIP_C2_FLAG_LSNS names, whose bits flag its bytes 0, 7 and
+ * 2351; `refuse` returns DRIVER_OP_ERROR, as a drive that refuses the form.
+ * A call that asks for no C2 bits, the pregap search's, is libcdio's own.
+ * Each answered call appends `lsn=N sectors=M` to CRIP_C2_OUT (our round 44
+ * lap 3 S17).
+ *
+ *   CRIP_C2_MODE       flag or refuse
+ *   CRIP_C2_FLAG_LSNS  the flagged sectors, comma-separated
+ *   CRIP_C2_OUT        the file each call's line is appended to
  */
 
 /* The build passes -D_FILE_OFFSET_BITS=64, under which glibc renames fopen
@@ -90,6 +105,7 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -206,6 +222,75 @@ int mmc_prevent_allow_medium_removal(const void *p_cdio, _Bool b_persistent,
         }
     }
     return atoi(rc);
+}
+
+/* libcdio's mmc_read_cd(), with void pointers as above */
+int mmc_read_cd(const void *p_cdio, void *p_buf, int32_t i_lsn,
+                int expected_sector_type, _Bool b_digital_audio_play,
+                _Bool b_sync, uint8_t header_codes, _Bool b_user_data,
+                _Bool b_edc_ecc, uint8_t c2_error_information,
+                uint8_t subchannel_selection, uint16_t i_blocksize,
+                uint32_t i_blocks);
+int mmc_read_cd(const void *p_cdio, void *p_buf, int32_t i_lsn,
+                int expected_sector_type, _Bool b_digital_audio_play,
+                _Bool b_sync, uint8_t header_codes, _Bool b_user_data,
+                _Bool b_edc_ecc, uint8_t c2_error_information,
+                uint8_t subchannel_selection, uint16_t i_blocksize,
+                uint32_t i_blocks)
+{
+    static int (*real)(const void *, void *, int32_t, int, _Bool, _Bool, uint8_t,
+                       _Bool, _Bool, uint8_t, uint8_t, uint16_t, uint32_t);
+    const char *mode = getenv("CRIP_C2_MODE");
+    if (!mode || !c2_error_information) {
+        if (!real)
+            real = (int (*)(const void *, void *, int32_t, int, _Bool, _Bool,
+                            uint8_t, _Bool, _Bool, uint8_t, uint8_t, uint16_t,
+                            uint32_t))dlsym(RTLD_NEXT, "mmc_read_cd");
+        return real ? real(p_cdio, p_buf, i_lsn, expected_sector_type,
+                           b_digital_audio_play, b_sync, header_codes,
+                           b_user_data, b_edc_ecc, c2_error_information,
+                           subchannel_selection, i_blocksize, i_blocks) : -2;
+    }
+
+    const char *out = getenv("CRIP_C2_OUT");
+    if (out) {
+        FILE *(*real_fopen)(const char *, const char *) = dlsym(RTLD_NEXT, "fopen");
+        FILE *f = real_fopen ? real_fopen(out, "a") : NULL;
+        if (f) {
+            fprintf(f, "lsn=%ld sectors=%lu\n", (long)i_lsn, (unsigned long)i_blocks);
+            fclose(f);
+        }
+    }
+    if (strcmp(mode, "flag") || i_blocksize != 2352 + 294)
+        return -1;   /* DRIVER_OP_ERROR */
+
+    int (*read_audio)(const void *, void *, int32_t, uint32_t) =
+        (int (*)(const void *, void *, int32_t, uint32_t))
+        dlsym(RTLD_NEXT, "cdio_read_audio_sectors");
+    uint8_t *audio = malloc((size_t)i_blocks * 2352);
+    if (!read_audio || !audio || read_audio(p_cdio, audio, i_lsn, i_blocks) != 0) {
+        free(audio);
+        return -1;
+    }
+    const char *flag = getenv("CRIP_C2_FLAG_LSNS");
+    for (uint32_t s = 0; s < i_blocks; s++) {
+        uint8_t *dst = (uint8_t *)p_buf + (size_t)s * i_blocksize;
+        memcpy(dst, audio + (size_t)s * 2352, 2352);
+        memset(dst + 2352, 0, 294);
+        for (const char *c = flag; c && *c;) {
+            char *end;
+            long lsn = strtol(c, &end, 10);
+            if (end == c)
+                break;
+            if (lsn == i_lsn + (long)s) {
+                dst[2352] = 0x81;        /* bytes 0 and 7 */
+                dst[2352 + 293] = 0x01;  /* byte 2351 */
+            }
+            c = *end == ',' ? end + 1 : end;
+        }
+    }
+    free(audio);
+    return 0;
 }
 
 FILE *fopen(const char *path, const char *mode)

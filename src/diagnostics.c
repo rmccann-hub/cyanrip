@@ -375,6 +375,41 @@ void crip_failed_read_add(cyanrip_track *t, const CRIPFailedRead *e)
     t->failed_reads_tail_next = (t->failed_reads_tail_next + 1) % CRIP_FAILED_READS_HALF;
 }
 
+/* Kept while there is room: the first CRIP_C2_READS_MAX reads, each with the
+ * first CRIP_C2_FLAGGED_MAX offsets of the `kept` given; the rest counted */
+void crip_c2_read_add(cyanrip_track *t, int32_t lsn, long sectors,
+                      const uint32_t *offsets, int kept, uint32_t nb_flagged)
+{
+    if (!t->c2_reads)
+        t->c2_reads = av_calloc(CRIP_C2_READS_MAX, sizeof(*t->c2_reads));
+    if (!t->c2_reads || t->nb_c2_reads >= CRIP_C2_READS_MAX) {
+        t->c2_reads_dropped++;
+        return;
+    }
+    CRIPC2Read *e = &t->c2_reads[t->nb_c2_reads];
+    kept = FFMIN(kept, CRIP_C2_FLAGGED_MAX);
+    e->flagged = av_malloc_array(FFMAX(kept, 1), sizeof(*e->flagged));
+    if (!e->flagged) {
+        t->c2_reads_dropped++;
+        return;
+    }
+    memcpy(e->flagged, offsets, kept * sizeof(*offsets));
+    e->lsn = lsn;
+    e->sectors = sectors;
+    e->nb_kept = kept;
+    e->nb_flagged = nb_flagged;
+    t->nb_c2_reads++;
+}
+
+void crip_c2_reads_free(cyanrip_track *t)
+{
+    for (int i = 0; i < t->nb_c2_reads; i++)
+        av_free(t->c2_reads[i].flagged);
+    av_freep(&t->c2_reads);
+    t->nb_c2_reads = 0;
+    t->c2_reads_dropped = t->c2_refused_reads = 0;
+}
+
 void crip_failed_reads_free(cyanrip_track *t)
 {
     av_freep(&t->failed_reads);
@@ -834,6 +869,36 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                  * for which reads those are and when the sense is the
                  * read's own. null, as the two above, for a track whose read
                  * never ran. */
+                /* /15, --read-c2 (our round 44 lap 3 S17). c2_reads is each
+                 * read whose C2 error pointers flagged a byte: its first
+                 * sector, how many sectors, each flagged byte's offset in the
+                 * read, at most CRIP_C2_FLAGGED_MAX, and flagged_total, all
+                 * of them. c2_reads_dropped counts those past
+                 * CRIP_C2_READS_MAX, and c2_refused_reads each read whose
+                 * C2 form did not complete, refused or failed by the drive
+                 * or with no memory for it, and was read again without it.
+                 * A flagged byte is what the drive's pointers say, not a
+                 * byte known to be wrong. All three null for a track not
+                 * read with C2 pointers: no --read-c2, a disc image, or a
+                 * read that never ran. See crip_read_audio_c2(). */
+                if (!t->read_attempted || !t->c2_read) {
+                    av_bprintf(&b, ",\"c2_reads\":null,\"c2_reads_dropped\":null"
+                                   ",\"c2_refused_reads\":null");
+                } else {
+                    av_bprintf(&b, ",\"c2_reads\":[");
+                    for (int k = 0; k < t->nb_c2_reads; k++) {
+                        const CRIPC2Read *e = &t->c2_reads[k];
+                        av_bprintf(&b, "%s{\"lsn\":%i,\"sectors\":%li,\"flagged\":[",
+                                   k ? "," : "", (int)e->lsn, e->sectors);
+                        for (int f = 0; f < e->nb_kept; f++)
+                            av_bprintf(&b, "%s%" PRIu32, f ? "," : "", e->flagged[f]);
+                        av_bprintf(&b, "],\"flagged_total\":%" PRIu32 "}", e->nb_flagged);
+                    }
+                    av_bprintf(&b, "],\"c2_reads_dropped\":%" PRIu64
+                                   ",\"c2_refused_reads\":%" PRIu64,
+                               t->c2_reads_dropped, t->c2_refused_reads);
+                }
+
                 if (!t->read_attempted) {
                     av_bprintf(&b, ",\"paranoia_all_reads\":null"
                                    ",\"error_positions\":null"
@@ -1040,7 +1105,9 @@ void crip_diag_write(void)
      *
      * /15 ADDS per track failed_reads and failed_reads_dropped, US-14 (our
      * round 44 lap 3 S16): each read the cdda layer failed, with the sense
-     * data libcdio held. Additions; the version moves for the same reason. */
+     * data libcdio held; and c2_reads, c2_reads_dropped and
+     * c2_refused_reads, --read-c2's (S17). Additions; the version moves for
+     * the same reason. */
     av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/15\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");

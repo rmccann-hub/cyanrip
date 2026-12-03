@@ -20,6 +20,7 @@
 
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include <libavutil/attributes.h>
 
@@ -82,6 +83,12 @@ void crip_error_pos_free(struct cyanrip_track *t);
 struct CRIPFailedRead;
 void crip_failed_read_add(struct cyanrip_track *t, const struct CRIPFailedRead *e);
 void crip_failed_reads_free(struct cyanrip_track *t);
+/* --read-c2's record (our round 44 lap 3 S17): a read whose C2 pointers
+ * flagged `nb_flagged` bytes, the first `kept` of whose offsets are given.
+ * Freed by crip_c2_reads_free(). */
+void crip_c2_read_add(struct cyanrip_track *t, int32_t lsn, long sectors,
+                      const uint32_t *offsets, int kept, uint32_t nb_flagged);
+void crip_c2_reads_free(struct cyanrip_track *t);
 
 /* The value main() is about to return. */
 void crip_diag_set_exit(int code);

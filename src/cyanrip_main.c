@@ -25,6 +25,7 @@
 #include <fcntl.h>
 #ifndef _WIN32
 #include <grp.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 #endif
 
@@ -99,6 +100,42 @@ static int crip_genopt_reading;
 #define GEN_OPT_READING(i) (crip_genopt_reading = (i))
 #define GEN_OPT_WITHHOLD_REFUSED_VALUE
 
+/* --help's layout and the argument errors' wording: our round 44 lap 3 S26 to
+ * S28, accepted in Platterpus's lap 4 S8 (UX F11, F12, F14 and F15). Each
+ * argument error names the flag as typed and ends by pointing at --help. */
+#define GEN_OPT_PROGNAME "cyanrip"
+#define GEN_OPT_ERROR_TAIL " See cyanrip --help."
+#define GEN_OPT_HELP_HEAD                                                          \
+    "Usage: cyanrip [options]\n"                                                \
+    "\n"                                                                        \
+    "Examples:\n"                                                               \
+    "    cyanrip -s 6\n"                                                        \
+    "        Rip the disc in the default drive, with a read offset of 6 samples\n" \
+    "    cyanrip -N -s 6 -o flac,mp3\n"                                         \
+    "        The same without MusicBrainz, writing FLAC and MP3\n"              \
+    "\n"
+#define GEN_OPT_HELP_GENERAL "General options"
+#define GEN_OPT_HELP_FOOT "Naming schemes and the rest: see the README."
+
+/* The terminal's width when stdout is one, else 80 (S26) */
+static int crip_help_width(void)
+{
+#ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO csbi;
+    if (_isatty(_fileno(stdout)) &&
+        GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi) &&
+        csbi.srWindow.Right > csbi.srWindow.Left)
+        return csbi.srWindow.Right - csbi.srWindow.Left + 1;
+#else
+    struct winsize ws;
+    if (isatty(STDOUT_FILENO) && !ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) &&
+        ws.ws_col > 0)
+        return ws.ws_col;
+#endif
+    return 80;
+}
+#define GEN_OPT_HELP_WIDTH() crip_help_width()
+
 #include "genopt.h"
 
 static int genopt_nb_vals(GenOpt *opts_list, int n, const char *name)
@@ -107,6 +144,18 @@ static int genopt_nb_vals(GenOpt *opts_list, int n, const char *name)
         if (opts_list[i].name && !strcmp(opts_list[i].name, name))
             return opts_list[i].present ? opts_list[i].nb_vals : 0;
     return 0;
+}
+
+/* The flag as the caller typed it for option `name` (-P or --paranoia), or
+ * `dflt` when it was not given: what a message about its value names (S27) */
+static const char *genopt_typed(GenOpt *opts_list, int n, const char *name,
+                                const char *dflt)
+{
+    for (int i = 0; i < n; i++)
+        if (opts_list[i].name && !strcmp(opts_list[i].name, name))
+            return opts_list[i].present && opts_list[i].typed[0] ?
+                   opts_list[i].typed : dflt;
+    return dflt;
 }
 
 volatile sig_atomic_t quit_now = 0;
@@ -176,6 +225,7 @@ static void free_track(cyanrip_ctx *ctx, cyanrip_track *t)
     t->nb_reads = 0;
     crip_error_pos_free(t);
     crip_failed_reads_free(t);
+    crip_c2_reads_free(t);
     av_free(t->ar_db_entries);
     av_free(t->acoustid_fingerprint);
 }
@@ -307,6 +357,81 @@ static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
 #endif
 }
 
+/* F24'S SECOND STEP, OUR ROUND 44 LAP 3 S33: A RIP NEVER OVERWRITES A FILE
+ * WITHOUT BEING TOLD TO.
+ *
+ * Without --overwrite-existing, each file this run would write is looked for
+ * in each output format's folder, and the first there is named and the run
+ * refuses, at 64. In three places, because a name is known in three stages:
+ *
+ *  - before the log opens, the log (unless -J) and the cue sheet
+ *    (crip_refuse_overwrite_records()). Opening the log would truncate an
+ *    earlier rip's, the one file a refusal must not cost, so this refusal is
+ *    on stdout only, and nothing has been read: S33's own line.
+ *  - once every tag a name can use is set, after -t's and before any track
+ *    is read, each track to be ripped (each data track too, unless they are
+ *    skipped) and each cover art (crip_refuse_overwrite_files()). The TOC,
+ *    and the Gaps searches, have been read by then, so the line says no
+ *    track was, and the log has it.
+ *  - at each file's open (cyanrip_encode.c, coverart.c, crip_copy_data_track()),
+ *    for a name that took a tag the track's own read set, the disc's ISRC
+ *    among them, or a file made since: that track stops the rip.
+ *
+ * A path that cannot be rendered is left to the code that renders it. */
+/* Names `path`, with `read` saying what was read, when a file is there; frees
+ * the path either way. Nonzero when one is. */
+static int crip_refuse_existing(cyanrip_ctx *ctx, char *path, const char *read)
+{
+    const int exists = cyanrip_file_exists(path);
+    if (exists)
+        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                    "%s. Pass --overwrite-existing to replace it, "
+                    "or choose another folder with -D.\n", path, read);
+    av_free(path);
+    return exists;
+}
+
+static int crip_refuse_overwrite_records(cyanrip_ctx *ctx)
+{
+    for (int f = 0; f < ctx->settings.outputs_num; f++) {
+        const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[f]];
+        if (!ctx->settings.generate_cue_only &&
+            crip_refuse_existing(ctx, crip_get_path(ctx, CRIP_PATH_LOG, 0, fmt, NULL),
+                                 "nothing was read"))
+            return 1;
+        if (crip_refuse_existing(ctx, crip_get_path(ctx, CRIP_PATH_CUE, 0, fmt, NULL),
+                                 "nothing was read"))
+            return 1;
+    }
+    return 0;
+}
+
+static int crip_refuse_overwrite_files(cyanrip_ctx *ctx)
+{
+    const char *read = "no track was read";
+    for (int f = 0; f < ctx->settings.outputs_num; f++) {
+        const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[f]];
+        for (int i = 0; i < ctx->nb_tracks; i++) {
+            cyanrip_track *t = &ctx->tracks[i];
+            if (t->track_is_data && ctx->settings.disable_data_tracks)
+                continue;
+            int wanted = ctx->settings.rip_indices_count == -1;
+            for (int k = 0; !wanted && k < ctx->settings.rip_indices_count; k++)
+                wanted = ctx->settings.rip_indices[k] == t->number;
+            if (wanted &&
+                crip_refuse_existing(ctx, crip_get_path(ctx, t->track_is_data ?
+                                                             CRIP_PATH_DATA : CRIP_PATH_TRACK,
+                                                        0, fmt, t), read))
+                return 1;
+        }
+        for (int i = 0; i < ctx->nb_cover_arts; i++)
+            if (crip_refuse_existing(ctx, crip_get_path(ctx, CRIP_PATH_COVERART, 0, fmt,
+                                                        &ctx->cover_arts[i]), read))
+                return 1;
+    }
+    return 0;
+}
+
 static void cyanrip_ctx_end(cyanrip_ctx **s)
 {
     cyanrip_ctx *ctx;
@@ -342,6 +467,8 @@ static void cyanrip_ctx_end(cyanrip_ctx **s)
     av_dict_free(&ctx->settings.encoder_opts);
     av_dict_free(&ctx->meta);
     av_dict_free(&ctx->cdtext);
+    av_dict_free(&ctx->naming_warned);
+    av_dict_free(&ctx->files_written);
     av_freep(&ctx);
 
     *s = NULL;
@@ -417,6 +544,10 @@ static long (*crip_cdda_read_audio_lib)(cdrom_drive_t *d, void *p, lsn_t begin,
                                         long sectors);
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors);
+/* --read-c2's read, and the cdda layer's beneath it: crip_read_audio_c2() */
+static long (*crip_cdda_read_audio_c2_lib)(cdrom_drive_t *d, void *p, lsn_t begin,
+                                           long sectors);
+static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sectors);
 
 static long crip_read_audio_salvaging(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors)
@@ -739,6 +870,13 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     /* See crip_read_audio_recording(): installed first, so the salvaging hook
      * below reads through it. */
     if (ctx->drive->read_audio) {
+        /* See crip_read_audio_c2(): beneath the recorder, so a read its C2
+         * form does not complete and the cdda layer then fails is recorded */
+        if (settings->read_c2 && !ctx->is_image) {
+            crip_cdda_read_audio_c2_lib = ctx->drive->read_audio;
+            ctx->drive->read_audio = crip_read_audio_c2;
+            ctx->read_c2_active = 1;
+        }
         crip_cdda_read_audio_lib = ctx->drive->read_audio;
         ctx->drive->read_audio = crip_read_audio_recording;
     }
@@ -1153,6 +1291,80 @@ static void status_cb(long int n, paranoia_cb_mode_t status)
         crip_error_pos_add(crip_positions_track, n / CD_FRAMEWORDS,
                            status == PARANOIA_CB_SKIP ? CRIP_ERROR_POS_SKIP :
                                                         CRIP_ERROR_POS_READ_ERROR);
+}
+
+/* --READ-C2: EACH SECTOR READ WITH ITS C2 ERROR POINTERS (our round 44 lap 3
+ * S17, Platterpus's lap 4 S8; *Needs a drive* HW-1).
+ *
+ * Installed beneath crip_read_audio_recording() when --read-c2 is given and
+ * the device is not a disc image, so it is the cdda layer's read for every
+ * read made while a track is read. Each such read is sent as one MMC READ CD
+ * (BEh) for CD-DA sectors with byte 9 = 12h, user data and the C2 error bits,
+ * as round 42's probe read them: each sector comes back as its 2352 bytes of
+ * audio and 294 bytes holding one bit a byte, set where the drive's C2 decoder
+ * flagged that byte, the first byte's bit the most significant (MMC). The
+ * audio goes to paranoia as the cdda layer's own read would have returned it,
+ * the same command with byte 9 = 10h on Linux; its order is the drive's, and
+ * the cdda layer's byte swapping comes after this, as after its own read.
+ *
+ * A read whose pointers flag a byte is recorded with each flagged byte's
+ * offset in the read (crip_c2_read_add()). A read the C2 form does not
+ * complete, refused or failed by the drive, or with no memory for it, is
+ * counted in c2_refused_reads and read again through the cdda layer's own
+ * read, with its retries, so paranoia gets what it got without the flag and a
+ * failure is the cdda layer's to report (failed_reads). Only reads made while
+ * a track is read are sent this way; any other passes through.
+ *
+ * A pointer is the drive's claim, and the record says so: nothing here or in
+ * the log says a byte was wrong. Every C2 field differs between drives, and
+ * a drive may refuse the form or answer it with zeros, which is why this needs
+ * a drive (HW-1): tests/badsector.c answers in that form for an image. */
+#define CRIP_C2_BYTES 294
+#define CRIP_C2_SECTOR (CDIO_CD_FRAMESIZE_RAW + CRIP_C2_BYTES)
+
+static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sectors)
+{
+    cyanrip_track *t = crip_positions_track;
+    if (!p || sectors <= 0 || !t)
+        return crip_cdda_read_audio_c2_lib(d, p, begin, sectors);
+
+    uint8_t *buf = av_malloc(sectors * CRIP_C2_SECTOR);
+    uint32_t *offsets = av_malloc(CRIP_C2_FLAGGED_MAX * sizeof(*offsets));
+    driver_return_code_t rc = DRIVER_OP_ERROR;
+    if (buf && offsets)
+        rc = mmc_read_cd(d->p_cdio, buf, begin, 1 /* CD-DA */, false, false,
+                         0, true, false, 1 /* C2 error bits */, 0,
+                         CRIP_C2_SECTOR, sectors);
+    if (rc != DRIVER_OP_SUCCESS) {
+        av_free(buf);
+        av_free(offsets);
+        t->c2_refused_reads++;
+        return crip_cdda_read_audio_c2_lib(d, p, begin, sectors);
+    }
+
+    uint32_t nb_flagged = 0;
+    int kept = 0;
+    for (long s = 0; s < sectors; s++) {
+        const uint8_t *sector = buf + s * CRIP_C2_SECTOR;
+        const uint8_t *c2 = sector + CDIO_CD_FRAMESIZE_RAW;
+        memcpy((uint8_t *)p + s * CDIO_CD_FRAMESIZE_RAW, sector, CDIO_CD_FRAMESIZE_RAW);
+        for (int k = 0; k < CRIP_C2_BYTES; k++) {
+            if (!c2[k])
+                continue;
+            for (int bit = 0; bit < 8; bit++) {
+                if (!(c2[k] & (0x80 >> bit)))
+                    continue;
+                nb_flagged++;
+                if (kept < CRIP_C2_FLAGGED_MAX)
+                    offsets[kept++] = s * CDIO_CD_FRAMESIZE_RAW + k * 8 + bit;
+            }
+        }
+    }
+    if (nb_flagged)
+        crip_c2_read_add(t, begin, sectors, offsets, kept, nb_flagged);
+    av_free(buf);
+    av_free(offsets);
+    return sectors;
 }
 
 /* EACH READ THE CDDA LAYER FAILS, AND WHAT LIBCDIO HELD WHEN IT RETURNED
@@ -1699,9 +1911,17 @@ static void crip_progress_init(CRIPRipProgress *p)
     p->frame_last_read = av_gettime_relative();
 }
 
+/* --no-progress (F26, our round 44 lap 3 S34): no progress line is drawn,
+ * every other line as before. Set once from the settings before any rip. */
+static int crip_progress_off;
+
 /* Draws the newest state, over the line last drawn */
 static void crip_progress_draw(CRIPRipProgress *p)
 {
+    if (crip_progress_off) {
+        p->pending = 0;
+        return;
+    }
     if (p->line_len > 0) {
         cyanrip_log(NULL, 0, "\r");
         p->line_len = 0;
@@ -2043,6 +2263,17 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * each write and close below: AVERROR(0) is 0, and a track whose
          * file was never written counted as copied (the check of #68,
          * item 3) */
+        if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
+                                    ctx->files_written, path)) {
+            cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                        "the rip stops at this track. Pass --overwrite-existing "
+                        "to replace it, or choose another folder with -D.\n", path);
+            ctx->overwrite_refused = 1;
+            ret = AVERROR(EEXIST);
+            av_free(path);
+            goto end;
+        }
+        cyanrip_note_written(&ctx->files_written, path);
         errno = 0;
         files[nb_files] = fopen(path, "wb");
         if (!files[nb_files]) {
@@ -2158,7 +2389,9 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
     t->eac_crc = crc ^ UINT32_MAX;
     t->computed_crcs = 1;
 
-    cyanrip_log(NULL, 0, "\n");
+    /* Ends the progress line, so not under --no-progress (S34) */
+    if (!crip_progress_off)
+        cyanrip_log(NULL, 0, "\n");
 
     if (ctx->total_error_count - start_err)
         cyanrip_log(ctx, 0, "Track %i ripped with errors.\n", t->number);
@@ -2967,7 +3200,11 @@ spool_encode: {
     }
 
 finalize_ripping:
-    cyanrip_log(NULL, 0, "\nFlushing encoders...\n");
+    /* The newline ends the progress line; with none drawn (--no-progress)
+     * it would only print an empty line. */
+    if (!crip_progress_off)
+        cyanrip_log(NULL, 0, "\n");
+    cyanrip_log(NULL, 0, "Flushing encoders...\n");
 
     /* Flush encoders */
     ret = cyanrip_send_pcm_to_encoders(ctx, t->enc_ctx, ctx->settings.outputs_num,
@@ -3071,6 +3308,7 @@ end:
         t->paranoia_status_all[i] = paranoia_status[i] - start_paranoia_all[i];
     }
     t->read_attempted = 1;
+    t->c2_read = ctx->read_c2_active;
     crip_positions_track = NULL;
     if (!quit_now && !ret) {
         cyanrip_finalize_encoding(ctx, t);
@@ -3547,6 +3785,8 @@ static void setup_track_offsets_and_report(cyanrip_ctx *ctx)
     for (int i = 0; i < ctx->nb_tracks; i++)
         searched += !!ctx->tracks[i].pregap_stats.searched;
     if (searched) {
+        /* The record's, not a person's at a terminal (S22) */
+        cyanrip_log_hold_stdout(ctx, 1);
         cyanrip_log(ctx, 0, "Pregap searches:\n");
         for (int i = 0; i < ctx->nb_tracks; i++) {
             const cyanrip_track *t = &ctx->tracks[i];
@@ -3566,6 +3806,7 @@ static void setup_track_offsets_and_report(cyanrip_ctx *ctx)
                         st->harder ? "; 200-retry pass ran" : "", undecided);
         }
         cyanrip_log(ctx, 0, "\n");
+        cyanrip_log_hold_stdout(ctx, 0);
     }
 }
 
@@ -3902,14 +4143,18 @@ static int cyanrip_run(int argc, char **argv)
     GEN_OPT_ONE(opts_list, int32_t, offset, "s", 1, 1, 0,
                 -CRIP_MAX_OFFSET_SAMPLES, CRIP_MAX_OFFSET_SAMPLES,
                 "Drive read offset in samples (find it with -f; images need none)");
+    /* Its 0 is not an offset to take (our round 44 lap 3 S21) */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, int32_t, retries, "r", 1, 1, 10, 0, INT32_MAX,
                 "Maximum number of retries for frames and repeated rips");
     GEN_OPT_ONE(opts_list, int32_t, repeat_rips, "Z", 1, 1, 0, 0, INT32_MAX,
                 "Rip tracks until checksums match N times (for damaged CDs)");
     GEN_OPT_ONE(opts_list, int32_t, speed, "S", 1, 1, 0, 0, INT32_MAX,
                 "Set drive speed");
+    /* 0 is "not asked", not a speed (UX F12) */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, int32_t, stall_secs, "", 1, 1, 10, 0, INT32_MAX,
-                "Seconds a frame read must stall before reporting liveness (0 disables)");
+                "Report a frame read stalled this many seconds (0 disables)");
     /* "with -I to measure without ripping" is not padding. -x is a MODIFIER,
      * not a command: it measures and then rips, which is what its old help
      * said and what the code does. Platterpus read the name as a command,
@@ -3920,30 +4165,38 @@ static int cyanrip_run(int argc, char **argv)
      * where a caller reads it, rather than to change what a documented flag
      * does. sc_cache_probe_only() runs both halves so this stays true. */
     GEN_OPT_ONE(opts_list, bool,    cache_probe, "", 0, 0, 0, 0, 0,
-                "Measure the drive's readback cache before ripping (costs seconds; with -I to measure without ripping)");
+                "Measure the drive's cache first (-I to measure without ripping)");
     GEN_OPT_ONE(opts_list, char *,  consumer, "", 1, 1, NULL, 0, 0,
-                "Identify the calling program in the log (recorded verbatim, not verified)");
+                "Name the calling program in the log, verbatim and unverified");
     GEN_OPT_ONE(opts_list, char *,  diagnostics, "", 1, 1, NULL, 0, 0,
                 "Write a machine-readable diagnostics record to this path (JSON)");
     /* `is always used` said more than the rip does: a code the disc returned
      * that is not an ISO 3901 code is written to no file (US-47; our round
      * 43 lap 1 S5) */
     GEN_OPT_ONE(opts_list, bool,    prefer_disc_isrc, "", 0, 0, 0, 0, 0,
-                "Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with -t or CD-TEXT");
+                "Ignored since .35: the disc's ISRC is used where it is valid ISO 3901");
     GEN_OPT_ONE(opts_list, bool,    prefer_accuraterip_match, "", 0, 0, 0, 0, 0,
-                "At the -Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does");
+                "At -Z's limit, keep the read AccurateRip matches with most confidence");
     GEN_OPT_ONE(opts_list, int32_t, reread_time_limit, "", 1, 1, 0, 1, INT32_MAX,
-                "Seconds a -Z track's reads may take, checked between whole-track reads; then no further read starts");
+                "Seconds a -Z track's reads may take before none starts");
+    /* 0 is "no limit", and refused when given (UX F12) */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, int32_t, reread_until_accuraterip, "", 1, 1, 0, 1, INT32_MAX,
-                "Under -Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit");
+                "Under -Z, read on until AccurateRip matches at this confidence");
+    /* 0 is "off", and refused when given */
+    GEN_OPT_HIDE_DEFAULT(opts_list);
     GEN_OPT_ONE(opts_list, bool,    read_vendor_settings, "", 0, 0, 0, 0, 0,
-                "Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record");
+                "Read a Pioneer drive's settings into the --diagnostics record");
+    GEN_OPT_ONE(opts_list, bool,    no_progress, "", 0, 0, 0, 0, 0,
+                "Print no progress line while reading; every other line as before");
+    GEN_OPT_ONE(opts_list, bool,    read_c2, "", 0, 0, 0, 0, 0,
+                "Read each sector with its C2 error pointers, into --diagnostics");
     GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
-                "Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL)");
+                "Hold the drive's tray shut from its open to cyanrip's exit");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
-                "Save every distinct -Z read of a track, the kept one too, as WAV in this folder");
+                "Save each distinct -Z read, the kept one too, as WAV here");
     GEN_OPT_ARR(opts_list, char *,  encoder_option, "", 0, 0, 32, 0, 0,
-                "Pass key=value to every output's encoder, as FFmpeg names its options (repeatable)");
+                "Pass key=value to every encoder, in FFmpeg's names (repeatable)");
     GEN_OPT_ARR(opts_list, char *,  pregap, "p", 0, 0, 198, 0, 0,
                 "Track pregap handling: N=default|drop|merge|track (repeatable)");
     GEN_OPT_ONE(opts_list, char *,  paranoia, "P", 1, 1, NULL, 0, 0,
@@ -3982,14 +4235,14 @@ static int cyanrip_run(int argc, char **argv)
                 "Comma separated list of tracks to rip (default: all)");
     GEN_OPT_ONE(opts_list, char *,  sanitize, "T", 1, 1, NULL, 0, 0,
                 "Filename sanitation: simple, os_simple, unicode, os_unicode");
-    /* UX F24's first step (the outside UX review of 2026-11-17): accepted and
-     * ignored, since every rip overwrites what it writes, so a caller can
-     * send it before a later build refuses to overwrite without it. Our
-     * round 42 lap 1 S21, which Platterpus's lap 2 S12 accepted; the help is
-     * our round 43 lap 1 S6's, word for word. Long-only, as every option
-     * this fork adds (CLAUDE.md, "Watching upstream"). */
+    /* UX F24. Its first step, in `.36`, accepted the flag and ignored it, so a
+     * caller could send it before this build: our round 42 lap 1 S21, which
+     * Platterpus's lap 2 S12 accepted. Its second, our round 44 lap 3 S33,
+     * accepted in their lap 4 S8: without it, a rip refuses before reading
+     * when a file it would write exists (crip_refuse_overwrite()). Long-only,
+     * as every option this fork adds (CLAUDE.md, "Watching upstream"). */
     GEN_OPT_ONE(opts_list, bool,    overwrite_existing, "", 0, 0, 0, 0, 0,
-                "Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it");
+                "Overwrite files this rip would write that already exist");
 
     GEN_OPT_SEC(opts_list, "Metadata options");
     GEN_OPT_ONE(opts_list, bool,    info, "I", 0, 0, 0, 0, 0,
@@ -4049,12 +4302,10 @@ static int cyanrip_run(int argc, char **argv)
             return CRIP_EXIT_USAGE;
     }
 
-    for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "-s") || !strcmp(argv[i], "--offset")) {
-            offset_set = 1;
-            break;
-        }
-    }
+    /* genopt's own record, so --offset=6 counts as -s 6 does (S28) */
+    for (int i = 0; i < opts_list_nb; i++)
+        if (opts_list[i].name && !strcmp(opts_list[i].name, "offset"))
+            offset_set = opts_list[i].present;
 
     if (verify_log) {
         /* One exit code per verdict, never a shared 1 (Platterpus ask 2). The
@@ -4108,7 +4359,11 @@ static int cyanrip_run(int argc, char **argv)
     settings.prefer_ar_match            = prefer_accuraterip_match;
     settings.keep_every_read            = keep_every_read;
     settings.read_vendor_settings       = read_vendor_settings;
+    settings.read_c2                    = read_c2;
     settings.lock_tray                  = lock_tray;
+    settings.overwrite_existing         = overwrite_existing;
+    settings.no_progress                = no_progress;
+    crip_progress_off                   = no_progress;
     settings.reread_time_limit          = reread_time_limit;
     settings.reread_until_ar            = reread_until_accuraterip;
     /* Registers the atexit writer, so every route out of main() is covered
@@ -4172,6 +4427,12 @@ static int cyanrip_run(int argc, char **argv)
 
     /* A vendor's settings go only into the record, so without one the query
      * would be sent to the drive for nothing. */
+    /* Likewise the C2 pointers, which go only into the record (S17) */
+    if (read_c2 && !diagnostics) {
+        cyanrip_log(ctx, 0, "--read-c2 needs --diagnostics: the C2 pointers are kept only in the record!\n");
+        return CRIP_EXIT_USAGE;
+    }
+
     if (read_vendor_settings && !diagnostics) {
         cyanrip_log(ctx, 0, "--read-vendor-settings needs --diagnostics: the drive's answer is kept only in the record!\n");
         return CRIP_EXIT_USAGE;
@@ -4192,16 +4453,21 @@ static int cyanrip_run(int argc, char **argv)
             level = crip_max_paranoia_level;
         else
             level = crip_parse_ll(paranoia, &whole);
-        if (level < 0 || level > crip_max_paranoia_level) {
-            cyanrip_log(ctx, 0,
-                        "Invalid paranoia level %lli must be between 0 and %i!\n",
-                        level, crip_max_paranoia_level);
+        /* As genopt's own (S27): digits that are not a level are outside
+         * the range, as typed, and anything else is not a whole number */
+        const char *flag = genopt_typed(opts_list, opts_list_nb, "paranoia", "-P");
+        const int digits = paranoia[0] &&
+                           strspn(paranoia + (paranoia[0] == '-'), "0123456789") ==
+                           strlen(paranoia + (paranoia[0] == '-')) &&
+                           paranoia[paranoia[0] == '-'];
+        if (!whole && !digits && strcmp(paranoia, "none") && strcmp(paranoia, "max")) {
+            cyanrip_log(ctx, 0, "%s: \"%s\" is not a whole number. "
+                        "See cyanrip --help.\n", flag, paranoia);
             return CRIP_EXIT_USAGE;
         }
-        if (!whole) {
-            cyanrip_log(ctx, 0,
-                        "Invalid paranoia level %s must be between 0 and %i!\n",
-                        paranoia, crip_max_paranoia_level);
+        if (!whole || level < 0 || level > crip_max_paranoia_level) {
+            cyanrip_log(ctx, 0, "%s: %s is outside 0 to %i. See cyanrip --help.\n",
+                        flag, paranoia, crip_max_paranoia_level);
             return CRIP_EXIT_USAGE;
         }
         settings.paranoia_level = level;
@@ -4309,7 +4575,10 @@ static int cyanrip_run(int argc, char **argv)
         for (int i = 0; i < nb_outputs; i++) {
             int res = cyanrip_validate_fmt(outputs[i]);
             if (res == -1) {
-                cyanrip_log(ctx, 0, "Invalid format \"%s\"\n", outputs[i]);
+                cyanrip_log(ctx, 0, "%s: \"%s\" is not a format cyanrip writes; "
+                            "-o help lists them. See cyanrip --help.\n",
+                            genopt_typed(opts_list, opts_list_nb, "outputs", "-o"),
+                            outputs[i]);
                 return CRIP_EXIT_USAGE;
             }
             for (int k = 0; k < settings.outputs_num; k++) {
@@ -4846,6 +5115,11 @@ static int cyanrip_run(int argc, char **argv)
          * strictly worse than the missing footer it was fixing. total_error_count
          * counts READ errors and this is an operational refusal to start, which
          * is the distinction `fatal_abort` exists to carry. */
+        if (!ctx->settings.overwrite_existing && crip_refuse_overwrite_records(ctx)) {
+            fatal_abort = 1;
+            ctx->exit_class = CRIP_EXIT_USAGE;
+            goto end;
+        }
         if (!ctx->settings.generate_cue_only && cyanrip_log_init(ctx)) {
             fatal_abort = 1;
             goto end;
@@ -5006,6 +5280,15 @@ static int cyanrip_run(int argc, char **argv)
      * placed it */
     crip_log_short_names(ctx);
 
+    /* S33's second stage: every name a track or a cover art takes is known
+     * now, and no track has been read */
+    if (!ctx->settings.print_info_only && !ctx->settings.generate_cue_only &&
+        !ctx->settings.overwrite_existing && crip_refuse_overwrite_files(ctx)) {
+        fatal_abort = 1;
+        ctx->exit_class = CRIP_EXIT_USAGE;
+        goto end;
+    }
+
     /* Only generate the CUE sheet, print it, and exit */
     if (ctx->settings.generate_cue_only) {
         for (int i = 0; i < ctx->nb_tracks; i++) {
@@ -5078,6 +5361,11 @@ static int cyanrip_run(int argc, char **argv)
                 if (!ctx->settings.print_info_only) {
                     int err = crip_save_art(ctx, &ctx->cover_arts[i],
                                             &crip_fmt_info[ctx->settings.outputs[f]]);
+                    if (err && ctx->overwrite_refused) {
+                        fatal_abort = 1;
+                        ctx->exit_class = CRIP_EXIT_USAGE;
+                        goto end;
+                    }
                     if (err) {
                         crip_count_error(ctx, CRIP_ERR_COVER_WRITE, 1);
                         goto end;
@@ -5161,6 +5449,11 @@ static int cyanrip_run(int argc, char **argv)
                     for (int j = 0; j < ctx->settings.outputs_num; j++) {
                         ret = cyanrip_init_track_encoding(ctx, &t->enc_ctx[j], t,
                                                           ctx->settings.outputs[j]);
+                        if (ret < 0 && ctx->overwrite_refused) {
+                            fatal_abort = 1;
+                            ctx->exit_class = CRIP_EXIT_USAGE;
+                            goto end;
+                        }
                         if (ret < 0) {
                             cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
                             crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
@@ -5177,6 +5470,11 @@ static int cyanrip_run(int argc, char **argv)
                  * in round 30 by the -Z spool's refusal; reached by any
                  * failed track, a changed medium included. */
                 int rip_ret = cyanrip_rip_track(ctx, t);
+                if (rip_ret && ctx->overwrite_refused) {
+                    fatal_abort = 1;
+                    ctx->exit_class = CRIP_EXIT_USAGE;
+                    goto end;
+                }
                 if (rip_ret) {
                     cyanrip_log(ctx, 0, "Error ripping: %s\n", av_err2str(rip_ret));
                     fatal_abort = 1;
@@ -5308,6 +5606,11 @@ static int cyanrip_run(int argc, char **argv)
                 for (j = 0; j < ctx->settings.outputs_num; j++) {
                     ret = cyanrip_init_track_encoding(ctx, &t->enc_ctx[j], t,
                                                       ctx->settings.outputs[j]);
+                    if (ret < 0 && ctx->overwrite_refused) {
+                        fatal_abort = 1;
+                        ctx->exit_class = CRIP_EXIT_USAGE;
+                        goto end;
+                    }
                     if (ret < 0) {
                         cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
                         crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
@@ -5318,6 +5621,11 @@ static int cyanrip_run(int argc, char **argv)
 
             /* Rip */
             ret = cyanrip_rip_track(ctx, t);
+            if (ret < 0 && ctx->overwrite_refused) {
+                fatal_abort = 1;
+                ctx->exit_class = CRIP_EXIT_USAGE;
+                goto end;
+            }
             if (ret < 0) {
                 cyanrip_log(ctx, 0, "Error ripping: %s\n", av_err2str(ret));
                 fatal_abort = 1;
@@ -5500,9 +5808,9 @@ int main(int argc, char **argv)
      * so without this it is a non-zero exit with nothing on disk explaining
      * it. Deliberately a scan and not a parse: it must not change which
      * arguments are accepted, only when the sink becomes known. genopt takes
-     * values space-separated with no '=' form, so exact matches are the whole
-     * grammar. cyanrip_run() calls crip_diag_enable() again with genopt's
-     * value.
+     * a value after its flag or, since .37, after `--diagnostics=`, and
+     * nothing after `--`, so those two forms up to `--` are the whole grammar.
+     * cyanrip_run() calls crip_diag_enable() again with genopt's value.
      *
      * TAKE THE LAST --diagnostics, NOT THE FIRST: GENOPT TAKES THE LAST. This
      * loop used to `break` on the first one while genopt kept the last, so a
@@ -5519,9 +5827,13 @@ int main(int argc, char **argv)
      * see which file won, because nothing said. */
     const char *diag_arg = NULL;
     int diag_given = 0;
-    for (int i = 1; i + 1 < argc; i++) {
-        if (!strcmp(argv[i], "--diagnostics")) {
-            diag_arg = argv[i + 1];
+    for (int i = 1; i < argc && strcmp(argv[i], "--"); i++) {
+        if (!strcmp(argv[i], "--diagnostics") && i + 1 < argc) {
+            diag_arg = argv[++i];
+            diag_given++;
+        } else if (!strncmp(argv[i], "--diagnostics=", strlen("--diagnostics="))) {
+            /* the `--name=value` form genopt takes since .37 (S28) */
+            diag_arg = argv[i] + strlen("--diagnostics=");
             diag_given++;
         }
     }

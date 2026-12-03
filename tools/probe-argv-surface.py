@@ -357,7 +357,9 @@ def check_against(path, block):
     return 1
 
 
-HELP_FLAG = re.compile(r"^\s+(--[a-z0-9-]+)(?: \((-[A-Za-z])\))?:", re.M)
+# An option's own line, four spaces in: since `.37` its words are on the
+# lines under it, eight in (round 44 lap 3 S26), and one may begin with a flag
+HELP_FLAG = re.compile(r"^ {4}(--[a-z0-9-]+)(?: \((-[A-Za-z])\))?:", re.M)
 ROW_FLAGS = re.compile(r"`(--?[A-Za-z][a-z0-9-]*)`")
 
 

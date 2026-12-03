@@ -205,7 +205,10 @@ typedef struct cyanrip_settings {
     int prefer_ar_match; /* --prefer-accuraterip-match: at the -Z repeat limit, a read AccurateRip matches first */
     char *keep_every_read; /* --keep-every-read DIR: every distinct -Z read's audio, as WAV, in DIR */
     int read_vendor_settings; /* --read-vendor-settings: send a vendor's read-only settings query (drive_caps.h) */
+    int read_c2;              /* --read-c2: read each sector with its C2 error pointers (crip_read_audio_c2()) */
     int lock_tray;            /* --lock-tray: hold the tray shut from the open to the exit (crip_tray_lock()) */
+    int no_progress;          /* --no-progress: draw no progress line (crip_progress_draw()) */
+    int overwrite_existing;   /* --overwrite-existing: replace files the rip would write (crip_refuse_overwrite()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
     int reread_until_ar; /* --reread-until-accuraterip: the AccurateRip confidence at which an
                           * agreement it does not match is overruled; 0 is off */
@@ -311,6 +314,21 @@ typedef struct CRIPFailedRead {
     uint8_t sense[CRIP_SENSE_MAX];
 } CRIPFailedRead;
 
+/* One read --read-c2 made whose C2 error pointers flagged a byte: the
+ * record's c2_reads (our round 44 lap 3 S17). See crip_read_audio_c2(). The
+ * first CRIP_C2_READS_MAX a track are kept and the rest counted in
+ * c2_reads_dropped; an entry keeps the first CRIP_C2_FLAGGED_MAX offsets and
+ * counts every flagged byte in nb_flagged, so a list cut short says so. */
+#define CRIP_C2_READS_MAX 256
+#define CRIP_C2_FLAGGED_MAX 2352
+typedef struct CRIPC2Read {
+    lsn_t lsn;              /* the first sector read */
+    long sectors;           /* how many */
+    uint32_t nb_flagged;    /* the bytes the pointers flagged, all of them */
+    int nb_kept;            /* how many of their offsets flagged[] holds */
+    uint32_t *flagged;      /* each flagged byte's offset in the read */
+} CRIPC2Read;
+
 /* One distinct read of a -Z track: its checksum, how many whole-track reads
  * gave it, the newest of them, whether it is the read kept, its AccurateRip
  * checksums, the EAC CRC32's algorithm over each second of it as block_crcs
@@ -381,6 +399,15 @@ typedef struct cyanrip_track {
     int nb_failed_reads_tail;
     int failed_reads_tail_next;
     uint64_t failed_reads_dropped;
+    /* --read-c2 (our round 44 lap 3 S17): whether this track was read with
+     * C2 pointers, each read they flagged a byte in, those past the cap, and
+     * each read the C2 form did not complete, read again without it. See
+     * crip_read_audio_c2(). */
+    int c2_read;
+    CRIPC2Read *c2_reads;
+    int nb_c2_reads;
+    uint64_t c2_reads_dropped;
+    uint64_t c2_refused_reads;
     enum cyanrip_secure_rip_state secure_rip_state; /* -Z convergence verdict */
     uint32_t secure_rip_overruled; /* the first agreement --reread-until-accuraterip
                                     * overruled, as printed; set with AR_MATCHED */
@@ -633,6 +660,21 @@ typedef struct cyanrip_ctx {
     CdIo_t            *cdio;
     int64_t            last_media_check; /* When get_media_changed() last asked the drive */
     FILE              *logfile[CYANRIP_FORMATS_NB];
+    /* F8, our round 44 lap 3 S23: a file of the rip (a track, a data track,
+     * cover art or the cue sheet; never the log) was made in this format's
+     * folder, so the footer names the folder (`Output folder:`). */
+    const struct cyanrip_out_fmt *folders_written[CYANRIP_FORMATS_NB];
+    int nb_folders_written;
+    /* F18, our round 44 lap 3 S29: each naming scheme and tag already warned of
+     * as having no value, so each is said once (crip_warn_missing_tag()). */
+    AVDictionary *naming_warned;
+    /* Each file this run opened to write, so S33's check at an open does not
+     * refuse one of its own (cyanrip_would_overwrite()). */
+    AVDictionary *files_written;
+    /* A file's open refused to overwrite what was there (S33's third stage):
+     * the caller stops the rip at 64, as the other two stages do, and counts
+     * no encoder or cover-art error, since nothing failed */
+    int overwrite_refused;
     FILE              *cuefile[CYANRIP_FORMATS_NB];
     /* The first error a write to each log or CUE sheet met, as an errno, or 0,
      * so the end of the run can name the file that lost text and say why */
@@ -677,6 +719,8 @@ typedef struct cyanrip_ctx {
      * sense libcdio held when it failed; libcdio's message for its return.
      * tray_lock_asked is 0 without the flag, when no line prints. */
     int tray_lock_asked;
+    /* --read-c2 is in effect: asked for, and the device is not an image */
+    int read_c2_active;
     enum CripTrayLock tray_lock;
     enum CripSenseRead tray_lock_sense_read;
     uint8_t tray_lock_sense[CRIP_SENSE_MAX];

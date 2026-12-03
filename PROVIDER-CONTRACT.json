@@ -1,8 +1,8 @@
 {
   "contract": 1,
   "generated_from": {
-    "version": "0.9.4-rc3+platterpus.36",
-    "commit": "2c18132"
+    "version": "0.9.4-rc3+platterpus.37",
+    "commit": "01fbb78"
   },
   "options": [
     {
@@ -44,7 +44,7 @@
         -1048576,
         1048576
       ],
-      "default": "0",
+      "default": null,
       "path": "rip",
       "help": "Drive read offset in samples (find it with -f; images need none)"
     },
@@ -83,7 +83,7 @@
         0,
         2147483647
       ],
-      "default": "0",
+      "default": null,
       "path": "rip",
       "help": "Set drive speed"
     },
@@ -98,7 +98,7 @@
       ],
       "default": "10",
       "path": "other",
-      "help": "Seconds a frame read must stall before reporting liveness (0 disables)"
+      "help": "Report a frame read stalled this many seconds (0 disables)"
     },
     {
       "long": "--cache-probe",
@@ -106,9 +106,9 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
-      "help": "Measure the drive's readback cache before ripping (costs seconds; with -I to measure without ripping)"
+      "help": "Measure the drive's cache first (-I to measure without ripping)"
     },
     {
       "long": "--consumer",
@@ -118,7 +118,7 @@
       "range": null,
       "default": null,
       "path": "rip",
-      "help": "Identify the calling program in the log (recorded verbatim, not verified)"
+      "help": "Name the calling program in the log, verbatim and unverified"
     },
     {
       "long": "--diagnostics",
@@ -136,9 +136,9 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
-      "help": "Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with -t or CD-TEXT"
+      "help": "Ignored since .35: the disc's ISRC is used where it is valid ISO 3901"
     },
     {
       "long": "--prefer-accuraterip-match",
@@ -146,9 +146,9 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
-      "help": "At the -Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does"
+      "help": "At -Z's limit, keep the read AccurateRip matches with most confidence"
     },
     {
       "long": "--reread-time-limit",
@@ -159,9 +159,9 @@
         1,
         2147483647
       ],
-      "default": "0",
+      "default": null,
       "path": "other",
-      "help": "Seconds a -Z track's reads may take, checked between whole-track reads; then no further read starts"
+      "help": "Seconds a -Z track's reads may take before none starts"
     },
     {
       "long": "--reread-until-accuraterip",
@@ -172,9 +172,9 @@
         1,
         2147483647
       ],
-      "default": "0",
+      "default": null,
       "path": "rip",
-      "help": "Under -Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit"
+      "help": "Under -Z, read on until AccurateRip matches at this confidence"
     },
     {
       "long": "--read-vendor-settings",
@@ -182,9 +182,29 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
-      "help": "Ask the drive for its settings with its vendor's read-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the --diagnostics record"
+      "help": "Read a Pioneer drive's settings into the --diagnostics record"
+    },
+    {
+      "long": "--no-progress",
+      "short": null,
+      "takes_value": false,
+      "type": "bool",
+      "range": null,
+      "default": null,
+      "path": "other",
+      "help": "Print no progress line while reading; every other line as before"
+    },
+    {
+      "long": "--read-c2",
+      "short": null,
+      "takes_value": false,
+      "type": "bool",
+      "range": null,
+      "default": null,
+      "path": "other",
+      "help": "Read each sector with its C2 error pointers, into --diagnostics"
     },
     {
       "long": "--lock-tray",
@@ -192,9 +212,9 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
-      "help": "Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL)"
+      "help": "Hold the drive's tray shut from its open to cyanrip's exit"
     },
     {
       "long": "--keep-every-read",
@@ -204,7 +224,7 @@
       "range": null,
       "default": null,
       "path": "other",
-      "help": "Save every distinct -Z read of a track, the kept one too, as WAV in this folder"
+      "help": "Save each distinct -Z read, the kept one too, as WAV here"
     },
     {
       "long": "--encoder-option",
@@ -214,7 +234,7 @@
       "range": null,
       "default": null,
       "path": "other",
-      "help": "Pass key=value to every output's encoder, as FFmpeg names its options (repeatable)"
+      "help": "Pass key=value to every encoder, in FFmpeg's names (repeatable)"
     },
     {
       "long": "--pregap",
@@ -242,7 +262,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
       "help": "Enable overreading into lead-in and lead-out"
     },
@@ -252,7 +272,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Enable HDCD decoding; a disc without HDCD comes out 6.02 dB quieter"
     },
@@ -262,7 +282,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Force CD deemphasis"
     },
@@ -272,7 +292,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
       "help": "Disable automatic CD deemphasis"
     },
@@ -282,7 +302,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Disable ReplayGain tagging"
     },
@@ -292,7 +312,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Skip data tracks instead of ripping them to raw binaries"
     },
@@ -315,7 +335,7 @@
         0.0,
         10000.0
       ],
-      "default": "256.000000",
+      "default": "256",
       "path": "other",
       "help": "Bitrate of lossy files in kbps"
     },
@@ -388,9 +408,9 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
-      "help": "Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it"
+      "help": "Overwrite files this rip would write that already exist"
     },
     {
       "long": "--info",
@@ -398,7 +418,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
       "help": "Only print CD and track info"
     },
@@ -408,7 +428,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Write only the CUE sheet, to the output folder; rip nothing"
     },
@@ -468,7 +488,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
       "help": "Disable MusicBrainz lookup"
     },
@@ -478,7 +498,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Disable AccurateRip database query and validation"
     },
@@ -488,7 +508,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Disable AcoustID fingerprinting"
     },
@@ -508,7 +528,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
       "help": "Disable Cover art DB query and retrieval"
     },
@@ -531,7 +551,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "rip",
       "help": "Disable embedding of cover art images"
     },
@@ -541,7 +561,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Eject tray once successfully done"
     },
@@ -551,7 +571,7 @@
       "takes_value": false,
       "type": "bool",
       "range": null,
-      "default": "false",
+      "default": null,
       "path": "other",
       "help": "Find drive offset (requires a disc with an AccurateRip entry)"
     },

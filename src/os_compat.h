@@ -40,6 +40,8 @@
 #define crip_write_fd(fd, buf, n) write((fd), (buf), (n))
 #endif
 
+#include <libavutil/dict.h>
+
 #ifdef _WIN32
 #include <direct.h>
 #include <sys/stat.h>
@@ -85,9 +87,36 @@ static inline int cyanrip_stat(const char *filename_utf8, cyanrip_stat_t* statbu
 
 #define mkdir(path, mode) win32_mkdir(path)
 #else
+#include <sys/stat.h>
 typedef struct stat cyanrip_stat_t;
 #define cyanrip_stat stat
 #endif
+
+/* A file is at `path`: what cyanrip refuses to overwrite without
+ * --overwrite-existing (our round 44 lap 3 S33). A directory is not one: a rip
+ * cannot overwrite it, and opening it fails with its own line. */
+static inline int cyanrip_file_exists(const char *path)
+{
+    cyanrip_stat_t st;
+    return path && !cyanrip_stat(path, &st) && !S_ISDIR(st.st_mode);
+}
+
+/* S33's check at a file's open: a file is there that this run did not write.
+ * One it wrote is not refused: a -Z re-read reopens its own, and two tracks a
+ * naming scheme sends to one file are warned of as overwriting each other.
+ * `written` holds each path this run opened (cyanrip_note_written()). */
+static inline int cyanrip_would_overwrite(int overwrite_existing,
+                                          const AVDictionary *written,
+                                          const char *path)
+{
+    return !overwrite_existing && cyanrip_file_exists(path) &&
+           !av_dict_get(written, path, NULL, AV_DICT_MATCH_CASE);
+}
+
+static inline void cyanrip_note_written(AVDictionary **written, const char *path)
+{
+    av_dict_set(written, path, "", AV_DICT_MATCH_CASE);
+}
 
 #if defined(__MACH__)
 #define HAS_CH_COLUMN 0

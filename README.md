@@ -159,7 +159,7 @@ flatpak run com.github.cyanreg.cyanrip
 
 CLI
 ---
-This table is written by hand; the authoritative list is P1 of `PROVIDER-CONTRACT.md`, derived from the binary's own `--help`. Arguments are optional, except `-s` on a drive: without `-s`, `-I` or `-f`, a rip there stops at `Offset is unset!` (`-s 0` rips with none), and a disc image needs no offset. By default cyanrip will rip all tracks from the default CD drive, output to flac only, enables all cd-paranoia error checking, performs a MusicBrainz lookup, and downloads and embeds the cover art if one is found.
+This table is written by hand, and carries the detail `--help` leaves out; the authoritative list is P1 of `PROVIDER-CONTRACT.md`, derived from the binary's own `--help`. Since `.37` a value may also follow `--name=` (`--offset=6`), single-letter switches may be grouped (`-NAU` is `-N -A -U`, though a letter that takes a value may not be grouped), and `--` ends the options; cyanrip takes no file arguments, so any argument after `--`, or any not starting with `-`, is refused, as is an unknown option, which names the nearest one where only one is within two letters. Arguments are optional, except `-s` on a drive: without `-s`, `-I` or `-f`, a rip there stops at `Offset is unset!` (`-s 0` rips with none), and a disc image needs no offset. By default cyanrip will rip all tracks from the default CD drive, output to flac only, enables all cd-paranoia error checking, performs a MusicBrainz lookup, and downloads and embeds the cover art if one is found.
 
 | Argument             | Description                                                                                 |
 |----------------------|---------------------------------------------------------------------------------------------|
@@ -184,6 +184,9 @@ This table is written by hand; the authoritative list is P1 of `PROVIDER-CONTRAC
 | -W                   | Disable automatic CD deemphasis. Read [below](#deemphasis) for details.                     |
 | -K                   | Disable ReplayGain tag generation. Read [replaygain](#replaygain) for details.              |
 | -X                   | Skip data tracks rather than ripping them, read [below](#data-tracks) for details           |
+| --read-c2            | Read each sector with its C2 error pointers: READ CD with byte 9 = `12h`, as round 42's probe sent it. The audio is the same command's, as the read without the flag returns it; each read whose pointers flag a byte goes into the `--diagnostics` record, which the flag needs, with each flagged byte's offset, and a read the drive refuses in that form is read again without it and counted. A pointer is the drive's claim, not a byte known to be wrong. Not on a disc image, which has no C2 decoder; not yet tested on a drive (fork) |
+| --no-progress        | Draw no progress line while reading; every other line, blank ones included, is printed as before. The log never had the progress line (fork) |
+| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says whether the tray is held (`Tray lock:`). What a drive does with it is not yet tested on one; a disc image has no tray (fork) |
 |                      | **Output options**                                                                          |
 | -o `list`            | Comma separated list of output formats (encodings). Use "help" to list all. Default is flac |
 | -b `int`             | Bitrate in kbps for lossy formats, 256 by default                                           |
@@ -194,11 +197,12 @@ This table is written by hand; the authoritative list is P1 of `PROVIDER-CONTRAC
 | -M `string`          | CUE file naming scheme, see [below](#naming-scheme)                                         |
 | -l `list`            | Comma separated list of track numbers to rip, (default is it rips all)                      |
 | -T `string`          | Filename sanitation, default is unicode, see [below](#filename-sanitation)                  |
+| --overwrite-existing | Overwrite a file this rip would write that is already there. Without it, since `.37`, a rip refuses at exit 64, naming the file: the log and the CUE sheet before anything is read, each track and cover art before any track is read, and a name that takes what its track's read returns, such as the disc's ISRC, when its file is opened (fork) |
 |                      | **Metadata options**                                                                        |
 | -I                   | Only print CD metadata and information, will not rip or eject the CD                        |
 | -a `string`          | Album metadata, syntax is described below                                                   |
 | -t `number=string`   | Track metadata, syntax is described below                                                   |
-| --prefer-disc-isrc   | Accepted and ignored: since `.35` a track's ISRC read from the disc is always used, over one given with `-t` or CD-TEXT (fork) |
+| --prefer-disc-isrc   | Accepted and ignored: since `.35` a track's ISRC read from the disc is used over one given with `-t` or CD-TEXT, where it is a valid ISO 3901 code; one that is not is written to no file (fork) |
 | -R `int` or `string` | Sets the MusicBrainz release to use, as an index from 1 or an ID, read [below](#metadata)   |
 | -c `int/int`         | Tag multi-disc albums as such, syntax is `disc/totaldiscs`, read below                      |
 | -C `path` or `url`   | Sets cover image to embed into each track, syntax is described below                        |
