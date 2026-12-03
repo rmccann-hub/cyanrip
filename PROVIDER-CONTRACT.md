@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-gf83224e)`
+Build: `cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-g01fbb78)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -14,7 +14,7 @@ weaker provenance handle**: a build tag names a commit, not what was built.
 The source anchor below is content-derived, survives committing this file,
 and is the one to recompute.
 
-**Source anchor:** `sha256/16 = 90caf06723af4651` over `src/*.c` and
+**Source anchor:** `sha256/16 = 984d9051170ca7a1` over `src/*.c` and
 `src/*.h`. **Every `file:line` below refers to exactly that source.** Line
 numbers move between commits, so a citation without an anchor is not
 checkable -- recompute this hash before quoting one back.
@@ -666,15 +666,15 @@ where a device path or drive string carrying one would still start a line
 | `genopt.h:410` | `%s: \"%s\" is not a ratio such as 1/2. See cyanrip --help.` |
 | `genopt.h:420` | `%s: \"%s/%s\" is not a ratio such as 1/2. See cyanrip --help.` |
 | `genopt.h:430` | `%s: %s/%s is outside %g to %g. See cyanrip --help.` |
-| `genopt.h:633` | `Unknown option %.*s[withheld].%s See cyanrip --help.` |
-| `genopt.h:639` | `Unknown option %s.%s See cyanrip --help.` |
-| `genopt.h:664` | `Unexpected argument \"%.*s[withheld]\": cyanrip takes no file arguments. See cyanrip --help.` |
-| `genopt.h:671` | `Unexpected argument \"%s\": cyanrip takes no file arguments. See cyanrip --help.` |
-| `genopt.h:765` | `%s: %s takes a value, so it cannot be grouped. See cyanrip --help.` |
-| `genopt.h:787` | `Programming error, incorrect type for: %s` |
-| `genopt.h:793` | `%s takes no value. See cyanrip --help.` |
-| `genopt.h:803` | `%s needs a value. See cyanrip --help.` |
-| `genopt.h:825` | `%s takes at most %i values. See cyanrip --help.` |
+| `genopt.h:634` | `Unknown option %.*s[withheld].%s See cyanrip --help.` |
+| `genopt.h:640` | `Unknown option %s.%s See cyanrip --help.` |
+| `genopt.h:665` | `Unexpected argument \"%.*s[withheld]\": cyanrip takes no file arguments. See cyanrip --help.` |
+| `genopt.h:672` | `Unexpected argument \"%s\": cyanrip takes no file arguments. See cyanrip --help.` |
+| `genopt.h:766` | `%s: %s takes a value, so it cannot be grouped. See cyanrip --help.` |
+| `genopt.h:788` | `Programming error, incorrect type for: %s` |
+| `genopt.h:794` | `%s takes no value. See cyanrip --help.` |
+| `genopt.h:804` | `%s needs a value. See cyanrip --help.` |
+| `genopt.h:826` | `%s takes at most %i values. See cyanrip --help.` |
 | `musicbrainz.c:130` | `Invalid disc number %i, release only has %i CDs` |
 | `musicbrainz.c:135` | `Got empty medium list.` |
 | `musicbrainz.c:174` | `Several of the release's discs could be this one, pick one via -c!` |
@@ -923,8 +923,8 @@ P5 rows for error detection even when they appear here.
 | `cyanrip_main.c:5849` | `--diagnostics given %i times; the diagnostics record goes to the last one: \"%s\"` | **not directly** - see legend |
 | `genopt.h:506` | `%*s%.*s` | yes |
 | `genopt.h:521` | `%s%s%s%s:` | yes |
-| `genopt.h:703` | `%.*s` | yes |
-| `genopt.h:709` | `%s:` | yes |
+| `genopt.h:704` | `%.*s` | yes |
+| `genopt.h:710` | `%s:` | yes |
 | `stall_watchdog.c:173` | `Still reading track %i - the read for LSN %i has not returned after %llds` | **not directly** - see legend |
 | `stall_watchdog.c:190` | `Still waiting: %s has not returned after %llds` | **not directly** - see legend |
 | `stall_watchdog.c:255` | `%s returned after %llds` | **not directly** - see legend |
@@ -1216,15 +1216,15 @@ must carry the same class.
 | `genopt.h:410` | `%s: \"%s\" is not a ratio such as 1/2. See cyanrip --help.` | genopt | yes |
 | `genopt.h:420` | `%s: \"%s/%s\" is not a ratio such as 1/2. See cyanrip --help.` | genopt | yes |
 | `genopt.h:430` | `%s: %s/%s is outside %g to %g. See cyanrip --help.` | genopt | yes |
-| `genopt.h:633` | `Unknown option %.*s[withheld].%s See cyanrip --help.` | genopt | yes |
-| `genopt.h:639` | `Unknown option %s.%s See cyanrip --help.` | genopt | yes |
-| `genopt.h:664` | `Unexpected argument \"%.*s[withheld]\": cyanrip takes no file arguments. See cyanrip --help.` | genopt | yes |
-| `genopt.h:671` | `Unexpected argument \"%s\": cyanrip takes no file arguments. See cyanrip --help.` | genopt | yes |
-| `genopt.h:765` | `%s: %s takes a value, so it cannot be grouped. See cyanrip --help.` | genopt | yes |
-| `genopt.h:787` | `Programming error, incorrect type for: %s` | genopt | yes |
-| `genopt.h:793` | `%s takes no value. See cyanrip --help.` | genopt | yes |
-| `genopt.h:803` | `%s needs a value. See cyanrip --help.` | genopt | yes |
-| `genopt.h:825` | `%s takes at most %i values. See cyanrip --help.` | genopt | yes |
+| `genopt.h:634` | `Unknown option %.*s[withheld].%s See cyanrip --help.` | genopt | yes |
+| `genopt.h:640` | `Unknown option %s.%s See cyanrip --help.` | genopt | yes |
+| `genopt.h:665` | `Unexpected argument \"%.*s[withheld]\": cyanrip takes no file arguments. See cyanrip --help.` | genopt | yes |
+| `genopt.h:672` | `Unexpected argument \"%s\": cyanrip takes no file arguments. See cyanrip --help.` | genopt | yes |
+| `genopt.h:766` | `%s: %s takes a value, so it cannot be grouped. See cyanrip --help.` | genopt | yes |
+| `genopt.h:788` | `Programming error, incorrect type for: %s` | genopt | yes |
+| `genopt.h:794` | `%s takes no value. See cyanrip --help.` | genopt | yes |
+| `genopt.h:804` | `%s needs a value. See cyanrip --help.` | genopt | yes |
+| `genopt.h:826` | `%s takes at most %i values. See cyanrip --help.` | genopt | yes |
 | `musicbrainz.c:130` | `Invalid disc number %i, release only has %i CDs` | both | yes |
 | `musicbrainz.c:135` | `Got empty medium list.` | control flow | yes |
 | `musicbrainz.c:174` | `Several of the release's discs could be this one, pick one via -c!` | control flow | yes |
