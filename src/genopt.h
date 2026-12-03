@@ -620,11 +620,12 @@ static inline int gen_opt_unknown(void *log_ctx, const GenOpt *opts_list,
                                   int opts_list_nb, const char *arg)
 {
     char fnbuf[64];
-    const char *near = genopt_suggest(opts_list, opts_list_nb, arg);
+    /* not `near`: Windows' headers define it, and `far`, as empty macros */
+    const char *closest = genopt_suggest(opts_list, opts_list_nb, arg);
     char hint[96] = "";
-    if (near)
+    if (closest)
         snprintf(hint, sizeof(hint), " Did you mean %s?",
-                 genopt_flagname_fmt(fnbuf, sizeof(fnbuf), near));
+                 genopt_flagname_fmt(fnbuf, sizeof(fnbuf), closest));
 #ifdef GEN_OPT_WITHHOLD_REFUSED_VALUE
     /* A refused `--flag=value`: nothing read the value, so whether it is a
      * secret is not known, and it is not repeated */
