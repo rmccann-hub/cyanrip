@@ -1,5 +1,13 @@
 Unreleased
 ==========
+**Our review of ourselves and round 44's laps, after `.37` and lap 5**, on our owner's word of 2026-12-03, *"Each repo should do a quick review of themselves and the laps / rounds and mAke sure nothing was missed"*. Every ASK and WILL of round 44's five laps was read against the tree: every row our lap 3 gives (S12 to S35) is in `.37`, all 58 `subprocess.run()` calls in `tools/` pass a timeout (US-52, by Python's parser), and R43-7's four documents are under `docs/history/`. What it found:
+
+- **Closed with `.37`'s release:** US-1, whose known issue moves word for word to `docs/history/KNOWN-ISSUES-2026-12-03.md` as its own text said it would, and US-32, every UX wording built or decided. R43-9 closes too: Platterpus archived their copy at `platterpus@8ea22376:docs/archive/`, byte-identical to ours (sha256 `ee5134f7…`).
+- **Missed, dumbass us:** `.37`'s `seam-commands.md`, sent by its hash in lap 5, still lists §4 NEED 1 and §5 WANT 1 as open, though `PROVIDER-CONTRACT.json` answers both (US-10). Our next lap sends them marked answered, to land with v12.
+- **Missed, and nothing tracked it:** v12 asks our tools for §5b step 5's C50 and C51 and HR-2.2's `correcting_commit` column with its row check, and none is built. US-45 now names it, for this round, before v12 lands.
+- **Stale words:** the README's `Accurip 450` is `AccurateRip 450`, as `.37` prints it. Three comment lines in `src/cyanrip_log.c` (`:1658`, `:1662`, `:1675`) still name `Accurip` lines; they change with the next change to `src/`, since the contract's source anchor hashes every byte of it.
+- **Rows moved on:** R43-3 waits on their release for `.37` (their lap 2 S24, R202), and US-14 on the round's run for a drive's own sense, its latency not built and not proposed (lap 5 S9).
+
 **Our round 44 lap 5 is sent**, released in #163 on our owner's word of 2026-12-02, *"when done, finish up anything else needed for release. then release both the new version, then the next lap"*. It names `.37`, published on beta at `a815ed3` from `9b99446` (#162), and asks Platterpus for their release that reads it; our owner's Full run of that pair then closes the round.
 
 - **What `.37` carries** is derived, not described (lap 3's S37): `tools/contract-delta.py ed95bf2 a815ed3d` finds P1, P2, P3, P4, P5, P5a, P7 and P8 changed and P6 identical, with each section's rows counted, P7's only by source line.
