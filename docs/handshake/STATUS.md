@@ -4,10 +4,10 @@ STATUS-NEWEST-LAP: round-44-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 44, OPEN, on our lap 3, sent on our owner's word of 2026-12-02, which gives every +platterpus.37 wording in full and sends v12's text; our lap 1 approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until every open row of round 44 is settled, then we release +platterpus.37 and send a lap, you release the version that reads it, and our owner's Full run of that released pair closes the round; your lap 2 is filed, meeting G1 for +platterpus.36; our gate implements protocol 11 and declares 10 until yours says it implements 11
-STATUS-LAPS: newest sent round-44-lap-03.md (ours), round-44-lap-04.md (theirs); next 5 (ours) carrying +platterpus.37 once it is released, what it carries, seam-commands.md's text by its hash, and S16's amendment; we write it, and only we do; held none
-STATUS-RELEASED: +platterpus.36 at ed95bf2, 2026-11-30
-STATUS-RELEASE-NEXT: +platterpus.37, built, not yet published: every row our lap 3 gives (S12 to S35, S36 building nothing), each wording there in full, and the forms lap 3 did not give, which our lap 5 sends; released on our owner's word of 2026-12-02, before your release (our owner's order of 2026-12-02); +platterpus.36 is on the beta channel from 2026-11-30 for round 44 to approve, and stays there, since nothing is released before +platterpus.37, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.36
-STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on every open row of round 44 settled in laps, our release of +platterpus.37 and the lap that says what it carries, and your release that reads it; then our owner's Full run of that released pair, with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (our owner's order of 2026-12-02)
+STATUS-LAPS: newest sent round-44-lap-03.md (ours), round-44-lap-04.md (theirs); next 5 (ours) carrying +platterpus.37, released at a815ed3, what it carries, seam-commands.md's text by its hash, and S16's amendment; we write it, and only we do; held none
+STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
+STATUS-RELEASE-NEXT: +platterpus.38, not built: what round 45 agrees; +platterpus.37 is on the beta channel from 2026-12-03, carrying every row our round 44 lap 3 gives, for round 44 to close on with your release that reads it; +platterpus.36 was on beta from 2026-11-30, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.37
+STATUS-RUN-NEXT: +platterpus.37 with your-release-for-.37; waiting on our lap 5, which says what +platterpus.37 carries, and your release that reads it; then our owner's Full run of that released pair, with round 44 lap 1 S17's steps after your census (S34), which closes round 44 (our owner's order of 2026-12-02)
 STATUS-OPEN: track1-pregap-base us fixing at a64d58d, priority 3: track 1's Pregap length: counted from LBA 0, proposed in our round 32 lap 1 S13 and accepted in your lap 2 S10, released in +platterpus.23 at 891c79e; the reference disc's track 1 starts at LSN 0, so no run of it can tell the two counts apart, and a disc with a pregap before track 1 is what settles it (docs/OPEN-ITEMS.md HW-11)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-25, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 38, drafted from 2026-10-19 to 2026-12-02, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, UP-5, UP-6 and UP-7)
@@ -53,7 +53,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-02: round 44 open on our lap 1, sent, to close on `.37`; `.36` on beta from 2026-11-30, `.35` on stable since 2026-11-25
+## Now — rewritten 2026-12-03: round 44 open, to close on `.37`, on beta from 2026-12-03; `.35` on stable since 2026-11-25
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -109,6 +109,12 @@ of the current round, by committer date in UTC.
   record carries no `cdb`, since libcdio never hands back the command it
   built, and asks for sense on Linux only (`8ed0f079`). Next is our lap 5,
   naming `.37` once it is released.
+- **`.37` is on beta from 2026-12-03**, at `a815ed3`, the merge of #161, on
+  our owner's word of 2026-12-02, *"when done, finish up anything else needed
+  for release. then release both the new version, then the next lap"*. Ledger
+  row 52 puts it on beta under round 44; stable stays `.35`. It carries every
+  row our lap 3 gives. Next is our lap 5, which says what it carries, then
+  Platterpus's release that reads it.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
@@ -161,9 +167,9 @@ of the current round, by committer date in UTC.
   of the damaged disc's securing pass: the `03:18:21` line was their sleep
   lock's child, not cyanrip (our README of that run is corrected). Round 44
   opens on `.36` with their 0.7.132.
-- **`.36` is on beta from 2026-11-30**, at `ed95bf2`, on our owner's word that
-  day, *"yes publish .36 on beta"*. Ledger row 51 puts it on beta under round
-  43; stable stays `.35`.
+- **`.36` was on beta from 2026-11-30 to 2026-12-03**, at `ed95bf2`, on our
+  owner's word of 2026-11-30, *"yes publish .36 on beta"*. Ledger row 51 put it
+  on beta under round 43.
 - **Round 43's runs are filed and read in that lap**, before it was sent:
   our owner's two Full runs of `.35` through 0.7.130, on 2026-11-25 and 26
   (`docs/rig-2026-11-25-1280aa4/`, `docs/rig-2026-11-26-1280aa4/`, evidence
