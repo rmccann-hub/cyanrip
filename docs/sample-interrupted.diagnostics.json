@@ -1,15 +1,15 @@
 {
   "schema": "cyanrip-diagnostics/15",
   "cyanrip": {
-    "version": "0.9.4-rc3+platterpus.36",
+    "version": "0.9.4-rc3+platterpus.37",
     "fork_id": "platterpus-fork",
-    "vcs": "308fd8e",
+    "vcs": "9c5590a",
     "handshake": "round 44 lap 3 OPEN, verdict OPEN",
     "released_build_declared": false
   },
   "invocation": "/home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json",
-  "started_at": "2026-12-02T23:07:22+00:00",
-  "finished_at": "2026-12-02T23:07:23+00:00",
+  "started_at": "2026-12-03T00:08:04+00:00",
+  "finished_at": "2026-12-03T00:08:04+00:00",
   "exit_code": 143,
   "cache_probe": {
     "ran": false
@@ -37,9 +37,9 @@
     "interrupted": true,
     "interrupted_by": "SIGTERM",
     "track_state": [
-      {"number":1,"cd_track":1,"repeats":4,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":30621,"data_ripped":false,"preemphasis":"none","deemphasis_applied":false,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"the driver does not report reading ISRC","isrc_disc_read":null,"kept_read_began":null,"block_crcs":null,"reads":[{"eac_crc":"D36D9296","count":4,"last_read":4,"kept":false,"accurip_v1":"BAE96A9D","accurip_v2":"C0772401","block_crcs":["6457F1AA","214ABF76","A7F68480"],"file":null}],"encode_failures":0,"paranoia_all_reads":{"READ":71,"VERIFY":0,"FIXUP_EDGE":0,"FIXUP_ATOM":0,"SCRATCH":0,"REPAIR":0,"SKIP":0,"DRIFT":0,"BACKOFF":0,"OVERLAP":0,"FIXUP_DROPPED":0,"FIXUP_DUPED":0,"READERR":0,"CACHEERR":0,"WROTE":0,"FINISHED":0},"error_positions":[],"error_positions_dropped":0,"failed_reads":[],"failed_reads_dropped":0},
-      {"number":2,"cd_track":2,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"block_crcs":null,"reads":null,"encode_failures":0,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null},
-      {"number":3,"cd_track":3,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"block_crcs":null,"reads":null,"encode_failures":0,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null}
+      {"number":1,"cd_track":1,"repeats":5,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":49268,"data_ripped":false,"preemphasis":"none","deemphasis_applied":false,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"the driver does not report reading ISRC","isrc_disc_read":null,"kept_read_began":null,"block_crcs":null,"reads":[{"eac_crc":"D36D9296","count":5,"last_read":5,"kept":false,"accurip_v1":"BAE96A9D","accurip_v2":"C0772401","block_crcs":["6457F1AA","214ABF76","A7F68480"],"file":null}],"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"paranoia_all_reads":{"READ":87,"VERIFY":0,"FIXUP_EDGE":0,"FIXUP_ATOM":0,"SCRATCH":0,"REPAIR":0,"SKIP":0,"DRIFT":0,"BACKOFF":0,"OVERLAP":0,"FIXUP_DROPPED":0,"FIXUP_DUPED":0,"READERR":0,"CACHEERR":0,"WROTE":0,"FINISHED":0},"error_positions":[],"error_positions_dropped":0,"failed_reads":[],"failed_reads_dropped":0},
+      {"number":2,"cd_track":2,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"block_crcs":null,"reads":null,"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null},
+      {"number":3,"cd_track":3,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"block_crcs":null,"reads":null,"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null}
     ]
   },
   "cdtext": {
@@ -63,7 +63,7 @@
     "Checking pregap.bin for cdrom...",
     "Opening drive...",
     "Cover art not looked up: no MusicBrainz release ID.",
-    "cyanrip 0.9.4-rc3+platterpus.36 (platterpus-fork-g308fd8e)",
+    "cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-g9c5590a)",
     "Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json",
     "Handshake:      round 44 lap 3 OPEN, verdict OPEN -- NOT a released build",
     "                (not declared at build time; whether this commit was published is not checked by cyanrip)",
@@ -112,7 +112,9 @@
     "Repeating ripping (2 out of 199 matches for current checksum D36D9296)",
     "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
     "Repeating ripping (3 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 74.22%, rest of rip read once - 0s",
+    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
+    "Repeating ripping (4 out of 199 matches for current checksum D36D9296)",
+    "Ripping track 1, progress - 80.44%, rest of rip read once - 0s",
     "Flushing encoders...",
     "Stopping, ripping incomplete!",
     "Album integrated loudness (R128): unknown (no audio track finished)",
@@ -120,14 +122,15 @@
     "Album sample peak level:          unknown (no audio track finished)",
     "Album true peak level:            unknown (no audio track finished)",
     "Paranoia status counts:",
-    "  READ:          71",
+    "  READ:          87",
     "Ripping errors: 0",
     "Encoder errors: not applicable; no whole track was encoded",
     "Partial files:  1 track (1), read not completed; encoder failures: none",
     "Read stalls:    none (no read exceeded 10s)",
     "Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)",
     "Interrupted at: track 1, mid-read",
-    "Ripping finished at 2026-12-02T23:07:23+00:00"
+    "Output folder:  o",
+    "Ripping finished at 2026-12-03T00:08:04+00:00"
   ],
   "messages_tail": []
 }
