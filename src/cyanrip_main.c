@@ -225,6 +225,7 @@ static void free_track(cyanrip_ctx *ctx, cyanrip_track *t)
     t->nb_reads = 0;
     crip_error_pos_free(t);
     crip_failed_reads_free(t);
+    crip_c2_reads_free(t);
     av_free(t->ar_db_entries);
     av_free(t->acoustid_fingerprint);
 }
@@ -543,6 +544,10 @@ static long (*crip_cdda_read_audio_lib)(cdrom_drive_t *d, void *p, lsn_t begin,
                                         long sectors);
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors);
+/* --read-c2's read, and the cdda layer's beneath it: crip_read_audio_c2() */
+static long (*crip_cdda_read_audio_c2_lib)(cdrom_drive_t *d, void *p, lsn_t begin,
+                                           long sectors);
+static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sectors);
 
 static long crip_read_audio_salvaging(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors)
@@ -865,6 +870,13 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     /* See crip_read_audio_recording(): installed first, so the salvaging hook
      * below reads through it. */
     if (ctx->drive->read_audio) {
+        /* See crip_read_audio_c2(): beneath the recorder, so a read its C2
+         * form does not complete and the cdda layer then fails is recorded */
+        if (settings->read_c2 && !ctx->is_image) {
+            crip_cdda_read_audio_c2_lib = ctx->drive->read_audio;
+            ctx->drive->read_audio = crip_read_audio_c2;
+            ctx->read_c2_active = 1;
+        }
         crip_cdda_read_audio_lib = ctx->drive->read_audio;
         ctx->drive->read_audio = crip_read_audio_recording;
     }
@@ -1279,6 +1291,80 @@ static void status_cb(long int n, paranoia_cb_mode_t status)
         crip_error_pos_add(crip_positions_track, n / CD_FRAMEWORDS,
                            status == PARANOIA_CB_SKIP ? CRIP_ERROR_POS_SKIP :
                                                         CRIP_ERROR_POS_READ_ERROR);
+}
+
+/* --READ-C2: EACH SECTOR READ WITH ITS C2 ERROR POINTERS (our round 44 lap 3
+ * S17, Platterpus's lap 4 S8; *Needs a drive* HW-1).
+ *
+ * Installed beneath crip_read_audio_recording() when --read-c2 is given and
+ * the device is not a disc image, so it is the cdda layer's read for every
+ * read made while a track is read. Each such read is sent as one MMC READ CD
+ * (BEh) for CD-DA sectors with byte 9 = 12h, user data and the C2 error bits,
+ * as round 42's probe read them: each sector comes back as its 2352 bytes of
+ * audio and 294 bytes holding one bit a byte, set where the drive's C2 decoder
+ * flagged that byte, the first byte's bit the most significant (MMC). The
+ * audio goes to paranoia as the cdda layer's own read would have returned it,
+ * the same command with byte 9 = 10h on Linux; its order is the drive's, and
+ * the cdda layer's byte swapping comes after this, as after its own read.
+ *
+ * A read whose pointers flag a byte is recorded with each flagged byte's
+ * offset in the read (crip_c2_read_add()). A read the C2 form does not
+ * complete, refused or failed by the drive, or with no memory for it, is
+ * counted in c2_refused_reads and read again through the cdda layer's own
+ * read, with its retries, so paranoia gets what it got without the flag and a
+ * failure is the cdda layer's to report (failed_reads). Only reads made while
+ * a track is read are sent this way; any other passes through.
+ *
+ * A pointer is the drive's claim, and the record says so: nothing here or in
+ * the log says a byte was wrong. Every C2 field differs between drives, and
+ * a drive may refuse the form or answer it with zeros, which is why this needs
+ * a drive (HW-1): tests/badsector.c answers in that form for an image. */
+#define CRIP_C2_BYTES 294
+#define CRIP_C2_SECTOR (CDIO_CD_FRAMESIZE_RAW + CRIP_C2_BYTES)
+
+static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sectors)
+{
+    cyanrip_track *t = crip_positions_track;
+    if (!p || sectors <= 0 || !t)
+        return crip_cdda_read_audio_c2_lib(d, p, begin, sectors);
+
+    uint8_t *buf = av_malloc(sectors * CRIP_C2_SECTOR);
+    uint32_t *offsets = av_malloc(CRIP_C2_FLAGGED_MAX * sizeof(*offsets));
+    driver_return_code_t rc = DRIVER_OP_ERROR;
+    if (buf && offsets)
+        rc = mmc_read_cd(d->p_cdio, buf, begin, 1 /* CD-DA */, false, false,
+                         0, true, false, 1 /* C2 error bits */, 0,
+                         CRIP_C2_SECTOR, sectors);
+    if (rc != DRIVER_OP_SUCCESS) {
+        av_free(buf);
+        av_free(offsets);
+        t->c2_refused_reads++;
+        return crip_cdda_read_audio_c2_lib(d, p, begin, sectors);
+    }
+
+    uint32_t nb_flagged = 0;
+    int kept = 0;
+    for (long s = 0; s < sectors; s++) {
+        const uint8_t *sector = buf + s * CRIP_C2_SECTOR;
+        const uint8_t *c2 = sector + CDIO_CD_FRAMESIZE_RAW;
+        memcpy((uint8_t *)p + s * CDIO_CD_FRAMESIZE_RAW, sector, CDIO_CD_FRAMESIZE_RAW);
+        for (int k = 0; k < CRIP_C2_BYTES; k++) {
+            if (!c2[k])
+                continue;
+            for (int bit = 0; bit < 8; bit++) {
+                if (!(c2[k] & (0x80 >> bit)))
+                    continue;
+                nb_flagged++;
+                if (kept < CRIP_C2_FLAGGED_MAX)
+                    offsets[kept++] = s * CDIO_CD_FRAMESIZE_RAW + k * 8 + bit;
+            }
+        }
+    }
+    if (nb_flagged)
+        crip_c2_read_add(t, begin, sectors, offsets, kept, nb_flagged);
+    av_free(buf);
+    av_free(offsets);
+    return sectors;
 }
 
 /* EACH READ THE CDDA LAYER FAILS, AND WHAT LIBCDIO HELD WHEN IT RETURNED
@@ -3221,6 +3307,7 @@ end:
         t->paranoia_status_all[i] = paranoia_status[i] - start_paranoia_all[i];
     }
     t->read_attempted = 1;
+    t->c2_read = ctx->read_c2_active;
     crip_positions_track = NULL;
     if (!quit_now && !ret) {
         cyanrip_finalize_encoding(ctx, t);
@@ -4101,6 +4188,8 @@ static int cyanrip_run(int argc, char **argv)
                 "Read a Pioneer drive's settings into the --diagnostics record");
     GEN_OPT_ONE(opts_list, bool,    no_progress, "", 0, 0, 0, 0, 0,
                 "Print no progress line while reading; every other line as before");
+    GEN_OPT_ONE(opts_list, bool,    read_c2, "", 0, 0, 0, 0, 0,
+                "Read each sector with its C2 error pointers, into --diagnostics");
     GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
                 "Hold the drive's tray shut from its open to cyanrip's exit");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
@@ -4269,6 +4358,7 @@ static int cyanrip_run(int argc, char **argv)
     settings.prefer_ar_match            = prefer_accuraterip_match;
     settings.keep_every_read            = keep_every_read;
     settings.read_vendor_settings       = read_vendor_settings;
+    settings.read_c2                    = read_c2;
     settings.lock_tray                  = lock_tray;
     settings.overwrite_existing         = overwrite_existing;
     settings.no_progress                = no_progress;
@@ -4336,6 +4426,12 @@ static int cyanrip_run(int argc, char **argv)
 
     /* A vendor's settings go only into the record, so without one the query
      * would be sent to the drive for nothing. */
+    /* Likewise the C2 pointers, which go only into the record (S17) */
+    if (read_c2 && !diagnostics) {
+        cyanrip_log(ctx, 0, "--read-c2 needs --diagnostics: the C2 pointers are kept only in the record!\n");
+        return CRIP_EXIT_USAGE;
+    }
+
     if (read_vendor_settings && !diagnostics) {
         cyanrip_log(ctx, 0, "--read-vendor-settings needs --diagnostics: the drive's answer is kept only in the record!\n");
         return CRIP_EXIT_USAGE;

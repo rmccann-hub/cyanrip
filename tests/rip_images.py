@@ -10160,6 +10160,114 @@ def sc_open_and_offset_hints():
              f"gate then {hint!r} at 64")
 
 
+def sc_read_c2():
+    """--READ-C2 READS EACH SECTOR WITH ITS C2 POINTERS, AND THE AUDIO IS UNCHANGED.
+
+    Our round 44 lap 3 S17, accepted in Platterpus's lap 4 S8; *Needs a
+    drive* HW-1, since a drive's answer is its own. An image driver runs no
+    READ CD, so tests/imagecap.c reports the image as a drive and
+    tests/badsector.c answers READ CD with C2 bits, flagging bytes 0, 7 and
+    2351 of the sectors CRIP_C2_FLAG_LSNS names, or refusing the form. Read
+    against those, not against what cyanrip says it did:
+
+    - without --diagnostics, refused at 64 by name;
+    - on a plain image, the header's `unknown (image)` and the record's
+      three fields null: nothing is sent;
+    - under the flag, the header's S17 line, and each c2_reads entry's
+      offsets exactly the flagged bytes in its read, with at least one
+      entry; c2_refused_reads 0;
+    - refused, no entry, and c2_refused_reads the shim's count of calls;
+    - each with the same audio, byte for byte, as the same rip without the
+      flag, and the shim asked nothing without it.
+    """
+    needs_preload_shim("read_c2")
+    ec, out = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "--read-c2")
+    line = "--read-c2 needs --diagnostics: the C2 pointers are kept only in the record!"
+    if ec != 64 or line not in out.splitlines():
+        fail(f"read_c2: without --diagnostics exited {ec}; want 64 and {line!r}")
+
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    bad = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not cap or not Path(cap).exists() or not bad or not Path(bad).exists():
+        fail(f"read_c2: a shim was not built or not passed ({cap!r}, {bad!r})")
+        return
+    flagged_lsns = (100, 101, 300)
+
+    def rip_c2(tag, flag, mode=None, drive=True):
+        out = WORK / f"out_c2_{tag}"
+        shutil.rmtree(out, ignore_errors=True)
+        rec = WORK / f"c2_{tag}.json"
+        calls = WORK / f"c2_{tag}.calls"
+        calls.unlink(missing_ok=True)
+        env = dict(os.environ, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if drive:
+            env.update(LD_PRELOAD=f"{cap}:{bad}", CRIP_IMAGE_AS_DRIVE="1",
+                       CRIP_C2_OUT=str(calls),
+                       CRIP_C2_FLAG_LSNS=",".join(map(str, flagged_lsns)))
+            if mode:
+                env["CRIP_C2_MODE"] = mode
+        # Track 1 alone, where the flagged sectors are: read as a drive, the
+        # last track's read asks for a sector past the image's end, with or
+        # without the flag
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                        "-P", "0", "-o", "wav", "-D", out, "-F", "{track}", "-l", "1",
+                        "--diagnostics", rec, *(["--read-c2"] if flag else []),
+                        env=env)
+        c2 = [ln for ln in text.splitlines() if ln.startswith("C2 errors:")]
+        state = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"] \
+            if rec.exists() else []
+        audio = {f.name: f.read_bytes() for f in out.glob("*.wav")}
+        n_calls = len(calls.read_text().splitlines()) if calls.exists() else 0
+        return ec, c2, state, audio, n_calls
+
+    ec, c2, state, audio_img, _ = rip_c2("image", True, drive=False)
+    if ec != 0 or c2 != ["C2 errors:      unknown (image)"]:
+        fail(f"read_c2: on an image exited {ec} with {c2}")
+    if any(s.get(k) is not None for s in state
+           for k in ("c2_reads", "c2_reads_dropped", "c2_refused_reads")) or not state:
+        fail(f"read_c2: an image's record is not null for C2: {state}")
+
+    ec, c2, state, audio_plain, n_calls = rip_c2("plain", False, mode="flag")
+    if ec != 0 or len(audio_plain) != 1 or n_calls:
+        fail(f"read_c2: without the flag exited {ec}, {len(audio_plain)} files, "
+             f"{n_calls} C2 reads asked")
+    if any(s.get("c2_reads") is not None for s in state):
+        fail("read_c2: without the flag the record has c2_reads")
+
+    ec, c2, state, audio_flag, n_calls = rip_c2("flag", True, mode="flag")
+    want_line = ("C2 errors:      read with each sector (--read-c2); positions "
+                 "in the --diagnostics record")
+    if ec != 0 or c2 != [want_line]:
+        fail(f"read_c2: under the flag exited {ec} with {c2}")
+    if audio_flag != audio_plain:
+        fail("read_c2: the audio under --read-c2 differs from the rip without it")
+    entries = [e for s in state for e in (s.get("c2_reads") or [])]
+    if not entries or n_calls == 0:
+        fail(f"read_c2: no c2_reads entry ({entries}), {n_calls} reads asked")
+    for e in entries:
+        want = [(f - e["lsn"]) * 2352 + b for f in flagged_lsns
+                if e["lsn"] <= f < e["lsn"] + e["sectors"] for b in (0, 7, 2351)]
+        if e["flagged"] != want or e["flagged_total"] != len(want) or not want:
+            fail(f"read_c2: entry {e} flags {e['flagged']}, want {want}")
+    seen = {e["lsn"] + o // 2352 for e in entries for o in e["flagged"]}
+    if seen != set(flagged_lsns):
+        fail(f"read_c2: the entries flag sectors {sorted(seen)}, want {flagged_lsns}")
+    read = [s for s in state if s.get("audio_ripped")]
+    if len(read) != 1 or any(s.get("c2_refused_reads") != 0 or
+                             s.get("c2_reads_dropped") != 0 for s in read):
+        fail(f"read_c2: counts not 0 where every read was answered: {state}")
+
+    ec, c2, state, audio_ref, n_calls = rip_c2("refuse", True, mode="refuse")
+    if ec != 0 or audio_ref != audio_plain:
+        fail(f"read_c2: refused, exited {ec} or the audio differs")
+    refused = sum(s.get("c2_refused_reads") or 0 for s in state)
+    if any(s.get("c2_reads") for s in state) or not n_calls or refused != n_calls:
+        fail(f"read_c2: refused, the record counts {refused} refusals and "
+             f"{[s.get('c2_reads') for s in state]} entries; the shim was "
+             f"asked {n_calls} times")
+
+
 def sc_lock_tray():
     """--LOCK-TRAY HOLDS THE TRAY FROM THE OPEN AND RELEASES IT ON EACH EXIT.
 

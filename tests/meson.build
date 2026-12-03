@@ -1126,6 +1126,7 @@ rip_scenarios = [
     'no_progress',
     'terminal_only_lines',
     'help_and_argument_forms',
+    'read_c2',
     'p0_bad_sector',
     'repeat_limit',
     'block_crcs',

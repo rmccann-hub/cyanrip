@@ -138,6 +138,7 @@ has no row in §1, §1b or §2.
 | `--read-vendor-settings` | Read a Pioneer drive's settings into the --diagnostics record | YES: our round 38 drive-test scripts send it on their first rip (`drivemode.txt`, `drivespeed.txt`); no app rip sends it yet (TASKS R137) | HAVE |
 | `--encoder-option` | Pass key=value to every encoder, in FFmpeg's names (repeatable) | NO: our rips write FLAC at your encoder's defaults; other formats are derived from the FLAC master by our own transcoder | HAVE |
 | `--overwrite-existing` | Overwrite files this rip would write that already exist | ? | HAVE from `.36` |
+| `--read-c2` | Read each sector with its C2 error pointers, into --diagnostics | ? | HAVE from `.37` |
 | `--lock-tray` | Hold the drive's tray shut from its open to cyanrip's exit | ? | HAVE from `.37` |
 | `--no-progress` | Print no progress line while reading; every other line as before | ? | HAVE from `.37` |
 | `-p`, `--pregap` | Track pregap handling: N=default\|drop\|merge\|track (repeatable) | NO: your default pregap handling is kept; a per-track choice is not offered | HAVE |

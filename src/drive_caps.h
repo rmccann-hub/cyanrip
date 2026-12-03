@@ -88,8 +88,12 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
  * page declares C2 reporting. The wordings are our round
  * 39 lap 3 S14's, which Platterpus's 0.7.123 reads (their lap 4 S3) and our
  * lap 5 S4 announced; an image's is the `unknown (image)` of the lines
- * beside it, which that reader takes as `unknown` with its reason. */
-const char *crip_c2_text(int is_image, int caps_failed, int c2);
+ * beside it, which that reader takes as `unknown` with its reason.
+ * `read_c2` that --read-c2 is in effect, which an image never has: then it
+ * says the pointers are read, as our round 44 lap 3 S17 gives it, whatever
+ * the page declares, since they are asked for whatever it declares; a drive
+ * that refuses them is counted in the record's c2_refused_reads. */
+const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2);
 
 /* --LOCK-TRAY: WHAT THE TRAY LOCK CYANRIP ASKED FOR CAME TO (our round 44 lap
  * 3 S18, Platterpus's R223, accepted in their lap 4 S7). After the drive

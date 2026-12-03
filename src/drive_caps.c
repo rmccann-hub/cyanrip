@@ -114,8 +114,10 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
     return buf;
 }
 
-const char *crip_c2_text(int is_image, int caps_failed, int c2)
+const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2)
 {
+    if (read_c2)
+        return "read with each sector (--read-c2); positions in the --diagnostics record";
     if (caps_failed)
         return "unknown (capabilities query failed)";
     if (is_image)

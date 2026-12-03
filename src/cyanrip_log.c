@@ -1493,7 +1493,8 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
     cyanrip_log(ctx, 0, "C2 errors:      %s\n",
                 crip_c2_text(ctx->is_image,
                              !!(ctx->rcap & CDIO_DRIVE_CAP_ERROR),
-                             !!(ctx->rcap & CDIO_DRIVE_CAP_READ_C2_ERRS)));
+                             !!(ctx->rcap & CDIO_DRIVE_CAP_READ_C2_ERRS),
+                             ctx->read_c2_active));
     cyanrip_log(ctx, 0, "Accurate stream: %s\n", crip_accurate_stream_text(ctx->accurate_stream));
     char recordable[64];
     cyanrip_log(ctx, 0, "Recordable:     %s\n",

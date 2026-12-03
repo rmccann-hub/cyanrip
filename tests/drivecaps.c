@@ -82,7 +82,7 @@ static void expect_speed(int speed, int is_image, int failed, const char *want)
 
 static void expect_c2(int is_image, int caps_failed, int c2, const char *want)
 {
-    const char *got = crip_c2_text(is_image, caps_failed, c2);
+    const char *got = crip_c2_text(is_image, caps_failed, c2, 0);
     if (strcmp(got, want)) {
         printf("FAIL: image %i, caps failed %i, C2 %i reads \"%s\", want \"%s\"\n",
                is_image, caps_failed, c2, got, want);
@@ -188,6 +188,15 @@ int main(void)
      * bit cannot be set beside it; the failure decides either way */
     expect_c2(0, 1, 0, "unknown (capabilities query failed)");
     expect_c2(0, 1, 1, "unknown (capabilities query failed)");
+    /* --read-c2 in effect (our round 44 lap 3 S17), whatever the page says */
+    for (int caps_failed = 0; caps_failed < 2; caps_failed++)
+        for (int c2 = 0; c2 < 2; c2++)
+            if (strcmp(crip_c2_text(0, caps_failed, c2, 1), "read with each "
+                       "sector (--read-c2); positions in the --diagnostics record")) {
+                printf("FAIL: --read-c2's C2 errors: reads \"%s\"\n",
+                       crip_c2_text(0, caps_failed, c2, 1));
+                fails++;
+            }
 
     /* `Tray lock:`: held, an image, and a refusal with each sense form */
     expect_tray(CRIP_TRAY_LOCK_HELD, CRIP_SENSE_READ_NONE, NULL, NULL,

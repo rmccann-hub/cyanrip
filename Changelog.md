@@ -1,5 +1,22 @@
 Unreleased
 ==========
+**`--read-c2`: each sector read with its C2 error pointers** (our round 44 lap 3 S17, accepted in Platterpus's lap 4 S8; *Needs a drive* HW-1). **It changes drive I/O, so it needs a drive: no run has shown what one returns.**
+- **The read:** opt-in and long-only, and only with `--diagnostics`, where the pointers go (`--read-c2 needs --diagnostics: the C2 pointers are kept only in the record!`, at 64, a form S17 did not give).
+  - On a drive, each read made while a track is read is sent as one READ CD with byte 9 = `12h`, user data and the C2 error bits, as round 42's probe sent it, from a new read hook beneath US-14's recorder.
+  - The 2352 bytes of audio of each sector go to paranoia as the read without the flag returns them; the cdda layer's byte swapping comes after, as before.
+  - A read the C2 form does not complete, refused or failed by the drive, is read again through the cdda layer's own read, with its retries, and counted.
+  - Nothing is sent on a disc image.
+- **The record, `cyanrip-diagnostics/15`, per track:**
+  - `c2_reads`: each read whose pointers flagged a byte, with `lsn`, `sectors`, `flagged`, each flagged byte's offset in the read, and `flagged_total`. At most 256 entries a track, the rest in `c2_reads_dropped`, and 2352 offsets an entry, `flagged_total` counting all, which S17 did not give and our lap 5 sends.
+  - `c2_refused_reads`: each read the C2 form did not complete.
+  - All three are `null` for a track not read with the pointers. A flagged byte is the drive's claim, and nothing says a byte was wrong.
+- **The header:** `C2 errors:      read with each sector (--read-c2); positions in the --diagnostics record` under the flag on a drive, as S17 gives it, and as before otherwise; an image keeps `unknown (image)`.
+- **Held:**
+  - `tests/badsector.c` answers READ CD with C2 bits for an image, flagging bytes 0, 7 and 2351 of chosen sectors, or refusing the form. `tests/imagecap.c` reports the image as a drive.
+  - `sc_read_c2` reads each entry's offsets against the flagged sectors, the audio byte for byte against the same rip without the flag, the refusals against the shim's count of calls, and the image's and the unflagged rip's nulls.
+  - `tests/diagrecord.c` holds both caps and the three null fields. `tests/drivecaps.c` holds the header line.
+  - Revert-proved one at a time: the hook, the bit order, the refusal count, the audio copy and the refusal without `--diagnostics`, each failing `sc_read_c2`; and each cap, failing `diagrecord`, the entry cap by overrunning its array.
+
 **`--help`'s layout, the argument errors and the GNU forms** (our round 44 lap 3 S26 to S28, accepted in Platterpus's lap 4 S8; UX F11, F12, F14 and F15; US-32). `genopt.h` is upstream's, and this is the fork's largest patch to it.
 - **S26, `--help`:**
   - It opens with `Usage: cyanrip [options]` and the two examples, `cyanrip -s 6` and `cyanrip -N -s 6 -o flac,mp3`, each with what it does, and ends `Naming schemes and the rest: see the README.` It no longer prints the version banner: `--version` does.
