@@ -20,26 +20,14 @@ who owns it, and the next step.
   upstream's. A source like `cyanrip:R38.L3.S17` is a lap statement: round 38,
   lap 3, statement 17.
 
-## Round 43: closed `GO`/`GO` on 2026-11-30
-
-Platterpus's audit of 2026-11-25 sent us seventeen asks, F1 to F17, at `platterpus@562a5a3f:docs/cyanrip-fork.md:1911`, its
-§7: what it found against round 42, a survey of seventeen other rippers and a review of
-both trees' file layout. It is not a lap, so it is answered in our round 43 lap 1. Each
-row says what was checked against our tree. F2 and F8 joined US-12 and US-13. F6 was
-already done, and lap 1 says so. F10 is recorded there and asks nothing. Our owner decides each
-proposal before lap 1 is released, by their word of 2026-11-18.
-
-| Id | Item | Source and state | Next step |
-|---|---|---|---|
-| R43-3 | **HDCD detected without decoding** (F4) | `platterpus@562a5a3f:docs/cyanrip-fork.md`, F4. **Checked:** `-H` decodes, and a disc without HDCD comes out 6.02 dB quieter under it (`Changelog.md`). Their R202 would read the finished FLAC instead | Their R202, HDCD reported from the finished FLAC and never decoded, in their release for `.37` (their round 44 lap 2 S24); closes when it ships |
-
 ## Ours
 
 | Id | Item | Where the detail is | Next step |
 |---|---|---|---|
-| US-10 | `seam-commands.md` §4 NEED 1 (argument types in P1) and §5 WANT 1 (a machine-readable contract) | `docs/seam-commands.md` §4, §5 | Built for `.37` (round 44 lap 3 S15): `PROVIDER-CONTRACT.json`, held current by `sc_contract_json_current`. Platterpus's argv test reads it in their release for `.37` (their lap 2 S15); Released in `.37` (2026-12-03). **Missed:** `.37`'s `seam-commands.md`, sent by its hash in our lap 5 S10, still lists §4 NEED 1 and §5 WANT 1 as open (`docs/seam-commands.md:287`, `:327`); our next lap sends them marked answered, for both trees to land with v12 before the close |
+| US-10 | `seam-commands.md` §4 NEED 1 (argument types in P1) and §5 WANT 1 (a machine-readable contract) | `docs/seam-commands.md` §4, §5 | Built for `.37` (round 44 lap 3 S15): `PROVIDER-CONTRACT.json`, held current by `sc_contract_json_current`. Platterpus's argv test reads it in their release for `.37` (their lap 2 S15); Released in `.37` (2026-12-03). **Missed:** `.37`'s `seam-commands.md`, sent by its hash in our lap 5 S10, still lists §4 NEED 1 and §5 WANT 1 as open (`docs/seam-commands.md:287`, `:327`); Platterpus's lap 6 S8 takes NEED 1 as theirs to close, their argument test reading `PROVIDER-CONTRACT.json` for every build that ships one; our lap 7 proposes both marked answered in the text that moves S7's rows (US-56), for both trees to land before the close |
 | US-45 | **The next shared-document version, proposed in our round 43 lap 1** | It carries: R43-11 (their audit F16), `PROTOCOL.md`'s change history to an appendix; US-11, `seam-commands.md` §2a's CR cells still `?` at :260 and :261, with their PP-12 (R228) for the PP cell; US-35, the rule for correcting a filed README (accepted in platterpus:R42.L2.S18, its text promised in our R42.L3.S6); US-37's R1 amendment; their R229's two seam rules; their R27's ISO 3901 clause, where `seam-commands.md:112` still has `--prefer-disc-isrc` choosing the ISRC, stale since `.35` (`PROVIDER-CONTRACT.md:60`); `KNOWN-ISSUES.md` rows 13 to 15, which v10 did not take; and the `seam-commands.md` rows `.36` needs (our round 43 lap 1 S18) | v12's text sent in round 44 lap 3 S38 as `docs/handshake/draft-shared-v12/`; our owner chose option A for the manifest column (2026-12-02); both trees land it before the close. **What v12 asks of our tools, found missing 2026-12-03, built the same day and inert until v12:** §5b step 5 in `tools/release-gate.py` (`aad71cd9`), keyed on a lap declaring 12, which C15 refuses while the gate implements 11; and HR-2.2's readers of both manifest shapes with clause d's row check in `tools/evidence.py` (`c2c4971f`), run only on a six-field manifest. Left, in order: v12's text in both trees; our next lap says our readers read both shapes (clause f); `tests/release_gate.py` claims C50 and C51 once v12's table is here, and `PROTOCOL_VERSION` goes to 12 once both sides say in a lap that their gates implement it (round 45); then one commit adds the column, filling it on our eight corrected run READMEs (`rig-2026-11-03b`, `-11-10-…-records`, `-11-11`, `-11-11b`, `-11-25-1280aa4`, `-11-25-drivesetup`, `-11-29`, `-12-01`) |
-| US-14 | Log the READ CD request, sense data on a failed read, and per-read latency | `docs/history/2026-11-04-drive-settings.md` (options 2, 4, 5, 7) | Built for `.37` (round 44 lap 3 S16): `cyanrip-diagnostics/15`'s `failed_reads`, each failed cdda-layer read with the sense libcdio held, asked on Linux only. Released in `.37` (2026-12-03). No `cdb`, since libcdio never hands back the command it built, as our lap 5 S9 amends S16; per-read latency is not built and not proposed (lap 5 S9). Left: a drive's own sense, read in the round's run |
+| US-14 | Log the READ CD request, sense data on a failed read, and per-read latency | `docs/history/2026-11-04-drive-settings.md` (options 2, 4, 5, 7) | Built for `.37` (round 44 lap 3 S16): `cyanrip-diagnostics/15`'s `failed_reads`, each failed cdda-layer read with the sense libcdio held, asked on Linux only. Released in `.37` (2026-12-03). No `cdb`, since libcdio never hands back the command it built, as our lap 5 S9 amends S16; per-read latency is declined, with its reason, as Platterpus's lap 6 S16 asks: each track's `rip_time_us` is in the record, `Read stalls:` counts every read past the watchdog's threshold and names the longest with its track and LSN, and a drive's retries now show in `failed_reads` and, under `--read-c2`, `c2_reads`, so a time per read adds nothing either side has asked to read; a row opens if a run's stall needs one. Left: a drive's own sense, read in the round's run |
+| US-56 | **Platterpus's round 44 lap 6 S6 and S7** | `docs/handshake/inbound/round-44-lap-06.md` | S6: dumbass us sent our lap 5 with its `HANDSHAKE-INBOUND-OBSERVED` field name overwritten, so both gates refuse it on C47; `tests/handshake_wire.py` now checks every lap of ours for its v4 fields and pins lap 5 by its sha256, and our lap 7 carries the field. S7: `seam-commands.md` §1b lists `--lock-tray`, `--overwrite-existing` and `--reread-time-limit`, which they send on app rips; our lap 7 sends the text with the three moved to §1, their cells open, and `PROVIDER-CONTRACT.json` regenerated, since its `path` reads those tables; both trees land it before the close |
 
 ## Waiting on Platterpus
 
@@ -48,13 +36,7 @@ id.
 
 | Id | Item | Source | State |
 |---|---|---|---|
-| PP-4 | **R150**: measure the read offset from a disc at drive setup, through `-f` | their `TASKS.md` | Built (`platterpus@10fd51bd`); what is left, R250's second disc, in their release for `.37` (their round 44 lap 2 S24, S25) |
-| PP-5 | **R151**: which cache probe their setup keeps | platterpus:R40.L2.S7, R40.L4.S3 | In their release for `.37` (their round 44 lap 2 S24) |
-| PP-6 | **R152**: read the drive's declarations once, at drive setup | cyanrip:R39.L7.S6, S7 answered | In their release for `.37` (their round 44 lap 2 S24) |
-| PP-8 | **R131**: a re-read track's block CRCs describe the album pass | platterpus:R38.L7.S9 | In their release for `.37` (their round 44 lap 2 S24) |
-| PP-9 | **R137** parts 2 and 3: a drive report in `--doctor` and every bundle, and a *Report this drive* action | part 1, ours, shipped in `.30` | In their release for `.37` (their round 44 lap 2 S24) |
-| PP-10 | **R44**: the EAC-layout wording for error positions, through the handshake | their `TASKS.md` | In their release for `.37` (their round 44 lap 2 S24) |
-| PP-13 | Their footer within 8 s when the script console closes | `docs/history/KNOWN-ISSUES-2026-11-16.md`, *Closing Platterpus's script console…*; their round 30 lap 4 S9 | By hand in the round's run: our owner closes the script console during `drivecap.txt`'s track-3 rip, and the footer is read from the bundle (their round 44 lap 2 S26) |
+| PP-13 | Their footer within 8 s when the script console closes | `docs/history/KNOWN-ISSUES-2026-11-16.md`, *Closing Platterpus's script console…*; their round 30 lap 4 S9 | In the round's run, the Drive cap test's last section, a whole-disc app rip, our owner closing the console during it (their round 44 lap 6 S15) |
 
 ## The owner's decisions and actions
 
