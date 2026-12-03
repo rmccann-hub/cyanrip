@@ -73,6 +73,11 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST = "docs/evidence-manifest.tsv"
 HEADER = "path\tbytes\tsha256\tevidence_commit\tlast_default_commit"
+# HR-2.2 a (v12): the sixth column, the commit that made a corrected run
+# README's default-branch copy what it is. Clause f orders the change: every
+# reader reads both shapes before either side changes its own manifest, so a
+# five-field manifest is read as one whose correcting_commit is empty.
+HEADER6 = HEADER + "\tcorrecting_commit"
 BRANCH = "evidence"
 DEFAULT_BRANCH = "platterpus-fork"
 REQUIRED_ENV = "CYANRIP_EVIDENCE_REQUIRED"
@@ -86,7 +91,8 @@ UNPROBED = 77
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
-Row = collections.namedtuple("Row", "path size sha256 commit last_default")
+Row = collections.namedtuple("Row", "path size sha256 commit last_default "
+                                    "correcting", defaults=("",))
 
 
 class ManifestError(Exception):
@@ -137,22 +143,34 @@ def parse_manifest(text):
 
     Read strictly, because a manifest a reader has to guess at resolves a bare
     path two ways: one header, five tab-separated fields a row, sorted by path,
-    each path once, hashes and commits in full."""
+    each path once, hashes and commits in full. Or six, from HR-2.2 (v12):
+    the header ends `correcting_commit`, and that field is empty or a full
+    commit. A five-field row's correcting_commit is empty (HR-2.2 f)."""
+    return parse_manifest_shape(text)[0]
+
+
+def parse_manifest_shape(text):
+    """(rows, six): parse_manifest's rows, and whether the manifest has HR-2.2's
+    sixth column, so a tool writing it back keeps the shape it read."""
     if text is None:
-        return []
+        return [], False
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
     else:
         raise ManifestError("does not end in a newline")
-    if not lines or lines[0] != HEADER:
-        raise ManifestError(f"line 1 is not the header {HEADER!r}")
+    if not lines or lines[0] not in (HEADER, HEADER6):
+        raise ManifestError(f"line 1 is not the header {HEADER!r}, nor "
+                            f"{HEADER6!r}")
+    six = lines[0] == HEADER6
+    width = 6 if six else 5
     rows, prev = [], None
     for i, ln in enumerate(lines[1:], 2):
         f = ln.split("\t")
-        if len(f) != 5:
-            raise ManifestError(f"line {i} has {len(f)} fields, not 5")
-        path, size, digest, commit, last = f
+        if len(f) != width:
+            raise ManifestError(f"line {i} has {len(f)} fields, not {width}")
+        path, size, digest, commit, last = f[:5]
+        correcting = f[5] if six else ""
         if not path or path.startswith("/") or ".." in path.split("/"):
             raise ManifestError(f"line {i}: {path!r} is not a repository path")
         if not size.isdigit():
@@ -165,20 +183,29 @@ def parse_manifest(text):
         if last and not HEX40.match(last):
             raise ManifestError(f"line {i}: last_default_commit {last!r} is "
                                 f"neither empty nor a full commit")
+        if correcting and not HEX40.match(correcting):
+            raise ManifestError(f"line {i}: correcting_commit {correcting!r} "
+                                f"is neither empty nor a full commit")
         if prev is not None and path.encode() <= prev.encode():
             raise ManifestError(f"line {i}: {path!r} is "
                                 + ("listed twice" if path == prev else
                                    f"out of order after {prev!r}"))
-        rows.append(Row(path, int(size), digest, commit, last))
+        rows.append(Row(path, int(size), digest, commit, last, correcting))
         prev = path
-    return rows
+    return rows, six
 
 
-def format_manifest(rows):
+def format_manifest(rows, six=False):
+    """The manifest's text, in the shape asked for: five fields, or HR-2.2's
+    six. A row naming a correcting commit cannot be written in five."""
     rows = sorted(rows, key=lambda r: r.path.encode())
+    if not six and any(r.correcting for r in rows):
+        raise ManifestError("a row names a correcting_commit, which a "
+                            "five-field manifest cannot carry (HR-2.2 f)")
     body = "".join(f"{r.path}\t{r.size}\t{r.sha256}\t{r.commit}\t"
-                   f"{r.last_default}\n" for r in rows)
-    return HEADER + "\n" + body
+                   f"{r.last_default}" + (f"\t{r.correcting}" if six else "")
+                   + "\n" for r in rows)
+    return (HEADER6 if six else HEADER) + "\n" + body
 
 
 def manifest_at(repo, rev):
@@ -259,7 +286,8 @@ class Store:
         if manifest is None:
             p = self.root / MANIFEST
             manifest = p.read_text(encoding="utf-8") if p.exists() else None
-        self.rows = {r.path: r for r in parse_manifest(manifest)}
+        rows, self.six = parse_manifest_shape(manifest)
+        self.rows = {r.path: r for r in rows}
         self.cache = cache_path(self.root)
 
     def moved(self):
@@ -816,6 +844,13 @@ def verify_rows(store, base=None):
     """HR-2 8a: every manifest row (added since `base`) against its file at its
     commit, the commit on the evidence branch, and the manifest append-only.
 
+    A six-field manifest (HR-2.2, v12) is read by HR-2.2 d as well: every row
+    whose path this checkout holds is checked against that copy with nothing
+    fetched, and a row whose correcting_commit changed since `base` is checked
+    against its file at evidence_commit as an added row is. A five-field one
+    is read exactly as before: until a side's manifest has the column, its
+    corrected READMEs have nothing to be read against (v11's interim).
+
     Returns (problems, unfetched)."""
     problems, unfetched = [], []
     old = {}
@@ -825,13 +860,24 @@ def verify_rows(store, base=None):
         except ManifestError as e:
             problems.append(f"the manifest at {base} does not read: {e}")
     for p, r in old.items():
-        if store.rows.get(p) != r:
+        new = store.rows.get(p)
+        # HR-2.2 b: append-only but for one field, which may be filled or
+        # replaced and never emptied.
+        if new is None or new._replace(correcting="") != r._replace(correcting=""):
             problems.append(f"{p}: its row at {base} was changed or removed; "
                             f"the manifest is append-only (HR-2 4)")
-    added = [r for p, r in sorted(store.rows.items()) if p not in old]
+        elif r.correcting and not new.correcting:
+            problems.append(f"{p}: its correcting_commit at {base} was "
+                            f"emptied; it may be replaced, never emptied "
+                            f"(HR-2.2 b)")
+    added = [r for p, r in sorted(store.rows.items())
+             if p not in old or (store.six
+                                 and old[p].correcting != r.correcting)]
+    if store.six:
+        problems += corrected_rows(store)
     for r in added:
         try:
-            if store.in_tree(r.path):
+            if store.in_tree(r.path) and not store.six:
                 data = store.root.joinpath(r.path).read_bytes()
                 if len(data) != r.size or sha256(data) != r.sha256:
                     problems.append(f"{r.path}: this checkout's copy is not "
@@ -857,6 +903,50 @@ def verify_rows(store, base=None):
         elif reach is None and c not in unfetched:
             unfetched.append(f"the {BRANCH} branch, to check {c[:12]} is on it")
     return problems, unfetched
+
+
+def corrected_rows(store, head="HEAD"):
+    """HR-2.2 a and d, on a six-field manifest: every row whose path this
+    checkout holds, with nothing fetched. With correcting_commit empty, the
+    checkout's copy is the row's bytes. With it set, the path is a run
+    folder's README, the commit is an ancestor of `head` and changes that
+    path, and the checkout's copy is the file at that commit."""
+    problems = []
+    for p, r in sorted(store.rows.items()):
+        held = store.in_tree(p)
+        if r.correcting:
+            folder = run_folder(p)
+            if folder is None or p != f"{folder}/README.md":
+                problems.append(f"{p}: names a correcting_commit and is not a "
+                                f"run folder's README (HR-2.2 a)")
+                continue
+            if not held:
+                problems.append(f"{p}: names a correcting_commit and this "
+                                f"checkout holds no copy of it (HR-2.2 a)")
+                continue
+            if git(store.root, "merge-base", "--is-ancestor", r.correcting,
+                   head).returncode != 0:
+                problems.append(f"{p}: correcting_commit {r.correcting[:12]} "
+                                f"is not an ancestor of {head} (HR-2.2 c)")
+                continue
+            changed = out(git(store.root, "diff-tree", "--root", "--no-commit-id",
+                              "-r", "--name-only", r.correcting, "--", p))
+            if changed != p:
+                problems.append(f"{p}: correcting_commit {r.correcting[:12]} "
+                                f"does not change it (HR-2.2 d)")
+                continue
+            at = store._blob(store.root, r.correcting, p)
+            if at is None or store.root.joinpath(p).read_bytes() != at:
+                problems.append(f"{p}: this checkout's copy is not the file at "
+                                f"its correcting_commit {r.correcting[:12]} "
+                                f"(HR-2.2 d)")
+        elif held:
+            data = store.root.joinpath(p).read_bytes()
+            if len(data) != r.size or sha256(data) != r.sha256:
+                problems.append(f"{p}: this checkout's copy is not the bytes "
+                                f"its row names, and its correcting_commit is "
+                                f"empty (HR-2.2 d)")
+    return problems
 
 
 def check_tags(store):
@@ -1020,8 +1110,9 @@ def main():
             commit, rows = file_run(store, args.staging, args.dest, args.date,
                                     args.push)
             merged = {**store.rows, **{r.path: r for r in rows}}
-            (store.root / MANIFEST).write_text(format_manifest(merged.values()),
-                                               encoding="utf-8")
+            (store.root / MANIFEST).write_text(
+                format_manifest(merged.values(), six=store.six),
+                encoding="utf-8")
             readme = args.staging / "README.md"
             if readme.is_file():
                 target = store.root / args.dest.rstrip("/") / "README.md"
