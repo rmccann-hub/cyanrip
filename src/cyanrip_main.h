@@ -671,6 +671,10 @@ typedef struct cyanrip_ctx {
     /* Each file this run opened to write, so S33's check at an open does not
      * refuse one of its own (cyanrip_would_overwrite()). */
     AVDictionary *files_written;
+    /* A file's open refused to overwrite what was there (S33's third stage):
+     * the caller stops the rip at 64, as the other two stages do, and counts
+     * no encoder or cover-art error, since nothing failed */
+    int overwrite_refused;
     FILE              *cuefile[CYANRIP_FORMATS_NB];
     /* The first error a write to each log or CUE sheet met, as an errno, or 0,
      * so the end of the run can name the file that lost text and say why */

@@ -1868,9 +1868,14 @@ def sc_overwrite_refused():
         if not (d / "cap.added").exists():
             fail("overwrite_refused: the imagecap shim never reported the ISRC "
                  "capability, so the third stage was not reached")
-        elif ec == 0 or line not in text.splitlines():
+        elif ec != 64 or line not in text.splitlines():
             fail(f"overwrite_refused: a file named by the disc's ISRC was not "
-                 f"refused at its open (exit {ec})")
+                 f"refused at its open at 64 (exit {ec})")
+        # a refusal, as S33's: no encoder failure said or counted
+        if "Error initializing encoder" in text or \
+           "Ripping errors: 0" not in text.splitlines():
+            fail("overwrite_refused: the third stage's refusal reads as an "
+                 "encoder failure or counts a ripping error")
         if (isrc_out / "USRC17607839.wav").read_bytes() != b"an earlier file":
             fail("overwrite_refused: the third stage overwrote the file it named")
     else:

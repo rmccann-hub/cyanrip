@@ -2268,6 +2268,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
             cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
                         "the rip stops at this track. Pass --overwrite-existing "
                         "to replace it, or choose another folder with -D.\n", path);
+            ctx->overwrite_refused = 1;
             ret = AVERROR(EEXIST);
             av_free(path);
             goto end;
@@ -5360,6 +5361,11 @@ static int cyanrip_run(int argc, char **argv)
                 if (!ctx->settings.print_info_only) {
                     int err = crip_save_art(ctx, &ctx->cover_arts[i],
                                             &crip_fmt_info[ctx->settings.outputs[f]]);
+                    if (err && ctx->overwrite_refused) {
+                        fatal_abort = 1;
+                        ctx->exit_class = CRIP_EXIT_USAGE;
+                        goto end;
+                    }
                     if (err) {
                         crip_count_error(ctx, CRIP_ERR_COVER_WRITE, 1);
                         goto end;
@@ -5443,6 +5449,11 @@ static int cyanrip_run(int argc, char **argv)
                     for (int j = 0; j < ctx->settings.outputs_num; j++) {
                         ret = cyanrip_init_track_encoding(ctx, &t->enc_ctx[j], t,
                                                           ctx->settings.outputs[j]);
+                        if (ret < 0 && ctx->overwrite_refused) {
+                            fatal_abort = 1;
+                            ctx->exit_class = CRIP_EXIT_USAGE;
+                            goto end;
+                        }
                         if (ret < 0) {
                             cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
                             crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
@@ -5459,6 +5470,11 @@ static int cyanrip_run(int argc, char **argv)
                  * in round 30 by the -Z spool's refusal; reached by any
                  * failed track, a changed medium included. */
                 int rip_ret = cyanrip_rip_track(ctx, t);
+                if (rip_ret && ctx->overwrite_refused) {
+                    fatal_abort = 1;
+                    ctx->exit_class = CRIP_EXIT_USAGE;
+                    goto end;
+                }
                 if (rip_ret) {
                     cyanrip_log(ctx, 0, "Error ripping: %s\n", av_err2str(rip_ret));
                     fatal_abort = 1;
@@ -5590,6 +5606,11 @@ static int cyanrip_run(int argc, char **argv)
                 for (j = 0; j < ctx->settings.outputs_num; j++) {
                     ret = cyanrip_init_track_encoding(ctx, &t->enc_ctx[j], t,
                                                       ctx->settings.outputs[j]);
+                    if (ret < 0 && ctx->overwrite_refused) {
+                        fatal_abort = 1;
+                        ctx->exit_class = CRIP_EXIT_USAGE;
+                        goto end;
+                    }
                     if (ret < 0) {
                         cyanrip_log(ctx, 0, "Error initializing encoder: %s\n", av_err2str(ret));
                         crip_count_error(ctx, CRIP_ERR_ENCODER_SETUP, 1);
@@ -5600,6 +5621,11 @@ static int cyanrip_run(int argc, char **argv)
 
             /* Rip */
             ret = cyanrip_rip_track(ctx, t);
+            if (ret < 0 && ctx->overwrite_refused) {
+                fatal_abort = 1;
+                ctx->exit_class = CRIP_EXIT_USAGE;
+                goto end;
+            }
             if (ret < 0) {
                 cyanrip_log(ctx, 0, "Error ripping: %s\n", av_err2str(ret));
                 fatal_abort = 1;

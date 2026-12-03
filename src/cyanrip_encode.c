@@ -1618,6 +1618,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
         cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
                     "the rip stops at this track. Pass --overwrite-existing "
                     "to replace it, or choose another folder with -D.\n", filename);
+        ctx->overwrite_refused = 1;
         ret = AVERROR(EEXIST);
         goto fail;
     }

@@ -88,6 +88,7 @@ int crip_save_art(cyanrip_ctx *ctx, CRIPArt *art, const cyanrip_out_fmt *fmt)
         cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
                     "the rip stops here. Pass --overwrite-existing "
                     "to replace it, or choose another folder with -D.\n", filepath);
+        ctx->overwrite_refused = 1;
         ret = AVERROR(EEXIST);
         goto fail;
     }
