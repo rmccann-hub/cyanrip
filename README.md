@@ -443,8 +443,8 @@ here that upstream still has are in `docs/upstream/defect-reports.md`:
    drops de-emphasis under `-H`. `media` is tagged `CD` under `-H`, not `HDCD`.
  * **`-a`/`-t` values keep apostrophes and colons**, and an invalid UTF-8 byte
    no longer truncates a name.
- * **AccurateRip**: an interrupted track is left out of the tally, a
-   `Accurip 450` lookup compares only 450 checksums, and the disc-level
+ * **AccurateRip**: an interrupted track is left out of the tally, an
+   `AccurateRip 450` lookup compares only 450 checksums, and the disc-level
    `AccurateRip:` line can read `mismatch` or `not found` as well as `found`.
  * **Tag keys are written in capitals**, with `DISCTOTAL` beside `TOTALDISCS`
    (`.19`).
