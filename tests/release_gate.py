@@ -3582,6 +3582,85 @@ def _v8_pair(observed=True, protocol=8):
     return ours, theirs
 
 
+def _v12_pair(peer_verdict="GO",
+              source="`round-30-lap-03.md`, read at `cyanrip@ccc3333`"):
+    """_v8_pair at 12, with THEIR lap carrying its own transcription of our
+    verdict, which v12 §5b step 5 reads. peer_verdict=None leaves both of its
+    fields out."""
+    ours, theirs = _v8_pair(protocol=12)
+    if peer_verdict is not None:
+        theirs = theirs.replace(
+            "HANDSHAKE-VERDICT:",
+            f"HANDSHAKE-PEER-VERDICT: {peer_verdict}\n"
+            f"HANDSHAKE-PEER-VERDICT-SOURCE: {source}\nHANDSHAKE-VERDICT:")
+    return ours, theirs
+
+
+def test_v12_step_5_checks_the_peers_transcription_of_our_verdict():
+    """Covers: none until v12's PROTOCOL.md is in this tree
+    (its two new rows, C50 and C51, are not in v11's table, and the meta-check
+    refuses a claim on a row its table lacks; this line claims them then).
+
+    v12 §5b step 5 (known issue 13): when step 2 or 3 would let a close
+    proceed, and the peer lap's own HANDSHAKE-PEER-VERDICT-SOURCE names a lap
+    of ours, its HANDSHAKE-PEER-VERDICT must agree with that lap's own
+    HANDSHAKE-VERDICT, or the gate refuses, naming both values and both files
+    (C50), including where step 3 would close. A source naming no lap of ours
+    the gate can place leaves the step unchecked, and the gate says so (C51).
+
+    THE CONTROLS: the same mismatched record declaring 11 closes, so step 5
+    and nothing else refuses it; and the agreeing record closes at 12, so the
+    refusal is about the disagreement and not about declaring 12.
+    """
+    with _AtProtocol(12):
+        lp = _v5_resolve(*_v12_pair())
+        check(lp.closed, f"an agreeing v12 record did not close: {lp.why}")
+        check("not checked" not in lp.why,
+              f"a transcription naming our own lap was not checked: {lp.why}")
+        # C50, on step 3's path: our lap 3 transcribes their lap 2, their lap
+        # 4 supersedes it, and their lap 4 says our lap 3 declared OPEN.
+        lp = _v5_resolve(*_v12_pair(peer_verdict="OPEN"))
+        check(not lp.closed, "closed although the peer transcribes our GO as OPEN")
+        check("OPEN" in lp.why and "GO" in lp.why
+              and "round-30-lap-03.md" in lp.why
+              and "inbound/round-30-lap-04.md" in lp.why,
+              f"the C50 refusal does not name both values and both files: {lp.why}")
+        # C50, on step 2's path: our source names their lap 4 itself.
+        ours, theirs = _v12_pair(peer_verdict="HOLD")
+        ours = ours.replace("HANDSHAKE-PEER-VERDICT: OPEN",
+                            "HANDSHAKE-PEER-VERDICT: GO").replace(
+            "HANDSHAKE-PEER-VERDICT-SOURCE: your round 30 lap 2",
+            "HANDSHAKE-PEER-VERDICT-SOURCE: your round 30 lap 4")
+        lp = _v5_resolve(ours, theirs)
+        check(not lp.closed and "HOLD" in lp.why,
+              f"step 2's path closed on a contradicted transcription: {lp.why}")
+        # No transcription at all is a mismatch too, not a pass.
+        nothing = _v12_pair(peer_verdict="GO")
+        nothing = (nothing[0], nothing[1].replace("HANDSHAKE-PEER-VERDICT: GO\n", ""))
+        lp = _v5_resolve(*nothing)
+        check(not lp.closed and "nothing" in lp.why,
+              f"a peer lap naming our lap and transcribing no verdict closed: {lp.why}")
+        # C51: the source names a lap of ours this record does not hold.
+        lp = _v5_resolve(*_v12_pair(
+            source="`round-30-lap-07.md`, read at `cyanrip@ccc3333`"))
+        check(lp.closed and "not checked" in lp.why,
+              f"an unplaceable source refused, or closed silently: {lp.why}")
+        # A filename from another round names no lap of this one.
+        lp = _v5_resolve(*_v12_pair(
+            peer_verdict="OPEN",
+            source="`round-29-lap-03.md`, read at `cyanrip@ccc3333`"))
+        check(lp.closed and "not checked" in lp.why,
+              f"a source naming another round's lap was checked: {lp.why}")
+    with _AtProtocol(11):
+        ours, theirs = _v12_pair(peer_verdict="OPEN")
+        lp = _v5_resolve(ours.replace("HANDSHAKE-PROTOCOL: 12",
+                                      "HANDSHAKE-PROTOCOL: 11"),
+                         theirs.replace("HANDSHAKE-PROTOCOL: 12",
+                                        "HANDSHAKE-PROTOCOL: 11"))
+        check(lp.closed, f"the v11 control did not close, so something before "
+                         f"step 5 refuses it: {lp.why}")
+
+
 def test_v8_requires_inbound_observed_on_a_file_declaring_8():
     """Covers: C47
 
