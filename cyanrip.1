@@ -25,7 +25,7 @@ Print the version number (\-V accepted as an alias)
 Set device path (can be a TOC file)
 .TP
 .BR \-\-offset ", " \-s
-Drive read offset in samples (find it with \-f; images need none) (default: 0)
+Drive read offset in samples (find it with \-f; images need none)
 .TP
 .BR \-\-retries ", " \-r
 Maximum number of retries for frames and repeated rips (default: 10)
@@ -34,43 +34,49 @@ Maximum number of retries for frames and repeated rips (default: 10)
 Rip tracks until checksums match N times (for damaged CDs) (default: 0)
 .TP
 .BR \-\-speed ", " \-S
-Set drive speed (default: 0)
+Set drive speed
 .TP
 .B \-\-stall\-secs
-Seconds a frame read must stall before reporting liveness (0 disables) (default: 10)
+Report a frame read stalled this many seconds (0 disables) (default: 10)
 .TP
 .B \-\-cache\-probe
-Measure the drive's readback cache before ripping (costs seconds; with \-I to measure without ripping) (default: false)
+Measure the drive's cache first (\-I to measure without ripping)
 .TP
 .B \-\-consumer
-Identify the calling program in the log (recorded verbatim, not verified)
+Name the calling program in the log, verbatim and unverified
 .TP
 .B \-\-diagnostics
 Write a machine\-readable diagnostics record to this path (JSON)
 .TP
 .B \-\-prefer\-disc\-isrc
-Accepted and ignored: since .35 a track's ISRC read from the disc, where it is valid ISO 3901, is used over one given with \-t or CD\-TEXT (default: false)
+Ignored since .35: the disc's ISRC is used where it is valid ISO 3901
 .TP
 .B \-\-prefer\-accuraterip\-match
-At the \-Z repeat limit, keep the read AccurateRip matches at the highest confidence, where one does (default: false)
+At \-Z's limit, keep the read AccurateRip matches with most confidence
 .TP
 .B \-\-reread\-time\-limit
-Seconds a \-Z track's reads may take, checked between whole\-track reads; then no further read starts (default: 0)
+Seconds a \-Z track's reads may take before none starts
 .TP
 .B \-\-reread\-until\-accuraterip
-Under \-Z, read on past an agreement AccurateRip does not match, on a track it holds at this confidence or more, until a read it matches at this confidence or a limit (default: 0)
+Under \-Z, read on until AccurateRip matches at this confidence
 .TP
 .B \-\-read\-vendor\-settings
-Ask the drive for its settings with its vendor's read\-only query, where cyanrip has one for its vendor (Pioneer's settings block), into the \-\-diagnostics record (default: false)
+Read a Pioneer drive's settings into the \-\-diagnostics record
+.TP
+.B \-\-no\-progress
+Print no progress line while reading; every other line as before
+.TP
+.B \-\-read\-c2
+Read each sector with its C2 error pointers, into \-\-diagnostics
 .TP
 .B \-\-lock\-tray
-Hold the drive's tray shut from the drive's open to cyanrip's exit (PREVENT ALLOW MEDIUM REMOVAL) (default: false)
+Hold the drive's tray shut from its open to cyanrip's exit
 .TP
 .B \-\-keep\-every\-read
-Save every distinct \-Z read of a track, the kept one too, as WAV in this folder
+Save each distinct \-Z read, the kept one too, as WAV here
 .TP
 .B \-\-encoder\-option
-Pass key=value to every output's encoder, as FFmpeg names its options (repeatable)
+Pass key=value to every encoder, in FFmpeg's names (repeatable)
 .TP
 .BR \-\-pregap ", " \-p
 Track pregap handling: N=default|drop|merge|track (repeatable)
@@ -79,29 +85,29 @@ Track pregap handling: N=default|drop|merge|track (repeatable)
 Paranoia level (0..max, or 'none'/'max')
 .TP
 .BR \-\-overread ", " \-O
-Enable overreading into lead\-in and lead\-out (default: false)
+Enable overreading into lead\-in and lead\-out
 .TP
 .BR \-\-hdcd ", " \-H
-Enable HDCD decoding; a disc without HDCD comes out 6.02 dB quieter (default: false)
+Enable HDCD decoding; a disc without HDCD comes out 6.02 dB quieter
 .TP
 .BR \-\-force\-deemphasis ", " \-E
-Force CD deemphasis (default: false)
+Force CD deemphasis
 .TP
 .BR \-\-no\-deemphasis ", " \-W
-Disable automatic CD deemphasis (default: false)
+Disable automatic CD deemphasis
 .TP
 .BR \-\-no\-replaygain ", " \-K
-Disable ReplayGain tagging (default: false)
+Disable ReplayGain tagging
 .TP
 .BR \-\-no\-data\-tracks ", " \-X
-Skip data tracks instead of ripping them to raw binaries (default: false)
+Skip data tracks instead of ripping them to raw binaries
 .SS "Output options"
 .TP
 .BR \-\-outputs ", " \-o
 Comma separated list of output formats ('help' lists all)
 .TP
 .BR \-\-bitrate ", " \-b
-Bitrate of lossy files in kbps (default: 256.000000)
+Bitrate of lossy files in kbps (default: 256)
 .TP
 .BR \-\-folder\-scheme ", " \-D
 Directory naming scheme (default: {album}{if #releasecomment# > #0# (|releasecomment|)} [{format}])
@@ -122,14 +128,14 @@ Comma separated list of tracks to rip (default: all)
 Filename sanitation: simple, os_simple, unicode, os_unicode
 .TP
 .B \-\-overwrite\-existing
-Overwrite files this rip would write that already exist, which every rip does now; accepted so a caller can ask for it (default: false)
+Overwrite files this rip would write that already exist
 .SS "Metadata options"
 .TP
 .BR \-\-info ", " \-I
-Only print CD and track info (default: false)
+Only print CD and track info
 .TP
 .BR \-\-cue\-only ", " \-J
-Write only the CUE sheet, to the output folder; rip nothing (default: false)
+Write only the CUE sheet, to the output folder; rip nothing
 .TP
 .BR \-\-album\-meta ", " \-a
 Album metadata, key=value:key=value
@@ -147,32 +153,32 @@ Multi\-disc tag: disc/totaldiscs
 Cover art: title=path (or N=path per\-track, repeatable)
 .TP
 .BR \-\-no\-musicbrainz ", " \-N
-Disable MusicBrainz lookup (default: false)
+Disable MusicBrainz lookup
 .TP
 .BR \-\-no\-accurip ", " \-A
-Disable AccurateRip database query and validation (default: false)
+Disable AccurateRip database query and validation
 .TP
 .BR \-\-no\-acoustid ", " \-B
-Disable AcoustID fingerprinting (default: false)
+Disable AcoustID fingerprinting
 .TP
 .B \-\-acoustid\-key
 AcoustID user API key, to submit fingerprints of verified rips; or set CYANRIP_ACOUSTID_KEY, which keeps the key out of the process list
 .TP
 .BR \-\-no\-coverart\-db ", " \-U
-Disable Cover art DB query and retrieval (default: false)
+Disable Cover art DB query and retrieval
 .TP
 .BR \-\-cover\-size ", " \-m
 Cover art max size: 250, 500, 1200, or \-1 for original (default: \-1)
 .TP
 .BR \-\-no\-coverart\-embed ", " \-G
-Disable embedding of cover art images (default: false)
+Disable embedding of cover art images
 .SS "Misc. options"
 .TP
 .BR \-\-eject ", " \-Q
-Eject tray once successfully done (default: false)
+Eject tray once successfully done
 .TP
 .BR \-\-find\-offset ", " \-f
-Find drive offset (requires a disc with an AccurateRip entry) (default: false)
+Find drive offset (requires a disc with an AccurateRip entry)
 .TP
 .BR \-\-verify\-log ", " \-Y
 Verify a rip log's FUN512 checksum
