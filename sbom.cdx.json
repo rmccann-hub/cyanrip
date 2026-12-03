@@ -22,7 +22,7 @@
       "type": "application",
       "bom-ref": "cyanrip",
       "name": "cyanrip",
-      "version": "0.9.4-rc3+platterpus.36",
+      "version": "0.9.4-rc3+platterpus.37",
       "description": "CD ripper; the Platterpus fork of cyanreg/cyanrip",
       "licenses": [
         {
@@ -1434,5 +1434,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:cd6d4f06-d48a-5164-a2ed-9f329cd0a77e"
+  "serialNumber": "urn:uuid:cee33ef2-d682-5d35-b48f-b44b1dacb519"
 }
