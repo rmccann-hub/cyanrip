@@ -99,6 +99,52 @@ for lap in sorted(laps, key=lambda l: (l.number or 0, l.lap or 0)):
           "PROTOCOL.md C9 tells the receiving gate to refuse this file")
     fails += 1
 
+# --- v4 §3a and v8 §5a (C47): every lap of ours carries its v4 fields --------
+#
+# Found 2026-12-03 from Platterpus's round 44 lap 6 S6. Our lap 5 went out
+# with the name of HANDSHAKE-INBOUND-OBSERVED overwritten: its value was a
+# placeholder, OBSERVED, filled by a plain text replace that matched the field
+# name too. Their gate refused the lap on C47 and so did ours, and the suite
+# passed, because the loop above checks only v2's wire fields and nothing
+# checked any lap's v4 ones. The check, added then, found four sent laps of
+# round 14 missing addressing fields as well, unrecorded until now. A sent lap
+# cannot be edited, so each is pinned by the sha256 of the bytes that left;
+# an edited copy no longer matches its pin and fails like any other.
+SENT_WITHOUT_V4 = {
+    "round-14-lap-03.md":
+        "fe5234a09a36192414d5f2a9aa92b1eff4f83efacd34c7469b276856ba72a513",
+    "round-14-lap-05.md":
+        "1ff464b7d948322b090bff464b8415005df106555ee45c0fdf40a5651da03b4d",
+    "round-14-lap-07.md":
+        "8c3c44c4bbd626bd44ec5f530ec8f040a1345c4822c114902ffaad215ab95103",
+    "round-14-lap-09.md":
+        "68b0f0e16f258af9dfa8fd22e1e74b1e33cedffb3b5ab478b604c3b82d53f3c5",
+    "round-44-lap-05.md":
+        "37151937f26a22ddd0a5bb2acbd59aec3d80f0f98f332d9db579515861dad0b6",
+}
+import hashlib
+
+v4_checked = 0
+for lap in sorted(laps, key=lambda l: (l.number or 0, l.lap or 0)):
+    if lap.peer_only:
+        continue
+    v4_checked += 1
+    missing = lap.missing_v4()
+    if not missing:
+        continue
+    pin = SENT_WITHOUT_V4.get(lap.path.name)
+    if pin and hashlib.sha256(lap.path.read_bytes()).hexdigest() == pin:
+        print(f"known-bad (sent, cannot be edited): {lap.path.name} "
+              f"-- missing {', '.join(missing)}")
+        continue
+    print(f"FAIL: {lap.path.name} is missing {', '.join(missing)} -- "
+          "a gate refuses this file (v4 §3a, v8 §5a, C47)")
+    fails += 1
+# Silence is not success: the loop must have read the laps it claims to.
+if v4_checked < 100:
+    print(f"FAIL: the v4 field check read only {v4_checked} laps of ours")
+    fails += 1
+
 # --- R6, the pre-commit: every lap of ours and every lap we hold ------------
 #
 # PROTOCOL.md §6a-bis R6, read as both sides agreed it in round 29. Our round 29
