@@ -10218,7 +10218,8 @@ def sc_read_c2():
         state = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"] \
             if rec.exists() else []
         audio = {f.name: f.read_bytes() for f in out.glob("*.wav")}
-        n_calls = len(calls.read_text().splitlines()) if calls.exists() else 0
+        n_calls = (len(calls.read_text(encoding="utf-8").splitlines())
+                   if calls.exists() else 0)
         return ec, c2, state, audio, n_calls
 
     ec, c2, state, audio_img, _ = rip_c2("image", True, drive=False)
