@@ -9877,9 +9877,16 @@ def sc_help_and_argument_forms():
         fail(f"help_and_argument_forms: -b reads {words.get('--bitrate')}")
     if "(default:" in words.get("--offset", (0, "(default:"))[1]:
         fail(f"help_and_argument_forms: -s prints a default: {words.get('--offset')}")
-    # Wider than the width only where one word is: the scheme defaults
-    for width, text in ((80, helptext),
-                        (60, _crip_on_terminal(["--help"], WORK, cols=60)[1])):
+    # Wider than the width only where one word is: the scheme defaults. At a
+    # terminal only where the platform has one, as sc_terminal_only_lines.
+    narrow = (_crip_on_terminal(["--help"], WORK, cols=60)[1]
+              if hasattr(os, "openpty") else None)
+    if narrow is None:
+        print("UNPROBED: help_and_argument_forms: no pseudo-terminal here, so "
+              "--help's wrap to a terminal's width is not read")
+    for width, text in ((80, helptext), (60, narrow)):
+        if text is None:
+            continue
         long_lines = [ln for ln in text.splitlines() if len(ln) > width
                       and " " in ln.strip() and not ln.startswith("    cyanrip")
                       and not ln.startswith("        Rip the disc")]
@@ -9902,8 +9909,7 @@ def sc_help_and_argument_forms():
                      f"{flag} as {cell!r}; --help says {words[flag][1]!r}")
     if quoted < 20:
         fail(f"help_and_argument_forms: only {quoted} §1b rows read")
-    narrow = _crip_on_terminal(["--help"], WORK, cols=60)[1]
-    if narrow == helptext or help_words(narrow) != words:
+    if narrow is not None and (narrow == helptext or help_words(narrow) != words):
         fail("help_and_argument_forms: at 60 columns --help did not rewrap, or "
              "its words changed with the width")
 
