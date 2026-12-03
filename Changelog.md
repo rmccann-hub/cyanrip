@@ -1,5 +1,11 @@
 Unreleased
 ==========
+**What v12 asks of our tools, built ahead of its landing and inert until then**, on our owner's word of 2026-12-03 (*"Build it now"*), since our review found nothing tracked it (US-45):
+
+- **§5b step 5, C50 and C51** (`tools/release-gate.py`): when a close would proceed, the peer lap's own transcription of our verdict must agree with the lap of ours its source names, or the gate refuses, naming both values and both files; a source naming no lap of ours it can place is said to be unchecked. Keyed on a lap declaring 12, which the gate refuses while it implements 11, so its output on our record is byte-identical. The test claims no row until v12's table is in this tree.
+- **HR-2.2, the sixth manifest column** (`tools/evidence.py`): both shapes read, the shape kept when written, and on a six-field manifest clause d's check of every row this checkout holds and clause b's fill-or-replace, never empty. Our manifest stays five fields until both sides have said their readers take both (clause f); then one commit fills it on our eight corrected run READMEs.
+- Each rule was revert-proved: step 5 skipped and its comparison removed; the row check skipped, the never-emptied rule removed, and six-field rules applied to five fields.
+
 **Our review of ourselves and round 44's laps, after `.37` and lap 5**, on our owner's word of 2026-12-03, *"Each repo should do a quick review of themselves and the laps / rounds and mAke sure nothing was missed"*. Every ASK and WILL of round 44's five laps was read against the tree: every row our lap 3 gives (S12 to S35) is in `.37`, all 58 `subprocess.run()` calls in `tools/` pass a timeout (US-52, by Python's parser), and R43-7's four documents are under `docs/history/`. What it found:
 
 - **Closed with `.37`'s release:** US-1, whose known issue moves word for word to `docs/history/KNOWN-ISSUES-2026-12-03.md` as its own text said it would, and US-32, every UX wording built or decided. R43-9 closes too: Platterpus archived their copy at `platterpus@8ea22376:docs/archive/`, byte-identical to ours (sha256 `ee5134f7…`).

@@ -455,5 +455,136 @@ with tempfile.TemporaryDirectory() as d:
     finally:
         del os.environ[evidence.CACHE_ENV]
 
+# --- HR-2.2 (v12): the sixth column, correcting_commit. Clause f: every
+# reader reads both shapes before either side changes its own manifest.
+head5, head6 = evidence.HEADER + "\n", evidence.HEADER6 + "\n"
+row5 = f"a/b\t1\t{'a' * 64}\t{'b' * 40}\t\n"
+row6 = f"a/b\t1\t{'a' * 64}\t{'b' * 40}\t\t\n"
+for text, what in ((head6 + row6, None),
+                   (head6 + row6.replace("\t\t\n", "\t\t" + "c" * 40 + "\n"), None),
+                   (head6 + row5, "fields, not 6"),
+                   (head5 + row6, "fields, not 5"),
+                   (head6 + row6.replace("\t\t\n", "\t\tzz\n"), "correcting_commit")):
+    try:
+        evidence.parse_manifest(text)
+        got = None
+    except evidence.ManifestError as e:
+        got = str(e)
+    check((got is None) if what is None else (got and what in got),
+          f"six-field manifest {'accepted' if what is None else 'refused: ' + what}"
+          f" ({got})")
+rows, six = evidence.parse_manifest_shape(head5 + row5)
+check(not six and rows[0].correcting == "",
+      "a five-field row reads with an empty correcting_commit (HR-2.2 f)")
+rows, six = evidence.parse_manifest_shape(head6 + row6)
+check(six and evidence.format_manifest(rows, six=True) == head6 + row6
+      and evidence.format_manifest(rows) == head5 + row5,
+      "each shape writes back as it reads, and six reads into five when empty")
+try:
+    evidence.format_manifest([rows[0]._replace(correcting="c" * 40)])
+    got = None
+except evidence.ManifestError as e:
+    got = str(e)
+check(got and "five-field" in got,
+      f"a correcting_commit is never dropped into a five-field manifest: {got}")
+
+with tempfile.TemporaryDirectory() as d:
+    r = pathlib.Path(d) / "r"
+    subprocess.run(["git", "init", "-q", "-b", "platterpus-fork", str(r)],
+                   check=True)
+    readme, log = f"{A}/README.md", f"{A}/rips/a.log"
+    for p, data in ((readme, b"# run A\n"), (log, b"log A\n")):
+        (r / p).parent.mkdir(parents=True, exist_ok=True)
+        (r / p).write_bytes(data)
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "filed")
+    filed = git(r, "rev-parse", "HEAD")
+    (r / readme).write_bytes(b"# run A, corrected\n")
+    git(r, "commit", "-q", "-am", "correct the README")
+    fixed = git(r, "rev-parse", "HEAD")
+    (r / "docs" / "other.md").write_bytes(b"prose\n")
+    git(r, "add", "-A")
+    git(r, "commit", "-q", "-m", "touch something else")
+    other = git(r, "rev-parse", "HEAD")
+    git(r, "checkout", "-q", "-b", "side", filed)
+    (r / readme).write_bytes(b"# run A, corrected\n")
+    git(r, "commit", "-q", "-am", "the same correction, off the branch")
+    offside = git(r, "rev-parse", "HEAD")
+    git(r, "checkout", "-q", "platterpus-fork")
+
+    def manifest(six, correcting="", readme_row=None):
+        rows = [evidence.Row(readme, 8, evidence.sha256(b"# run A\n"), filed,
+                             "", correcting),
+                evidence.Row(log, 6, evidence.sha256(b"log A\n"), filed, "", "")]
+        if readme_row:
+            rows[0] = readme_row(rows[0])
+        return evidence.format_manifest(rows, six=six)
+
+    def probs(text):
+        return evidence.corrected_rows(evidence.Store(r, text))
+
+    check(probs(manifest(True, fixed)) == [],
+          f"a corrected README read against the commit that corrected it: "
+          f"{probs(manifest(True, fixed))}")
+    got = probs(manifest(True, ""))
+    check(len(got) == 1 and "correcting_commit is empty" in got[0],
+          f"a corrected README with the field empty is named: {got}")
+    got = probs(manifest(True, filed))
+    check(len(got) == 1 and "is not the file at" in got[0],
+          f"a commit whose copy is not the checkout's is named: {got}")
+    got = probs(manifest(True, other))
+    check(len(got) == 1 and "does not change it" in got[0],
+          f"a commit that does not change the README is named: {got}")
+    got = probs(manifest(True, offside))
+    check(len(got) == 1 and "not an ancestor" in got[0],
+          f"a commit off the checked branch is named: {got}")
+    log_fixed = evidence.format_manifest(
+        [evidence.Row(readme, 8, evidence.sha256(b"# run A\n"), filed, "", fixed),
+         evidence.Row(log, 6, evidence.sha256(b"log A\n"), filed, "", fixed)],
+        six=True)
+    got = probs(log_fixed)
+    check(len(got) == 1 and "not a run folder's README" in got[0]
+          and log in got[0],
+          f"a correcting_commit on a file that is not a README is named: {got}")
+    def at_base(text):
+        (r / evidence.MANIFEST).write_text(text, encoding="utf-8")
+        git(r, "add", evidence.MANIFEST)
+        git(r, "commit", "-q", "--allow-empty", "-m", "manifest")
+        return git(r, "rev-parse", "HEAD")
+
+    # THE CONTROL: the same corrected checkout under a five-field manifest,
+    # its rows already in the base, is read as v11 reads it: only an added
+    # row's copy is compared, so the corrected README is not (v11's interim).
+    # The six-field manifest over the same base names it.
+    base5 = at_base(manifest(False))
+    s5 = evidence.Store(r, manifest(False))
+    check(not s5.six and evidence.verify_rows(s5, base5)[0] == [],
+          f"a five-field manifest is still read as v11 reads it: "
+          f"{evidence.verify_rows(s5, base5)[0]}")
+    got = evidence.verify_rows(evidence.Store(r, manifest(True, "")), base5)[0]
+    check(any("correcting_commit is empty" in g for g in got),
+          f"the same base read as six fields names the corrected README: {got}")
+
+    # HR-2.2 b: append-only but for correcting_commit, filled or replaced,
+    # never emptied; and f's one commit, five fields to six, reads as a fill.
+
+    def b_probs(base_text, now_text):
+        base = at_base(base_text)
+        got = evidence.verify_rows(evidence.Store(r, now_text), base)[0]
+        return [g for g in got if "HR-2 4" in g or "HR-2.2 b" in g]
+
+    check(b_probs(manifest(False), manifest(True, fixed)) == [],
+          "clause f's commit, five fields to six with the field filled, is "
+          "not a change to a row")
+    check(b_probs(manifest(True, filed), manifest(True, fixed)) == [],
+          "a correcting_commit replaced by a further correction's is allowed")
+    got = b_probs(manifest(True, fixed), manifest(True, ""))
+    check(len(got) == 1 and "emptied" in got[0],
+          f"a correcting_commit emptied is named: {got}")
+    got = b_probs(manifest(True, fixed), manifest(
+        True, fixed, readme_row=lambda row: row._replace(size=9)))
+    check(len(got) == 1 and "append-only" in got[0],
+          f"any other field changed is still refused: {got}")
+
 print(f"\n{'all ok' if not fails else f'{fails} failure(s)'}")
 sys.exit(1 if fails else 0)

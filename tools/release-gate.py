@@ -831,6 +831,87 @@ class Lap:
             return False
 
     @property
+    def v12_active(self):
+        """Does THIS FILE ask to be judged by v12? Keyed on its declared
+        version, as v5_active and v6_active are, so §5b step 5 is inert until a
+        lap declares 12, which C15 refuses while this gate implements 11: v12
+        says neither gate implements 12 until its text is byte-identical in
+        both trees."""
+        try:
+            return self.protocol is not None and int(self.protocol) >= 12
+        except (TypeError, ValueError):
+            return False
+
+    def _step_5(self, verdict, source, peer_name):
+        """Steps 2 and 3 would let the close proceed on `verdict`; under v12
+        step 5 runs first. A v11 or older file is resolved exactly as before."""
+        if not self.v12_active:
+            return (verdict, source, None)
+        refusal, note = self.own_verdict_transcription(peer_name)
+        if refusal:
+            return (None, None, refusal)
+        return (verdict, f"{source}; {note}" if note else source, None)
+
+    def own_verdict_transcription(self, peer_name):
+        """v12 §5b step 5: the peer's transcription of THIS gate's verdict.
+
+        Returns (refusal, note). `refusal` is non-None on C50: the candidate
+        peer lap's own HANDSHAKE-PEER-VERDICT-SOURCE names a lap of ours, and
+        its HANDSHAKE-PEER-VERDICT disagrees with that lap's own
+        HANDSHAKE-VERDICT. `note` is non-None on C51: the source names no lap
+        of ours we can place, so the transcription was not checked, and the
+        gate says so rather than staying silent.
+
+        Step 2 from the other side. Known issue 13: in round 28's close
+        rehearsal the peer's gate refused a record under its step 2 that this
+        gate closed under step 3, because nothing here read what the peer said
+        our verdict was. A lap of ours is placed as step 2 places a peer lap:
+        by the filename or "lap N" in the source, then by the lap of that
+        number in our own record for this round, and only if exactly one of
+        our files declares it.
+        """
+        directory = self.path.parent
+        try:
+            text = strip_fences((directory / "inbound" / peer_name)
+                                .read_text(encoding="utf-8"))
+        except OSError:
+            return (None, f"the peer's transcription of our verdict was not "
+                          f"checked: inbound/{peer_name} could not be read")
+        sources = PEER_VERDICT_SOURCE_RE.findall(text)
+        named = None
+        if len(sources) == 1:
+            fm = re.search(r"\bround-(\d+)-lap-(\d+)\.md\b", sources[0])
+            if fm:
+                if int(fm.group(1)) == self.number:
+                    named = int(fm.group(2))
+            else:
+                lm = PEER_VERDICT_SOURCE_LAP_RE.search(sources[0])
+                if lm:
+                    named = int(lm.group(1))
+        mine = []
+        if named is not None:
+            for path in sorted(directory.glob(f"round-{self.number}*.md")):
+                own = strip_fences(path.read_text(encoding="utf-8"))
+                laps, rounds = LAP_RE.findall(own), ROUND_RE.findall(own)
+                if (len(laps) == 1 and len(rounds) == 1
+                        and int(rounds[0]) == self.number
+                        and int(laps[0]) == named):
+                    mine.append((path.name, VERDICT_RE.findall(own)))
+        if len(mine) != 1 or len(mine[0][1]) != 1:
+            return (None, f"the peer's transcription of our verdict was not "
+                          f"checked: the HANDSHAKE-PEER-VERDICT-SOURCE of "
+                          f"inbound/{peer_name} names no lap of ours this gate "
+                          f"can place (v12 §5b step 5, C51)")
+        our_name, (our_verdict,) = mine[0]
+        theirs = PEER_VERDICT_RE.findall(text)
+        transcribed = theirs[0] if len(theirs) == 1 else None
+        if transcribed != our_verdict:
+            return (f"§5b step 5: inbound/{peer_name} transcribes our verdict "
+                    f"as {transcribed or 'nothing'}, but {our_name}, the lap "
+                    f"its source names, declares {our_verdict} (C50)", None)
+        return (None, None)
+
+    @property
     def v6_active(self):
         """Does THIS FILE ask to be judged by v6?
 
@@ -904,13 +985,16 @@ class Lap:
                         f"§5b: we transcribe peer {self.peer_verdict} sourced "
                         f"from lap {named}, but {peer_name} itself declares "
                         f"{peer_verdict}")
-            return (peer_verdict, f"{peer_name} (agrees with our transcription)", None)
+            return self._step_5(peer_verdict,
+                                f"{peer_name} (agrees with our transcription)",
+                                peer_name)
         # C40 -- the peer has spoken since we transcribed. Their file wins, and
         # the gate must print both or the close cannot be audited.
         if named is not None and held_lap is not None and held_lap > named:
-            return (peer_verdict,
-                    f"{peer_name}, which supersedes our transcription of "
-                    f"peer lap {named} ({self.peer_verdict})", None)
+            return self._step_5(peer_verdict,
+                                f"{peer_name}, which supersedes our transcription "
+                                f"of peer lap {named} ({self.peer_verdict})",
+                                peer_name)
         # No usable source field: fall back to the v4 reading rather than
         # guessing which lap was meant. C41 is what refuses the file outright.
         return (None, None, None)
