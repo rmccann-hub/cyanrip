@@ -62,6 +62,14 @@ temperature, if the owner notes it, is the only other one.
 
 ## L. The tray lock, released on every path (HW-26)
 
+**Read first (2026-12-04, after the Full run):** on the rig the lock was
+refused in all 132 `.37` rips that asked for it, each logging that libcdio
+returned "driver operation not permitted", with no sense data
+(`docs/rig-2026-12-04-a815ed3/`, point 2; HW-26). Until a lock holds there,
+L1 to L5, `drivecap.txt` F and G, and any step that asks the tray to open
+under `--lock-tray` measure the refusal, and an eject request during such a
+rip will most likely open the tray.
+
 `drivecap.txt` F SIGKILLs a locked rip, and G records the tray afterwards. Not
 yet tested: that the lock **holds** while held, and that every exit cyanrip
 runs **releases** it.
