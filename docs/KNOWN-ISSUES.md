@@ -866,7 +866,11 @@ gaps in the spec, not false statements, and none is fixed through v9: the
 change lists of v6 to v9 (`PROTOCOL.md` §14 to §17) name none of them, and the
 body text was not re-read for this note. None can be fixed from one side
 (`OWNERSHIP.md` §4); they are for the shared-documents version proposed for
-round 41 (`docs/OPEN-ITEMS.md` R41-5).
+round 41 (`docs/OPEN-ITEMS.md` R41-5). **v12 settles all three** (its §20:
+row 13 by §5b step 5 with C50 and C51, row 14 by §5's version and pin rows,
+row 15 by the wordings of Platterpus's round 30 lap 6 S23). It is in our tree
+from round 44 lap 7 and in theirs from their filing of that lap; the rows leave
+this file once it is byte-identical in both.
 
 | # | file | what it says | what is true | detail |
 |---|---|---|---|---|

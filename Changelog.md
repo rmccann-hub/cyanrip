@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**v12's `PROTOCOL.md` in our tree**, byte for byte the text our round 44 lap 3 sent and Platterpus's lap 4 accepted by its hash (`091e3863…`), in the pull request that sends our lap 7, as their lap 6 S9 lands it in theirs in the commit that files that lap. Round 44 closes under v11; neither gate implements 12 until the text is byte-identical in both trees. `tests/release_gate.py` now claims C50 and C51, which v12's table defers until both gates implement 12, and `docs/KNOWN-ISSUES.md` notes that v12 settles its shared-document rows 13 to 15.
+
 **Checked while round 44 waits on its run**, on our owner's word of 2026-12-04, *"while waiting, is there anything you can organize, audit, check, correct, put in priority, or fix, before the next lap"*:
 
 - **Two `STATUS-OPEN` lines were stale:** the hardware line named HW-1 to HW-25, and HW-26 exists; the upstream line named UP-5 to UP-7, rows that joined OW-8 as items 36 to 38 on 2026-12-02 (`ed420a9`). Both now say what the list holds.
