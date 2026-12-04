@@ -3597,9 +3597,7 @@ def _v12_pair(peer_verdict="GO",
 
 
 def test_v12_step_5_checks_the_peers_transcription_of_our_verdict():
-    """Covers: none until v12's PROTOCOL.md is in this tree
-    (its two new rows, C50 and C51, are not in v11's table, and the meta-check
-    refuses a claim on a row its table lacks; this line claims them then).
+    """Covers: C50, C51
 
     v12 §5b step 5 (known issue 13): when step 2 or 3 would let a close
     proceed, and the peer lap's own HANDSHAKE-PEER-VERDICT-SOURCE names a lap

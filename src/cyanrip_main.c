@@ -2471,7 +2471,8 @@ static int crip_pregap_peak_read(cyanrip_ctx *ctx, const cyanrip_track *t,
  * rips the span into it and `-p 1=track` rips it as a track of its own, each
  * with its own `Sample peak level:`, and a line saying `not ripped` would be
  * false. NEEDS A DRIVE: no disc with such a span has been read here, so this
- * has run on images only (docs/OPEN-ITEMS.md, HW-21). */
+ * has run on images only. Its row, HW-21, closed on 2026-12-04 as not
+ * testable here: no disc in our owner's census starts track 1 after LSN 0. */
 static void crip_read_pregap_peak(cyanrip_ctx *ctx, cyanrip_track *t)
 {
     t->pregap_peak_state = CRIP_PREGAP_PEAK_NONE;
