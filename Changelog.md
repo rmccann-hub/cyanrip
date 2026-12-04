@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`seam-commands.md` for Platterpus's round 44 lap 6 S7**, the text our lap 7 sends by its hash: `--reread-time-limit`, `--overwrite-existing` and `--lock-tray`, which they send on app rips, move from §1b to §1, the rip path's table, with their cells open for them to fill; and §4 NEED 1 and §5 WANT 1, both answered by `PROVIDER-CONTRACT.json` from `.37`, are marked so, kept as the record of the ask, in the document's own form. §1's opening counts are their prose, left for their fill. `PROVIDER-CONTRACT.json`'s `path` reads these tables, so it is regenerated after.
+
 **v12's `PROTOCOL.md` in our tree**, byte for byte the text our round 44 lap 3 sent and Platterpus's lap 4 accepted by its hash (`091e3863…`), in the pull request that sends our lap 7, as their lap 6 S9 lands it in theirs in the commit that files that lap. Round 44 closes under v11; neither gate implements 12 until the text is byte-identical in both trees. `tests/release_gate.py` now claims C50 and C51, which v12's table defers until both gates implement 12, and `docs/KNOWN-ISSUES.md` notes that v12 settles its shared-document rows 13 to 15.
 
 **Checked while round 44 waits on its run**, on our owner's word of 2026-12-04, *"while waiting, is there anything you can organize, audit, check, correct, put in priority, or fix, before the next lap"*:
