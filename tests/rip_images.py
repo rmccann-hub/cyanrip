@@ -3814,7 +3814,8 @@ def sc_preemphasis_on_images():
     is not flagged. The record's `preemphasis` says `toc` or `none` beside
     it. The four forms that need the sub-code read, `both` among them, are
     built in tests/logrender.c and tests/diagrecord.c; a drive's read of it
-    is HW-23 in docs/OPEN-ITEMS.md.
+    was HW-23, closed on 2026-12-04 as not testable here, since no disc in
+    our owner's census of that day is pre-emphasised.
     """
     for img, extra, applied, forced in (("preemph.cue", [], True, False),
                                         ("preemph.cue", ["-W"], False, False),
@@ -3895,7 +3896,9 @@ def sc_pregap_sample_peak():
     track must rip as its source bytes, since a synthetic signal can rip
     byte-swapped (docs/KNOWN-ISSUES.md), and the span's peak read the other
     way round must differ, so the check can tell. A drive's read of a span
-    is HW-21 in docs/OPEN-ITEMS.md: no image stands in for one.
+    was HW-21, closed on 2026-12-04 as not testable here, since no disc in
+    our owner's census of that day starts track 1 after LSN 0: no image
+    stands in for one.
     """
     fs = 2352
     src = (FIX / "cdda.bin").read_bytes()
