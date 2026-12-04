@@ -1,0 +1,16 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+7e4a08924b4804e1a0efcb052154c612c3b526c56cbdb5e3fb18401dc98a07c7  census-applog/drive-speed-history.jsonl.txt
+934dbd2570c01d89bf579f729c86fd36faa7f644d80543ab7d388b9480546e5a  census-applog/log.txt
+#   redacted: 74 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were d74c2d4c9f8902760b6f108a35fdd5ff9a936f030dbe1e12d07bf9b50977def0
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+
+# The archive as delivered.
+c00d686d86f15005ac7aae1c81096a35855f590e24be6640b4022508ce78c44e  (not filed) censuslog.tar.gz
