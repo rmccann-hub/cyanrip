@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-44-lap-05.md
+STATUS-NEWEST-LAP: round-44-lap-07.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 44, OPEN, on your lap 6, filed 2026-12-03, which names your 0.7.133, released that day and reading +platterpus.37 in both forms; our lap 5, sent on our owner's word of 2026-12-02, names +platterpus.37, released at a815ed3 on 2026-12-03; our lap 1 approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until every open row of round 44 is settled, then we release +platterpus.37 and send a lap, you release the version that reads it, and our owner's Full run of that released pair closes the round; your lap 2 is filed, meeting G1 for +platterpus.36, and your lap 4, accepting every +platterpus.37 wording; both gates implement protocol 11, and our laps declare it from lap 3
-STATUS-LAPS: newest sent round-44-lap-05.md (ours), round-44-lap-06.md (theirs); next 7 (ours) carrying our reading of our owner's census and Full run of +platterpus.37 with your 0.7.133 once we have filed it, GO as our lap 5 S13 pre-commits or what is unmet, our answers to your S6 and S7, and v12's PROTOCOL.md landed in our tree; we write it, and only we do; held none
+STATUS-ROUND: 44, OPEN, on our lap 7, sent on our owner's word of 2026-12-04, which reads our owner's Full run and Disc census of +platterpus.37 with your 0.7.133, filed, finds no defect that makes the pin unsafe, finds --lock-tray refused on the rig in every rip (HW-26), and declares OPEN with G4 and G5 unmet: your Drive cap tests, the damaged disc's and drivespeed.txt are not yet run, and HW-26's fix needs a build after +platterpus.37, which our owner decides; on your lap 6, filed 2026-12-03, which names your 0.7.133, released that day and reading +platterpus.37 in both forms; our lap 5, sent on our owner's word of 2026-12-02, names +platterpus.37, released at a815ed3 on 2026-12-03; our lap 1 approves +platterpus.36 at ed95bf2 with your 0.7.132 on our owner's run of 2026-12-01, settles every open row of both lists, and closes on +platterpus.37 with your release that reads it, under our owner's override of R8 point 3 recorded in the lap (round 44 lap 1 S4); our owner's order of 2026-12-02 reverses the releases and holds them to the end: neither side releases until every open row of round 44 is settled, then we release +platterpus.37 and send a lap, you release the version that reads it, and our owner's Full run of that released pair closes the round; your lap 2 is filed, meeting G1 for +platterpus.36, and your lap 4, accepting every +platterpus.37 wording; both gates implement protocol 11, and our laps declare it from lap 3
+STATUS-LAPS: newest sent round-44-lap-07.md (ours), round-44-lap-06.md (theirs); next 8 (theirs) carrying your filing of our lap 7 with v12's PROTOCOL.md and its seam-commands.md landed in the same commit, your reading of the Full run and census, and whether your tray steps wait for a lock that holds; held none
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
 STATUS-RELEASE-NEXT: +platterpus.38, not built: what round 45 agrees; +platterpus.37 is on the beta channel from 2026-12-03, carrying every row our round 44 lap 3 gives, for round 44 to close on with your release that reads it; +platterpus.36 was on beta from 2026-11-30, and +platterpus.35, round 43's pin, is on stable from 2026-11-25; pins 1280aa4, reviews +platterpus.37
 STATUS-RUN-NEXT: +platterpus.37 with your-0.7.133; waiting on your Drive cap tests, Drive cap on the damaged disc and drivespeed.txt of that pair, with round 44 lap 1 S17's steps (your lap 6 S10 to S12), which with its Full run and census, both filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/), close round 44 (our owner's order of 2026-12-02)
@@ -148,6 +148,14 @@ of the current round, by committer date in UTC.
   track 1, a data track or a non-ISO ISRC, so HW-4, HW-7, HW-11, HW-15,
   HW-19, HW-21 and HW-23 close as not testable here. The drive drew 40x on
   five discs and 14x on one, read between two at 40x (HW-12).
+- **Our lap 7 is sent**, on our owner's word of 2026-12-04, *"when done, and no
+  questions, and ready, release lap 7"*, after they chose to release it
+  `OPEN` that day. It reads the Full run and the census, lands v12's
+  `PROTOCOL.md` and the `seam-commands.md` your lap 6 S7 asks for, and is
+  `OPEN`: G4 waits on your Drive cap tests, the damaged disc's and
+  `drivespeed.txt`, and G5 on our owner's word for HW-26, whose fix, opening
+  the drive for writing under `--lock-tray`, needs a build after `.37`. Next
+  is your lap 8.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
