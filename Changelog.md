@@ -1,5 +1,14 @@
 Unreleased
 ==========
+**Checked while round 44 waits on its run**, on our owner's word of 2026-12-04, *"while waiting, is there anything you can organize, audit, check, correct, put in priority, or fix, before the next lap"*:
+
+- **Two `STATUS-OPEN` lines were stale:** the hardware line named HW-1 to HW-25, and HW-26 exists; the upstream line named UP-5 to UP-7, rows that joined OW-8 as items 36 to 38 on 2026-12-02 (`ed420a9`). Both now say what the list holds.
+- **OW-8 is ready for our owner to file:** `.37`, which it waited for, was released on 2026-12-03, and upstream's `master` is still `648b1dd`, the commit each item was run on. Whether the maintainer has replied on the issue was not read: this session's token cannot reach upstream's issues.
+- **OW-9's cloud half is checked:** in a container the setup script built, `redact.local_names()` finds one name. The rip PC's file is our owner's.
+- **Filing 0.7.133's run should not trip on its format:** every field and file name `tools/ingest-bundle.py` reads from a bundle is still in Platterpus's source at `ca257675`, at least as often as at 0.7.132, whose run we filed.
+- **Lap 7's work that needs no run, dry-run in a scratch worktree** never pushed (US-56): v12 landed, C50 and C51 claimed, S7's three rows moved, and the contract regenerated; the full suite passes.
+- **This container started shallow and without the build packages:** the gate could not read old release commits until the clone was unshallowed (evidence branch still excluded), and `meson` and the `-dev` libraries were installed from CLAUDE.md's list.
+
 **Platterpus's round 44 lap 6 is filed**, released by their operator, byte for byte from their `main` at `04666caa` (16,015 bytes, sha256 `b3c432e1…`). Our intake passes every check: the seam check, our lap checker (28 statements, well formed), all four shared documents byte-identical in both trees, and every lap of the round byte-identical across them. It names their 0.7.133, tagged `v0.7.133` at `ca257675`, which reads every line `.37` rewords in both forms (S2, S3); their changelog for it lists R44, R131, R137, R151 with R163, R152, R202 and R250, so PP-4, PP-5, PP-6, PP-8, PP-9, PP-10 and R43-3 leave our list, and round 43's section with them.
 
 - **Its S6 is right, and dumbass us earned it:** our lap 5 went out with `HANDSHAKE-INBOUND-OBSERVED` lost. Its value was a placeholder, `OBSERVED`, filled by a plain text replace that matched the field name too, so the header line reads `HANDSHAKE-INBOUND-none beyond lap 4. …`. Their gate refuses the lap on C47, and so does ours. Our suite passed it, because `tests/handshake_wire.py` checked every lap's v2 wire fields and none of its v4 ones. It now checks both, pins lap 5 by its sha256, as a sent lap is never edited, and pins four laps of round 14 that the new check found missing addressing fields, unrecorded since August. Revert-proved: unpinned, lap 5 fails it. Lap 7 carries the field (US-56).
