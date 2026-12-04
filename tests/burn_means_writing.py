@@ -15,7 +15,13 @@ was written when it was written:
   lap of Platterpus's filed under docs/handshake/inbound/;
 - the evidence manifest, whose paths carry the folder names Platterpus's
   runner gave the five rips;
-- docs/history/, the Changelog's released sections and tests/fixtures/.
+- docs/history/, the Changelog's released sections and tests/fixtures/;
+- a run folder's README while its bytes are the ones its manifest row pins:
+  evidence as filed, which no commit may reword. A README corrected in this
+  tree no longer matches its row, and is read like any text of ours. Found
+  filing the census of 2026-12-04, whose README quotes our owner on two
+  discs they believe were burned, correctly, in words the WRITING pattern
+  does not know.
 
 A line passes when it is about writing a disc, or states the rule that
 retires the word for a read.
@@ -23,6 +29,7 @@ retires the word for a read.
 Usage: burn_means_writing.py [root]   (default: the tree this file is in)
 """
 
+import hashlib
 import pathlib
 import re
 import subprocess
@@ -48,8 +55,28 @@ LAST_LAP_BEFORE_RULE = (39, 3)
 RELEASED = re.compile(r"^\S.*\+platterpus\.\d+ — \d{4}-\d{2}-\d{2}")
 
 
+# Each README's sha256 as its manifest row pins it (HR-2): path, bytes, sha256, ...
+PINNED = {}
+MANIFEST = ROOT / "docs" / "evidence-manifest.tsv"
+if MANIFEST.exists():
+    for row in MANIFEST.read_text(encoding="utf-8").splitlines()[1:]:
+        f = row.split("\t")
+        if len(f) >= 3 and f[0].endswith("/README.md"):
+            PINNED[f[0]] = f[2]
+
+
+def is_pinned_readme(path):
+    """A run README whose bytes are still the ones its row pins."""
+    want = PINNED.get(path)
+    p = ROOT / path
+    return want is not None and p.is_file() and \
+        hashlib.sha256(p.read_bytes()).hexdigest() == want
+
+
 def is_record(path):
     """A file that keeps what was written when it was written."""
+    if is_pinned_readme(path):
+        return True
     m = LAP.match(path)
     if m:
         return (int(m.group(1)), int(m.group(2))) <= LAST_LAP_BEFORE_RULE

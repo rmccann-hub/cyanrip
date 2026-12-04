@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-g048fa76)`
+Build: `cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-g2d6f9e1)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -14,7 +14,7 @@ weaker provenance handle**: a build tag names a commit, not what was built.
 The source anchor below is content-derived, survives committing this file,
 and is the one to recompute.
 
-**Source anchor:** `sha256/16 = 9734021cd950b0a7` over `src/*.c` and
+**Source anchor:** `sha256/16 = 984d9051170ca7a1` over `src/*.c` and
 `src/*.h`. **Every `file:line` below refers to exactly that source.** Line
 numbers move between commits, so a citation without an anchor is not
 checkable -- recompute this hash before quoting one back.
@@ -873,7 +873,9 @@ gives. Its line read `CD-TEXT:        present (unknown language, 5 disc fields, 
 `cdtext_get_const()`, which cyanrip reads every field with, as returning
 UTF-8; cyanrip converts nothing. Every value this fixture gives is ASCII, so the run shows bytes passed through, not a conversion.
 
-**Unverified on a disc** (`docs/OPEN-ITEMS.md` HW-4): CD-TEXT from a
+**Unverified on a disc** (HW-4, closed on 2026-12-04 as not testable here,
+since no disc in our owner's census of that day gives libcdio CD-TEXT):
+CD-TEXT from a
 disc's lead-in reaches libcdio from the drive as binary packs, in a
 character code the disc declares, a path no `.toc`, CUE sheet or NRG
 image takes, and no drive here has read one. Which fields a pressed disc

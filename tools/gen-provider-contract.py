@@ -2666,7 +2666,9 @@ def emit(binary):
          "This fixture gives values beyond ASCII; the columns say how each came "
          "back."))
     w("")
-    w("**Unverified on a disc** (`docs/OPEN-ITEMS.md` HW-4): CD-TEXT from a")
+    w("**Unverified on a disc** (HW-4, closed on 2026-12-04 as not testable here,")
+    w("since no disc in our owner's census of that day gives libcdio CD-TEXT):")
+    w("CD-TEXT from a")
     w("disc's lead-in reaches libcdio from the drive as binary packs, in a")
     w("character code the disc declares, a path no `.toc`, CUE sheet or NRG")
     w("image takes, and no drive here has read one. Which fields a pressed disc")
