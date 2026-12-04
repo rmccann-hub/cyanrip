@@ -1,0 +1,49 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+7f78e197ad182c1e3a5d2100a02904fb0ce824fd09b20ef917263494cd335048  platterpustestsession20261204t195337z/evidence/run/kernelcensus.txt
+37f1eafc8b9a1473e7846cf773dce3c36788505e3d9602ab211caa70d5697fb5  platterpustestsession20261204t195337z/evidence/run/report.json
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were cb4f0e030680bde216ac3b662ad8a3615f315daaaa7366d0a19078c90638b931
+bcd32b0c8b3ea3de3c8d0594f51d3f167053fd9303163d98ae3b45a8806a8267  platterpustestsession20261204t195337z/evidence/run/transcript.txt
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were 3f9de94192bb52fa9ba13a41bb3cec5ca8cc06b79c145b44082dc495358be679
+802b31ed1301e015fcb1c0c8145a9a7dd25f571cb2f99e219ac327148f7063ce  platterpustestsession20261204t195337z/rips/cyanrip-diagnostics-20261204T195338Z.json
+58c00940795db494319efd140108fe5208c0eccff08a1997fa2548c85db1735e  platterpustestsession20261204t195543z/evidence/run/kernelcensus.txt
+0ef46e4da382ebe88b5cefa69f0c27bd645b802ba9b81f5c777fcb36c5dc323a  platterpustestsession20261204t195543z/evidence/run/report.json
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were 4b00cbb0f652bf41171ca8eedaab257963c93f2e7b2dfd6052732f530b6cbef8
+d0840f155d6599d827fb2a0a64c48806d268a27f215cced2e5ff4770430f07c3  platterpustestsession20261204t195543z/evidence/run/transcript.txt
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were 2d293c349299e4cfb39906c64b735d980a489d23021263a33e8eb43f27ea249b
+9835eb24ef511cf712a280643c42a26d6d5c31ba81ebfa432974d1daf5b6c925  platterpustestsession20261204t195543z/rips/cyanrip-diagnostics-20261204T195545Z.json
+cd319ef99677e4233fd1700995ac52dc36853672c8ab10968aacb1d27820dbb1  platterpustestsession20261204t195738z/evidence/run/kernelcensus.txt
+98ec1a2ccb815148210202983dcd44a63b132c035fc73209895fc89f2d6bed93  platterpustestsession20261204t195738z/evidence/run/report.json
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were fa9640d5c30c5e04e5a3c55f450263d3f0f5de6a8bd6d449d55436afc84f2389
+32230f93fdf8642eefd86c9a2637b9a5f56adc4910111febe020c028f1165466  platterpustestsession20261204t195738z/evidence/run/transcript.txt
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were eebb5d6d8059173bca9d8dd8c235187d1b42dfbb36329cc73095c3d6ea44dd21
+e4ecb6b0a299a3028a744512904432392eef3fa6b98f62770d566c977affca9f  platterpustestsession20261204t195738z/rips/cyanrip-diagnostics-20261204T195740Z.json
+80c135859e2b554116b4aede492abf1066eee6c4d2df122438d9f3ef813ec0a5  platterpustestsession20261204t195925z/evidence/run/kernelcensus.txt
+1ff39ebe966b17e6b3b67fafe2c2c66b98c69996c3f09745cdc5a1847356310c  platterpustestsession20261204t195925z/evidence/run/report.json
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were cf533985cb54eb345670e792e4ba7b07185c38a3b0c603c1eae49401807f8747
+5285de78797be6fcfaf6bc0dde62264671d7acf5feab22343041a24986f09e47  platterpustestsession20261204t195925z/evidence/run/transcript.txt
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were 35ad7f66d5638f8b99f53943bcfe5247766913019ea3793a0cd24a553f2fcafb
+52a3bcfc49f0c194844d54fe195227f6079a1e92edf5606a2c406e45a6f305dd  platterpustestsession20261204t195925z/rips/cyanrip-diagnostics-20261204T195926Z.json
+797b417ca7226243519e0882c94e2feddb10a57762f783af182f1684bdfa33d2  platterpustestsession20261204t200236z/evidence/run/kernelcensus.txt
+33284bf00791466c8fbdbef69b65c914c484b2ab6dc0b0d0b0f521e763fe1138  platterpustestsession20261204t200236z/evidence/run/report.json
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were a9d35641a20520a970ae79290902a825a21123b21081ecf2618a2dc52b1ea860
+f1eaddb5cb41411ebba676c0d6192db07d1cb3d0964e896a43b87e51ffcc4be6  platterpustestsession20261204t200236z/evidence/run/transcript.txt
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were ef63a67173edbb43bee54a08c5ae469be0d3af506e13f55f10343efa5b38ab33
+778aca0cf2b0e42f346cb4a7d4b50c3bc408b25ecd4c5a412003d144fc443848  platterpustestsession20261204t200236z/rips/cyanrip-diagnostics-20261204T200238Z.json
+c8d429984bb58d54a25ce4335be639bce00e3fb35b04d288a92a9af0a4fcd373  platterpustestsession20261204t200601z/evidence/run/kernelcensus.txt
+310a1f23b24d19d46b0bcd99dda1c3d89cdd53de58292c30a6580632365adaa2  platterpustestsession20261204t200601z/evidence/run/report.json
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were bd46df3ac5b69af29ac642f1fb66d1ed5b48acedb1332ecd73da0d7fbcd1174e
+883a95c69d9879e3235783537d8c90b1593fbf248cf305c108a1fbf0636ef77c  platterpustestsession20261204t200601z/evidence/run/transcript.txt
+#   redacted: 5 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were 08db1b1e4782db12228be2944405f1c6cf7d91824a13fbb223f19a58f3a46d10
+8d5101bdf75d0f5bf76c08f029fa8253ece67718ff1f4dd27286e13fbb105e12  platterpustestsession20261204t200601z/rips/cyanrip-diagnostics-20261204T200603Z.json
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+
+# The archive as delivered.
+82acbf897d42595a1ddb977e16481363353f1f934ea61ca935abdfcc4ee9d72f  (not filed) 89539c39-platterpustestsession20261204t.tar.gz
