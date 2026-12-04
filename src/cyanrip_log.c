@@ -1655,11 +1655,11 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
         for (int i = 0; i < ctx->nb_tracks; i++) {
             cyanrip_track *t = &ctx->tracks[i];
             /* Only a track whose read FINISHED is in the tally, which makes it
-             * a count of per-track `Accurip` lines by construction: the track
+             * a count of per-track `AccurateRip:` lines by construction: the track
              * block is written at the one place audio_ripped is set.
              *
              * It used to count every track in the database. A read interrupted
-             * past sector 450 leaves a complete `Accurip 450` checksum -- one
+             * past sector 450 leaves a complete 450 checksum (`Accurip 450:`) -- one
              * sector, so it matches -- beside v1 and v2 over a partial read,
              * which cannot. So every interrupted rip on the rig printed
              * `Tracks ripped partially accurately: 1/14` above `Rip completed:
@@ -1672,7 +1672,7 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
                 int match_v1 = crip_find_ar(t, t->acurip_checksum_v1, 0);
                 int match_v2 = crip_find_ar(t, t->acurip_checksum_v2, 0);
                 /* A one-frame match counts only where the track's own
-                 * `Accurip 450:` line says `matches Accurip DB`, which is
+                 * `AccurateRip 450:` line says `matches AccurateRip`, which is
                  * printed only when BOTH whole-track lookups missed (< 0).
                  * This tested "not > 0", and the two part on a confidence of
                  * exactly 0, which only a malformed response carries: the
