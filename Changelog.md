@@ -1,5 +1,14 @@
 Unreleased
 ==========
+**Round 44's Full run is filed**: our owner's run of `.37` beside `.35`, through Platterpus 0.7.133, on the reference disc, 2026-12-04 from 00:19:18Z, uploaded the same day. It is `docs/rig-2026-12-04-a815ed3/`, 281 files in one commit on our evidence branch, `c5b374e5`.
+
+- **It passed:** pass 672, fail 0, unreachable 1, the offset refusal this drive cannot reach. All 36 rip logs end `Ripping errors: 0` and verify with `-Y`. So do the 104 logs in Platterpus's six chase files, split at their banners, and a tampered copy fails.
+- **`--lock-tray` held in no rip, the run's one finding against `.37`:** all 132 `.37` rips run with it print `Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data`, and went on, as `.37` does when a lock is refused. What fits, read from libcdio 2.2.0 and Linux v6.12 and not shown on the rig: libcdio opens the drive read-only, and Linux refuses PREVENT ALLOW MEDIUM REMOVAL on a read-only open from a process without `CAP_SYS_RAWIO`. Dumbass us sent a lock through a read-only open, and the shim passed it, because a shim knows no kernel. HW-26 now says so, and that on this rig `drivecap.txt` F and G, and the run additions' L1 to L5, would test a refusal.
+- **The drive held 14x all run** (HW-12): track 5 read `C96464AB` in 0 of 136 reads and track 3 `59D352DD` in 15 of 56, as earlier 14x runs read (HW-25).
+- **Both `expect-ctdb whole` steps passed**, where both failed on 2026-12-01: 0.7.133 grades the kept files after its CTDB repair, and reports the read before it beside them. The reads did not change.
+- **Records:** the cache table's forty-first row and its tallies; HW-12, HW-19, HW-24, HW-25 and HW-26 in `docs/OPEN-ITEMS.md`; and `STATUS.md`. HW-26's row had a fourth cell in a three-column table, now part of its state. `KNOWN-ISSUES.md`'s track 9 entry pointed at HW-6, which left the list on 2026-12-02 as not reachable with one drive. It now says so, with this run's 133 logs undecided and 7 at 95.
+- **Not in this bundle:** the census, the Drive cap tests and `drivespeed.txt`, which G4 also names.
+
 **Checked while round 44 waits on its run**, on our owner's word of 2026-12-04, *"while waiting, is there anything you can organize, audit, check, correct, put in priority, or fix, before the next lap"*:
 
 - **Two `STATUS-OPEN` lines were stale:** the hardware line named HW-1 to HW-25, and HW-26 exists; the upstream line named UP-5 to UP-7, rows that joined OW-8 as items 36 to 38 on 2026-12-02 (`ed420a9`). Both now say what the list holds.
