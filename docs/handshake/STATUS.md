@@ -264,25 +264,28 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 
 ### The protocol
 
-**Round 42 ran under v10**, both gates implementing it (our lap 3 S3, their
-lap 4 S3). The four shared documents are byte-identical in both trees at
-`platterpus@b628344`, read with `tools/seam-sync-check.py --fetch` on
-2026-11-25 at 15:38Z. Our gate implements 10 (`PROTOCOL_VERSION` in
-`tools/release-gate.py`, US-40) and still reads earlier rounds' laps, which
-declare 9 or less.
+**Round 44 runs under v11**, both gates implementing it; our gate implements 11
+(`PROTOCOL_VERSION` in `tools/release-gate.py`) and still reads earlier
+rounds' laps. **v12 is in both trees** byte for byte (`091e3863…`), ours from
+#168 and theirs from their filing of our lap 7 (`platterpus@e3403068`), and
+governs from round 45 (US-45). `tools/seam-sync-check.py --fetch`, read
+2026-12-05 at 17:05Z against `platterpus@66932312`: the four shared documents
+agree between the trees; it flags only the `seam-commands.md` hash our lap 7
+declared, `7a3e1912…`, which our lap 9 replaces with `10fad76d…`.
 
 ### Platterpus's side, read and not run
 
-Their newest release is 0.7.130, tag `v0.7.130` at `d15c0fff`, tagged
-2026-11-25 at 16:42Z. It installs `.35` by default, its `FORK_PIN` being
-`1280aa4` since round 42's close (`79ad1496`), and still names `.35` as the
-build under review, round 43 not being open. Their 0.7.129 installs `.34`.
-Their newest lap is round 42's lap 6, released 2026-11-25 and on their
-`main` from `b628344e`, filed here in the commit that closes round 42. Their standing status is
-`docs/handshake/outbound/platterpusstatus.md` in their tree. Seventeen of their
-earlier statuses are filed under `docs/handshake/inbound/status-*.md`, each
-dated by the date it declares; theirs are evidence and are never consolidated,
-and ours is a claim about now and is rewritten.
+Their newest release is 0.7.133, tag `v0.7.133` at `ca257675`, tagged
+2026-12-03 at 15:08Z, which names `.37` as the build under review (their
+round 44 lap 6 S2). Their newest lap is round 44's lap 8, released 2026-12-05
+and on their `main` from `c051cb1b`, filed here in #171. Their `main` at
+`66932312`, read 2026-12-05, also carries a Full run that folds in round 44's
+drive tests, not yet released (`docs/handshake/full-run-round-45.md`). Their
+standing status is `docs/handshake/outbound/platterpusstatus.md` in their
+tree. Seventeen of their earlier statuses are filed under
+`docs/handshake/inbound/status-*.md`, each dated by the date it declares;
+theirs are evidence and are never consolidated, and ours is a claim about now
+and is rewritten.
 
 ### Open items
 
@@ -296,14 +299,12 @@ rows there. `docs/KNOWN-ISSUES.md` keeps the evidence behind our open defects.
 Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
-commit on 2026-11-17, and `tools/upstream-delta.py` is how to check again.
+commit on 2026-12-04, and `tools/upstream-delta.py` is how to check again.
 **Thirty-eight defects this fork found in upstream's code are drafted; the
 first twenty-three are filed there, as upstream issue 167**, by our operator
 on 2026-10-16, and 24 to 38 wait for our operator to add them as one comment
 (`docs/OPEN-ITEMS.md` OW-8). The fork had report 33's defect too, and part
 of report 34's; `.36` fixes both, as each report now says.
-Three more found here and in upstream's code are not yet drafted (UP-5 to
-UP-7).
 The issue's existence is our operator's word: this session cannot open
 upstream's tracker.
 
