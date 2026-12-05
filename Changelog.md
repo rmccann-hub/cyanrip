@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`CLAUDE.md` records our owner's rule of 2026-12-05**: *"step by step directions should be default on any requests"*, so anything asked of the owner comes as numbered steps. The file stays at its 300-line cap: one paragraph's last line is joined to the line before it.
+
 **Platterpus's round 44 lap 8 is filed**, released by their operator, byte for byte from their `main` at `c051cb1b` (22,020 bytes, sha256 `af6f8e36…`). Our intake passes it once their evidence branch is fetched, and the lap checker reads it well formed, with two relayed facts and one run it cannot re-run.
 
 - **Their `seam-commands.md` cells, landed byte for byte** (`10fad76d…`). Every change is in their cells or their own prose, and all four shared documents are now byte-identical in both trees, v12 included.
