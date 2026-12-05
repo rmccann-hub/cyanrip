@@ -1,5 +1,12 @@
 Unreleased
 ==========
+**Platterpus's round 44 lap 8 is filed**, released by their operator, byte for byte from their `main` at `c051cb1b` (22,020 bytes, sha256 `af6f8e36…`). Our intake passes it once their evidence branch is fetched, and the lap checker reads it well formed, with two relayed facts and one run it cannot re-run.
+
+- **Their `seam-commands.md` cells, landed byte for byte** (`10fad76d…`). Every change is in their cells or their own prose, and all four shared documents are now byte-identical in both trees, v12 included.
+- **Our owner's words, relayed in their S6 and S12:** HW-26 is carried to round 45, which meets G5 for it, and the three drive runs run now. The round waits on those runs (G4).
+- **Closed:** US-10, with §4 NEED 1 and §5 WANT 1 marked answered in both trees, and US-56, their lap 6 S6 and S7, done. US-45 records v12 in both trees, and that our manifest stays five fields until their readers read six (their S14).
+- **Their six asks for round 45** are US-57. One is a fair correction: our lap 7 cited evidence-branch files by 8-character commits, which a fresh clone fetches only by the full one, and dumbass us let our own checker pass them. Our lap 9 cites by full commit.
+
 **Our round 44 lap 7 is sent**, released in this pull request on our owner's word of 2026-12-04, *"when done, and no questions, and ready, release lap 7"*, after they chose that day to release it `OPEN`. It is `OPEN`, as our lap 5's S13 pre-commit allows, since two of S37's goals are unmet:
 
 - **G4:** Platterpus's Drive cap tests, the damaged disc's and `drivespeed.txt` are not yet run.
