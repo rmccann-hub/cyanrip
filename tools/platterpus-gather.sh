@@ -64,14 +64,21 @@ if [ -d "$rig" ]; then
         stamp=${name#platterpustestsession}
         if [[ ! "$stamp" > "$since" ]]; then continue; fi
         mkdir -p "$dest/sessions/$name"
-        bundles=("$s"platterpusbundle*.tar.gz)
-        if [ -f "${bundles[0]}" ]; then
+        # A bundle is named platterpusbundle<stamp>.tar.gz by Platterpus 0.7.133
+        # (evidence_bundle.py:197); one has also arrived as
+        # platterpus-bundle-<STAMP>.tar.gz, so either name, in any case.
+        mapfile -d '' bundles < <(find "$s" -maxdepth 2 -type f \
+            -iname '*bundle*.tar.gz' -print0)
+        if [ "${#bundles[@]}" -gt 0 ]; then
             cp -p "${bundles[@]}" "$dest/sessions/$name/"
+            echo "  $name: its bundle, $(basename -a "${bundles[@]}" | paste -sd ' ')"
         else
             (cd "$rig" && find "$name" -type f \( -name '*.txt' -o -name '*.log' \
                 -o -name '*.json' -o -name '*.jsonl' -o -name '*.cue' \
                 -o -name '*.toc' -o -name '*.md' -o -name '*.tsv' \) \
                 -exec cp -p --parents {} "$dest/sessions/" \;)
+            n=$(find "$dest/sessions/$name" -type f | wc -l)
+            echo "  $name: no bundle, so its $n text file(s)"
         fi
         sessions=$((sessions + 1))
     done
@@ -97,7 +104,8 @@ tar -C "$work" -czf "$file" "send-$now"
 echo "$now" > "$mark"
 
 echo
-echo "Packed $sessions test session(s), $rips rip bundle(s), the app log and the drive-speed history."
+app=$(find "$dest/app" -maxdepth 1 -type f -printf '%f ')
+echo "Packed $sessions test session(s), $rips rip bundle(s), and from the app: ${app:-nothing, as neither the log nor the history was found}"
 echo "UPLOAD THIS ONE FILE: $file"
 if command -v xdg-open >/dev/null 2>&1; then
     (xdg-open "$out" >/dev/null 2>&1 &)
