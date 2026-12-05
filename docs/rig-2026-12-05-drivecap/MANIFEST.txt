@@ -1,0 +1,171 @@
+PLATTERPUS EVIDENCE BUNDLE
+==========================
+
+created            20261205T153638Z
+platterpus         0.7.133
+build              ca25767
+rip outcome        acceptance test session
+ripper build wanted platterpus-fork-ga815ed3 ONLY — the build under review
+album folders      4, each archived under album/ unless marked otherwise:
+  drivecap console close 20261205t153638 platterpus-fork-ga815ed3 ~/platterpus-rig/platterpustestsession20261205t153638z/rips/The Police/drivecap console close 20261205t153638 platterpus-fork-ga815ed3
+  dckilled             ~/platterpus-rig/platterpustestsession20261205t153638z/rips/dckilled
+  dcfive               ~/platterpus-rig/platterpustestsession20261205t153638z/rips/dcfive
+  dcthree              ~/platterpus-rig/platterpustestsession20261205t153638z/rips/dcthree
+
+Raw facts this outcome was derived from (a label can be wrong; these
+are what it was computed from):
+  acceptance script      /tmp/.mount_plattehfiBjo/opt/python3.14/lib/python3.14/site-packages/platterpus/rig_scripts/drivecap.txt
+  album folders          4
+  album folders dropped  0
+  album folders examined 4
+  overread after the run off
+  post-rip checks at packing the session waited 1s for the post-rip checks to finish before packing
+  rip at the end of the run a rip was still reading when the run ended; the session waited 3s for it to stop before packing
+  ripper -j records      14 found in the rips folders
+  ripper -j records missing none named by 1 rip report(s); 3 folder(s) have no rip report (a script's cyanrip verb), so their invocations are not covered here
+  ripper processes when packed none
+  run ended              the console was closed
+  run outcome            ⚠ The run DID NOT COMPLETE — the console was closed. 68 of 72 step(s) passed, 4 failed, 0 never ran. The steps after the stop measured nothing.
+  run size               full
+  run verdict            pass 68, fail 0, error 1, skipped 0, blocked 3, unreachable 0, info 22
+  screen lock            ✓ Screen lock: held (screensaver (no blanking, no lock)) — The desktop agreed to keep the screen on, with no blanking and no lock, for this run; that is its promise, not a measurement, and each screenshot step reports whether the display was showing the app. It is released when the run ends, or if Platterpus exits.
+  session folder         ~/platterpus-rig/platterpustestsession20261205t153638z
+  sleep lock             ✓ Sleep lock: held (idle:sleep:handle-lid-switch) — Idle, sleep and lid suspend are held off for this run (idle:sleep:handle-lid-switch). The lock is released automatically when the run ends — there is nothing to undo.
+  sources absent         0
+  sources collected      5
+  sources failed         0
+  sources older than the session 0
+  stopped cyanrip calls' readers at packing /dev/sr0: let go after 0s; packed after that, so its log is as cyanrip left it
+  test                   drivecap
+  your settings          restored after the run; it had changed output_dir: the run had '~/platterpus-rig/platterpustestsession20261205t153638z/rips', yours is '~/Music/rips'; debug_logging: the run had False, yours is True
+
+INCLUDED (37 file(s))
+----------------------------------------
+  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3 (EAC-compatible).log       2682 B
+  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.cue        426 B
+  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.log       7416 B
+  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.platterpus.json     210876 B
+  album/dckilled/Unknown disc (PNTI).cue                      161 B
+  album/dckilled/Unknown disc (PNTI).log                     5752 B
+  album/dcfive/Unknown disc (PNTI).cue                        284 B
+  album/dcfive/Unknown disc (PNTI).log                       8189 B
+  album/dcthree/Unknown disc (PNTI).cue                       284 B
+  album/dcthree/Unknown disc (PNTI).log                      8189 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T153642Z.json      39446 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T154158Z.json      39474 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T154714Z.json      39472 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T154932Z.json      39474 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T154947Z.json      28079 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155135Z.json      39468 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155150Z.json      27173 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155314Z.json      39472 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155329Z.json      22040 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155430Z.json      39472 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155704Z.json      39472 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T155937Z.json      39468 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T160211Z.json      39474 B
+  ripperdiagnostics/cyanrip-diagnostics-20261205T160229Z.json      27500 B
+  session/artifacts/02platterpus/log.txt                    66706 B
+  session/artifacts/03platterpus/config.toml                 1256 B
+  session/run/cacheprobe0099.txt                            19556 B
+  session/run/cacheprobe0099log.txt                         30849 B
+  session/run/kerneldrivecap.txt                               90 B
+  session/run/report.json                                  157150 B
+  session/run/transcript.txt                               146132 B
+  session/transcript.txt                                   146132 B
+  COMPONENTS.json                                            1671 B
+  DIAGNOSTICS.txt                                            8104 B
+  SETTINGS.json                                              2770 B
+  SOURCES.txt                                                1414 B
+  drive-report.txt                                            619 B
+
+NOT INCLUDED (4 file(s))
+----------------------------------------
+  Listed so an absence is visible. A bundle quietly missing an artifact
+  looks exactly like a complete one.
+  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/01 - Roxanne.flac excluded: '.flac' is not one of the types this part of the bundle may contain (audio and everything else is refused by allowlist — Critical rule #8)
+  album/dckilled/05 - Unknown track.flac               excluded: '.flac' is not one of the types this part of the bundle may contain (audio and everything else is refused by allowlist — Critical rule #8)
+  album/dcfive/05 - Unknown track.flac                 excluded: '.flac' is not one of the types this part of the bundle may contain (audio and everything else is refused by allowlist — Critical rule #8)
+  album/dcthree/03 - Unknown track.flac                excluded: '.flac' is not one of the types this part of the bundle may contain (audio and everything else is refused by allowlist — Critical rule #8)
+
+SHA-256 OF EVERY INCLUDED MEMBER (37), of the bytes written into this archive
+----------------------------------------
+  Each line is in sha256sum's format, so after extracting the archive:
+    grep -E '^\\?[0-9a-f]{64}  ' MANIFEST.txt | sha256sum -c
+  Computed from the bytes written, so a file kept head+tail is hashed
+  with its elision marker. MANIFEST.txt cannot hash itself; the
+  archive's own hash covers it.
+234f092322f81026e4c6b2e90fd263b60427049641bd788850fdf589d13f77c1  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3 (EAC-compatible).log
+385a78606e396a1105b64f8846cede1ef724f5ae6d08620d2c166598d8b3180a  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.cue
+ae69eaea041e09046a3e4177bddff3295acf8e4d414b4ac77b7457d8ea4c04a3  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.log
+b5f7d61b4c74462d0b7ce8ae1f6e6ff8a928f6f8031d0b94cb4f754b38411743  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.platterpus.json
+082cdd9c666547be53d22ecd0596756f1c0e136fa3eb87ef8604f218c1f66b49  album/dckilled/Unknown disc (PNTI).cue
+71dad6c6adfe2db49a649625c0a3414c2ebab6afa46994381164eb5d240b5d69  album/dckilled/Unknown disc (PNTI).log
+c56a950e3be8c3f34956c381e3a54b7865c81245cba5b2fcee73783f843390f6  album/dcfive/Unknown disc (PNTI).cue
+2a71284a445c3cfdde197f4ec46f1ce6bb94d46ed76abdef30292f2b3d4738b3  album/dcfive/Unknown disc (PNTI).log
+f863225dd6bb03d9f7c6acae3c34a83bf1f1f1e84e2109e2e384949bc7483abb  album/dcthree/Unknown disc (PNTI).cue
+aca95dbdac571aed481b9864e5f585a9b7a496a17fe2808fe9776fd4836415f5  album/dcthree/Unknown disc (PNTI).log
+6f3f6a379f2c8cb3aa13c3a171a66d2a325f98082bd113820bcabf0ae504b990  ripperdiagnostics/cyanrip-diagnostics-20261205T153642Z.json
+2532a061d2f618277e3e30dbfe131145032aea8fee9de0b6854e1c429695300e  ripperdiagnostics/cyanrip-diagnostics-20261205T154158Z.json
+ee9939795ef04696a0c013dc6d0889fe018bc439ea47035553d9ae46abbe8b32  ripperdiagnostics/cyanrip-diagnostics-20261205T154714Z.json
+8ce5381a75bf1a59388fb9da0a661ef3e83eb8c8b0a0351233236be3e8699673  ripperdiagnostics/cyanrip-diagnostics-20261205T154932Z.json
+bc5e0802dd1caa37e4b10baaf5a284669fdd45df0b7958b4630bb56198b450a5  ripperdiagnostics/cyanrip-diagnostics-20261205T154947Z.json
+a9688a170c5af8c5f301fb65ef0de4c2af0d9ff9969b0928fe2bac0c68496afb  ripperdiagnostics/cyanrip-diagnostics-20261205T155135Z.json
+230eb42fefced8c0640009353c5f52542df55a3a57420c84dfc81291e8899db9  ripperdiagnostics/cyanrip-diagnostics-20261205T155150Z.json
+b3021729e45c77a89551c8223f4506f167ebf046dd47c1683f3b4979c80f5bd8  ripperdiagnostics/cyanrip-diagnostics-20261205T155314Z.json
+1bec74bd33957404b0f13dcf51946c067b9b68d5b3c19441be590f7b3e4e4ab2  ripperdiagnostics/cyanrip-diagnostics-20261205T155329Z.json
+5fa8e86fe3900ad940a4c3831d8826e896f51c3169bd87669be0d8e302cf56c0  ripperdiagnostics/cyanrip-diagnostics-20261205T155430Z.json
+0b6627d02a0d1050d19db73bcfb198f9094971aacbbc7327632aa6609315754e  ripperdiagnostics/cyanrip-diagnostics-20261205T155704Z.json
+010660481da0956a6a6de4628d632843910780cdfa18bc8a6800f7f6e83d418d  ripperdiagnostics/cyanrip-diagnostics-20261205T155937Z.json
+b71563c4419a3c6238ffd4ab269a7a6dd7605b9209658e39c47b5ba58fb42a8c  ripperdiagnostics/cyanrip-diagnostics-20261205T160211Z.json
+567f6e837458856c02d3ac05bbd7aeb3f7a0737dbba3d7790a01b1e21ff070e9  ripperdiagnostics/cyanrip-diagnostics-20261205T160229Z.json
+6009020e42ecdcd2751c2d5bcb6c9d5d73089e794e9576f002dc19b34aef52e6  session/artifacts/02platterpus/log.txt
+5b67ccae36f59ccbd1f559e9b39f10a323f630cdffc4c8b38a7aa1974d16e4b5  session/artifacts/03platterpus/config.toml
+680b299bfffa21dc6edfa2c3c8d4ce336bac1aa84907b02e1da1addbd57d036a  session/run/cacheprobe0099.txt
+aab4ec8ec7508273e55a6a96d3e6ec6d7afc34919955feff728205d01d264da7  session/run/cacheprobe0099log.txt
+c06e0577459a0d3e3d8b132022bc0badfc52bcad6c67df96f41b96742f6eb208  session/run/kerneldrivecap.txt
+fb887f8622b3ed413c48a170bb3f99fb22103851fffb5043b12ebef624421c88  session/run/report.json
+e7be6bdfd729a96accc85cffbb1ea5ccbb9a69949c5742898597ed877a194dcf  session/run/transcript.txt
+e7be6bdfd729a96accc85cffbb1ea5ccbb9a69949c5742898597ed877a194dcf  session/transcript.txt
+04da0cb40225424e134a3132e52906cbe9320227eeff5c78d23eb57250ed10b2  COMPONENTS.json
+76b237824f70189b4d43985bcda4027272d86de14663faca4b1d885ce93b025c  DIAGNOSTICS.txt
+7b4e4a6214044b02f4885ad62313c4e4281a5803f63048276973f1317d0ab5dd  SETTINGS.json
+1ba30a0180bbc0dc8a4c3587e3e0d0bd194797bf44825e5d46e0c1222f01e294  SOURCES.txt
+5466053aee27c50c9dd06bac361312c783bb6c29287c0f062f2d78d246a9aac7  drive-report.txt
+
+HOME FOLDERS REPLACED WITH ~
+----------------------------------------
+  Home-folder paths (/home/<name>, /var/home/<name>, /Users/<name>,
+  C:\Users\<name>, and this machine's own home) in every text member
+  were replaced with ~ as it was written, so the hashes above are of the
+  replaced bytes. Hostnames (this machine's, and any a uname line or a
+  host: field names) became `host`; the owner's names, from a list kept
+  outside the repository, became `the owner` (TASKS R16).
+  replaced: 238 home path(s), 0 hostname(s), names not checked (no list) in 10 member(s), and 7 in this manifest's own text
+  album/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.platterpus.json 72 replaced, 0 hostname(s), 0 name(s); sha256 before replacement d87ee772fd15a18fc6b516f6f08daa6d02c3d757695eb71a4b962a766703a096
+  session/artifacts/02platterpus/log.txt               57 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 5655061ef9fa194f66ea2cfaf1194cd3af03bfcfeb69b92f90d72a49d64a0b9c
+  session/artifacts/03platterpus/config.toml           1 replaced, 0 hostname(s), 0 name(s); sha256 before replacement d4df34fd25615bc5aa9aa38d899914e99b185174d4ddb8ae328ce4b15187a342
+  session/run/report.json                              31 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 3f3113a7caafae36b04d07d53e08461635f643a0d6608f7b85b5346662957fa1
+  session/run/transcript.txt                           31 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 28ddcb88f102d420f20c9a44217848ee42774251ded21705e81ab8d93b310ff9
+  session/transcript.txt                               31 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 28ddcb88f102d420f20c9a44217848ee42774251ded21705e81ab8d93b310ff9
+  COMPONENTS.json                                      4 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 6dadbe2c2dd5c926538a1cd21a7d3c8c74fb164504a6dfba02cb914684c465da
+  DIAGNOSTICS.txt                                      2 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 00c0fc89ee9f5c904a2727b09fc69007ffe703e13f30b3dc5179dabe4c0d7c9b
+  SETTINGS.json                                        2 replaced, 0 hostname(s), 0 name(s); sha256 before replacement 90c0e640b0d7e6da3b94fcba6295f1d89238f06e599a4659a90943ca2645173c
+  SOURCES.txt                                          7 replaced, 0 hostname(s), 0 name(s); sha256 before replacement aac49213e7d55d0c6c89d008b5331b438c33c7a7066d92287788441240e6385b
+  kept as written: 0 member(s), 0 home path(s) left in them
+
+NO AUDIO IS PRESENT — no file of any audio type can enter this archive.
+Everything here passed an allowlist: .cue .json .log .md .md5 .sha256 .toml .txt
+Plus, from this program's own run folder ONLY: .png
+A name is not a guarantee, so two more checks run on every file: its
+first bytes are compared against 14 audio-container
+signatures, and a symbolic link is judged by the name of the file it
+points at as well as by its own.
+(those are screenshots Platterpus took of its own window. An album folder
+is never judged by that wider rule, because its images are record-label
+artwork.) The per-track CRCs in the logs prove bit-perfection without the
+audio.
+
+Caps in force: 16777216 B per file (head+tail kept, elision
+marked inline), 67108864 B across the whole payload, and the
+newest 20 bundles are kept in the bundles folder.

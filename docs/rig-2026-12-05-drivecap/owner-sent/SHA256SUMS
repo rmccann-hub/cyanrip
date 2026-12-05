@@ -1,0 +1,16 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+eb9c7dd00904d4c7deeb792a585115905811a33049f54b591817c20ba420156a  owner-sent/drive-speed-history.jsonl.txt
+7a70eb939dab7514b0ea693319e4257283311461b5474e2734bfa2a1b1ea09a3  owner-sent/log.txt
+#   redacted: 60 home path(s), 0 hostname(s), 0 name(s); the bundle's bytes were 6a0d45be063b77413637b5d6162e7c5851f05564a5e9f28afa60b84749db16fe
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+
+# The archive as delivered.
+67fba93f1bab60dd141a8916640e2636cb8347201994ed2c2bccec70b5484b85  (not filed) dcextra.tar.gz

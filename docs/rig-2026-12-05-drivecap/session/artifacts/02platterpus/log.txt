@@ -1,0 +1,361 @@
+──── Platterpus 0.7.133 (build ca25767) ────
+2026-12-05 10:36:11,905-0500 INFO platterpus.app: platterpus 0.7.133 (build ca25767) starting; args: (none — GUI launch)
+2026-12-05 10:36:11,906-0500 INFO platterpus.container_scope: removed INVOCATION_ID from our environment, so a container one of our tools starts gets its own scope instead of belonging to this window (podman keeps its monitor in the caller's unit while the variable is set)
+2026-12-05 10:36:11,946-0500 INFO platterpus.logging_setup: debug logging ENABLED
+2026-12-05 10:36:12,064-0500 INFO platterpus.app: Wayland session detected — preferring XWayland (QT_QPA_PLATFORM=xcb;wayland) to avoid the Plasma 6 black-window repaint bug; set QT_QPA_PLATFORM=wayland to force native Wayland.
+2026-12-05 10:36:12,480-0500 INFO platterpus.composition: using cyanrip backend (~/.local/bin/cyanrip)
+2026-12-05 10:36:12,480-0500 DEBUG platterpus.adapters.musicbrainz_client: MB user-agent set: platterpus/0.7.133 (https://github.com/rmccann-hub/Platterpus)
+2026-12-05 10:36:12,600-0500 DEBUG platterpus.workers: starting worker thread: DependencyCheckWorker
+2026-12-05 10:36:12,602-0500 DEBUG platterpus.workers: starting worker thread: DriveListWorker
+2026-12-05 10:36:12,603-0500 INFO platterpus.app: termination-signal handlers installed for [<Signals.SIGTERM: 15>, <Signals.SIGINT: 2>]
+2026-12-05 10:36:12,632-0500 INFO platterpus.ui.main_window: drive changed: /dev/sr0
+2026-12-05 10:36:12,639-0500 DEBUG platterpus.drive_profile_store: drive profiles saved to ~/.config/platterpus/drive_profiles.json
+2026-12-05 10:36:12,641-0500 DEBUG platterpus.workers: starting worker thread: DiscInfoWorker
+2026-12-05 10:36:12,642-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -I -N -d /dev/sr0 (cwd=inherited)
+2026-12-05 10:36:12,892-0500 INFO platterpus.container_gate: ripper info probe waits for the first container command of this session to finish, so the container is not started twice at once
+2026-12-05 10:36:12,915-0500 DEBUG platterpus.deps.manager: probe cyanrip: present=True version=(0, 9, 4)
+2026-12-05 10:36:12,915-0500 INFO platterpus.deps.manager: dependency cyanrip build: the Platterpus fork (ok=True)
+2026-12-05 10:36:13,183-0500 DEBUG platterpus.deps.manager: probe metaflac: present=True version=(1, 5, 0)
+2026-12-05 10:36:13,200-0500 DEBUG platterpus.deps.manager: probe picard: present=True version=(3, 0, 5)
+2026-12-05 10:36:13,204-0500 DEBUG platterpus.deps.manager: probe musicbrainzngs: present=True version=(0, 7, 1)
+2026-12-05 10:36:13,420-0500 DEBUG platterpus.deps.manager: probe flac: present=True version=(1, 5, 0)
+2026-12-05 10:36:13,566-0500 DEBUG platterpus.deps.manager: probe ffmpeg: present=True version=(9, 0, 2)
+2026-12-05 10:36:13,793-0500 DEBUG platterpus.deps.manager: probe cdparanoia: present=True version=(10, 2)
+2026-12-05 10:36:13,794-0500 DEBUG platterpus.deps.manager: probe numpy: present=True version=(2, 5, 5)
+2026-12-05 10:36:20,764-0500 DEBUG platterpus.workers: starting worker thread: RipperUpdateWorker
+2026-12-05 10:36:21,347-0500 INFO platterpus.ui.main_window_update: automatic cyanrip update check: up_to_date (nothing to offer silently)
+2026-12-05 10:36:26,989-0500 INFO platterpus.ui.dialogs.centering: dialog presented: RunTestsDialog ('Run tests') — the app now waits for the user
+2026-12-05 10:36:35,866-0500 DEBUG platterpus.workers.mb_worker: MB disc-id lookup: pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:36:36,349-0500 INFO platterpus.ui.hold_for_user: release picker for disc 'pNtImOkdBm9RMBIalzx0w9cfsYY-': held until the main window is in use, because a dialog is open ('Run tests')
+2026-12-05 10:36:37,267-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: None -> disc
+2026-12-05 10:36:38,843-0500 INFO platterpus.ui.dialogs.run_tests_dialog: run tests: starting drivecap (Drive cap)
+2026-12-05 10:36:38,844-0500 INFO platterpus.ui.main_window_run_tests: run tests: drivecap chosen (Drive cap, full)
+2026-12-05 10:36:38,857-0500 INFO platterpus.test_session: acceptance session workspace ready: ~/platterpus-rig/platterpustestsession20261205t153638z
+2026-12-05 10:36:38,857-0500 INFO platterpus.ui.main_window_provision: acceptance session 20261205T153638Z starting: script=/tmp/.mount_plattehfiBjo/opt/python3.14/lib/python3.14/site-packages/platterpus/rig_scripts/drivecap.txt folder=~/platterpus-rig/platterpustestsession20261205t153638z deliverable=~/platterpus-rig/platterpustestsession20261205t153638z/platterpusbundle20261205t153638z.tar.gz
+2026-12-05 10:36:38,863-0500 INFO platterpus.ui.dialogs.centering: dialog closed: RunTestsDialog ('Run tests') — accepted
+2026-12-05 10:36:38,866-0500 INFO platterpus.screen_inhibit: screen inhibitor: held — The desktop agreed to keep the screen on, with no blanking and no lock, for this run; that is its promise, not a measurement, and each screenshot step reports whether the display was showing the app. It is released when the run ends, or if Platterpus exits.
+2026-12-05 10:36:38,866-0500 INFO platterpus.ui.main_window_provision: acceptance session: ✓ Screen lock: held (screensaver (no blanking, no lock)) — The desktop agreed to keep the screen on, with no blanking and no lock, for this run; that is its promise, not a measurement, and each screenshot step reports whether the display was showing the app. It is released when the run ends, or if Platterpus exits.
+2026-12-05 10:36:38,874-0500 INFO platterpus.sleep_inhibit: sleep inhibitor: held — Idle, sleep and lid suspend are held off for this run (idle:sleep:handle-lid-switch). The lock is released automatically when the run ends — there is nothing to undo.
+2026-12-05 10:36:38,874-0500 INFO platterpus.ui.main_window_provision: acceptance session: ✓ Sleep lock: held (idle:sleep:handle-lid-switch) — Idle, sleep and lid suspend are held off for this run (idle:sleep:handle-lid-switch). The lock is released automatically when the run ends — there is nothing to undo.
+2026-12-05 10:36:38,886-0500 INFO platterpus.ui.dialogs.centering: dialog presented: ScriptConsoleDialog ('Run test script') — the app now waits for the user
+2026-12-05 10:36:38,887-0500 INFO platterpus.ui.main_window_provision: acceptance session: starting the batch (/tmp/.mount_plattehfiBjo/opt/python3.14/lib/python3.14/site-packages/platterpus/rig_scripts/drivecap.txt)
+2026-12-05 10:36:38,892-0500 INFO platterpus.uiscript.runner: ui script run starting: 93 step(s)
+2026-12-05 10:36:38,893-0500 INFO platterpus.uiscript.runner: ui script Run estimate (full): no total yet, because its 1 rip(s) have no figure: no track length is known yet (the disc is not identified). The other steps take about 18m (measured on the 2026-10-05 Full run, plus this script's waits).
+2026-12-05 10:36:38,893-0500 INFO platterpus.ui.dialogs.quiet_presentation: windows now open without taking focus or coming to the front (a scripted run)
+2026-12-05 10:36:39,258-0500 INFO platterpus.ui.hold_for_user: release picker for disc 'pNtImOkdBm9RMBIalzx0w9cfsYY-': the main window is free again, opening it now
+2026-12-05 10:36:39,259-0500 INFO platterpus.ui.main_window_picker: MusicBrainz returned 4 candidates for disc 'pNtImOkdBm9RMBIalzx0w9cfsYY-' — opening the release picker; the app will WAIT here until the user chooses (this is not a hang)
+2026-12-05 10:36:39,267-0500 INFO platterpus.ui.dialogs.stacking: dialog 'Pick a MusicBrainz release' stacked above 'Run test script', the window it blocks
+2026-12-05 10:36:39,268-0500 INFO platterpus.ui.dialogs.centering: dialog presented: ReleasePickerDialog ('Pick a MusicBrainz release') — the app now waits for the user
+2026-12-05 10:36:39,517-0500 DEBUG platterpus.config: config saved to ~/.config/platterpus/config.toml
+2026-12-05 10:36:40,008-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip --version (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:36:41,383-0500 INFO platterpus.ui.dialogs.centering: dialog closed: ReleasePickerDialog ('Pick a MusicBrainz release') — accepted
+2026-12-05 10:36:41,385-0500 INFO platterpus.ui.main_window_picker: release picker: user chose d14a7546-815b-43c6-8af6-35cff6cee1d0 after 2.1s
+2026-12-05 10:36:41,385-0500 DEBUG platterpus.workers.mb_worker: MB release fetch: d14a7546-815b-43c6-8af6-35cff6cee1d0
+2026-12-05 10:36:42,016-0500 DEBUG platterpus.adapters.musicbrainz_client: MB medium selected (disc-id): Matched by MusicBrainz disc ID: this disc is medium 1 of 1.
+2026-12-05 10:36:42,509-0500 WARNING platterpus.uiscript.runner: ui script L81 info: each later cyanrip step may take 900s before it is killed
+2026-12-05 10:36:42,884-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T153642Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:36:58,210-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed start: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:36:58,210-0500 WARNING platterpus.uiscript.runner: ui script L88 info: start: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:41:58,584-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T154158Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:42:14,484-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed idle1: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:42:14,484-0500 WARNING platterpus.uiscript.runner: ui script L91 info: idle1: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:47:14,858-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T154714Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:47:30,034-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed idle2: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:47:30,035-0500 WARNING platterpus.uiscript.runner: ui script L94 info: idle2: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:49:32,057-0500 INFO platterpus.adapters.cache_probe: cache probe on /dev/sr0: defeat=True cache_sectors=140 exit=0
+2026-12-05 10:49:32,137-0500 WARNING platterpus.uiscript.runner: ui script L99 info: cd-paranoia -A: cache 140 sectors, defeated, exit 0; output in cacheprobe0099.txt; its log in cacheprobe0099log.txt
+2026-12-05 10:49:32,269-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T154932Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:49:47,334-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed aftercacheprobe: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:49:47,334-0500 WARNING platterpus.uiscript.runner: ui script L101 info: aftercacheprobe: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:49:47,584-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 3 -D dcthree --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T154947Z.json --read-c2 (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:51:35,858-0500 WARNING platterpus.uiscript.runner: ui script L107 info: accuracy capthree: build platterpus-fork-ga815ed3; 1 audio track(s)
+  track 3: frame 450 only (200 of 200), CRC32 B6B83096, 3.00x, FIXUP_ATOM 53
+  from ~/platterpus-rig/platterpustestsession20261205t153638z/rips/dcthree/Unknown disc (PNTI).log
+2026-12-05 10:51:35,983-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155135Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:51:50,609-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed afterthree: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:51:50,609-0500 WARNING platterpus.uiscript.runner: ui script L109 info: afterthree: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:51:50,734-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dcfive --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155150Z.json --read-c2 (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:53:14,283-0500 WARNING platterpus.uiscript.runner: ui script L111 info: accuracy capfive: build platterpus-fork-ga815ed3; 1 audio track(s)
+  track 5: frame 450 only (200 of 200), CRC32 6902BCF0, 3.30x, FIXUP_ATOM 4
+  from ~/platterpus-rig/platterpustestsession20261205t153638z/rips/dcfive/Unknown disc (PNTI).log
+2026-12-05 10:53:14,408-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155314Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:53:29,334-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed afterfive: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:53:29,334-0500 WARNING platterpus.uiscript.runner: ui script L113 info: afterfive: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:53:29,583-0500 WARNING platterpus.uiscript.runner: ui script L121 info: each later cyanrip step may take 30s before it is killed
+2026-12-05 10:53:29,709-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dckilled --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155329Z.json --lock-tray --read-c2 (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:53:59,716-0500 WARNING platterpus.killable: ripper info probe: timed out after 30.0s; keeping the 5443 character(s) it had already written — see the diagnostic record
+2026-12-05 10:53:59,716-0500 ERROR platterpus.diagnostics: platterpus-diagnostic [error] deps.command_failed: cyanrip timed out after 30s and was killed — it never reported an exit status
+  tool: cyanrip
+  exit code: none (no child was reaped)
+  argv: ~/.local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dckilled --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155329Z.json --lock-tray --read-c2
+  where: adapters.rip_backend.run_capture
+  detail:
+Checking /dev/sr0 for cdrom...
+		CDROM sensed: PIONEER  BD-RW   BDR-209D 1.51 SCSI CD-ROM
+
+
+Opening drive...
+cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-ga815ed3)
+Invoked as:     /usr/local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dckilled --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155329Z.json --lock-tray --read-c2
+Handshake:      round 44 lap 3 OPEN, verdict OPEN -- released build
+                (declared at build time, not verified by cyanrip)
+Consumer:       platterpus/0.7.133
+                (reported by the caller, not verified by cyanrip)
+Drive used:     PIONEER  BD-RW   BDR-209D (revision 1.51)
+System device:  /dev/sr0
+Device model:   PIONEER  BD-RW   BDR-209D 1.51 SCSI CD-ROM
+Offset:         +667 samples
+Overread:       +2 frames
+Overread mode:  fill with silence in lead-in/lead-out
+Speed:          default (drive not asked whether it can change speed)
+Drive speed:    5.7x to 14.0x declared by drive (GET PERFORMANCE), not measured
+C2 errors:      read with each sector (--read-c2); positions in the --diagnostics record
+Accurate stream: declared supported by drive (capabilities page, not measured)
+Recordable:     no, CD-ROM (drive's current profile)
+Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data
+CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)
+Encoder:        libavformat 63.1.102, libavcodec 63.1.102 (9.0.2)
+Paranoia level: max
+Retry limit:    5 (per frame, and per whole-track re-read)
+Cache model:    1200 sectors (drive cache size not probed)
+HDCD decoding:  disabled
+Album Art:      none
+Outputs:        flac
+Disc tracks:    14
+Tracks to rip:  5
+DiscID:         pNtImOkdBm9RMBIalzx0w9cfsYY-
+CDDB ID:        E20DFE0E
+Disc MCN:       none (libcdio returned none)
+Album:          Unknown disc (PNTI)
+AccurateRip ID: 001d420f-013bb370-e20dfe0e
+AccurateRip:    found
+AcoustID:       unsupported (built without libchromaprint)
+Total time:     59:42.57
+
+Gaps:
+    160 frame pregap in track 2, merging into track 1
+    158 frame pregap in track 4, merging into track 3
+    115 frame pregap in track 5, merging into track 4
+    105 frame pregap in track 7, merging into track 6
+    85 frame pregap in track 8, merging into track 7
+    pregap of track 9: 94 or 95 frames (undecided)
+    147 frame pregap in track 10, merging into track 9
+    90 frame pregap in track 13, merging into track 12
+    117 frame pregap in track 14, merging into track 13
+
+Pregap searches:
+    track 2: 144 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 6 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 3: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 4: 151 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 14 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 5: 38 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 4 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 6: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 7: 48 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 8: 70 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 4 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 9: 267 sectors asked; 251 reads failed the CRC; 0 sectors gave no frame passing it; 210 frames were another sector's; 0 had no address; frames answer +0 sectors off; 200-retry pass ran; LSN 145567 to 145567 undecided
+    track 10: 6 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 11: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 12: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 13: 63 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    track 14: 36 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+
+Tracks:
+Ripping and encoding track 5, progress - 0.01%, rest of rip read once - 19h 57m
+Ripping and encoding track 5, progress - 6.47%, rest of rip read once - 1m     
+Ripping and encoding track 5, progress - 12.86%, rest of rip read once - 1m    
+Ripping and encoding track 5, progress - 12.86%, rest of rip read once - 1m    
+Ripping and encoding track 5, progress - 19.31%, rest of rip read once - 1m    
+Ripping and encoding track 5, progress - 19.48%, rest of rip read once - 1m    
+Ripping and encoding track 5, progress - 24.98%, rest of rip read once - 50s   
+Ripping and encoding track 5, progress - 25.93%, rest of rip read once - 53s   
+2026-12-05 10:53:59,836-0500 INFO platterpus.exit_work: a cyanrip verb timed out: the host side was killed, but the reader inside the container is not in that process group; freeing /dev/sr0 (SIGTERM, grace, then SIGKILL)
+2026-12-05 10:53:59,837-0500 INFO platterpus.exit_work: exit work 'free-/dev/sr0' started, budget 113s
+2026-12-05 10:53:59,837-0500 WARNING platterpus.uiscript.runner: ui script L122 error: argv: ~/.local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dckilled --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155329Z.json --lock-tray --read-c2
+cwd: ~/platterpus-rig/platterpustestsession20261205t153638z/rips
+exit: null (never reaped)
+cyanrip timed out after 30s
+2026-12-05 10:53:59,958-0500 WARNING platterpus.uiscript.runner: ui script L123 info: each later cyanrip step may take 900s before it is killed
+2026-12-05 10:53:59,960-0500 INFO platterpus.drive_control: fuser -k TERM /dev/sr0 rc=0
+2026-12-05 10:54:00,802-0500 INFO platterpus.drive_control: the reader let go of /dev/sr0 0.8s after SIGTERM; no SIGKILL was needed, so its log was allowed to finish
+2026-12-05 10:54:30,459-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155430Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:54:45,385-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed afterkill: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:54:45,385-0500 WARNING platterpus.uiscript.runner: ui script L127 info: afterkill: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:54:48,566-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: disc -> open
+2026-12-05 10:55:03,607-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: open -> disc
+2026-12-05 10:55:03,608-0500 INFO platterpus.ui.main_window_disc_return: drive /dev/sr0 reported no disc for 15.0s, then disc again: too short to be a removal, so the disc view is kept and the disc is re-read to check it is the same one
+2026-12-05 10:55:03,608-0500 DEBUG platterpus.workers: starting worker thread: DiscInfoWorker
+2026-12-05 10:55:03,608-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -I -N -d /dev/sr0 (cwd=inherited)
+2026-12-05 10:55:03,734-0500 WARNING platterpus.uiscript.runner: ui script L137 info: cycle 1: disc back after 0.0s
+2026-12-05 10:55:25,300-0500 INFO platterpus.ui.main_window_disc_return: the disc back in the drive is the one shown (disc ID 'pNtImOkdBm9RMBIalzx0w9cfsYY-'): keeping release d14a7546-815b-43c6-8af6-35cff6cee1d0 and the edits made to it; no new MusicBrainz lookup
+2026-12-05 10:57:04,234-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155704Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:57:19,109-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed aftertray1: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:57:19,109-0500 WARNING platterpus.uiscript.runner: ui script L141 info: aftertray1: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:57:22,158-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: disc -> open
+2026-12-05 10:57:37,298-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: open -> disc
+2026-12-05 10:57:37,299-0500 INFO platterpus.ui.main_window_disc_return: drive /dev/sr0 reported no disc for 15.1s, then disc again: too short to be a removal, so the disc view is kept and the disc is re-read to check it is the same one
+2026-12-05 10:57:37,300-0500 DEBUG platterpus.workers: starting worker thread: DiscInfoWorker
+2026-12-05 10:57:37,300-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -I -N -d /dev/sr0 (cwd=inherited)
+2026-12-05 10:57:37,428-0500 WARNING platterpus.uiscript.runner: ui script L142 info: cycle 1: disc back after 0.1s
+2026-12-05 10:58:01,246-0500 INFO platterpus.ui.main_window_disc_return: the disc back in the drive is the one shown (disc ID 'pNtImOkdBm9RMBIalzx0w9cfsYY-'): keeping release d14a7546-815b-43c6-8af6-35cff6cee1d0 and the edits made to it; no new MusicBrainz lookup
+2026-12-05 10:59:37,934-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155937Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 10:59:53,309-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed aftertray2: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:59:53,309-0500 WARNING platterpus.uiscript.runner: ui script L146 info: aftertray2: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 10:59:56,327-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: disc -> open
+2026-12-05 11:00:10,722-0500 DEBUG platterpus.ui.main_window_drive: media status of /dev/sr0: open -> disc
+2026-12-05 11:00:10,722-0500 INFO platterpus.ui.main_window_disc_return: drive /dev/sr0 reported no disc for 14.4s, then disc again: too short to be a removal, so the disc view is kept and the disc is re-read to check it is the same one
+2026-12-05 11:00:10,723-0500 DEBUG platterpus.workers: starting worker thread: DiscInfoWorker
+2026-12-05 11:00:10,723-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -I -N -d /dev/sr0 (cwd=inherited)
+2026-12-05 11:00:10,839-0500 WARNING platterpus.uiscript.runner: ui script L147 info: cycle 1: disc back after 0.0s
+2026-12-05 11:00:33,161-0500 INFO platterpus.ui.main_window_disc_return: the disc back in the drive is the one shown (disc ID 'pNtImOkdBm9RMBIalzx0w9cfsYY-'): keeping release d14a7546-815b-43c6-8af6-35cff6cee1d0 and the edits made to it; no new MusicBrainz lookup
+2026-12-05 11:02:11,333-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -N -d /dev/sr0 -I --read-vendor-settings --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T160211Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 11:02:26,434-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed aftertray3: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 11:02:26,434-0500 WARNING platterpus.uiscript.runner: ui script L151 info: aftertray3: cap 14.0x (page 2Ah max 14.0x, current 14.0x; GET PERFORMANCE 5.7x to 14.0x); Pioneer settings FFFF0202FFFFFF00000000FFFFFFFF0000FFFF00FFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFF00FFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000; ata2: link 1.5 Gbps, transfer mode XFER_UDMA_5, speed-downs 0; boot e9219d1d; disc pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 11:02:26,808-0500 WARNING platterpus.uiscript.runner: ui script L156 info: drivecap: 0 kernel line(s) about ata2 and /dev/sr0 since the run began: none
+2026-12-05 11:02:26,938-0500 INFO platterpus.uiscript.drive_speed_verbs: drive speed comparison: this run read the drive's cap 23 time(s): 14.0x; the cap did not change within the run; no earlier run's probe to compare the start with
+2026-12-05 11:02:26,938-0500 WARNING platterpus.uiscript.runner: ui script L157 info: this run read the drive's cap 23 time(s): 14.0x; the cap did not change within the run; no earlier run's probe to compare the start with
+2026-12-05 11:02:27,190-0500 DEBUG platterpus.config: config saved to ~/.config/platterpus/config.toml
+2026-12-05 11:02:29,197-0500 DEBUG platterpus.workers: starting worker thread: RipWorker
+2026-12-05 11:02:29,198-0500 INFO platterpus.workers.rip_worker: [plan] This rip's settings, before anything runs (compare against the ripper's own 'Invoked as:' line afterwards):
+2026-12-05 11:02:29,198-0500 INFO platterpus.workers.rip_worker: [plan]   Secure re-read (-Z): ON at -Z 2, in UNIFORM mode — every track on every pass is read until it has 3 identical reads (EAC-style Test & Copy).
+2026-12-05 11:02:29,198-0500 INFO platterpus.workers.rip_worker: [plan]   Read speed (-S): adaptive ladder. Pass 1 sends NO -S (the drive's own maximum); slower rungs are only used if a pass finishes with unrecoverable read errors.
+2026-12-05 11:02:29,198-0500 INFO platterpus.workers.rip_worker: [plan]   Read offset (-s): +667 samples
+2026-12-05 11:02:29,198-0500 INFO platterpus.workers.rip_worker: [plan]   Overread into lead-in/lead-out (-O): off
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   Prefer the disc's own ISRC (--prefer-disc-isrc): ON, where the ripper build supports it
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   Keep the read AccurateRip matches at the re-read limit (--prefer-accuraterip-match): ON, where the build supports it. The securing pass stops a track's re-reads after the larger of 5x its length and 2x its first read (--reread-time-limit); every -Z pass reads past an agreement AccurateRip rejects (--reread-until-accuraterip 2), where the build takes each.
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   Who drove the rip (--consumer platterpus/0.7.133): sent where the build supports it; cyanrip logs it as unverified.
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   Retry ceiling (-r): 5 — per unreadable frame, and the most whole-track reads a secure re-read may take.
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   → A re-read track may be read up to 5 times to find 3 identical reads: room for 2 read(s) that disagree.
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   Cover art (-G suppresses it): embed
+2026-12-05 11:02:29,199-0500 INFO platterpus.workers.rip_worker: [plan]   Output (-o): flac
+2026-12-05 11:02:29,200-0500 INFO platterpus.workers.rip_worker: [plan]   Tracks (-l): whole disc (14 on the TOC)
+2026-12-05 11:02:29,200-0500 INFO platterpus.workers.rip_worker: [plan]   MusicBrainz lookup (-N): ALWAYS disabled — Platterpus supplies the tags it already fetched (Critical rule #5).
+2026-12-05 11:02:29,200-0500 INFO platterpus.workers.rip_worker: [plan]   Diagnostics (--diagnostics, formerly -j): ALWAYS sent — every rip asks for a machine-readable record (cyanrip-diagnostics-<stamp>.json). cyanrip writes it in the rips folder, not the album folder, and this rip's report bundle collects it from there.
+2026-12-05 11:02:29,200-0500 INFO platterpus.workers.rip_worker: [plan]   Cache probe (-x): NEVER sent by a rip. Not part of our argv surface; run it directly against the ripper (Tools → Advanced → Run test script, or the rig-session harness) if you need that measurement.
+2026-12-05 11:02:29,200-0500 INFO platterpus.workers.rip_worker: [plan]   Time estimate: about 53m for 59m of audio, at 3.4x (this drive's own reading speed over its last 140 rips); up to 1h 30m if reads disagree and tracks need the retry ceiling.
+2026-12-05 11:02:29,201-0500 INFO platterpus.output_writable: output folder: ~/platterpus-rig/platterpustestsession20261205t153638z/rips is a folder this user can write
+2026-12-05 11:02:29,201-0500 INFO platterpus.disk_space: free space: 381.4 GB under ~/platterpus-rig/platterpustestsession20261205t153638z/rips, this rip needs at least 189 MB (FLAC)
+2026-12-05 11:02:29,201-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -V (cwd=inherited)
+2026-12-05 11:02:29,474-0500 INFO platterpus.adapters.cyanrip_backend: cyanrip rip starting: ~/.local/bin/cyanrip -d /dev/sr0 -s 667 -o flac -T unicode -r 5 -Z 2 -N --consumer platterpus/0.7.133 --prefer-disc-isrc --prefer-accuraterip-match --reread-until-accuraterip 2 --lock-tray -c 1/1 -a album=drivecap console close 20261205t153638 platterpus-fork-ga815ed3:album_artist=The Police:date=1995-09-12:catalognumber=31454 0380 2:label=A&M Records:musicbrainz_albumid=d14a7546-815b-43c6-8af6-35cff6cee1d0 -t 1=title=Roxanne:artist=The Police:isrc=GBAAM0201086 -t 2=title=Can’t Stand Losing You:artist=The Police:isrc=GBAAM0201089 -t 3=title=Message in a Bottle:artist=The Police:isrc=GBAAM0201170 -t 4=title=Walking on the Moon:artist=The Police:isrc=GBAAM0201175 -t 5=title=Don’t Stand So Close to Me:artist=The Police:isrc=GBAAM0201148 -t 6=title=De Do Do Do, De Da Da Da:artist=The Police:isrc=GBAAM0201154 -t 7=title=Every Little Thing She Does Is Magic:artist=The Police:isrc=GBAAM0201127 -t 8=title=Invisible Sun:artist=The Police:isrc=GBAAM0201128 -t 9=title=Spirits in the Material World:artist=The Police:isrc=GBAAM0201126 -t 10=title=Every Breath You Take:artist=The Police:isrc=GBAAM0201110 -t 11=title=King of Pain:artist=The Police:isrc=GBAAM0201111 -t 12=title=Wrapped Around Your Finger:artist=The Police:isrc=GBAAM0201112 -t 13=title=Don’t Stand So Close to Me ’86:artist=The Police:isrc=GBAAM0201252 -t 14=title=Message in a Bottle (new classic rock mix):artist=The Police:isrc=GBAAM0201253 -D {album_artist}/{album} -F {track} - {title} -G -U -W --diagnostics cyanrip-diagnostics-20261205T160229Z.json (cwd=~/platterpus-rig/platterpustestsession20261205t153638z/rips)
+2026-12-05 11:02:29,875-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Checking /dev/sr0 for cdrom...
+2026-12-05 11:02:29,876-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ 		CDROM sensed: PIONEER  BD-RW   BDR-209D 1.51 SCSI CD-ROM
+2026-12-05 11:02:29,876-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ 
+2026-12-05 11:02:29,876-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ 
+2026-12-05 11:02:29,876-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Opening drive...
+2026-12-05 11:02:39,820-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-ga815ed3)
+2026-12-05 11:02:39,821-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Invoked as:     /usr/local/bin/cyanrip -d /dev/sr0 -s 667 -o flac -T unicode -r 5 -Z 2 -N --consumer platterpus/0.7.133 --prefer-disc-isrc --prefer-accuraterip-match --reread-until-accuraterip 2 --lock-tray -c 1/1 -a "album=drivecap console close 20261205t153638 platterpus-fork-ga815ed3:album_artist=The Police:date=1995-09-12:catalognumber=31454 0380 2:label=A&M Records:musicbrainz_albumid=d14a7546-815b-43c6-8af6-35cff6cee1d0" -t "1=title=Roxanne:artist=The Police:isrc=GBAAM0201086" -t "2=title=Can’t Stand Losing You:artist=The Police:isrc=GBAAM0201089" -t "3=title=Message in a Bottle:artist=The Police:isrc=GBAAM0201170" -t "4=title=Walking on the Moon:artist=The Police:isrc=GBAAM0201175" -t "5=title=Don’t Stand So Close to Me:artist=The Police:isrc=GBAAM0201148" -t "6=title=De Do Do Do, De Da Da Da:artist=The Police:isrc=GBAAM0201154" -t "7=title=Every Little Thing She Does Is Magic:artist=The Police:isrc=GBAAM0201127" -t "8=title=Invisible Sun:artist=The Police:isrc=GBAAM0201128" -t "9=title=Spirits in the Material World:artist=The Police:isrc=GBAAM0201126" -t "10=title=Every Breath You Take:artist=The Police:isrc=GBAAM0201110" -t "11=title=King of Pain:artist=The Police:isrc=GBAAM0201111" -t "12=title=Wrapped Around Your Finger:artist=The Police:isrc=GBAAM0201112" -t "13=title=Don’t Stand So Close to Me ’86:artist=The Police:isrc=GBAAM0201252" -t "14=title=Message in a Bottle (new classic rock mix):artist=The Police:isrc=GBAAM0201253" -D {album_artist}/{album} -F "{track} - {title}" -G -U -W --diagnostics cyanrip-diagnostics-20261205T160229Z.json
+2026-12-05 11:02:39,821-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Handshake:      round 44 lap 3 OPEN, verdict OPEN -- released build
+2026-12-05 11:02:39,821-0500 DEBUG platterpus.workers.rip_worker: cyanrip │                 (declared at build time, not verified by cyanrip)
+2026-12-05 11:02:39,822-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Consumer:       platterpus/0.7.133
+2026-12-05 11:02:39,823-0500 DEBUG platterpus.workers.rip_worker: cyanrip │                 (reported by the caller, not verified by cyanrip)
+2026-12-05 11:02:39,823-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Drive used:     PIONEER  BD-RW   BDR-209D (revision 1.51)
+2026-12-05 11:02:39,823-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ System device:  /dev/sr0
+2026-12-05 11:02:39,823-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Device model:   PIONEER  BD-RW   BDR-209D 1.51 SCSI CD-ROM
+2026-12-05 11:02:39,824-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Offset:         +667 samples
+2026-12-05 11:02:39,824-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Overread:       +2 frames
+2026-12-05 11:02:39,824-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Overread mode:  fill with silence in lead-in/lead-out
+2026-12-05 11:02:39,825-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Speed:          default (drive not asked whether it can change speed)
+2026-12-05 11:02:39,825-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Drive speed:    5.7x to 14.0x declared by drive (GET PERFORMANCE), not measured
+2026-12-05 11:02:39,825-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ C2 errors:      not declared by drive (capabilities page, not measured)
+2026-12-05 11:02:39,825-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Accurate stream: declared supported by drive (capabilities page, not measured)
+2026-12-05 11:02:39,826-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Recordable:     no, CD-ROM (drive's current profile)
+2026-12-05 11:02:39,826-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data
+2026-12-05 11:02:39,826-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)
+2026-12-05 11:02:39,827-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Encoder:        libavformat 63.1.102, libavcodec 63.1.102 (9.0.2)
+2026-12-05 11:02:39,827-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Paranoia level: max
+2026-12-05 11:02:39,827-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Retry limit:    5 (per frame, and per whole-track re-read)
+2026-12-05 11:02:39,827-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Cache model:    1200 sectors (drive cache size not probed)
+2026-12-05 11:02:39,828-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ HDCD decoding:  disabled
+2026-12-05 11:02:39,828-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Album Art:      none
+2026-12-05 11:02:39,828-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Outputs:        flac
+2026-12-05 11:02:39,828-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Disc number:    1
+2026-12-05 11:02:39,829-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Total discs:    1
+2026-12-05 11:02:39,829-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Disc tracks:    14
+2026-12-05 11:02:39,829-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Tracks to rip:  all
+2026-12-05 11:02:39,830-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ DiscID:         pNtImOkdBm9RMBIalzx0w9cfsYY-
+2026-12-05 11:02:39,830-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Release ID:     d14a7546-815b-43c6-8af6-35cff6cee1d0
+2026-12-05 11:02:39,830-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ CDDB ID:        E20DFE0E
+2026-12-05 11:02:39,830-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Disc MCN:       none (libcdio returned none)
+2026-12-05 11:02:39,831-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Album:          drivecap console close 20261205t153638 platterpus-fork-ga815ed3
+2026-12-05 11:02:39,831-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Album artist:   The Police
+2026-12-05 11:02:39,831-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ AccurateRip ID: 001d420f-013bb370-e20dfe0e
+2026-12-05 11:02:39,832-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ AccurateRip:    found
+2026-12-05 11:02:39,832-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ AcoustID:       unsupported (built without libchromaprint)
+2026-12-05 11:02:39,832-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Total time:     59:42.57
+2026-12-05 11:02:39,832-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ 
+2026-12-05 11:02:39,833-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Gaps:
+2026-12-05 11:02:39,833-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     160 frame pregap in track 2, merging into track 1
+2026-12-05 11:02:39,833-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     158 frame pregap in track 4, merging into track 3
+2026-12-05 11:02:39,834-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     115 frame pregap in track 5, merging into track 4
+2026-12-05 11:02:39,834-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     105 frame pregap in track 7, merging into track 6
+2026-12-05 11:02:39,834-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     85 frame pregap in track 8, merging into track 7
+2026-12-05 11:02:39,834-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     pregap of track 9: 94 or 95 frames (undecided)
+2026-12-05 11:02:39,835-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     147 frame pregap in track 10, merging into track 9
+2026-12-05 11:02:39,835-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     90 frame pregap in track 13, merging into track 12
+2026-12-05 11:02:39,835-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     117 frame pregap in track 14, merging into track 13
+2026-12-05 11:02:39,835-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ 
+2026-12-05 11:02:39,836-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Pregap searches:
+2026-12-05 11:02:39,836-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 2: 144 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 6 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,836-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 3: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,836-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 4: 151 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 22 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,837-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 5: 38 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,837-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 6: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,838-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 7: 48 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,838-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 8: 70 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 4 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,838-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 9: 261 sectors asked; 371 reads failed the CRC; 1 sectors gave no frame passing it; 203 frames were another sector's; 0 had no address; frames answer +0 sectors off; 200-retry pass ran; LSN 145567 to 145567 undecided
+2026-12-05 11:02:39,839-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 10: 6 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,839-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 11: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,839-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 12: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,839-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 13: 63 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,840-0500 DEBUG platterpus.workers.rip_worker: cyanrip │     track 14: 36 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+2026-12-05 11:02:39,840-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ 
+2026-12-05 11:02:39,841-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Tracks:
+2026-12-05 11:02:51,359-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 0.01%, rest of rip read once - 406h 27m
+2026-12-05 11:03:02,519-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 3 progress redraws elided here …
+2026-12-05 11:03:02,519-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 24.15%, rest of rip read once - 24m    
+2026-12-05 11:03:13,759-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 4 progress redraws elided here …
+2026-12-05 11:03:13,759-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 40.69%, rest of rip read once - 22m    
+2026-12-05 11:03:25,101-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 5 progress redraws elided here …
+2026-12-05 11:03:25,102-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 57.23%, rest of rip read once - 22m    
+2026-12-05 11:03:36,447-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 5 progress redraws elided here …
+2026-12-05 11:03:36,447-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 73.76%, rest of rip read once - 21m    
+2026-12-05 11:03:47,924-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 7 progress redraws elided here …
+2026-12-05 11:03:47,925-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 90.30%, rest of rip read once - 21m    
+2026-12-05 11:03:53,808-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 5 progress redraws elided here …
+2026-12-05 11:03:53,808-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 100.00%, rest of rip read once - 21m   
+2026-12-05 11:03:53,808-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Repeating ripping (0 out of 2 matches for current checksum B0D122E7)
+2026-12-05 11:03:59,570-0500 INFO platterpus.workers.rip_worker: track 1 is being re-read to verify it (pass 2) — its progress restarted at 0%; the album bar cannot advance during a re-read, so the ETA holds instead of projecting from a frozen fraction
+2026-12-05 11:03:59,570-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 0.01%, rest of rip read once - 24m
+2026-12-05 11:04:11,731-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 6 progress redraws elided here …
+2026-12-05 11:04:11,731-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 16.25%, rest of rip read once - 22m
+2026-12-05 11:04:22,663-0500 INFO platterpus.ui.dialogs.script_console: script console closing with a run in flight (the console was closed; from outside the app)
+2026-12-05 11:04:22,664-0500 INFO platterpus.uiscript.runner: ui script run ended with its rip still reading; cancelling it
+2026-12-05 11:04:22,664-0500 INFO platterpus.ui.main_window_rip: rip cancel requested by the test run, which ended while the rip was reading (the console was closed); arming the 5s force-stop rescue
+2026-12-05 11:04:22,664-0500 INFO platterpus.workers.rip_worker: signalling the ripper to stop (SIGTERM, user cancel)
+2026-12-05 11:04:22,665-0500 INFO platterpus.uiscript.runner: ui script run ended: the console was closed
+2026-12-05 11:04:22,665-0500 INFO platterpus.ui.dialogs.quiet_presentation: windows now open normally, in front and focused
+2026-12-05 11:04:22,668-0500 INFO platterpus.uiscript.runner: ui script run saved to ~/platterpus-rig/platterpustestsession20261205t153638z/evidence/run
+2026-12-05 11:04:22,674-0500 INFO platterpus.ui.main_window_provision: the acceptance run ended with a rip still reading; waiting up to 178s for it to stop before restoring settings and packing
+2026-12-05 11:04:22,674-0500 INFO platterpus.ui.dialogs.centering: dialog closed: ScriptConsoleDialog ('Run test script') — rejected or closed
+2026-12-05 11:04:22,689-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ [platterpus] … 8 progress redraws elided here …
+2026-12-05 11:04:22,689-0500 DEBUG platterpus.workers.rip_worker: cyanrip │ Ripping track 1, progress - 29.58%, rest of rip read once - 22m
+2026-12-05 11:04:22,689-0500 DEBUG platterpus.workers.rip_worker: ripper stop already signalled — NOT sending a second SIGTERM (before reaping a cancelled rip). A second signal makes cyanrip _exit(1) without writing its log's completion footer or checksum.
+2026-12-05 11:04:24,457-0500 INFO platterpus.workers.rip_worker: securing pass not run: Platterpus stopped this pass
+2026-12-05 11:04:24,458-0500 DEBUG platterpus.adapters.rip_backend: cyanrip: ~/.local/bin/cyanrip -V (cwd=inherited)
+2026-12-05 11:04:25,032-0500 INFO platterpus.ui.main_window_rip: rip finished: success=False log=~/platterpus-rig/platterpustestsession20261205t153638z/rips/The Police/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3.log
+2026-12-05 11:04:25,032-0500 INFO platterpus.ui.main_window_rip: rip reported finished after a cancel — LEAVING the force-stop rescue armed, because the reaped process is the host wrapper and the in-container reader may still hold the drive
+2026-12-05 11:04:25,033-0500 INFO platterpus.ui.main_window_rip: rip elapsed (actual): 1m 56s; estimated before it began: 53m 0s
+2026-12-05 11:04:25,039-0500 INFO platterpus.ui.main_window_rip: disc identity: the disc ripped is the disc these tags were looked up for (disc ID pNtImOkdBm9RMBIalzx0w9cfsYY-)
+2026-12-05 11:04:25,055-0500 WARNING platterpus.eac_header_rows: cyanrip could not decide every pregap (track 9's pregap undecided: 94 or 95 frames), so EAC's Gap handling row names those tracks beside the policy the measured ones show
+2026-12-05 11:04:25,058-0500 INFO platterpus.ui.main_window_rip: wrote EAC-layout companion log: ~/platterpus-rig/platterpustestsession20261205t153638z/rips/The Police/drivecap console close 20261205t153638 platterpus-fork-ga815ed3/drivecap console close 20261205t153638 platterpus-fork-ga815ed3 (EAC-compatible).log
+2026-12-05 11:04:25,058-0500 INFO platterpus.ui.main_window_rip: completion notification skipped: the rip was cancelled
+2026-12-05 11:04:25,768-0500 INFO platterpus.ui.main_window_provision: the acceptance run ended with post-rip checks running (not determined); waiting up to 600s for them before packing
+2026-12-05 11:04:26,225-0500 INFO platterpus.evidence_bundle: evidence bundle written: ~/platterpus-rig/platterpustestsession20261205t153638z/ripbundles/platterpusbundle20261205t160425z.tar.gz (8 file(s) in, 3 excluded, 51623 bytes)
+2026-12-05 11:04:26,759-0500 INFO platterpus.screen_inhibit: screen inhibitor: the screen hold has been released
+2026-12-05 11:04:26,760-0500 INFO platterpus.sleep_inhibit: sleep inhibitor: lock released (child terminated)
+2026-12-05 11:04:26,761-0500 INFO platterpus.ui.main_window_provision: acceptance session: the sleep lock has been released
+2026-12-05 11:04:26,761-0500 INFO platterpus.logging_setup: debug logging ENABLED
+2026-12-05 11:04:26,767-0500 DEBUG platterpus.config: config saved to ~/.config/platterpus/config.toml
+2026-12-05 11:04:26,767-0500 INFO platterpus.ui.main_window_provision: acceptance session: restored your settings (the run had changed output_dir, debug_logging)
+2026-12-05 11:04:26,768-0500 INFO platterpus.ui.main_window_provision: acceptance session: restored output_dir: the run had '~/platterpus-rig/platterpustestsession20261205t153638z/rips', yours is '~/Music/rips'
+2026-12-05 11:04:26,768-0500 INFO platterpus.ui.main_window_provision: acceptance session: restored debug_logging: the run had False, yours is True
+2026-12-05 11:04:26,768-0500 INFO platterpus.reader_release: before packing: waiting up to 118s for the stopped reader on /dev/sr0 to let go of the drive
+2026-12-05 11:04:26,884-0500 INFO platterpus.reader_release: before packing: /dev/sr0 is released

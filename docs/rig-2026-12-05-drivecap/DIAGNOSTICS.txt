@@ -1,0 +1,115 @@
+=== Platterpus diagnostics ===
+
+Approved pair: Platterpus 0.7.131 + cyanrip 0.9.4-rc3+platterpus.35 (platterpus-fork-g1280aa4) — verified by handshake round 43. This app is Platterpus 0.7.133, which that round did NOT approve — it verified this ripper build with Platterpus 0.7.131 and never saw this app. The pair is what the record APPROVES, not what is installed — the ripper build that produced a given rip is named in that rip's own log and report.
+Installed ripper: cyanrip 0.9.4-rc3+platterpus.37 (commit a815ed3, fork release 52), the Platterpus fork of cyanrip. ⓘ Being tested, not approved yet: handshake round 44 is testing this build now, and the acceptance test needs it. Until a handshake round approves it, every rip records its ripper as unapproved in its rip report. The audio is unaffected: a rip whose own checks pass is still bit-perfect. Keep it until the round closes.
+
+--- Environment ---
+install_channel: appimage
+platform: Linux-7.3.5-ogc3.1.fc45.x86_64-x86_64-with-glibc2.44
+pyside6: 6.11.3
+python: 3.14.9
+
+--- Dependencies ---
+measured 28 minutes ago (15:36 UTC)
+cdparanoia: installed: yes, version: 10.2, minimum met: yes
+cyanrip: installed: yes, version: 0.9.4, build: 0.9.4-rc3+platterpus.37, minimum met: yes
+ffmpeg: installed: yes, version: 9.0.2, minimum met: yes
+flac: installed: yes, version: 1.5.0, minimum met: yes
+metaflac: installed: yes, version: 1.5.0, minimum met: yes
+musicbrainzngs: installed: yes, version: 0.7.1, minimum met: yes
+numpy: installed: yes, version: 2.5.5, minimum met: yes
+picard: installed: yes, version: 3.0.5, minimum met: yes
+
+--- Diagnostics ---
+errors: 1  warnings: 0  info: 0
+worst: error
+scope: process session (not only this rip)
+
+[error] deps.command_failed @ 2026-12-05T15:53:59+00:00
+  cyanrip timed out after 30s and was killed — it never reported an exit status
+  tool: cyanrip
+  exit code: none (no child was reaped)
+  argv: ~/.local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dckilled --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155329Z.json --lock-tray --read-c2
+  where: adapters.rip_backend.run_capture
+  detail:
+    Checking /dev/sr0 for cdrom...
+    		CDROM sensed: PIONEER  BD-RW   BDR-209D 1.51 SCSI CD-ROM
+    
+    
+    Opening drive...
+    cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-ga815ed3)
+    Invoked as:     /usr/local/bin/cyanrip -N -U -W -d /dev/sr0 -s 667 -o flac -r 5 -l 5 -D dckilled --consumer platterpus/0.7.133 --diagnostics cyanrip-diagnostics-20261205T155329Z.json --lock-tray --read-c2
+    Handshake:      round 44 lap 3 OPEN, verdict OPEN -- released build
+                    (declared at build time, not verified by cyanrip)
+    Consumer:       platterpus/0.7.133
+                    (reported by the caller, not verified by cyanrip)
+    Drive used:     PIONEER  BD-RW   BDR-209D (revision 1.51)
+    System device:  /dev/sr0
+    Device model:   PIONEER  BD-RW   BDR-209D 1.51 SCSI CD-ROM
+    Offset:         +667 samples
+    Overread:       +2 frames
+    Overread mode:  fill with silence in lead-in/lead-out
+    Speed:          default (drive not asked whether it can change speed)
+    Drive speed:    5.7x to 14.0x declared by drive (GET PERFORMANCE), not measured
+    C2 errors:      read with each sector (--read-c2); positions in the --diagnostics record
+    Accurate stream: declared supported by drive (capabilities page, not measured)
+    Recordable:     no, CD-ROM (drive's current profile)
+    Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data
+    CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)
+    Encoder:        libavformat 63.1.102, libavcodec 63.1.102 (9.0.2)
+    Paranoia level: max
+    Retry limit:    5 (per frame, and per whole-track re-read)
+    Cache model:    1200 sectors (drive cache size not probed)
+    HDCD decoding:  disabled
+    Album Art:      none
+    Outputs:        flac
+    Disc tracks:    14
+    Tracks to rip:  5
+    DiscID:         pNtImOkdBm9RMBIalzx0w9cfsYY-
+    CDDB ID:        E20DFE0E
+    Disc MCN:       none (libcdio returned none)
+    Album:          Unknown disc (PNTI)
+    AccurateRip ID: 001d420f-013bb370-e20dfe0e
+    AccurateRip:    found
+    AcoustID:       unsupported (built without libchromaprint)
+    Total time:     59:42.57
+    
+    Gaps:
+        160 frame pregap in track 2, merging into track 1
+        158 frame pregap in track 4, merging into track 3
+        115 frame pregap in track 5, merging into track 4
+        105 frame pregap in track 7, merging into track 6
+        85 frame pregap in track 8, merging into track 7
+        pregap of track 9: 94 or 95 frames (undecided)
+        147 frame pregap in track 10, merging into track 9
+        90 frame pregap in track 13, merging into track 12
+        117 frame pregap in track 14, merging into track 13
+    
+    Pregap searches:
+        track 2: 144 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 6 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 3: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 4: 151 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 14 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 5: 38 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 4 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 6: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 7: 48 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 8: 70 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 4 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 9: 267 sectors asked; 251 reads failed the CRC; 0 sectors gave no frame passing it; 210 frames were another sector's; 0 had no address; frames answer +0 sectors off; 200-retry pass ran; LSN 145567 to 145567 undecided
+        track 10: 6 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 11: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 12: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 13: 63 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+        track 14: 36 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off
+    
+    Tracks:
+    Ripping and encoding track 5, progress - 0.01%, rest of rip read once - 19h 57m
+    Ripping and encoding track 5, progress - 6.47%, rest of rip read once - 1m     
+    Ripping and encoding track 5, progress - 12.86%, rest of rip read once - 1m    
+    Ripping and encoding track 5, progress - 12.86%, rest of rip read once - 1m    
+    Ripping and encoding track 5, progress - 19.31%, rest of rip read once - 1m    
+    Ripping and encoding track 5, progress - 19.48%, rest of rip read once - 1m    
+    Ripping and encoding track 5, progress - 24.98%, rest of rip read once - 50s   
+    Ripping and encoding track 5, progress - 25.93%, rest of rip read once - 53s   
+
+--- Where the rest lives ---
+app log: ~/.local/share/platterpus/log.txt
+per-rip report: a `.platterpus.json` beside each album's audio — it embeds the ripper's own output and that session's debug log.
