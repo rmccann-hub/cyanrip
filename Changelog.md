@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`CLAUDE.md` records our owner's rule of 2026-12-05 for laps**: *"every lap should either focus on a a ton a problem or 1 or more major issues"*, so each lap carries many problems or at least one major issue. The file stays at its 300-line cap: the build's first two commands share a line, and the blank line after the *Rounds* section's opening sentence goes.
+
 **Our owner's restart censuses are filed**: three Disc censuses on the reference disc, 2026-12-05 from 16:10:14Z, after a suspend, a reboot and a power-off, with `.37` through 0.7.133. It is `docs/rig-2026-12-05b-census-restarts/`, one commit on our evidence branch, `414197f1`, with the app log and drive-speed history our owner sent beside it.
 
 - **The cap stayed at 14x through all three (HW-12).** With the Drive cap test before them, 13 probes over an hour read 14x, so a reset alone does not restore 40x here. The boot IDs show the reboot and the power-off, and no reboot before the suspend.

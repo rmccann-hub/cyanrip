@@ -21,8 +21,7 @@ session busy elsewhere misses a turn that is ours, or acts on a lap still held.
 
 ## Build and test
 
-    meson setup build
-    ninja -C build
+    meson setup build && ninja -C build
     meson test -C build --print-errorlogs
 
 A setup failure is almost always a missing `-dev` package. CI installs:
@@ -147,13 +146,14 @@ is a version both sides ship, never a local edit.
 ## Rounds
 
 A round decides one pin and must converge (round 7 took 39 laps).
-
 - Close conditions are fixed in lap 1 and cannot grow; a finding needing no
   drive, no code of theirs and no operator's decision is fixed within the round.
   An agreed pin does not move without the operator's word. Pre-commit to the
   close: *"our next lap is `GO` unless X"*.
-- No acknowledgement laps; findings go in commits and the Changelog. **But an
-  answer is not a settlement** (operator, 2026-09-30): ask for missing reasons.
+- No acknowledgement laps: **each lap carries many problems or at least one
+  major issue** (owner, 2026-12-05). Findings go in commits and the
+  Changelog. **But an answer is not a settlement** (operator, 2026-09-30): ask
+  for missing reasons.
 - **Give what you know, wait for the test** (operator, 2026-10-15): a lap goes
   once it carries something established, naming what only the run can settle.
 - A close needs both verdicts, both versions and pins, and `HANDSHAKE-TESTED`;
