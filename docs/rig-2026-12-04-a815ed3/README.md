@@ -2,7 +2,8 @@
 
 **What this is.** Round 44's Full acceptance run (our lap 1 S37 G4), run by the owner on the BDR-209D from 2026-12-04 00:19:18Z, on the reference disc: 14 tracks, DiscID `pNtImOkdBm9RMBIalzx0w9cfsYY-`. It is the first rig run of `.37` at `a815ed3`, the pin round 44 closes on. The A/B sections ran `.35` at `1280aa4`, Platterpus's approved pin, beside it. It ran through Platterpus 0.7.133, released 2026-12-03 to read `.37`. **It is the Full run only:** the Drive cap tests (`drivecap.txt`, `drivecapdamaged.txt`), `drivespeed.txt` and the Disc census that G4 also names are not in this bundle.
 
-**Where it comes from.** One rig-harness bundle, uploaded by the owner on 2026-12-04: `platterpus-bundle-20261204T001918Z.tar.gz`, sha256 `5cd17aa3735042afd674040e4de999287df68d636a59373a97f04012c75c1b63`, 7,696,633 bytes, 338 members.
+**Where it comes from.** One rig-harness bundle, uploaded by the owner on 2026-12-04: `platterpusbundle20261204t001918z.tar.gz`, sha256 `5cd17aa3735042afd674040e4de999287df68d636a59373a97f04012c75c1b63`, 7,696,633 bytes, 338 members.
+- **Corrected 2026-12-05:** this line named the bundle `platterpus-bundle-20261204T001918Z.tar.gz`. It was uploaded as `platterpusbundle20261204t001918z.tar.gz`, with the sha256 above, the name Platterpus 0.7.133 gives every bundle (`platterpus@ca2576751976e3c6e1a77ccfa12d6c14c5341fc0:src/platterpus/evidence_bundle.py:197`). The evidence branch keeps the README as filed.
 - **Integrity.** All 337 members its `MANIFEST.txt` hashes match the sender's hashes.
 - **Filed,** by `tools/ingest-bundle.py`, 279 files:
   - each rip's cyanrip log, CUE sheet, EAC-compatible log and addendum;

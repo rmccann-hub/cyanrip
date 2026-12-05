@@ -1482,6 +1482,28 @@ with tempfile.TemporaryDirectory() as tmp:
             ev(f"cyanrip@{M[:7]}:README:1", env=env0), 0,
             ["well formed, 0 warning(s)"])
 
+    # Platterpus's round 44 lap 8 S22: from round 45 an evidence citation
+    # names its full commit, since a reader fetches it by that. Rounds before
+    # stay as they were sent.
+    def ev45(cite):
+        body = ("S1 FACT measured: The run's log has three lines.\n"
+                f"  evidence: {cite}\n"
+                "  holds: 0.9.4\n  examined: 1 log, closed\n\n"
+                "S2 VERDICT: OPEN\n  basis: S1\n")
+        return check2(lap3("cyanrip-fork", 45, 1, "OPEN", body,
+                           from_commit=M[:12]), empty, "--ours", str(ours),
+                      env=env0)
+    outcome("S22: from round 45 a short evidence commit is refused, naming "
+            "the full one",
+            ev45(f"cyanrip@{E[:8]}:{rel}:3 sha256 {sha}"), 1,
+            ["[HR-2.6a]", "names its evidence commit by 8 characters", E])
+    outcome("S22: from round 45 the full commit passes",
+            ev45(f"cyanrip@{E}:{rel}:3 sha256 {sha}"), 0,
+            ["well formed, 0 warning(s)"], absent=["REFUSED"])
+    outcome("S22: from round 45 an ordinary artifact may still be short",
+            ev45(f"cyanrip@{M[:7]}:README:1"), 0,
+            ["well formed, 0 warning(s)"], absent=["REFUSED"])
+
     # The other side's evidence is looked up at their ref of record, and a
     # clone's local branch can predate the rows its origin/ copy carries.
     # Found 2026-10-16 citing Platterpus's round 34 run: the local main was

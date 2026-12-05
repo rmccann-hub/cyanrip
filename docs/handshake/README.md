@@ -483,6 +483,31 @@ python3 tools/evidence.py run --folder docs/rig-<date>-<build> -- \
         python3 tools/cross-rip.py docs/rig-<date>-<build>
 ```
 
+**What our owner sends, and how each part is filed.** Our owner packs every
+test with `tools/platterpus-gather.sh` (`docs/OWNER-GUIDE.md`), which uploads
+one `send-<time>.tar.gz`. `ingest-bundle.py` files one Platterpus bundle at a
+time and keeps an inner archive only by its hash, so a send file is taken
+apart first (the census of 2026-12-04 and the restart censuses of 2026-12-05
+were filed this way, by hand):
+
+1. Unpack it into a new, empty folder of its own, outside the checkout, and
+   check it: `sha256sum -c SHA256SUMS` there. The file is untrusted, so any
+   Python that reads it runs with `-I`.
+2. Each `sessions/<name>/` holding a bundle (`*bundle*.tar.gz`): run the two
+   `ingest-bundle.py` commands above on that bundle, one run folder per test.
+3. Each `sessions/<name>/` with no bundle, as a Disc census makes none: pack
+   those session folders into one archive and ingest that. It has no
+   `MANIFEST.txt`, so no file is checked against a hash Platterpus wrote; say
+   so in the README.
+4. `app/`: make an `owner-sent/` folder holding `log.txt` as it is and the
+   history renamed `drive-speed-history.jsonl.txt`, since the ingest files
+   text by suffix and `.jsonl` is not one of them
+   (`tools/ingest-bundle.py:113`). Pack it, ingest it into its own staging
+   folder, and copy its files and its `SHA256SUMS` into the test's staging
+   folder as `owner-sent/`. When one send file holds several tests, the
+   app's files go with the last, and the other READMEs point there.
+5. Write each README, then `evidence.py file` each staging folder as below.
+
 **Read the run in its staging folder, before filing.** `evidence.py file` puts
 the staging `README.md` on the evidence branch with its own manifest row and
 refuses a folder already there, so the README must be written first; on a

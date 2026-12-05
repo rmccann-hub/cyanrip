@@ -596,6 +596,10 @@ test('CLAUDE.md within its cap', python,
 ## S10): no living text of ours calls a read one; the records keep their words.
 test('Burn means writing a disc', python,
      args: [ files('burn_means_writing.py') ])
+## The owner's guide checks the gather script by the hash it quotes, so the
+## two change together (our owner's word of 2026-12-05, US-58).
+test('Owner guide matches the gather script', python,
+     args: [ files('owner_guide.py') ])
 
 ## And the table the probe publishes, in the shared docs/seam-commands.md §7,
 ## bounded by its generated-block delimiters so the check never reads prose the
