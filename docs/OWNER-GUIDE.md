@@ -15,7 +15,7 @@ is our owner's word of 2026-12-05 (`OPEN-ITEMS.md` US-58).
 
 3. Check it is the script this guide describes:
 
-       echo "e51c3fa7afffc85ed56db81a849548d418c61d9909fc1991964342724dad65f1  $HOME/platterpus-gather.sh" | sha256sum -c
+       echo "3508911522eae3e17d6484504214b78ed20fa2801caab2037458624d349a4c72  $HOME/platterpus-gather.sh" | sha256sum -c
 
    It prints `OK`. If it prints `FAILED`, do not run it; say so to the
    session, which gives you the right one.

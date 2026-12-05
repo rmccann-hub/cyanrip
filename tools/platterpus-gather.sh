@@ -64,9 +64,9 @@ if [ -d "$rig" ]; then
         stamp=${name#platterpustestsession}
         if [[ ! "$stamp" > "$since" ]]; then continue; fi
         mkdir -p "$dest/sessions/$name"
-        # A bundle is named platterpusbundle<stamp>.tar.gz by Platterpus 0.7.133
-        # (evidence_bundle.py:197); one has also arrived as
-        # platterpus-bundle-<STAMP>.tar.gz, so either name, in any case.
+        # Platterpus 0.7.133 names a bundle platterpusbundle<stamp>.tar.gz
+        # (evidence_bundle.py:197). Any *bundle*.tar.gz, in any case, is taken,
+        # so a bundle renamed on the way is not dropped for its loose files.
         mapfile -d '' bundles < <(find "$s" -maxdepth 2 -type f \
             -iname '*bundle*.tar.gz' -print0)
         if [ "${#bundles[@]}" -gt 0 ]; then
