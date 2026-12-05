@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Platterpus's round 44 lap 8 S19 is answered from a filed record**: our record's `mode_sense_all_pages` keeps each MODE SENSE (10) reply from its first byte, 8-byte header included, as the restart census's first record shows (`00B2…`, then page `01h`). Our lap 9 says so; US-57 records it.
+
 **`docs/OWNER-GUIDE.md` and `tools/platterpus-gather.sh`**: the standing steps for our owner to run a test on the rig and send the results, as one file. The script copies each test session since the last gather (its bundle, or its text files when a census makes none), any rip bundles, the app log and the drive-speed history into `~/platterpus-send/send-<time>.tar.gz`, and moves nothing, so the history keeps building. Tried here on a home folder built from the restart censuses: all 12 of their files, the log and the history went in, and no audio or picture. `docs/README.md` now lists the guide and both requests to Platterpus's runs.
 
 **What round 45's Full run should test, asked of Platterpus** (`docs/handshake/full-run-round-45.md`), on our owner's word of 2026-12-05: *"make the full acceptance run test for everything it can"*. Platterpus's new Full run, on their `main` after 0.7.133, already folds in the drive cap, damaged disc, drive speed, census and heat steps of round 44. The document names the twelve steps a script could still add, what waits on `.38`, and what no run can do, with why and who does it. US-59 tracks it.
