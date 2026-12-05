@@ -160,8 +160,7 @@ A round decides one pin and must converge (round 7 took 39 laps).
   transcribe their declared verdict, never read prose as a `GO`.
 
 `SETTLED.md` and `STATUS.md` are rewritten in place. Laps, filed statuses and
-run evidence are never edited or merged: consolidation applies to
-documentation, never to evidence.
+run evidence are never edited or merged: consolidation applies to documentation, never to evidence.
 
 ## The operator, and Platterpus
 
@@ -195,7 +194,8 @@ documentation, never to evidence.
 - **A newer lap released to us** (the first question, at the top) is the cue
   to file it (`tools/take-in-lap.py`) and answer. `ASK:` carries only what the
   owner keeps: hardware runs, releases no standing word covers, overrides, the
-  second-read default, and anything outside the two repositories.
+  second-read default, and anything outside the two repositories. **Anything
+  asked of the owner comes as numbered steps** (owner, 2026-12-05).
 
 ## Personal details stay out of what is committed
 
