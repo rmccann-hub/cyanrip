@@ -1,5 +1,11 @@
 Unreleased
 ==========
+**Our owner's restart censuses are filed**: three Disc censuses on the reference disc, 2026-12-05 from 16:10:14Z, after a suspend, a reboot and a power-off, with `.37` through 0.7.133. It is `docs/rig-2026-12-05b-census-restarts/`, one commit on our evidence branch, `414197f1`, with the app log and drive-speed history our owner sent beside it.
+
+- **The cap stayed at 14x through all three (HW-12).** With the Drive cap test before them, 13 probes over an hour read 14x, so a reset alone does not restore 40x here. The boot IDs show the reboot and the power-off, and no reboot before the suspend.
+- **Every `-I` read answered,** in 15 to 16 s (HW-20), and the SATA link and Pioneer's settings never changed (HW-24).
+- **The drive-speed history began afresh twice** between tests, outside the app, which cost the first census its comparison; the README makes it from the two filed histories.
+
 **Round 44's Drive cap test is filed**: our owner's run of Platterpus's `drivecap.txt` with `.37` through 0.7.133, on the reference disc, 2026-12-05 from 15:36:38Z. It is `docs/rig-2026-12-05-drivecap/`, one commit on our evidence branch, `631ede1b`, with the app log and drive-speed history our owner sent beside the bundle.
 
 - **The cap held 14x through every step:** idle time, `cd-paranoia -A`, tracks 3 and 5 alone, a stopped rip, and three reloads of the disc. The same disc drew 40x at the census's reload the evening before, on the same boot (HW-12).
