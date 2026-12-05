@@ -140,6 +140,8 @@ All are available on any up-to-date Linux distribution's package repositories. T
 
 `sudo ninja -C build install`
 
+That is a development build: every log it writes says `NOT a released build`. A release is the commit `release-manifest.json` names, built with that channel's `build` command, which adds `-Ddeclare_released=true` (see [Releases](#releases)).
+
 cyanrip can be also built and ran under Windows using MinGW
 
 
@@ -159,12 +161,12 @@ flatpak run com.github.cyanreg.cyanrip
 
 CLI
 ---
-This table is written by hand, and carries the detail `--help` leaves out; the authoritative list is P1 of `PROVIDER-CONTRACT.md`, derived from the binary's own `--help`. Since `.37` a value may also follow `--name=` (`--offset=6`), single-letter switches may be grouped (`-NAU` is `-N -A -U`, though a letter that takes a value may not be grouped), and `--` ends the options; cyanrip takes no file arguments, so any argument after `--`, or any not starting with `-`, is refused, as is an unknown option, which names the nearest one where only one is within two letters. Arguments are optional, except `-s` on a drive: without `-s`, `-I` or `-f`, a rip there stops at `Offset is unset!` (`-s 0` rips with none), and a disc image needs no offset. By default cyanrip will rip all tracks from the default CD drive, output to flac only, enables all cd-paranoia error checking, performs a MusicBrainz lookup, and downloads and embeds the cover art if one is found.
+This table follows the tip of `platterpus-fork`, which can be ahead of the release you run: an option marked with a fork release (`.37`) is not in an older build, and `cyanrip --version` says which you have. It is written by hand, and carries the detail `--help` leaves out; the authoritative list is P1 of `PROVIDER-CONTRACT.md`, derived from the binary's own `--help`. Since `.37` a value may also follow `--name=` (`--offset=6`), single-letter switches may be grouped (`-NAU` is `-N -A -U`, though a letter that takes a value may not be grouped), and `--` ends the options; cyanrip takes no file arguments, so any argument after `--`, or any not starting with `-`, is refused, as is an unknown option, which names the nearest one where only one is within two letters. Arguments are optional, except `-s` on a drive: without `-s`, `-I` or `-f`, a rip there stops at `Offset is unset!` (`-s 0` rips with none), and a disc image needs no offset. By default cyanrip will rip all tracks from the default CD drive, output to flac only, enables all cd-paranoia error checking, performs a MusicBrainz lookup, and downloads and embeds the cover art if one is found.
 
 | Argument             | Description                                                                                 |
 |----------------------|---------------------------------------------------------------------------------------------|
 |                      | **Ripping options**                                                                         |
-| -d `string`          | The path or name for a specific device, otherwise uses the default device                   |
+| -d `string`          | The path or name for a specific device, otherwise uses the default device. It may also name a disc image's `.cue`, `.toc` or `.nrg` file, which needs no offset; run cyanrip from a `.toc` image's own folder, since libcdio looks for its data file from the current one (`docs/KNOWN-ISSUES.md`) |
 | -s `int`             | Specifies the CD drive offset in samples (same as EAC, default is 0)                        |
 | -r `int`             | How many times to retry a frame/ripping if it fails (default 10). The per-frame limit is rounded up to a multiple of 5, minimum 5, because libcdio-paranoia only checks it there |
 | -Z `int`             | Rips tracks until their checksums match `<int>` number of times. For very damaged CDs. Refused when `-r` is too small to ever allow it (fork, `.19`) |
@@ -184,9 +186,9 @@ This table is written by hand, and carries the detail `--help` leaves out; the a
 | -W                   | Disable automatic CD deemphasis. Read [below](#deemphasis) for details.                     |
 | -K                   | Disable ReplayGain tag generation. Read [replaygain](#replaygain) for details.              |
 | -X                   | Skip data tracks rather than ripping them, read [below](#data-tracks) for details           |
-| --read-c2            | Read each sector with its C2 error pointers: READ CD with byte 9 = `12h`, as round 42's probe sent it. The audio is the same command's, as the read without the flag returns it; each read whose pointers flag a byte goes into the `--diagnostics` record, which the flag needs, with each flagged byte's offset, and a read the drive refuses in that form is read again without it and counted. A pointer is the drive's claim, not a byte known to be wrong. Not on a disc image, which has no C2 decoder; not yet tested on a drive (fork) |
-| --no-progress        | Draw no progress line while reading; every other line, blank ones included, is printed as before. The log never had the progress line (fork) |
-| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says whether the tray is held (`Tray lock:`). What a drive does with it is not yet tested on one; a disc image has no tray (fork) |
+| --read-c2            | Read each sector with its C2 error pointers: READ CD with byte 9 = `12h`, as round 42's probe sent it. The audio is the same command's, as the read without the flag returns it; each read whose pointers flag a byte goes into the `--diagnostics` record, which the flag needs, with each flagged byte's offset, and a read the drive refuses in that form is read again without it and counted. A pointer is the drive's claim, not a byte known to be wrong. Not on a disc image, which has no C2 decoder. On a Pioneer BDR-209D, 2026-12-05, it recorded flagged bytes on two tracks of a pressed disc, and the drive refused none (`docs/OPEN-ITEMS.md` HW-1) (fork, `.37`) |
+| --no-progress        | Draw no progress line while reading; every other line, blank ones included, is printed as before. The log never had the progress line (fork, `.37`) |
+| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says whether the tray is held (`Tray lock:`). **On the one drive tested, a Pioneer BDR-209D under Linux, it has not held**: every rip that asked printed `Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data` and went on (`docs/OPEN-ITEMS.md` HW-26, for `.38`). A disc image has no tray (fork, `.37`) |
 |                      | **Output options**                                                                          |
 | -o `list`            | Comma separated list of output formats (encodings). Use "help" to list all. Default is flac |
 | -b `int`             | Bitrate in kbps for lossy formats, 256 by default                                           |
@@ -213,7 +215,7 @@ This table is written by hand, and carries the detail `--help` leaves out; the a
 | -U                   | Disables Cover art DB database query and retrieval                                          |
 | -m                   | Lookup cover art with max size: 250, 500, 1200, -1 (no limit, default)                      |
 | -G                   | Disables embedding of cover art images                                                      |
-| -J                   | Only generate and print a CUE sheet, without ripping. Incompatible with -I                  |
+| -J                   | Write only the CUE sheet, into the output folder, and print it; rip nothing. Incompatible with -I |
 |                      | **Misc. options**                                                                           |
 | -Q                   | Eject CD tray if ripping has been successfully completed                                    |
 | -Y `file`            | Verify that a rip log's checksum matches its contents                                       |
@@ -466,10 +468,10 @@ here that upstream still has are in `docs/upstream/defect-reports.md`:
    run on hardware (`-x -I` on 2026-08-25, `-x` ripping on 2026-09-11). Up to
    `.19` **the number it reported was wrong by roughly fifteen times**:
    `cd-paranoia -A` measured 137 to 140 sectors on the drive reported as *at
-   least 2048*. `.20` fixed the calibration (`394ab17`), and on every run since,
-   seventeen to 2026-11-14, on one drive, it has reported `128 to 255 sectors`
-   beside `cd-paranoia -A`'s 137 to 144. The mechanism and every run are in `docs/KNOWN-ISSUES.md`; do
-   not cite a figure from `.19` or earlier.
+   least 2048*. `.20` fixed the calibration (`394ab17`); on one drive it has since reported
+   `128 to 255 sectors` beside `cd-paranoia -A`'s figure. Every run, with its
+   figures, is a row of the cache table in `docs/KNOWN-ISSUES.md`, and the
+   mechanism is there too; do not cite a figure from `.19` or earlier.
 
 Reporting additions, all in the rip log (P2 of `PROVIDER-CONTRACT.md` is the
 complete, derived list):
@@ -518,6 +520,36 @@ A release is the commit `release-manifest.json` names for a channel, `stable`
 or `beta`, with the commands that build it, and a consumer pins that commit.
 Order releases by `release_seq`, never by the version string.
 `docs/release-ledger.tsv` records each one.
+
+- **`beta`** is the newest release, under review in a round with Platterpus
+  until that round closes.
+- **`stable`**, the default channel, is a release a closed round approved,
+  moved there on the owner's word.
+- How a release is cut is in `docs/handshake/README.md`, *Cutting a release*.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Success |
+| `1` | A failure no class below names; the output says which |
+| `64` | An argument refused, or a flag this build lacks |
+| `74` | The disc or drive failed: no device, unopenable, TOC unreadable, medium changed |
+| `128 + N` | Stopped by signal N, after the log and its footer were written |
+
+`-Y` (`--verify-log`) has its own: `0` the footer matches, `2` it does not
+(modified), `3` no footer (incomplete, not a tamper claim), `4` content after
+the footer, `5` unreadable. P4 of `PROVIDER-CONTRACT.md` derives them all
+from the source.
+
+### Documentation
+
+- `man cyanrip`, generated from `--help` (`cyanrip.1`).
+- `PROVIDER-CONTRACT.md`: every flag, log line and message, derived.
+- `docs/README.md`: a map of `docs/`, and which files are current.
+- `docs/OPEN-ITEMS.md`: everything still open.
+- `docs/OWNER-GUIDE.md`: running a test on the rig and sending the results.
+- `docs/handshake/README.md`: the rounds with Platterpus, and the procedures.
 
 ### Security
 
