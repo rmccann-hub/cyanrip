@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Our lap checker refuses an evidence citation by a short commit, from round 45** (Platterpus's round 44 lap 8 S22): a file only the evidence branch holds is fetched by its full commit, so a reader without our manifest cannot fetch it by 8 characters. Dumbass us let `tools/lap-statements.py` finish a short one from our own manifest row, so our lap 7's six passed here and failed there. The refusal names the full commit; earlier rounds stay as sent; an ordinary artifact may still be cited short. Revert-proved: without the check, the refusal test fails.
+
 **`docs/OPEN-ITEMS.md` is reviewed whole**, on our owner's word of 2026-12-05 to resolve as much as we can. US-45 still named the C50 and C51 claims as left, though they landed with v12's table (`5fe8b803`); corrected. US-58 opens for our owner's word of the same day, *"make it so everything, all logs and files are all in the same locatoin to get here"*: our owner packs each test with one script until Platterpus's app makes one bundle per test that carries everything, which is theirs to build and which we ask in round 45.
 
 **`CLAUDE.md` records our owner's rule of 2026-12-05 for laps**: *"every lap should either focus on a a ton a problem or 1 or more major issues"*, so each lap carries many problems or at least one major issue. The file stays at its 300-line cap: the build's first two commands share a line, and the blank line after the *Rounds* section's opening sentence goes.

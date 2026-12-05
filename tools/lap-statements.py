@@ -254,6 +254,15 @@ LOCATION_OPTIONS = {"--show-toplevel", "--show-prefix", "--show-cdup",
                     "--resolve-git-dir"}
 QUOTED_RE = re.compile(r'"([^"]+)"')
 AT_RE = re.compile(r"^(?:(cyanrip|platterpus)@)?([0-9a-f]{7,40})$")
+# The first round whose laps cite evidence by full commit only (Platterpus's
+# round 44 lap 8 S22, target NEXT-ROUND).
+FULL_EVIDENCE_COMMIT_FROM = 45
+
+
+def lap_round(lap):
+    """The lap's HANDSHAKE-ROUND as a number, 0 when it has none."""
+    m = re.match(r"\d+", (lap.headers.get("ROUND") or [""])[0].strip())
+    return int(m.group(0)) if m else 0
 
 # Where held laps are read from; --laps moves it (tests use it).
 LAPS = ROOT / "docs" / "handshake"
@@ -618,6 +627,18 @@ class Resolver:
                        f"and {problem}: a lap is written from a commit that "
                        f"already has the rows (HR-2 10)")
             return True
+        # Platterpus's round 44 lap 8 S22, for round 45 on: a file only the
+        # evidence branch holds is fetched by its full commit, so a reader
+        # without our manifest cannot fetch it by 8 characters. This checker
+        # finished a short one from the row and passed our lap 7's six, and
+        # theirs did not.
+        if len(sha) < 40 and lap_round(lap) >= FULL_EVIDENCE_COMMIT_FROM:
+            lap.refuse(line, "HR-2.6a",
+                       f"{side}@{sha}:{path} names its evidence commit by "
+                       f"{len(sha)} characters; from round "
+                       f"{FULL_EVIDENCE_COMMIT_FROM} an evidence citation "
+                       f"names all 40, {row.commit}, since a reader fetches "
+                       f"it by that (Platterpus's round 44 lap 8 S22)")
         quoted = SHA256_RE.findall(rest)
         if not quoted:
             lap.refuse(line, "HR-2.6a",
