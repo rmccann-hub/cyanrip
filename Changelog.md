@@ -1,5 +1,13 @@
 Unreleased
 ==========
+**Round 44's Drive cap test is filed**: our owner's run of Platterpus's `drivecap.txt` with `.37` through 0.7.133, on the reference disc, 2026-12-05 from 15:36:38Z. It is `docs/rig-2026-12-05-drivecap/`, one commit on our evidence branch, `631ede1b`, with the app log and drive-speed history our owner sent beside the bundle.
+
+- **The cap held 14x through every step:** idle time, `cd-paranoia -A`, tracks 3 and 5 alone, a stopped rip, and three reloads of the disc. The same disc drew 40x at the census's reload the evening before, on the same boot (HW-12).
+- **The first C2 pointers read on this drive (HW-1):** track 3 recorded 42 flagged bytes in 7 reads, and track 5 12 in 4. No read was dropped or refused.
+- **The lock was refused again (HW-26),** and section F's stop reached cyanrip as a SIGTERM, by the app's design, not a SIGKILL.
+- **PP-13 closes:** the console-close rip's log was signed about 2 s after the close, inside the 8 s asked.
+- **`ok: False`, by design:** the stopped rip and the three steps after the close are the four that did not pass.
+
 **`CLAUDE.md` records our owner's rule of 2026-12-05**: *"step by step directions should be default on any requests"*, so anything asked of the owner comes as numbered steps. The file stays at its 300-line cap: one paragraph's last line is joined to the line before it.
 
 **Platterpus's round 44 lap 8 is filed**, released by their operator, byte for byte from their `main` at `c051cb1b` (22,020 bytes, sha256 `af6f8e36…`). Our intake passes it once their evidence branch is fetched, and the lap checker reads it well formed, with two relayed facts and one run it cannot re-run.
