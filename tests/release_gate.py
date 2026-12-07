@@ -679,26 +679,26 @@ def test_protocol_version_matches_the_shared_spec():
           f"trees; tools/seam-sync-check.py --fetch says when)")
 
 
-def test_gate_implements_11_once_both_trees_hold_it():
-    """Our gate implements 11, as round 44's opening lap is to say.
+def test_gate_implements_12_once_both_trees_hold_it():
+    """Our gate implements 12, as round 45's opening lap says.
 
-    v11 (PROTOCOL.md §19) was byte-identical in both trees from
-    platterpus@e559c5a, measured on 2026-11-30 with
-    tools/seam-sync-check.py --fetch and again at platterpus@ceb54b3 on
-    2026-12-02, which ends the landing window above; §19 lets neither gate
-    implement 11 before that. v11 adds no field and no conformance row, so
-    the step is this constant alone, as 10's was. The test above cannot see
-    the other tree, so it would pass with the gate one behind until a lap
-    declares 11; this pins the version the window closed at. Round 43's laps
-    declare 10 and stay readable: the gate refuses only a version above its
-    own. (It pinned 10 from 2026-11-18, platterpus@0cb0889, until this, and
-    9 from 2026-10-14 before that.)"""
-    for v in (9, 10, 11):
+    v12 (PROTOCOL.md §20) was byte-identical in both trees from Platterpus's
+    filing of our round 44 lap 7 (platterpus@e3403068), read with
+    tools/seam-sync-check.py --fetch at platterpus@7e54c866 and @5e5ce6bf on
+    2026-12-05 and at platterpus@36bd8659 on 2026-12-07, which ends the
+    landing window above; §20 lets neither gate implement 12 before that.
+    v12's rule for the close (§5b step 5, C50, C51) is keyed on a lap that
+    declares 12, so laps declaring 11 or less are judged as before, and no lap
+    declares 12 until both sides have said in a lap that their gate implements
+    it. The test above cannot see the other tree, so this pins the version
+    the window closed at. (It pinned 11 from 2026-12-02, platterpus@ceb54b3,
+    until this, 10 from 2026-11-18, and 9 from 2026-10-14 before that.)"""
+    for v in (9, 10, 11, 12):
         check(rg.version_refusal(f"HANDSHAKE-PROTOCOL: {v}\n") is None,
               f"the gate refuses a lap declaring {v}: "
               f"{rg.version_refusal(f'HANDSHAKE-PROTOCOL: {v}')}")
-    check(rg.version_refusal("HANDSHAKE-PROTOCOL: 12\n") is not None,
-          "the gate reads a lap declaring 12, which no shared file defines")
+    check(rg.version_refusal("HANDSHAKE-PROTOCOL: 13\n") is not None,
+          "the gate reads a lap declaring 13, which no shared file defines")
 
 
 
