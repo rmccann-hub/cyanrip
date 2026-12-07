@@ -53,7 +53,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-05: round 44 open on your lap 8, filed, its Full run and census filed, to close on `.37` with your 0.7.133 once the three drive runs are read; `.37` on beta from 2026-12-03, `.35` on stable since 2026-11-25
+## Now — rewritten 2026-12-07: round 44 closed `GO`/`GO` on our lap 9 and your lap 10, approving `.37` at `a815ed3` with your 0.7.133; `.37` on beta from 2026-12-03 and on stable from 2026-12-07; round 45 opens with our lap 1
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
