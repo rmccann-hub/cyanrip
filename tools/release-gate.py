@@ -110,7 +110,7 @@ LAP_DECL_RE = re.compile(r"(?m)^HANDSHAKE-LAP:")
 # The shared spec both projects implement. A file declaring a version this gate
 # does not implement is refused rather than guessed at -- see docs/handshake/
 # PROTOCOL.md, which is copied into both repositories.
-PROTOCOL_VERSION = 11
+PROTOCOL_VERSION = 12
 PROTOCOL_RE = re.compile(r"^HANDSHAKE-PROTOCOL:[ \t]*(\d+)[ \t]*$", re.M)
 PROTOCOL_DECL_RE = re.compile(r"^HANDSHAKE-PROTOCOL:[ \t]*(.*)$", re.M)
 
@@ -834,9 +834,9 @@ class Lap:
     def v12_active(self):
         """Does THIS FILE ask to be judged by v12? Keyed on its declared
         version, as v5_active and v6_active are, so §5b step 5 is inert until a
-        lap declares 12, which C15 refuses while this gate implements 11: v12
-        says neither gate implements 12 until its text is byte-identical in
-        both trees."""
+        lap declares 12. This gate implements 12 from round 45's opening lap,
+        v12 being byte-identical in both trees, and no lap declares 12 until
+        both sides have said in a lap that their gate implements it."""
         try:
             return self.protocol is not None and int(self.protocol) >= 12
         except (TypeError, ValueError):
