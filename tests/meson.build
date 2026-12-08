@@ -1124,6 +1124,7 @@ rip_scenarios = [
     'bad_sector',
     'failed_reads',
     'lock_tray',
+    'drive_state_at_exit',
     'open_and_offset_hints',
     'output_folders',
     'naming_scheme_warning',

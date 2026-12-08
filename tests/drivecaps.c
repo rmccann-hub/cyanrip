@@ -659,9 +659,132 @@ int main(void)
         }
     }
 
+    /* .38 (our round 45 lap 1 S11 and S13): the ATIP, read only as far as
+     * its header declares and only whole */
+    {
+        CripAtip a;
+        uint8_t atip[16] = { 0x00, 0x0e, 0, 0, 0x80, 0x00, 0x80, 0x00,
+                             97, 34, 23, 0, 79, 59, 74, 0 };
+        if (!crip_atip_decode(atip, sizeof(atip), &a) || a.cd_rw ||
+            a.lead_in[0] != 97 || a.lead_in[1] != 34 || a.lead_in[2] != 23 ||
+            a.last_lead_out[0] != 79 || a.last_lead_out[1] != 59 || a.last_lead_out[2] != 74) {
+            printf("FAIL: ATIP, a CD-R's not read as given\n");
+            fails++;
+        }
+        atip[6] = 0xc0;
+        if (!crip_atip_decode(atip, sizeof(atip), &a) || !a.cd_rw) {
+            printf("FAIL: ATIP, Disc Type 1 not read as a CD-RW\n");
+            fails++;
+        }
+        if (crip_atip_decode(atip, 14, &a) || crip_atip_decode(NULL, 16, &a)) {
+            printf("FAIL: ATIP, a reply without the last lead-out's frame read as one\n");
+            fails++;
+        }
+        atip[1] = 0x0c;  /* the header declares 14 bytes of the 16 held */
+        if (crip_atip_decode(atip, sizeof(atip), &a)) {
+            printf("FAIL: ATIP, read past what its header declares\n");
+            fails++;
+        }
+    }
+    /* The Temperature log page: parameter 0000h's degrees, FFh for none */
+    {
+        uint8_t page[16] = { 0x0d, 0x00, 0x00, 0x0c,
+                             0x00, 0x00, 0x03, 0x02, 0x00, 42,
+                             0x00, 0x01, 0x03, 0x02, 0x00, 60 };
+        int c;
+        if ((c = crip_log_temperature(page, sizeof(page))) != 42) {
+            printf("FAIL: temperature: %i, want 42\n", c);
+            fails++;
+        }
+        page[9] = 0xff;
+        if ((c = crip_log_temperature(page, sizeof(page))) != -1) {
+            printf("FAIL: temperature: FFh read as %i, want none\n", c);
+            fails++;
+        }
+        /* the reference temperature first, then the temperature */
+        const uint8_t swapped[16] = { 0x0d, 0x00, 0x00, 0x0c,
+                                      0x00, 0x01, 0x03, 0x02, 0x00, 60,
+                                      0x00, 0x00, 0x03, 0x02, 0x00, 37 };
+        if ((c = crip_log_temperature(swapped, sizeof(swapped))) != 37) {
+            printf("FAIL: temperature, after the reference: %i, want 37\n", c);
+            fails++;
+        }
+        page[9] = 42;
+        page[0] = 0x0c;
+        if ((c = crip_log_temperature(page, sizeof(page))) != -1) {
+            printf("FAIL: temperature read from page 0Ch: %i\n", c);
+            fails++;
+        }
+        page[0] = 0x0d;
+        page[7] = 0x20;  /* a parameter longer than the page */
+        if ((c = crip_log_temperature(page, sizeof(page))) != -1) {
+            printf("FAIL: temperature read from a parameter past the page: %i\n", c);
+            fails++;
+        }
+        const uint8_t ref_only[10] = { 0x0d, 0x00, 0x00, 0x06,
+                                       0x00, 0x01, 0x03, 0x02, 0x00, 60 };
+        if ((c = crip_log_temperature(ref_only, sizeof(ref_only))) != -1 ||
+            (c = crip_log_temperature(NULL, 16)) != -1) {
+            printf("FAIL: temperature without parameter 0000h: %i\n", c);
+            fails++;
+        }
+    }
+    /* The power state: MMC's four names, and nothing for any other reply */
+    {
+        static const char *const want[] = { NULL, "active", "idle", "standby", "sleep", NULL };
+        uint8_t ev[8] = { 0x00, 0x06, 0x02, 0x04, 0x00, 0x00, 0x00, 0x00 };
+        for (int s = 0; s < 6; s++) {
+            ev[5] = (uint8_t)s;
+            const char *got = crip_power_status(ev, sizeof(ev));
+            if ((got || want[s]) && (!got || !want[s] || strcmp(got, want[s]))) {
+                printf("FAIL: power status %i reads %s\n", s, got ? got : "(none)");
+                fails++;
+            }
+        }
+        ev[5] = 1;
+        ev[2] = 0x82;  /* NEA: no class asked for is supported */
+        if (crip_power_status(ev, sizeof(ev))) {
+            printf("FAIL: power status read with NEA set\n");
+            fails++;
+        }
+        ev[2] = 0x04;  /* the media class's descriptor */
+        if (crip_power_status(ev, sizeof(ev)) || crip_power_status(ev, 5)) {
+            printf("FAIL: power status read from another class or a short reply\n");
+            fails++;
+        }
+    }
+    /* `Disc stop:`, each arm (Platterpus's round 45 lap 2 S11) */
+    {
+        char line[192];
+        const uint8_t fixed[20] = { 0x70, 0, 0x05, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x24, 0x00 };
+        const struct { enum CripStopDisc s; enum CripSenseRead r; const uint8_t *sense;
+                       int len; const char *rc; const char *want; } cases[] = {
+            { CRIP_STOP_DISC_ACCEPTED, CRIP_SENSE_READ_NONE, NULL, 0, NULL,
+              "sent at exit and accepted by the drive, without waiting for the disc to stop" },
+            { CRIP_STOP_DISC_IMAGE, CRIP_SENSE_READ_NONE, NULL, 0, NULL,
+              "not sent: a disc image has no disc to stop" },
+            { CRIP_STOP_DISC_SIGNAL, CRIP_SENSE_READ_NONE, NULL, 0, NULL,
+              "not sent: the run was stopped by a signal" },
+            { CRIP_STOP_DISC_REFUSED, CRIP_SENSE_READ_PRESENT, fixed, 20, "driver I/O error",
+              "sent at exit and refused by the drive (sense key 5h, ASC 24h, ASCQ 00h)" },
+            { CRIP_STOP_DISC_REFUSED, CRIP_SENSE_READ_NONE, NULL, 0, "driver I/O error",
+              "sent at exit; libcdio returned \"driver I/O error\", with no sense data" },
+            { CRIP_STOP_DISC_REFUSED, CRIP_SENSE_READ_NOT_ASKED, NULL, 0, "driver I/O error",
+              "sent at exit; libcdio returned \"driver I/O error\" (sense data not read on this platform)" },
+        };
+        for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            const char *got = crip_stop_disc_text(line, sizeof(line), cases[i].s, cases[i].r,
+                                                  cases[i].sense, cases[i].len, cases[i].rc);
+            if (strcmp(got, cases[i].want)) {
+                printf("FAIL: Disc stop %zu reads \"%s\", want \"%s\"\n", i, got, cases[i].want);
+                fails++;
+            }
+        }
+    }
+
     if (fails)
         printf("%i check(s) failed\n", fails);
     else
-        printf("accurate stream, recordable, the declarations kept, the vendor table and the read performance: every wording and parse pinned\n");
+        printf("accurate stream, recordable, the declarations kept, the vendor table, the read performance, the ATIP, temperature, power state and disc stop: every wording and parse pinned\n");
     return !!fails;
 }

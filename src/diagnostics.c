@@ -58,8 +58,10 @@
 #include <string.h>
 #include <unistd.h>
 #include <inttypes.h>
+#include <time.h>
 #include <libavutil/mem.h>
 #include <libavutil/bprint.h>
+#include <libavutil/time.h>
 
 /* Bounded so a long rip cannot grow this without limit. Overflow is counted
  * and reported rather than silently discarded: a diagnostics file that quietly
@@ -127,6 +129,17 @@ static int snap_offset_search;
 static char *snap_drive_declared;
 static int snap_offset_samples;
 static int snap_offset_confidence;
+static char *snap_stop_disc;
+
+/* .38's clock (crip_diag_note_open()): the drive's open, by the monotonic
+ * clock and the wall clock, and the first audio read asked of the cdda
+ * layer after it */
+static int64_t diag_open_mono_us = -1;
+static int64_t diag_open_wall_us;
+static int diag_first_read_seen;
+static int32_t diag_first_read_lsn;
+static int64_t diag_first_read_ms;
+static int64_t diag_first_read_wall_us;
 
 static void diag_json_str(AVBPrint *b, const char *s);
 
@@ -398,7 +411,74 @@ void crip_c2_read_add(cyanrip_track *t, int32_t lsn, long sectors,
     e->sectors = sectors;
     e->nb_kept = kept;
     e->nb_flagged = nb_flagged;
+    crip_diag_clock(&e->ms, &e->wall_us);
     t->nb_c2_reads++;
+}
+
+void crip_c2_refused_add(cyanrip_track *t, int32_t lsn, long sectors)
+{
+    if (!t->c2_refusals)
+        t->c2_refusals = av_calloc(CRIP_C2_READS_MAX, sizeof(*t->c2_refusals));
+    if (!t->c2_refusals || t->nb_c2_refusals >= CRIP_C2_READS_MAX)
+        return;
+    CRIPC2Refused *e = &t->c2_refusals[t->nb_c2_refusals++];
+    e->lsn = lsn;
+    e->sectors = sectors;
+    crip_diag_clock(&e->ms, &e->wall_us);
+}
+
+void crip_diag_note_open(void)
+{
+    diag_open_mono_us = av_gettime_relative();
+    diag_open_wall_us = av_gettime();
+    diag_first_read_seen = 0;
+}
+
+void crip_diag_clock(int64_t *ms_since_open, int64_t *wall_us)
+{
+    /* Before the open there is nothing a read could be, nor a time to count
+     * from: both unknown, which the record writes as null */
+    if (diag_open_mono_us < 0) {
+        *ms_since_open = -1;
+        *wall_us = 0;
+        return;
+    }
+    *ms_since_open = (av_gettime_relative() - diag_open_mono_us) / 1000;
+    *wall_us = av_gettime();
+}
+
+void crip_diag_note_cdda_read(int32_t lsn)
+{
+    if (diag_first_read_seen)
+        return;
+    diag_first_read_seen = 1;
+    diag_first_read_lsn = lsn;
+    crip_diag_clock(&diag_first_read_ms, &diag_first_read_wall_us);
+}
+
+/* An instant as ISO 8601 in UTC to the millisecond, `2026-12-08T09:30:59.123Z`,
+ * quoted, or null when it cannot be converted. gmtime(), as utils.h's
+ * crip_iso8601_utc() explains. */
+static void diag_utc(AVBPrint *b, int64_t wall_us)
+{
+    const time_t s = (time_t)(wall_us / 1000000);
+    const struct tm *t = gmtime(&s);
+    char buf[32];
+    if (wall_us <= 0 || !t || !strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S", t)) {
+        av_bprintf(b, "null");
+        return;
+    }
+    av_bprintf(b, "\"%s.%03iZ\"", buf, (int)(wall_us / 1000 % 1000));
+}
+
+/* `"ms_since_open":N,"utc":"..."`, each null where it is not known */
+static void diag_when(AVBPrint *b, int64_t ms, int64_t wall_us)
+{
+    if (ms < 0)
+        av_bprintf(b, "\"ms_since_open\":null,\"utc\":");
+    else
+        av_bprintf(b, "\"ms_since_open\":%" PRId64 ",\"utc\":", ms);
+    diag_utc(b, wall_us);
 }
 
 void crip_c2_reads_free(cyanrip_track *t)
@@ -408,6 +488,8 @@ void crip_c2_reads_free(cyanrip_track *t)
     av_freep(&t->c2_reads);
     t->nb_c2_reads = 0;
     t->c2_reads_dropped = t->c2_refused_reads = 0;
+    av_freep(&t->c2_refusals);
+    t->nb_c2_refusals = 0;
 }
 
 void crip_failed_reads_free(cyanrip_track *t)
@@ -426,8 +508,10 @@ void crip_failed_reads_free(cyanrip_track *t)
  * sense means: the record reports what the drive answered, not a verdict. */
 static void diag_failed_read_entry(AVBPrint *b, const CRIPFailedRead *e, int first)
 {
-    av_bprintf(b, "%s{\"lsn\":%i,\"sectors\":%li,\"sense\":", first ? "" : ",",
+    av_bprintf(b, "%s{\"lsn\":%i,\"sectors\":%li,", first ? "" : ",",
                (int)e->lsn, e->sectors);
+    diag_when(b, e->ms, e->wall_us);
+    av_bprintf(b, ",\"sense\":");
     if (e->sense_state != CRIP_SENSE_PRESENT) {
         av_bprintf(b, "null,\"sense_reason\":");
         diag_json_str(b, e->sense_state == CRIP_SENSE_NONE ?
@@ -595,6 +679,78 @@ static void diag_read_performance(AVBPrint *b, const CripReply *r)
     av_bprintf(b, "]}");
 }
 
+/* A reply as an object, or null where it was not asked */
+static void diag_reply_obj(AVBPrint *b, const CripReply *r)
+{
+    if (!r->asked) {
+        av_bprintf(b, "null");
+        return;
+    }
+    av_bprintf(b, "{");
+    diag_reply(b, r);
+    av_bprintf(b, "}");
+}
+
+static void diag_msf(AVBPrint *b, const uint8_t *msf)
+{
+    av_bprintf(b, "\"%02u:%02u:%02u\"", msf[0], msf[1], msf[2]);
+}
+
+/* /16, the ATIP (drive_caps.h): the reply, and its disc type and two times
+ * where the reply holds them, null otherwise */
+static void diag_atip(AVBPrint *b, const CripReply *r)
+{
+    CripAtip a;
+    if (!r->asked) {
+        av_bprintf(b, "null");
+        return;
+    }
+    av_bprintf(b, "{");
+    diag_reply(b, r);
+    if (r->answered && crip_atip_decode(r->bytes, r->nb_bytes, &a)) {
+        av_bprintf(b, ",\"disc_type\":\"%s\",\"lead_in_start\":", a.cd_rw ? "CD-RW" : "CD-R");
+        diag_msf(b, a.lead_in);
+        av_bprintf(b, ",\"last_lead_out_start\":");
+        diag_msf(b, a.last_lead_out);
+    } else {
+        av_bprintf(b, ",\"disc_type\":null,\"lead_in_start\":null,"
+                      "\"last_lead_out_start\":null");
+    }
+    av_bprintf(b, "}");
+}
+
+/* /16: the Temperature log page as answered, and its degrees, null where
+ * it gives none */
+static void diag_temperature(AVBPrint *b, const CripReply *r)
+{
+    if (!r->asked) {
+        av_bprintf(b, "null");
+        return;
+    }
+    av_bprintf(b, "{");
+    diag_reply(b, r);
+    const int c = r->answered ? crip_log_temperature(r->bytes, r->nb_bytes) : -1;
+    if (c < 0)
+        av_bprintf(b, ",\"celsius\":null}");
+    else
+        av_bprintf(b, ",\"celsius\":%i}", c);
+}
+
+/* /16: the power management event as answered, and its status's name */
+static void diag_power(AVBPrint *b, const CripReply *r)
+{
+    if (!r->asked) {
+        av_bprintf(b, "null");
+        return;
+    }
+    av_bprintf(b, "{");
+    diag_reply(b, r);
+    const char *s = r->answered ? crip_power_status(r->bytes, r->nb_bytes) : NULL;
+    av_bprintf(b, ",\"status\":");
+    diag_json_str_or_null(b, s);
+    av_bprintf(b, "}");
+}
+
 /* WHAT THE DRIVE DECLARES, asked in full and kept as it answered
  * (drive_caps.h; /13, for +platterpus.30): its INQUIRY, its GET
  * CONFIGURATION for every feature, the CD Read feature (001Eh) found in that
@@ -644,7 +800,67 @@ static void diag_drive_declared(AVBPrint *b, const cyanrip_ctx *ctx)
     diag_read_performance(b, &ctx->drive_performance);
     av_bprintf(b, ",\n    \"vendor_settings\": ");
     diag_vendor_settings(b, ctx);
+
+    /* /16 (our round 45 lap 1 S11 and S13): the ATIP at open; the log
+     * pages the drive supports, its temperature and its power state, at
+     * open and at exit; and page 2Ah and GET PERFORMANCE again at exit,
+     * which say whether the read-speed cap moved within the run. Each
+     * at_exit is null, and declared_at_exit, where the exit's were not
+     * asked: a run that ended before its end, by exit() or a signal's
+     * second stop. Declarations, as everything here. */
+    av_bprintf(b, ",\n    \"atip\": ");
+    diag_atip(b, &ctx->drive_atip);
+    av_bprintf(b, ",\n    \"log_pages_supported\": {\"at_open\":");
+    diag_reply_obj(b, &ctx->drive_log_pages[0]);
+    av_bprintf(b, ",\"at_exit\":");
+    diag_reply_obj(b, &ctx->drive_log_pages[1]);
+    av_bprintf(b, "},\n    \"temperature\": {\"at_open\":");
+    diag_temperature(b, &ctx->drive_temperature[0]);
+    av_bprintf(b, ",\"at_exit\":");
+    diag_temperature(b, &ctx->drive_temperature[1]);
+    av_bprintf(b, "},\n    \"power_state\": {\"at_open\":");
+    diag_power(b, &ctx->drive_power[0]);
+    av_bprintf(b, ",\"at_exit\":");
+    diag_power(b, &ctx->drive_power[1]);
+    av_bprintf(b, "},\n    \"declared_at_exit\": ");
+    if (!ctx->drive_exit_asked) {
+        av_bprintf(b, "null");
+    } else {
+        av_bprintf(b, "{\"capabilities_page\":");
+        diag_reply_obj(b, &ctx->drive_caps_page_exit);
+        av_bprintf(b, ",\"read_performance\":");
+        diag_read_performance(b, &ctx->drive_performance_exit);
+        av_bprintf(b, "}");
+    }
     av_bprintf(b, "\n  }");
+}
+
+/* /16, --stop-disc-at-exit: null without the flag; else whether it was sent,
+ * and, where it was, whether the drive accepted it and, where it did not,
+ * libcdio's return and the sense it held, as `Tray lock:` gives them */
+static void diag_stop_disc(AVBPrint *b, const cyanrip_ctx *ctx)
+{
+    if (!ctx->settings.stop_disc_at_exit) {
+        av_bprintf(b, "null");
+        return;
+    }
+    if (!ctx->stop_disc_sent) {
+        av_bprintf(b, "{\"sent\":false,\"accepted\":null,\"libcdio_returned\":null,"
+                      "\"sense\":null}");
+        return;
+    }
+    av_bprintf(b, "{\"sent\":true,\"accepted\":%s,\"libcdio_returned\":",
+               ctx->stop_disc_accepted ? "true" : "false");
+    diag_json_str_or_null(b, ctx->stop_disc_accepted ? NULL : ctx->stop_disc_rc_text);
+    av_bprintf(b, ",\"sense\":");
+    if (ctx->stop_disc_accepted || ctx->stop_disc_sense_read != CRIP_SENSE_READ_PRESENT) {
+        av_bprintf(b, "null}");
+        return;
+    }
+    av_bprintf(b, "\"");
+    for (int i = 0; i < ctx->stop_disc_sense_len; i++)
+        av_bprintf(b, "%02x", ctx->stop_disc_sense[i]);
+    av_bprintf(b, "\"}");
 }
 
 void crip_diag_snapshot(cyanrip_ctx *ctx)
@@ -880,16 +1096,24 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                  * A flagged byte is what the drive's pointers say, not a
                  * byte known to be wrong. All three null for a track not
                  * read with C2 pointers: no --read-c2, a disc image, or a
-                 * read that never ran. See crip_read_audio_c2(). */
+                 * read that never ran. See crip_read_audio_c2().
+                 *
+                 * /16 (our round 45 lap 1 S17): each c2_reads entry, and
+                 * each failed_reads entry below, carries ms_since_open and
+                 * utc, when the read returned; c2_refusals lists each
+                 * refused read with its time, the first CRIP_C2_READS_MAX,
+                 * c2_refused_reads counting them all; null with the rest. */
                 if (!t->read_attempted || !t->c2_read) {
                     av_bprintf(&b, ",\"c2_reads\":null,\"c2_reads_dropped\":null"
-                                   ",\"c2_refused_reads\":null");
+                                   ",\"c2_refused_reads\":null,\"c2_refusals\":null");
                 } else {
                     av_bprintf(&b, ",\"c2_reads\":[");
                     for (int k = 0; k < t->nb_c2_reads; k++) {
                         const CRIPC2Read *e = &t->c2_reads[k];
-                        av_bprintf(&b, "%s{\"lsn\":%i,\"sectors\":%li,\"flagged\":[",
+                        av_bprintf(&b, "%s{\"lsn\":%i,\"sectors\":%li,",
                                    k ? "," : "", (int)e->lsn, e->sectors);
+                        diag_when(&b, e->ms, e->wall_us);
+                        av_bprintf(&b, ",\"flagged\":[");
                         for (int f = 0; f < e->nb_kept; f++)
                             av_bprintf(&b, "%s%" PRIu32, f ? "," : "", e->flagged[f]);
                         av_bprintf(&b, "],\"flagged_total\":%" PRIu32 "}", e->nb_flagged);
@@ -897,6 +1121,15 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                     av_bprintf(&b, "],\"c2_reads_dropped\":%" PRIu64
                                    ",\"c2_refused_reads\":%" PRIu64,
                                t->c2_reads_dropped, t->c2_refused_reads);
+                    av_bprintf(&b, ",\"c2_refusals\":[");
+                    for (int k = 0; k < t->nb_c2_refusals; k++) {
+                        const CRIPC2Refused *e = &t->c2_refusals[k];
+                        av_bprintf(&b, "%s{\"lsn\":%i,\"sectors\":%li,",
+                                   k ? "," : "", (int)e->lsn, e->sectors);
+                        diag_when(&b, e->ms, e->wall_us);
+                        av_bprintf(&b, "}");
+                    }
+                    av_bprintf(&b, "]");
                 }
 
                 if (!t->read_attempted) {
@@ -976,6 +1209,16 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
     snap_offset_search     = ctx->offset_search;
     snap_offset_samples    = ctx->offset_search_samples;
     snap_offset_confidence = ctx->offset_search_confidence;
+
+    av_freep(&snap_stop_disc);
+    {
+        AVBPrint b;
+        av_bprint_init(&b, 0, AV_BPRINT_SIZE_UNLIMITED);
+        diag_stop_disc(&b, ctx);
+        if (av_bprint_is_complete(&b))
+            snap_stop_disc = av_strdup(b.str);
+        av_bprint_finalize(&b, NULL);
+    }
 
     /* What the drive declares, as it answered (drive_caps.h), formatted now,
      * while the context that holds the replies is alive. */
@@ -1107,8 +1350,16 @@ void crip_diag_write(void)
      * round 44 lap 3 S16): each read the cdda layer failed, with the sense
      * data libcdio held; and c2_reads, c2_reads_dropped and
      * c2_refused_reads, --read-c2's (S17). Additions; the version moves for
-     * the same reason. */
-    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/15\",\n");
+     * the same reason.
+     *
+     * /16 ADDS, for .38 (our round 45 lap 1 S11, S13 and S17, accepted in
+     * Platterpus's lap 2 S9, S11 and S12): drive_declared's atip,
+     * log_pages_supported, temperature, power_state and declared_at_exit;
+     * per track ms_since_open and utc on each failed_reads and c2_reads
+     * entry, and c2_refusals, each refused C2 read with its time; and at the
+     * top level drive_opened_at, first_cdda_read and stop_disc_at_exit.
+     * Additions; the version moves for the same reason. */
+    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/16\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");
     av_bprintf(&b, "    \"version\": ");
@@ -1322,6 +1573,28 @@ void crip_diag_write(void)
      * none. */
     av_bprintf(&b, "  \"drive_declared\": %s,\n",
                diag_have_snapshot && snap_drive_declared ? snap_drive_declared : "null");
+
+    /* /16 (our round 45 lap 1 S13 (f) and S17): when the device opened, a
+     * drive or an image, in UTC, which every ms_since_open counts from; the
+     * first audio read asked of the cdda layer after it, which paranoia,
+     * -f, the cache probe and -O's reads go through, and which the pregap
+     * search's and the ISRC's sub-channel reads do not; and
+     * --stop-disc-at-exit's outcome. null where there was none. */
+    av_bprintf(&b, "  \"drive_opened_at\": ");
+    if (diag_open_mono_us < 0)
+        av_bprintf(&b, "null");
+    else
+        diag_utc(&b, diag_open_wall_us);
+    av_bprintf(&b, ",\n  \"first_cdda_read\": ");
+    if (!diag_first_read_seen) {
+        av_bprintf(&b, "null");
+    } else {
+        av_bprintf(&b, "{\"lsn\":%i,", (int)diag_first_read_lsn);
+        diag_when(&b, diag_first_read_ms, diag_first_read_wall_us);
+        av_bprintf(&b, "}");
+    }
+    av_bprintf(&b, ",\n  \"stop_disc_at_exit\": %s,\n",
+               diag_have_snapshot && snap_stop_disc ? snap_stop_disc : "null");
 
     /* Every message, in order, unclassified -- and saying so, because a
      * consumer must not read the absence of a severity field as "nothing here
