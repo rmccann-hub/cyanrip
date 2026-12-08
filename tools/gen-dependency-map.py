@@ -164,6 +164,9 @@ SERVICES = {
                          "fingerprints of an accurately ripped disc, sent only "
                          "when --acoustid-key gives a user key and only in a "
                          "build with libchromaprint"),
+    "github.com": ("this fork's repository", False, "none",
+                   "the literal in src/ is --help's address of the README "
+                   "(US-63), printed and never fetched"),
 }
 
 
