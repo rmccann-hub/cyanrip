@@ -164,9 +164,10 @@ SERVICES = {
                          "fingerprints of an accurately ripped disc, sent only "
                          "when --acoustid-key gives a user key and only in a "
                          "build with libchromaprint"),
-    "github.com": ("this fork's repository", False, "none",
-                   "the literal in src/ is --help's address of the README "
-                   "(US-63), printed and never fetched"),
+    "github.com": ("GitHub repositories, named and never fetched", False, "none",
+                   "this fork's, --help's address of the README (US-63); and "
+                   "upstream's, inside the User-Agent sent to the four "
+                   "services above (US-71)"),
 }
 
 
@@ -257,13 +258,17 @@ def python_imports():
 
 
 def endpoints():
-    """Every http(s) literal in src/, grouped by host."""
+    """Every http(s) address inside a string literal in src/, grouped by
+    host. Each literal is read whole, so an address after other words in it
+    counts: until .38 only one that opened a literal did, and --help's
+    README address, after "More in the README: ", went unseen."""
     out = {}
     for p in sorted((ROOT / "src").glob("*.[ch]")):
-        for m in re.finditer(r"\"(https?://([^/\"]+)[^\"]*)",
-                             p.read_text(encoding="utf-8", errors="replace")):
-            out.setdefault(m.group(2), set()).add(
-                (m.group(1), p.relative_to(ROOT).as_posix()))
+        text = p.read_text(encoding="utf-8", errors="replace")
+        for lit in re.finditer(r'"((?:[^"\\\n]|\\.)*)"', text):
+            for m in re.finditer(r"(https?://([^/\s\"]+)[^\s\"]*)", lit.group(1)):
+                out.setdefault(m.group(2), set()).add(
+                    (m.group(1), p.relative_to(ROOT).as_posix()))
     return {k: sorted(v) for k, v in sorted(out.items())}
 
 
