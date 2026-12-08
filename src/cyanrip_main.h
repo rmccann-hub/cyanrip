@@ -726,6 +726,13 @@ typedef struct cyanrip_ctx {
     uint8_t tray_lock_sense[CRIP_SENSE_MAX];
     int tray_lock_sense_len;
     const char *tray_lock_rc_text;
+    /* .38 (our round 45 lap 1 S9): on Linux under --lock-tray, whether the
+     * drive was opened for writing (cyanrip_ctx_init()), and when it was
+     * tried and failed, errno from cyanrip's own attempt, 0 when that one
+     * opened and only libcdio's failed. */
+    int tray_write_open_tried;
+    int tray_write_open_ok;
+    int tray_write_open_errno;
     int disc_profile; /* the drive's current profile, or CRIP_PROFILE_IMAGE/_UNREADABLE */
     /* What the drive declares, asked in full and kept as it answered, for
      * the --diagnostics record (drive_caps.h): its INQUIRY, every feature,

@@ -106,11 +106,20 @@ const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2);
  * answer: with none, the line names libcdio's return and claims no refusal
  * by the drive. `image` is a disc image, which libcdio's image drivers send
  * no command to. The last two are wordings S18 did not give, which our
- * round 44 lap 5 sends. */
+ * round 44 lap 5 sends.
+ *
+ * `no write open` is .38's (our round 45 lap 1 S9, accepted in Platterpus's
+ * lap 2 S6): on Linux, under the flag, the drive is opened for writing,
+ * since Linux passes the command from an unprivileged process only on a
+ * write open (drivers/scsi/scsi_ioctl.c); when that open fails, the drive is
+ * opened read-only as without the flag and the lock is not sent. `rc_text` is
+ * then the failed open's reason, strerror()'s, or NULL when cyanrip's own
+ * open for writing succeeded and only libcdio's failed. */
 enum CripTrayLock {
     CRIP_TRAY_LOCK_HELD,
     CRIP_TRAY_LOCK_REFUSED,
     CRIP_TRAY_LOCK_IMAGE,
+    CRIP_TRAY_LOCK_NO_WRITE_OPEN,
 };
 enum CripSenseRead {
     CRIP_SENSE_READ_NONE,     /* libcdio returned no sense data */

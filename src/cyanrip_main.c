@@ -268,6 +268,15 @@ static void crip_tray_lock(cyanrip_ctx *ctx)
     driver_return_code_t rc;
 
     ctx->tray_lock_asked = 1;
+    /* .38: a drive Linux would not open for writing is not sent the lock,
+     * which Linux refuses on a read-only open; the line says which open
+     * failed and why (cyanrip_ctx_init()). */
+    if (ctx->tray_write_open_tried && !ctx->tray_write_open_ok) {
+        ctx->tray_lock = CRIP_TRAY_LOCK_NO_WRITE_OPEN;
+        ctx->tray_lock_rc_text = ctx->tray_write_open_errno ?
+                                 strerror(ctx->tray_write_open_errno) : NULL;
+        return;
+    }
     crip_stall_wait_begin("the tray lock");
     rc = mmc_prevent_allow_medium_removal(ctx->cdio, false, true, 0);
     crip_stall_wait_end();
@@ -726,7 +735,38 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         }
     }
 
-    ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
+    /* --LOCK-TRAY OPENS A LINUX DRIVE FOR WRITING (.38, our round 45 lap 1
+     * S6 to S9, accepted in Platterpus's lap 2 S6). Linux passes PREVENT
+     * ALLOW MEDIUM REMOVAL from a process without CAP_SYS_RAWIO only on a
+     * device opened for writing (v6.12 drivers/scsi/scsi_ioctl.c:335-341),
+     * and libcdio opens one read-only unless asked for its MMC_RDWR access
+     * mode, O_RDWR | O_NONBLOCK (lib/driver/gnu_linux.c, 2.1.0 to 2.3.0).
+     * Audio is read with READ CD in every access mode, so a rip reads the
+     * same. The kernel drops the lock on the device's last close, so it ends
+     * with the process, SIGKILL included, once nothing else holds the drive
+     * open (drivers/cdrom/cdrom.c:1268-1270).
+     *
+     * When the write open fails, the drive is opened read-only as without
+     * the flag and crip_tray_lock() sends nothing; the reason comes from an
+     * open of cyanrip's own, since libcdio returns none. Only a device is
+     * tried, never an image, and only on Linux, whose access mode this is.
+     * Drive I/O, verified on no drive here: HW-26. */
+#ifdef __linux__
+    if (ctx->settings.lock_tray &&
+        cdio_is_device(ctx->settings.dev_path, DRIVER_LINUX)) {
+        ctx->tray_write_open_tried = 1;
+        ctx->cdio = cdio_open_am(ctx->settings.dev_path, DRIVER_LINUX, "MMC_RDWR");
+        ctx->tray_write_open_ok = !!ctx->cdio;
+        if (!ctx->cdio) {
+            int fd = open(ctx->settings.dev_path, O_RDWR | O_NONBLOCK);
+            ctx->tray_write_open_errno = fd < 0 ? errno : 0;
+            if (fd >= 0)
+                close(fd);
+        }
+    }
+#endif
+    if (!ctx->cdio)
+        ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
     if (!ctx->cdio) {
         cyanrip_log(ctx, 0, "Unable to open device: %s\n", ctx->settings.dev_path);
         crip_explain_open_failure(ctx, ctx->settings.dev_path);

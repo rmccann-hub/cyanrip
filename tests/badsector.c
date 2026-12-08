@@ -81,6 +81,20 @@
  *   CRIP_TRAY_RC  the driver_return_code_t to return, e.g. 0 or -1
  *   CRIP_TRAY_OUT the file each call's `prevent=N` line is appended to
  *
+ * AND AN IMAGE TAKEN FOR A DRIVE TO OPEN FOR WRITING (.38, our round 45 lap
+ * 1 S9). On Linux, --lock-tray opens a device with libcdio's MMC_RDWR access
+ * mode, which no image reaches. With CRIP_TRAY_WRITE_OPEN set,
+ * cdio_is_device() says the image is a device, and cdio_open_am() appends
+ * `open_am=<mode>` to CRIP_TRAY_OUT and, for `ok`, opens the CUE sheet as
+ * libcdio's image driver does, or for `fail` returns NULL, as libcdio does
+ * when the device will not open. CRIP_TRAY_WRITE_ERRNO then fails cyanrip's
+ * own open of CRIP_TRAY_WRITE_PATH for reading and writing with that errno,
+ * appending `write_open=refused`, as a device without write permission does.
+ *
+ *   CRIP_TRAY_WRITE_OPEN  ok or fail
+ *   CRIP_TRAY_WRITE_PATH  the path whose write open fails
+ *   CRIP_TRAY_WRITE_ERRNO the errno it fails with, e.g. 13 for EACCES
+ *
  * AND C2 ERROR POINTERS, AS A DRIVE ANSWERS READ CD WITH THEM. --read-c2 sends
  * READ CD with C2 error bits through mmc_read_cd(), which an image driver
  * cannot run. With CRIP_C2_MODE set, a call asking for C2 bits is answered
@@ -105,6 +119,8 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -222,6 +238,99 @@ int mmc_prevent_allow_medium_removal(const void *p_cdio, _Bool b_persistent,
         }
     }
     return atoi(rc);
+}
+
+/* Append one line to CRIP_TRAY_OUT, through the real fopen(). */
+static void tray_note(const char *line)
+{
+    const char *out = getenv("CRIP_TRAY_OUT");
+    if (!out)
+        return;
+    FILE *(*real_fopen)(const char *, const char *) = dlsym(RTLD_NEXT, "fopen");
+    FILE *f = real_fopen ? real_fopen(out, "a") : NULL;
+    if (f) {
+        fprintf(f, "%s\n", line);
+        fclose(f);
+    }
+}
+
+/* libcdio's bool cdio_is_device(const char *, driver_id_t) */
+_Bool cdio_is_device(const char *psz_source, int driver_id);
+_Bool cdio_is_device(const char *psz_source, int driver_id)
+{
+    static _Bool (*real)(const char *, int);
+    if (getenv("CRIP_TRAY_WRITE_OPEN"))
+        return 1;
+    if (!real)
+        real = (_Bool (*)(const char *, int))dlsym(RTLD_NEXT, "cdio_is_device");
+    return real ? real(psz_source, driver_id) : 0;
+}
+
+/* libcdio's CdIo_t *cdio_open_am(const char *, driver_id_t, const char *) */
+void *cdio_open_am(const char *psz_source, int driver_id, const char *psz_access_mode);
+void *cdio_open_am(const char *psz_source, int driver_id, const char *psz_access_mode)
+{
+    static void *(*real)(const char *, int, const char *);
+    const char *mode = getenv("CRIP_TRAY_WRITE_OPEN");
+    if (mode) {
+        char line[96];
+        snprintf(line, sizeof(line), "open_am=%s", psz_access_mode ? psz_access_mode : "(null)");
+        tray_note(line);
+        if (strcmp(mode, "ok"))
+            return NULL;
+        void *(*open_cue)(const char *) = (void *(*)(const char *))dlsym(RTLD_NEXT, "cdio_open_cue");
+        return open_cue ? open_cue(psz_source) : NULL;
+    }
+    if (!real)
+        real = (void *(*)(const char *, int, const char *))dlsym(RTLD_NEXT, "cdio_open_am");
+    return real ? real(psz_source, driver_id, psz_access_mode) : NULL;
+}
+
+/* open() and open64(), failing only CRIP_TRAY_WRITE_PATH's open for reading
+ * and writing; every other open is the real one's. */
+static int tray_write_refused(const char *path, int flags)
+{
+    const char *want = getenv("CRIP_TRAY_WRITE_PATH");
+    const char *e = getenv("CRIP_TRAY_WRITE_ERRNO");
+    if (!want || !e || !path || strcmp(path, want) || (flags & O_ACCMODE) != O_RDWR)
+        return 0;
+    tray_note("write_open=refused");
+    errno = atoi(e);
+    return 1;
+}
+
+int open(const char *path, int flags, ...)
+{
+    static int (*real)(const char *, int, ...);
+    int mode = 0;
+    if (flags & (O_CREAT | O_TMPFILE)) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    if (tray_write_refused(path, flags))
+        return -1;
+    if (!real)
+        real = (int (*)(const char *, int, ...))dlsym(RTLD_NEXT, "open");
+    return real(path, flags, mode);
+}
+
+int open64(const char *path, int flags, ...)
+{
+    static int (*real)(const char *, int, ...);
+    int mode = 0;
+    if (flags & (O_CREAT | O_TMPFILE)) {
+        va_list ap;
+        va_start(ap, flags);
+        mode = va_arg(ap, int);
+        va_end(ap);
+    }
+    if (tray_write_refused(path, flags))
+        return -1;
+    if (!real)
+        real = (int (*)(const char *, int, ...))dlsym(RTLD_NEXT, "open64");
+    return real(path, flags, mode);
 }
 
 /* libcdio's mmc_read_cd(), with void pointers as above */

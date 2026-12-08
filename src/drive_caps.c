@@ -139,6 +139,15 @@ const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
         snprintf(buf, size, "not held: a disc image has no tray");
         return buf;
     }
+    if (state == CRIP_TRAY_LOCK_NO_WRITE_OPEN) {
+        if (rc_text)
+            snprintf(buf, size, "not held: opening the drive for writing failed (%s), "
+                     "so the lock was not sent", rc_text);
+        else
+            snprintf(buf, size, "not held: libcdio could not open the drive for writing, "
+                     "so the lock was not sent");
+        return buf;
+    }
     if (!rc_text)
         rc_text = "an error";
 

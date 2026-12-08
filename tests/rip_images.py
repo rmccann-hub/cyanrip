@@ -10299,6 +10299,14 @@ def sc_lock_tray():
       * held, then a refusal after the open (-l 9, exit 64), which comes
         before the header prints: released;
       * held, then SIGTERM's orderly stop (exit 143): released.
+    And .38's write open (our round 45 lap 1 S9, Platterpus's lap 2 S6), the
+    image taken for a Linux device by CRIP_TRAY_WRITE_OPEN:
+      * the write open succeeds: libcdio is asked for MMC_RDWR, then the lock
+        is sent and released as before;
+      * it fails, and cyanrip's own write open fails with EACCES: the line
+        names the reason, nothing is sent, and the rip goes on read-only;
+      * only libcdio's fails: the line says so, and nothing is sent;
+      * without the flag, the shim present: no write open is asked for.
     The release from atexit after libcdio's error exit is not reached here;
     a drive's own answer is the round's run's (a new *Needs a drive* row).
     """
@@ -10368,6 +10376,22 @@ def sc_lock_tray():
             preload=f"{shim}:{raisesig}")
     if not marker.exists():
         fail("lock_tray: sigterm: the signal shim never fired, so no stop was tested")
+
+    cue = str(WORK / "basic.cue")
+    shimmed("write_open", ["--lock-tray"], 0, 0,
+            ["open_am=MMC_RDWR", "prevent=1", "prevent=0"], held,
+            more={"CRIP_TRAY_WRITE_OPEN": "ok"})
+    shimmed("no_write_open", ["--lock-tray"], 0, 0,
+            ["open_am=MMC_RDWR", "write_open=refused"],
+            "Tray lock:      not held: opening the drive for writing failed "
+            "(Permission denied), so the lock was not sent",
+            more={"CRIP_TRAY_WRITE_OPEN": "fail", "CRIP_TRAY_WRITE_PATH": cue,
+                  "CRIP_TRAY_WRITE_ERRNO": str(errno.EACCES)})
+    shimmed("libcdio_write_open", ["--lock-tray"], 0, 0, ["open_am=MMC_RDWR"],
+            "Tray lock:      not held: libcdio could not open the drive for "
+            "writing, so the lock was not sent",
+            more={"CRIP_TRAY_WRITE_OPEN": "fail"})
+    shimmed("no_flag", [], 0, 0, [], None, more={"CRIP_TRAY_WRITE_OPEN": "ok"})
 
 
 def sc_p0_bad_sector():

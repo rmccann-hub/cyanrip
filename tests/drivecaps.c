@@ -220,6 +220,13 @@ int main(void)
                 "not held: libcdio returned \"driver operation not permitted\", with no sense data");
     expect_tray(CRIP_TRAY_LOCK_REFUSED, CRIP_SENSE_READ_NOT_ASKED, NULL, "driver I/O error",
                 "not held: libcdio returned \"driver I/O error\" (sense data not read on this platform)");
+    /* .38's write open under the flag (our round 45 lap 1 S9): its reason,
+     * and libcdio's failure when cyanrip's own open for writing succeeded */
+    expect_tray(CRIP_TRAY_LOCK_NO_WRITE_OPEN, CRIP_SENSE_READ_NONE, NULL, "Permission denied",
+                "not held: opening the drive for writing failed (Permission denied), "
+                "so the lock was not sent");
+    expect_tray(CRIP_TRAY_LOCK_NO_WRITE_OPEN, CRIP_SENSE_READ_NONE, NULL, NULL,
+                "not held: libcdio could not open the drive for writing, so the lock was not sent");
 
     /* `Drive speed:`, each form of our round 43 lap 1 S12 word for word.
      * The first is the BDR-209D's one descriptor, 1012 to 2469 kB/s, as
