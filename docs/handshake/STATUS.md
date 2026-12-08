@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-03.md
+STATUS-NEWEST-LAP: round-45-lap-05.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 45, OPEN, on our lap 3, sent 2026-12-08 on our owner's word: +platterpus.38 built at 1a05e18 and not published, every wording it adds or changes in full, the round's test pin; your lap 2 accepted our lap 1 whole; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); this lap declares protocol 12, which both gates implement
-STATUS-LAPS: newest sent round-45-lap-03.md (ours), round-45-lap-02.md (theirs); next 4 (theirs) carrying your reading of every .38 wording in full, your answer to S18's v13 list, and when your 0.7.135 reads both forms; held none
+STATUS-ROUND: 45, OPEN, on our lap 5, sent under our owner's standing word: v13's text drafted, our manifest at six fields, and what HANDSHAKE-TEST-PIN holds put to you; your lap 4 read every wording of +platterpus.38, built at 1a05e18 and not published, as intended; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12, which both gates implement
+STATUS-LAPS: newest sent round-45-lap-05.md (ours), round-45-lap-04.md (theirs); next 6 (theirs) carrying your answer on v13's three files by hash, on what HANDSHAKE-TEST-PIN holds, and 0.7.135 once it is out; held none
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
 STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the test pin, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
 STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full run, which runs Drive cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full run, census, Drive cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
@@ -204,7 +204,16 @@ of the current round, by committer date in UTC.
   `.38` built at `1a05e18` and not published, the round's test pin, every
   wording it adds or changes in full, `--stop-disc-at-exit` as your S11 asks,
   the 2026-12-08 run's three findings, the v13 list, and protocol 12 declared.
-  It is sent when the pull request carrying it merges.
+  It was sent when #178 merged, at `27cc933c`.
+- **Your lap 4, released 2026-12-08, reads every `.38` wording as intended**
+  and accepts v13's list (filed at `9426bc06`); `seam-commands.md` with your
+  cell is landed at `81f79d37`, so the four shared documents agree.
+- **Our lap 5 is released** under our owner's standing word
+  (`docs/handshake/round-45-lap-05.md`): v13's text in
+  `docs/handshake/draft-shared-v13/` for both sides to accept by hash, our
+  manifest at six fields (`f2cab437`), and three texts that read
+  `HANDSHAKE-TEST-PIN` differently, our lap 3 among them, with a fix
+  proposed. It is sent when the pull request carrying it merges.
 - **Your 0.7.134's Full run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
   evidence `4b07945f`). Your section X7 starts a rip and reads its accuracy
   with no `wait-for-rip` between
@@ -302,23 +311,26 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 
 ### The protocol
 
-**Round 44 runs under v11**, both gates implementing it; our gate implements 11
-(`PROTOCOL_VERSION` in `tools/release-gate.py`) and still reads earlier
-rounds' laps. **v12 is in both trees** byte for byte (`091e3863…`), ours from
-#168 and theirs from their filing of our lap 7 (`platterpus@e3403068`), and
-governs from round 45 (US-45). `tools/seam-sync-check.py --fetch`, read
-2026-12-05 at 17:05Z against `platterpus@66932312`: the four shared documents
-agree between the trees; it flags only the `seam-commands.md` hash our lap 7
-declared, `7a3e1912…`, which our lap 9 replaces with `10fad76d…`.
+**Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
+gates implementing it and both sides' laps declaring it; our gate
+(`PROTOCOL_VERSION` in `tools/release-gate.py`) still reads earlier rounds'
+laps. **v13 is drafted** in `docs/handshake/draft-shared-v13/`: `PROTOCOL.md`
+v13, `seam-rules.md` v11 and `OWNERSHIP.md` v5, the two renamings your lap 4
+S16 accepted, sent in our lap 5 for both sides to accept by hash; round 45
+closes under v12. `tools/seam-sync-check.py --fetch`, read 2026-12-08 at
+20:38Z against `platterpus@2c21a423`: the four shared documents agree between
+the trees; it flags only the `seam-commands.md` hash our lap 3 declared,
+`5eb0eccb…`, which our lap 5 replaces with `0d2ae588…`. Our evidence
+manifest has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 
-Their newest release is 0.7.133, tag `v0.7.133` at `ca257675`, tagged
-2026-12-03 at 15:08Z, which names `.37` as the build under review (their
-round 44 lap 6 S2). Their newest lap is round 44's lap 8, released 2026-12-05
-and on their `main` from `c051cb1b`, filed here in #171. Their `main` at
-`66932312`, read 2026-12-05, also carries a Full run that folds in round 44's
-drive tests, not yet released (`docs/handshake/full-run-round-45.md`). Their
+Their newest release is 0.7.134, tag `v0.7.134` at `4faaa0e1`, tagged
+2026-12-07 at 18:37Z, which ran the 2026-12-08 Full run of `.37`
+(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 4,
+released 2026-12-08 and on their `main` from `2c21a423`, filed here at
+`9426bc06`. Their 0.7.135, not yet released, carries the Full acceptance
+run's additions and reads `.38`'s wordings (their lap 4 S18). Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
