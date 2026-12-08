@@ -79,7 +79,7 @@ GitHub Actions. Each workflow, and what starts it:
 |---|---|---|---|---|
 | AcoustID | `https://api.acoustid.org/v2/submit` (src/acoustid.c) | yes | `-B` | fingerprints of an accurately ripped disc, sent only when --acoustid-key gives a user key and only in a build with libchromaprint |
 | Cover Art Archive | `https://coverartarchive.org/release` (src/coverart.c) | yes | `-U` | the release's cover art |
-| this fork's repository | `https://github.com/rmccann-hub/cyanrip` (src/cyanrip_main.c) | no | `none` | the literal in src/ is --help's address of the README (US-63), printed and never fetched |
+| GitHub repositories, named and never fetched | `https://github.com/cyanreg/cyanrip` (src/accurip.c)<br>`https://github.com/cyanreg/cyanrip` (src/acoustid.c)<br>`https://github.com/cyanreg/cyanrip` (src/coverart.c)<br>`https://github.com/cyanreg/cyanrip` (src/musicbrainz.c)<br>`https://github.com/rmccann-hub/cyanrip` (src/cyanrip_main.c) | no | `none` | this fork's, --help's address of the README (US-63); and upstream's, inside the User-Agent sent to the four services above (US-71) |
 | MusicBrainz | `https://musicbrainz.org/cdtoc/attach?toc=` (src/discid.c) | no | `-N` | the literal in src/ is the disc-submission link, printed and never fetched; lookups reach musicbrainz.org through libmusicbrainz5 |
 | AccurateRip database | `https://www.accuraterip.com/accuraterip` (src/accurip.c) | yes | `-A` | per-track checksums other rips of the disc produced, compared with this rip's |
 
