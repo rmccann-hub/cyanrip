@@ -115,9 +115,10 @@ static int crip_genopt_reading;
     "        The same without MusicBrainz, writing FLAC and MP3\n"              \
     "\n"
 #define GEN_OPT_HELP_GENERAL "General options"
-/* US-63: the README is not installed, so its address */
-#define GEN_OPT_HELP_FOOT "Naming schemes and the rest: see the README at " \
-                          "https://github.com/rmccann-hub/cyanrip"
+/* US-63: the README is not installed, so its address. --help's footer is
+ * printed unwrapped, as one value whose newline the log would escape, so it
+ * is one line short enough for 60 columns. */
+#define GEN_OPT_HELP_FOOT "More in the README: https://github.com/rmccann-hub/cyanrip"
 
 /* The terminal's width when stdout is one, else 80 (S26) */
 static int crip_help_width(void)

@@ -9882,8 +9882,11 @@ def sc_help_and_argument_forms():
         fail(f"help_and_argument_forms: --help opens {lines[:4]}, want {head}")
     if "    cyanrip -N -s 6 -o flac,mp3" not in lines:
         fail("help_and_argument_forms: --help lacks S26's second example")
-    if lines[-1] != "Naming schemes and the rest: see the README.":
-        fail(f"help_and_argument_forms: --help ends {lines[-1]!r}")
+    # US-63 (our round 45 lap 1 S20 (5)): the README's address, since no
+    # install carries it, in one line that fits 60 columns
+    foot = "More in the README: https://github.com/rmccann-hub/cyanrip"
+    if lines[-1] != foot:
+        fail(f"help_and_argument_forms: --help ends {lines[-1]!r}, want {foot!r}")
     if "General options:" not in lines:
         fail("help_and_argument_forms: -h and -v have no heading")
     if "(default: false)" in helptext:
