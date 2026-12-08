@@ -1,6 +1,6 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-02.md
+STATUS-NEWEST-LAP: round-45-lap-01.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 45, OPEN, on our lap 1, sent 2026-12-07 on our owner's word: it opens on +platterpus.37 at a815ed3 with your 0.7.133, builds +platterpus.38 and your release after 0.7.133 to do what round 44 found, and closes on one Full acceptance run of that pair, under our owner's override of R8 point 3 recorded in the lap (round 45 lap 1 S4, S40); our gate implements protocol 12 and declares 11 until yours says it implements 12
