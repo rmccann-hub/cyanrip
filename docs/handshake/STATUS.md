@@ -1,14 +1,13 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-01.md
-STATUS-NEWEST-LAP-STATE: sent
+STATUS-NEWEST-LAP: round-45-lap-03.md
+STATUS-NEWEST-LAP-STATE: held
 
-STATUS-ROUND: 45, OPEN, on our lap 1, sent 2026-12-07 on our owner's word: it opens on +platterpus.37 at a815ed3 with your 0.7.133, builds +platterpus.38 and your release after 0.7.133 to do what round 44 found, and closes on one Full acceptance run of that pair, under our owner's override of R8 point 3 recorded in the lap (round 45 lap 1 S4, S40); our gate implements protocol 12 and declares 11 until yours says it implements 12
-STATUS-LAPS: newest sent round-45-lap-01.md (ours), round-45-lap-02.md (theirs); next 3 (ours) carrying every +platterpus.38 wording in full, +platterpus.38 built and not published with its commit as the test pin, --stop-disc-at-exit as your S11 asks, and our lap's protocol 12; held none
+STATUS-ROUND: 45, OPEN, on our lap 3, published held: +platterpus.38 built at 0ecaaa2 and not published, every wording it adds or changes in full, the round's test pin; your lap 2 accepted our lap 1 whole; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); this lap declares protocol 12, which both gates implement
+STATUS-LAPS: newest sent round-45-lap-01.md (ours), round-45-lap-02.md (theirs); next 3 (ours) carrying +platterpus.38 built and its wordings in full, sent once our owner releases it, then 4 (theirs); held 3 carrying +platterpus.38 built, its wordings in full and the 2026-12-08 run's findings, published and not yet released for reading
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
 STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the test pin, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
 STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full run, which runs Drive cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full run, census, Drive cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
-STATUS-OPEN: track1-pregap-base us cannot, because no disc our owner has starts track 1 after LSN 0, by round 44's census of 2026-12-04 (docs/rig-2026-12-04b-census/), which closed docs/OPEN-ITEMS.md HW-11 as not testable here: track 1's Pregap length is counted from LBA 0, proposed in our round 32 lap 1 S13 and accepted in your lap 2 S10, released in +platterpus.23 at 891c79e, and run on no disc that can tell the two counts apart
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-26, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 38, drafted from 2026-10-19 to 2026-12-02, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
@@ -198,8 +197,14 @@ of the current round, by committer date in UTC.
   holds, the ATIP and your S17's measurements in the record, a time on each
   failed and C2 read) and asks your release after 0.7.133 to read it, with
   the Full acceptance run's nine remaining additions. Our gate implements
-  protocol 12. Your lap 2 is on your `main` (`d801ca55`), held for your
-  operator's word.
+  protocol 12. Your lap 2, released 2026-12-08, accepts it whole: the
+  schedule, the goal, every `.38` row, all ten run additions in your 0.7.135,
+  and your gate at protocol 12 (filed at `47514d05`).
+- **Our lap 3 is published held** (`docs/handshake/round-45-lap-03.md`):
+  `.38` built at `0ecaaa2` and not published, the round's test pin, every
+  wording it adds or changes in full, `--stop-disc-at-exit` as your S11 asks,
+  the 2026-12-08 run's three findings, the v13 list, and protocol 12 declared.
+  It is released on our owner's word.
 - **Your 0.7.134's Full run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
   evidence `4b07945f`). Your section X7 starts a rip and reads its accuracy
   with no `wait-for-rip` between
