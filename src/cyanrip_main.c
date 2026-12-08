@@ -4354,7 +4354,7 @@ static int cyanrip_run(int argc, char **argv)
     GEN_OPT_ONE(opts_list, bool,    read_c2, "", 0, 0, 0, 0, 0,
                 "Read each sector with its C2 error pointers, into --diagnostics");
     GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
-                "Hold the drive's tray shut from its open to cyanrip's exit");
+                "Ask the drive to hold its tray shut until exit (see Tray lock:)");
     GEN_OPT_ONE(opts_list, bool,    stop_disc_at_exit, "", 0, 0, 0, 0, 0,
                 "Ask the drive to stop the disc spinning as cyanrip exits");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
