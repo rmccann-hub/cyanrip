@@ -1059,3 +1059,19 @@ Record these rather than rediscovering them:
   bytes 6 and 7 (`crip_current_profile_parse()`, `src/drive_caps.c`;
   `tests/drivecaps.c`). The entry it closed is in
   `docs/history/KNOWN-ISSUES-2026-11-04.md`.
+- **libcdio's Linux driver leaks the name it makes up for a failed command
+  it has no name for.** When `CDROM_SEND_PACKET` fails, `run_mmc_cmd_linux()`
+  passes `mmc_cmd2str(opcode)` to `cdio_info()` (`lib/driver/gnu_linux.c:1263`
+  at 2.1.0, `:1305` at 2.2.0 and 2.3.0), which evaluates it at every log
+  level, and for an opcode outside its table `mmc_cmd2str()` returns
+  `strdup("Unknown 0x4d")`, which nothing frees (`lib/driver/mmc/mmc.c:254`
+  at 2.1.0, 2.2.0, 2.3.0 and `master` as read on 2026-12-08). LOG SENSE, 4Dh,
+  is outside the table. `.38` as first built asked it of every device, and the
+  sanitizer job's black-box sweep caught it on `-d /dev/null -I` and
+  `-d /dev/zero -I`: 26 bytes in 2 allocations, the open's two refusals.
+  Since the fix (`crip_read_drive_state()`, `src/cyanrip_main.c`), LOG SENSE
+  goes only to a device that answered INQUIRY, as the vendor query already
+  did, and its two record fields are null where it was not asked
+  (`sc_drive_state_at_exit`). Not measured: a drive that answers INQUIRY and
+  refuses LOG SENSE should fail the same ioctl and lose 13 bytes a refusal,
+  four a run at most, which changes no output. Not reported to libcdio.

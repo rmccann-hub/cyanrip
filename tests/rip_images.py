@@ -10457,6 +10457,11 @@ def sc_drive_state_at_exit():
       * `-I` as a drive: the ATIP, the log pages, the temperature and the
         power state asked at open, all four and page 2Ah and GET PERFORMANCE
         again at exit, each kept as not answered; no first audio read;
+      * LOG SENSE, which libcdio leaks a name for when it fails (KNOWN-ISSUES,
+        *Known external bugs*), sent only to a device that answered INQUIRY:
+        four times where the shim answers it, and never, its two fields null
+        at open and at exit, where nothing does, as on `/dev/null`; the
+        shim's list of the opcodes sent says so, whatever the record says;
       * with --stop-disc-at-exit: the stop sent last, and its refusal worded
         as `Tray lock:`'s, with no sense, in the log and the record;
       * on a plain image: drive_declared null, and the stop not sent;
@@ -10476,9 +10481,12 @@ def sc_drive_state_at_exit():
     def run(tag, args, drive=True, preload=None, more=None):
         rec = WORK / f"exit_state_{tag}.json"
         rec.unlink(missing_ok=True)
+        sent = WORK / f"exit_state_{tag}.mmc"
+        sent.unlink(missing_ok=True)
         env = dict(os.environ, ASAN_OPTIONS=asan)
         if drive:
-            env.update(LD_PRELOAD=preload or cap, CRIP_IMAGE_AS_DRIVE="1")
+            env.update(LD_PRELOAD=preload or cap, CRIP_IMAGE_AS_DRIVE="1",
+                       CRIP_IMAGE_MMC_OUT=str(sent))
         env.update(more or {})
         try:
             ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
@@ -10494,10 +10502,40 @@ def sc_drive_state_at_exit():
     refused = re.compile(r'^Disc stop:      sent at exit; libcdio returned "[^"]+", '
                          r'with no sense data$')
 
-    ec, stop, rec = run("asdrive", ["-I", "--stop-disc-at-exit"])
+    def opcodes(tag):
+        path = WORK / f"exit_state_{tag}.mmc"
+        return path.read_text(encoding="ascii").split() if path.exists() else []
+
+    # No INQUIRY answer, as /dev/null gives: LOG SENSE is not sent
+    ec, stop, rec = run("asdrive_noinquiry", ["-I"])
     dd = rec.get("drive_declared") or {}
+    sent = opcodes("asdrive_noinquiry")
+    if ec != 0 or "12" not in sent or "4a" not in sent or "4d" in sent:
+        fail(f"drive_state_at_exit: with INQUIRY not answered, exited {ec} having "
+             f"sent {sent!r}; want INQUIRY and GET EVENT STATUS and no LOG SENSE")
+    if (dd.get("inquiry") or {}).get("answered") is not False:
+        fail(f"drive_state_at_exit: the shim answered INQUIRY unasked: {dd.get('inquiry')!r}")
+    for key in ("log_pages_supported", "temperature"):
+        if dd.get(key) != {"at_open": None, "at_exit": None}:
+            fail(f"drive_state_at_exit: with INQUIRY not answered, {key} is "
+                 f"{dd.get(key)!r}, want not asked at open or at exit")
+    if dd.get("power_state") != {"at_open": dict(not_answered, status=None),
+                                 "at_exit": dict(not_answered, status=None)}:
+        fail(f"drive_state_at_exit: with INQUIRY not answered, power_state is "
+             f"{dd.get('power_state')!r}, want asked and not answered")
+
+    ec, stop, rec = run("asdrive", ["-I", "--stop-disc-at-exit"],
+                        more={"CRIP_IMAGE_INQUIRY": "1"})
+    dd = rec.get("drive_declared") or {}
+    sent = opcodes("asdrive")
     if ec != 0 or len(stop) != 1 or not refused.match(stop[0]):
         fail(f"drive_state_at_exit: -I as a drive exited {ec} with {stop}")
+    if (dd.get("inquiry") or {}).get("answered") is not True:
+        fail(f"drive_state_at_exit: the shim's INQUIRY answer was not taken: "
+             f"{dd.get('inquiry')!r}")
+    if sent.count("4d") != 4 or sent.count("4a") != 2 or sent[-1:] != ["1b"]:
+        fail(f"drive_state_at_exit: with INQUIRY answered, sent {sent!r}; want "
+             f"LOG SENSE four times, GET EVENT STATUS twice, START STOP UNIT last")
     if dd.get("atip") != dict(not_answered, disc_type=None, lead_in_start=None,
                               last_lead_out_start=None):
         fail(f"drive_state_at_exit: the ATIP is {dd.get('atip')!r}")

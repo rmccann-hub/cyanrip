@@ -49,6 +49,13 @@
  *                       where only a drive is checked: with the ISRC bit
  *                       above, `Offset is unset!` and its hint (our round 44
  *                       lap 3 S21), which no image otherwise reaches
+ *   CRIP_IMAGE_INQUIRY  answer an MMC INQUIRY sent to an image as a CD-ROM
+ *                       device's, so the commands asked only of a device
+ *                       that answered it are sent; every other command is
+ *                       left to the image driver, which cannot run it
+ *   CRIP_IMAGE_MMC_OUT  a file each MMC command sent to an image is appended
+ *                       to, its opcode as two hex digits on a line: what was
+ *                       sent, whatever the record says was asked
  */
 
 #define _GNU_SOURCE
@@ -60,6 +67,7 @@
 #include <unistd.h>
 
 #include <cdio/cdio.h>
+#include <cdio/mmc.h>
 
 /* libcdio's own answer, for this shim's checks, whatever it answers cyanrip */
 static driver_id_t real_driver_id(const CdIo_t *p_cdio)
@@ -265,4 +273,59 @@ unsigned char cdio_cddap_tracks(void *d)
     if (!real)
         real = (unsigned char (*)(void *))dlsym(RTLD_NEXT, "cdio_cddap_tracks");
     return real(d);
+}
+
+/* CRIP_IMAGE_INQUIRY and CRIP_IMAGE_MMC_OUT (above), for an image driver
+ * only. The INQUIRY answer: peripheral device type 05h, removable, version
+ * 0, response format 2, additional length 31, and a vendor, product and
+ * revision no drive_caps.h row names. */
+driver_return_code_t mmc_run_cmd(const CdIo_t *p_cdio, unsigned int i_timeout_ms,
+                                 const mmc_cdb_t *p_cdb,
+                                 cdio_mmc_direction_t e_direction,
+                                 unsigned int i_buf, void *p_buf)
+{
+    static driver_return_code_t (*real)(const CdIo_t *, unsigned int,
+                                        const mmc_cdb_t *, cdio_mmc_direction_t,
+                                        unsigned int, void *);
+    if (!real)
+        real = (driver_return_code_t (*)(const CdIo_t *, unsigned int,
+                                         const mmc_cdb_t *, cdio_mmc_direction_t,
+                                         unsigned int, void *))
+               dlsym(RTLD_NEXT, "mmc_run_cmd");
+    switch (real_driver_id(p_cdio)) {
+    case DRIVER_BINCUE:
+    case DRIVER_NRG:
+    case DRIVER_CDRDAO:
+        break;
+    default:
+        return real(p_cdio, i_timeout_ms, p_cdb, e_direction, i_buf, p_buf);
+    }
+
+    const char *out = getenv("CRIP_IMAGE_MMC_OUT");
+    if (out && p_cdb) {
+        int fd = open(out, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (fd >= 0) {
+            static const char hex[] = "0123456789abcdef";
+            const char line[3] = { hex[p_cdb->field[0] >> 4],
+                                   hex[p_cdb->field[0] & 0xf], '\n' };
+            if (write(fd, line, sizeof(line)) < 0) {
+                /* the list is evidence, not a requirement */
+            }
+            close(fd);
+        }
+    }
+
+    if (getenv("CRIP_IMAGE_INQUIRY") && p_cdb && p_buf &&
+        p_cdb->field[0] == CDIO_MMC_GPCMD_INQUIRY) {
+        static const uint8_t answer[36] = {
+            0x05, 0x80, 0x00, 0x02, 31, 0, 0, 0,
+            'C', 'R', 'I', 'P', 'T', 'E', 'S', 'T',
+            'I', 'M', 'A', 'G', 'E', ' ', 'A', 'S', ' ', 'D', 'R', 'I', 'V', 'E',
+            ' ', ' ', '0', '0', '0', '1',
+        };
+        memset(p_buf, 0, i_buf);
+        memcpy(p_buf, answer, i_buf < sizeof(answer) ? i_buf : sizeof(answer));
+        return DRIVER_OP_SUCCESS;
+    }
+    return real(p_cdio, i_timeout_ms, p_cdb, e_direction, i_buf, p_buf);
 }

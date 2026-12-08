@@ -757,7 +757,15 @@ static void crip_reply_ask(cyanrip_ctx *ctx, CripReply *r, enum CripReplyKind ki
  * Supported Log Pages (00h) and Temperature (0Dh) pages, current cumulative
  * values, and GET EVENT STATUS NOTIFICATION's power management class,
  * polled, into slot `at` of each: 0 at open, 1 at exit. Read-only; a drive
- * that refuses one is kept as not answered. */
+ * that refuses one is kept as not answered.
+ *
+ * LOG SENSE goes only to a device that answered INQUIRY, as the vendor query
+ * below does, and is otherwise not asked: its record fields are then null.
+ * libcdio's Linux driver names a failed command for its info log with
+ * mmc_cmd2str(), which strdup()s a name for an opcode outside its table and
+ * nobody frees it (KNOWN-ISSUES.md, *Known external bugs*). LOG SENSE, 4Dh,
+ * is outside it; GET EVENT STATUS NOTIFICATION is inside. `-d /dev/null -I`
+ * under AddressSanitizer is where the leak showed, 13 bytes a refusal. */
 #define CRIP_ATIP_ALLOC  64
 #define CRIP_LOG_ALLOC   252
 #define CRIP_EVENT_ALLOC 8
@@ -769,10 +777,12 @@ static void crip_read_drive_state(cyanrip_ctx *ctx, int at)
                                 CRIP_LOG_ALLOC >> 8, CRIP_LOG_ALLOC & 0xff, 0 };
     const uint8_t power[10] = { 0x4a, 0x01, 0, 0, 0x04, 0, 0,
                                 CRIP_EVENT_ALLOC >> 8, CRIP_EVENT_ALLOC & 0xff, 0 };
-    crip_reply_ask(ctx, &ctx->drive_log_pages[at], CRIP_REPLY_LOG_SENSE, pages,
-                   sizeof(pages), CRIP_LOG_ALLOC);
-    crip_reply_ask(ctx, &ctx->drive_temperature[at], CRIP_REPLY_LOG_SENSE, temp,
-                   sizeof(temp), CRIP_LOG_ALLOC);
+    if (ctx->drive_inquiry.answered) {
+        crip_reply_ask(ctx, &ctx->drive_log_pages[at], CRIP_REPLY_LOG_SENSE,
+                       pages, sizeof(pages), CRIP_LOG_ALLOC);
+        crip_reply_ask(ctx, &ctx->drive_temperature[at], CRIP_REPLY_LOG_SENSE,
+                       temp, sizeof(temp), CRIP_LOG_ALLOC);
+    }
     crip_reply_ask(ctx, &ctx->drive_power[at], CRIP_REPLY_TOC, power,
                    sizeof(power), CRIP_EVENT_ALLOC);
 }
