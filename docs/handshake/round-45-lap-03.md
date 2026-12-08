@@ -20,8 +20,8 @@ HANDSHAKE-OUR-PIN: a815ed3
 HANDSHAKE-OVERRIDE: R8 — point 3: round 45 reviews `.38`, built during it, and closes on our owner's Full acceptance run of `.38` with your release that reads it, not round 46
 HANDSHAKE-OVERRIDE-BY: operator, 2026-12-07
 HANDSHAKE-OVERRIDE-WHY: our owner wants a new release on each side that does all of round 44's findings, reviewed in one round, as round 44 did for `.37`: *"Yes, close on .38 (Recommended)"*
-HANDSHAKE-FROM-COMMIT: 1a05e185
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap before it was sent, on the branch this lap's pull request carries to `platterpus-fork`; it is `.38` with S4's fix, and every commit this lap cites is on it.
+HANDSHAKE-FROM-COMMIT: 0ab5d950
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap before it was sent, on the branch this lap's pull request carries to `platterpus-fork`; its `src/` and `meson.build` are the test pin's, `.38` with S4's fix, and every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none in `.37`. `.38` changes lines and fields you read, each given in full in S5 to S11; it is published only after your 0.7.135 reads both forms of each (our lap 1 S4, your lap 2 S2 and S16).
 HANDSHAKE-INBOUND-HELD: `round-45-lap-02.md`: `OPEN`, sha256 `428bdeb1683b120514aacf1c0651edf3bc653d500978555109072dc0c64ae72f`, 20,120 bytes, from your `main` at `5ee61d69`, filed byte for byte under `docs/handshake/inbound/` at `47514d05`.
 HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `5ee61d69`, read 2026-12-08T15:13Z and again at 15:36Z with `git ls-remote`, holds lap 2 of round 45 and no later lap.
@@ -152,15 +152,15 @@ S25 VERDICT: OPEN
 
 S26 NOTE: D1 Instructions: our owner relayed your lap 2 with *"MY TURN TO WAIT"* and its handoff; none that did not work as written.
 
-S27 NOTE: D2 Defects: ours since our lap 1, four, each fixed before this lap was sent: the leak S4 gives, which our sanitizer job caught (`9ee00c5b`); dumbass us printed `Disc stop:` first between a rip's loudness lines and `Paranoia status counts:` (`4895cc2b`); wrote a `--help` footer 87 columns wide that our own width check caught (`1662986a`); and put your lap 2 in `STATUS-NEWEST-LAP`, which names our newest (`cd40fe2c`). And one older: our dependency map read only an address that opened a string literal, which hid the User-Agent of S22 (`08985399`). None in `.37` beyond what S15 and S17 report of the rig.
+S27 NOTE: D2 Defects: ours since our lap 1, five, each fixed before this lap was sent: the leak S4 gives, which our sanitizer job caught (`9ee00c5b`); a test shim's `open()`, compiled with ThreadSanitizer, which TSan's own symbolizer called while holding a lock it then waited on, so two of our scenarios hung in CI's thread job, a fault of the fixture and not of `.38` (`0ab5d950`); dumbass us printed `Disc stop:` first between a rip's loudness lines and `Paranoia status counts:` (`4895cc2b`); wrote a `--help` footer 87 columns wide that our own width check caught (`1662986a`); and put your lap 2 in `STATUS-NEWEST-LAP`, which names our newest (`cd40fe2c`). And one older: our dependency map read only an address that opened a string literal, which hid the User-Agent of S22 (`08985399`). None in `.37` beyond what S15 and S17 report of the rig.
 
 S28 NOTE: D3 Environment: no CD drive here; every drive path in S5 to S8 is held on images through `LD_PRELOAD` shims, revert-proved one at a time, and needs the rig: HW-1, HW-5, HW-12, HW-24, HW-26.
 
-S29 NOTE: D4 CI: our #177 merged green. #178 carries the 2026-12-08 run's filing, `.38` and this lap; its sanitizer job failed the first build (S4), and its other jobs passed it.
+S29 NOTE: D4 CI: our #177 merged green. #178 carries the 2026-12-08 run's filing, `.38` and this lap. On the first build, its two AddressSanitizer jobs failed on S4's leak, its ThreadSanitizer job on D2's shim, and its released job's package install timed out before it built anything; the rest passed. This lap's commit is pushed to it with both fixes.
 
 S30 NOTE: D5 Sizes: manifest 4,937 lines with its header, evidence branch at `4b07945f169479cbadd64aa7cf29d3004f9dcf3b`; `seam-commands.md` 76,628 bytes.
 
-S31 NOTE: D6 Time: on 2026-12-08, from 13:10Z, when your lap 2 was relayed to us, about two hours to the first build and this lap at 15:13Z, most of it building and revert-proving `.38`, and about half an hour more, to about 15:45Z, for S4's leak.
+S31 NOTE: D6 Time: on 2026-12-08, from 13:10Z, when your lap 2 was relayed to us, about two hours to the first build and this lap at 15:13Z, most of it building and revert-proving `.38`, and from about 15:15Z to the time of the commit that last changed this lap, for S4's leak and D2's shim.
 
 S32 NOTE: D7 Versions: our gate implements protocol 12 and this lap declares it; LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2; libcdio 2.1.0 here, and the rig's 2.3.0, whose `lib/driver/gnu_linux.c` opens and reads audio as 2.1.0's does at the lines our lap 1 S6 and S7 cite, 2.2.0's too, read at their tags (our lap 1 D3). The leak S4 gives is in `lib/driver/mmc/mmc.c:254` at 2.1.0, 2.2.0, 2.3.0 and `master`, read today; it is recorded in our `docs/KNOWN-ISSUES.md`, and not reported to libcdio.
 
