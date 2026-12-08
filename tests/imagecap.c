@@ -38,6 +38,12 @@
  *                       thirteen zeros, or "" for an empty one; see below
  *   CRIP_IMAGE_MCN_OUT  a file to create when it does, as CRIP_IMAGE_CAP_OUT
  *   CRIP_INVALID_END_LSN  a track whose end libcdio cannot place; see below
+ *   CRIP_FAIL_CDDA      fail one call of libcdio-paranoia's set-up, as a
+ *                       drive with no readable disc can: `open` makes
+ *                       cdio_cddap_open() return -1, `paranoia` makes
+ *                       cdio_paranoia_init() return NULL, and `tracks` makes
+ *                       cdio_cddap_tracks() count none, so each refusal and
+ *                       its next step (US-62) is reached on an image
  *   CRIP_IMAGE_AS_DRIVE  answer cdio_get_driver_id() for an image as Linux's
  *                       drive driver, so cyanrip takes the image for a drive
  *                       where only a drive is checked: with the ISRC bit
@@ -218,4 +224,45 @@ lsn_t cdio_get_track_last_lsn(const CdIo_t *p_cdio, track_t i_track)
     if (!real)
         real = (lsn_t (*)(const CdIo_t *, track_t))dlsym(RTLD_NEXT, "cdio_get_track_last_lsn");
     return real(p_cdio, i_track);
+}
+
+/* CRIP_FAIL_CDDA (above). libcdio-paranoia's types are not needed to answer,
+ * so its drive is a void pointer, and track_t is libcdio's uint8_t. */
+static int fail_cdda(const char *which)
+{
+    const char *v = getenv("CRIP_FAIL_CDDA");
+    return v && !strcmp(v, which);
+}
+
+int cdio_cddap_open(void *d);
+int cdio_cddap_open(void *d)
+{
+    static int (*real)(void *);
+    if (fail_cdda("open"))
+        return -1;
+    if (!real)
+        real = (int (*)(void *))dlsym(RTLD_NEXT, "cdio_cddap_open");
+    return real(d);
+}
+
+void *cdio_paranoia_init(void *d);
+void *cdio_paranoia_init(void *d)
+{
+    static void *(*real)(void *);
+    if (fail_cdda("paranoia"))
+        return NULL;
+    if (!real)
+        real = (void *(*)(void *))dlsym(RTLD_NEXT, "cdio_paranoia_init");
+    return real(d);
+}
+
+unsigned char cdio_cddap_tracks(void *d);
+unsigned char cdio_cddap_tracks(void *d)
+{
+    static unsigned char (*real)(void *);
+    if (fail_cdda("tracks"))
+        return 0;
+    if (!real)
+        real = (unsigned char (*)(void *))dlsym(RTLD_NEXT, "cdio_cddap_tracks");
+    return real(d);
 }

@@ -10548,6 +10548,59 @@ def sc_drive_state_at_exit():
              f"{(rec.get('drive_declared') or {}).get('declared_at_exit', 'absent')!r}")
 
 
+def sc_refusal_next_steps():
+    """FIVE REFUSALS NOW SAY WHAT TO DO NEXT (US-62).
+
+    Our round 45 lap 1 S20 (4), accepted in Platterpus's lap 2 S15 and S17,
+    whose readers match each line by its text from its start and allow what
+    follows it, on the line or after it. So the text stays and the next
+    step follows: -T's and -p's refusals list their values and end as the
+    parser's own do, on the line; the three of the drive's set-up, which
+    tests/imagecap.c reaches on an image by failing libcdio-paranoia's
+    call, keep their line and print the step on the next, each line whole
+    and in order, with the exit each had.
+    """
+    for args, want in (
+            (["-T", "bogus"], "Invalid sanitation method bogus (simple, os_simple, "
+                              "unicode or os_unicode). See cyanrip --help."),
+            (["-p", "1=bogus"], "Invalid pregap action bogus (default, drop, merge "
+                                "or track). See cyanrip --help.")):
+        ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", *args)
+        if ec != 64 or want not in out.splitlines():
+            fail(f"refusal_next_steps: {args} exits {ec} without {want!r}: "
+                 f"{out.splitlines()[-2:]!r}")
+
+    needs_preload_shim("refusal_next_steps")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"refusal_next_steps: the shim was not built or not passed ({cap!r})")
+        return
+    steps = {
+        "open": ("Unable to open device!",
+                 "libcdio-paranoia could not open the disc for reading: check that a "
+                 "disc is in the drive and has finished loading, then run cyanrip again."),
+        "paranoia": ("Unable to init paranoia!",
+                     "libcdio-paranoia could not be set up to read this disc: run "
+                     "cyanrip again, and if this repeats, try the disc in another drive."),
+        "tracks": ("Invalid number of tracks: 0!",
+                   "An audio CD lists 1 to 99 tracks: check that the disc is an audio "
+                   "CD and has finished loading, then run cyanrip again."),
+    }
+    env = dict(os.environ, LD_PRELOAD=cap,
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    for which, (line, step) in steps.items():
+        env["CRIP_FAIL_CDDA"] = which
+        ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-I", env=env)
+        lines = out.splitlines()
+        at = [i for i, ln in enumerate(lines) if ln == line]
+        if len(at) != 1 or lines[at[0] + 1:at[0] + 2] != [step] or ec != 74:
+            fail(f"refusal_next_steps: {which}: exit {ec}, and the lines are "
+                 f"{lines[at[0]:at[0] + 2] if at else lines[-3:]!r}, want "
+                 f"{[line, step]!r}")
+        else:
+            note(f"refusal_next_steps: {which}: exit {ec}, {line!r} and its step")
+
+
 def sc_p0_bad_sector():
     """WITH PARANOIA DISABLED, ONE UNREADABLE SECTOR NO LONGER HANGS THE RIP.
 

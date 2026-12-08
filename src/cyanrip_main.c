@@ -963,6 +963,11 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     crip_stall_wait_end();
     if (ret < 0) {
         cyanrip_log(ctx, 0, "Unable to open device!\n");
+        /* US-62 (our round 45 lap 1 S20 (4), Platterpus's lap 2 S15): the
+         * next step on a line of its own, the line above unchanged */
+        cyanrip_log(ctx, 0, "libcdio-paranoia could not open the disc for reading: "
+                    "check that a disc is in the drive and has finished loading, "
+                    "then run cyanrip again.\n");
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
@@ -1019,6 +1024,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     crip_stall_wait_end();
     if (!ctx->paranoia) {
         cyanrip_log(ctx, 0, "Unable to init paranoia!\n");
+        /* US-62, as "Unable to open device!" above */
+        cyanrip_log(ctx, 0, "libcdio-paranoia could not be set up to read this disc: "
+                    "run cyanrip again, and if this repeats, try the disc in "
+                    "another drive.\n");
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
@@ -1098,6 +1107,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     ctx->nb_tracks = ctx->nb_cd_tracks = cdio_cddap_tracks(ctx->drive);
     if ((ctx->nb_tracks < 1) || (ctx->nb_tracks > CDIO_CD_MAX_TRACKS)) {
         cyanrip_log(ctx, 0, "Invalid number of tracks: %i!\n", ctx->nb_tracks);
+        /* US-62, as "Unable to open device!" above */
+        cyanrip_log(ctx, 0, "An audio CD lists 1 to 99 tracks: check that the disc "
+                    "is an audio CD and has finished loading, then run cyanrip "
+                    "again.\n");
         ctx->nb_tracks = 0;
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
@@ -4656,7 +4669,10 @@ static int cyanrip_run(int argc, char **argv)
         else if (!strcmp(sanitize, "unicode"))    settings.sanitize_method = CRIP_SANITIZE_UNICODE;
         else if (!strcmp(sanitize, "os_unicode")) settings.sanitize_method = CRIP_SANITIZE_OS_UNICODE;
         else {
-            cyanrip_log(ctx, 0, "Invalid sanitation method %s\n", sanitize);
+            /* US-62 (our round 45 lap 1 S20 (4)): the values and the
+             * parser's own ending, after the text Platterpus matches */
+            cyanrip_log(ctx, 0, "Invalid sanitation method %s (simple, os_simple, "
+                        "unicode or os_unicode)." GEN_OPT_ERROR_TAIL "\n", sanitize);
             return CRIP_EXIT_USAGE;
         }
     }
@@ -4822,7 +4838,9 @@ static int cyanrip_run(int argc, char **argv)
         else if (!strncmp(p, "merge",   strlen("merge")))   act = CYANRIP_PREGAP_MERGE;
         else if (!strncmp(p, "track",   strlen("track")))   act = CYANRIP_PREGAP_TRACK;
         else {
-            cyanrip_log(ctx, 0, "Invalid pregap action %s\n", p);
+            /* US-62, as -T's above */
+            cyanrip_log(ctx, 0, "Invalid pregap action %s (default, drop, merge "
+                        "or track)." GEN_OPT_ERROR_TAIL "\n", p);
             return CRIP_EXIT_USAGE;
         }
         settings.pregap_action[idx - 1] = act;
