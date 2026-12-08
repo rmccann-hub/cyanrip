@@ -22,7 +22,7 @@
       "type": "application",
       "bom-ref": "cyanrip",
       "name": "cyanrip",
-      "version": "0.9.4-rc3+platterpus.37",
+      "version": "0.9.4-rc3+platterpus.38",
       "description": "CD ripper; the Platterpus fork of cyanreg/cyanrip",
       "licenses": [
         {
@@ -1315,6 +1315,30 @@
       ]
     },
     {
+      "bom-ref": "svc:github.com",
+      "name": "this fork's repository",
+      "endpoints": [
+        "https://github.com/rmccann-hub/cyanrip"
+      ],
+      "authenticated": false,
+      "x-trust-boundary": true,
+      "description": "the literal in src/ is --help's address of the README (US-63), printed and never fetched",
+      "properties": [
+        {
+          "name": "cyanrip-fork:fetched-by-cyanrip",
+          "value": "no"
+        },
+        {
+          "name": "cyanrip-fork:disabled-by",
+          "value": "none"
+        },
+        {
+          "name": "cyanrip-fork:named-in",
+          "value": "src/cyanrip_main.c"
+        }
+      ]
+    },
+    {
       "bom-ref": "svc:musicbrainz.org",
       "name": "MusicBrainz",
       "endpoints": [
@@ -1381,6 +1405,7 @@
         "lib:libchromaprint",
         "svc:api.acoustid.org",
         "svc:coverartarchive.org",
+        "svc:github.com",
         "svc:musicbrainz.org",
         "svc:www.accuraterip.com"
       ]
@@ -1434,5 +1459,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:cee33ef2-d682-5d35-b48f-b44b1dacb519"
+  "serialNumber": "urn:uuid:b3e2f7c4-3c4e-5a9e-8b7a-712d83b293b9"
 }

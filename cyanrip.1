@@ -70,7 +70,10 @@ Print no progress line while reading; every other line as before
 Read each sector with its C2 error pointers, into \-\-diagnostics
 .TP
 .B \-\-lock\-tray
-Hold the drive's tray shut from its open to cyanrip's exit
+Ask the drive to hold its tray shut until exit (see Tray lock:)
+.TP
+.B \-\-stop\-disc\-at\-exit
+Ask the drive to stop the disc spinning as cyanrip exits
 .TP
 .B \-\-keep\-every\-read
 Save each distinct \-Z read, the kept one too, as WAV here
@@ -182,8 +185,53 @@ Find drive offset (requires a disc with an AccurateRip entry)
 .TP
 .BR \-\-verify\-log ", " \-Y
 Verify a rip log's FUN512 checksum
+.SH EXIT STATUS
+.TP
+.B 0
+the run ended without a failure or a counted error
+.TP
+.B 1
+every failure no class below names
+.TP
+.B 64
+an argument refused, or a flag this build lacks (EX_USAGE)
+.TP
+.B 74
+the disc or drive failed: no device, unopenable, TOC unreadable, medium changed (EX_IOERR)
+.TP
+.B 128 + N
+a run stopped by signal N, after its log and footer were written
+.PP
+With
+.BR \-\-verify\-log :
+.TP
+.B 0
+footer present and matching
+.TP
+.B 2
+footer present, does not match: modified
+.TP
+.B 3
+no footer: incomplete, NOT a tamper claim
+.TP
+.B 4
+footer present, content after it: modified
+.TP
+.B 5
+unreadable: no verdict was reached
+.SH ENVIRONMENT
+.TP
+.B CYANRIP_ACOUSTID_KEY
+the AcoustID user API key, as \-\-acoustid\-key takes it, to submit fingerprints of verified rips; kept out of the process list.
+.TP
+.B NO_COLOR
+set and not empty, as no\-color.org defines it, no QR code of a submission URL is drawn, since it is drawn in colour; the URL is printed either way.
+.TP
+.B TERM
+set to dumb, no QR code is drawn, as for NO_COLOR.
 .SH SEE ALSO
 The README, and
 .IR PROVIDER\-CONTRACT.md ,
-the generated description of the log and the command line, both in
-cyanrip's source.
+the generated description of the log and the command line, both at
+.UR https://github.com/rmccann\-hub/cyanrip
+.UE .
