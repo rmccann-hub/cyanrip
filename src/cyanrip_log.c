@@ -1745,6 +1745,10 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
     print_encode_failure_summary(ctx);
 
     print_stall_summary(ctx);
+    /* --stop-disc-at-exit (.38): what the stop came to, in this block, whose
+     * labels it aligns with; set by crip_stop_disc_at_exit() just before */
+    if (ctx->stop_disc_line[0])
+        cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
 
     /* State plainly whether the rip ran to completion. Without this a rip
      * stopped part way through is only distinguishable from a whole one by

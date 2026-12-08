@@ -10471,6 +10471,7 @@ def sc_drive_state_at_exit():
         fail(f"drive_state_at_exit: a shim was not built or not passed ({cap!r}, {raisesig!r})")
         return
     asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    texts = {}
 
     def run(tag, args, drive=True, preload=None, more=None):
         rec = WORK / f"exit_state_{tag}.json"
@@ -10486,6 +10487,7 @@ def sc_drive_state_at_exit():
             fail(f"drive_state_at_exit: {tag}: did not return")
             return None, [], {}
         stop = [ln for ln in text.splitlines() if ln.startswith("Disc stop:")]
+        texts[tag] = text
         return ec, stop, (json.loads(rec.read_text(encoding="utf-8")) if rec.exists() else {})
 
     not_answered = {"answered": False, "length": None, "truncated": None, "bytes": None}
@@ -10549,6 +10551,13 @@ def sc_drive_state_at_exit():
         fail(f"drive_state_at_exit: stopped by SIGTERM, exited {ec} with {stop}; "
              f"declared_at_exit "
              f"{(rec.get('drive_declared') or {}).get('declared_at_exit', 'absent')!r}")
+    # A rip's line is in its closing block, after `Read stalls:`, whose
+    # labels it aligns with; -I's is its last line before the footer
+    lines = texts.get("sigterm", "").splitlines()
+    at = [i for i, ln in enumerate(lines) if ln.startswith("Disc stop:")]
+    if len(at) != 1 or not lines[at[0] - 1].startswith("Read stalls:"):
+        fail(f"drive_state_at_exit: a rip's Disc stop: does not follow Read stalls: "
+             f"{lines[at[0] - 1:at[0] + 1] if at else lines[-6:]!r}")
 
 
 def sc_refusal_next_steps():

@@ -786,6 +786,7 @@ typedef struct cyanrip_ctx {
     enum CripSenseRead stop_disc_sense_read;
     uint8_t stop_disc_sense[CRIP_SENSE_MAX];
     int stop_disc_sense_len;
+    char stop_disc_line[192]; /* `Disc stop:`'s value, "" until it is known */
 
     /* Metadata */
     AVDictionary *meta;

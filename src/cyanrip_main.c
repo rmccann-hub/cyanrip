@@ -393,10 +393,15 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
 #endif
         }
     }
-    cyanrip_log(ctx, 0, "Disc stop:      %s\n",
-                crip_stop_disc_text(text, sizeof(text), state, ctx->stop_disc_sense_read,
-                                    ctx->stop_disc_sense, ctx->stop_disc_sense_len,
-                                    ctx->stop_disc_rc_text));
+    /* A rip's line goes in its closing block, after `Read stalls:`, which
+     * cyanrip_log_finish_report() prints; -I has no closing block, so its
+     * line is printed here, last before the footer */
+    snprintf(ctx->stop_disc_line, sizeof(ctx->stop_disc_line), "%s",
+             crip_stop_disc_text(text, sizeof(text), state, ctx->stop_disc_sense_read,
+                                 ctx->stop_disc_sense, ctx->stop_disc_sense_len,
+                                 ctx->stop_disc_rc_text));
+    if (ctx->settings.print_info_only)
+        cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
 }
 
 /* F1, OUR ROUND 44 LAP 3 S20: A CAUSE AND A NEXT STEP AFTER A FAILED OPEN.
