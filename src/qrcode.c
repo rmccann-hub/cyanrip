@@ -122,7 +122,13 @@ static void qr_put_utf8(AVBPrint *buf, uint32_t cp)
 /* The code is drawn in 256-colour escapes, so a reader who has asked for no
  * colour (NO_COLOR, set and not empty, as no-color.org defines it) or whose
  * terminal is `dumb` gets none of it; the URL is printed above it either way
- * (the UX review of 2026-11-17, F13). */
+ * (the UX review of 2026-11-17, F13).
+ *
+ * ENV NO_COLOR: set and not empty, as no-color.org defines it, no QR code of
+ * a submission URL is drawn, since it is drawn in colour; the URL is printed
+ * either way.
+ *
+ * ENV TERM: set to dumb, no QR code is drawn, as for NO_COLOR. */
 #ifdef HAVE_QRENCODE
 static int crip_colour_wanted(void)
 {

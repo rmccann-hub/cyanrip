@@ -115,7 +115,9 @@ static int crip_genopt_reading;
     "        The same without MusicBrainz, writing FLAC and MP3\n"              \
     "\n"
 #define GEN_OPT_HELP_GENERAL "General options"
-#define GEN_OPT_HELP_FOOT "Naming schemes and the rest: see the README."
+/* US-63: the README is not installed, so its address */
+#define GEN_OPT_HELP_FOOT "Naming schemes and the rest: see the README at " \
+                          "https://github.com/rmccann-hub/cyanrip"
 
 /* The terminal's width when stdout is one, else 80 (S26) */
 static int crip_help_width(void)
@@ -4065,7 +4067,11 @@ static void record_invocation(int argc, char **argv, int stop, const char *key)
 }
 
 /* CYANRIP_ACOUSTID_KEY, without a trailing space or line break, which a file
- * read into it can leave and which no key has; NULL when unset or empty */
+ * read into it can leave and which no key has; NULL when unset or empty.
+ *
+ * ENV CYANRIP_ACOUSTID_KEY: the AcoustID user API key, as --acoustid-key
+ * takes it, to submit fingerprints of verified rips; kept out of the
+ * process list. */
 static char *crip_acoustid_key_from_env(void)
 {
     static char *key = NULL;

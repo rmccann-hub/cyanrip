@@ -19,11 +19,20 @@ come from --help. The page carries no version and no date, which change with
 every release and every commit, so it changes only when --help does; --help
 has carried no version since `.37` (round 44 lap 3 S26), and its usage line,
 examples and closing line are not copied. The fixed text is the NAME line,
-the SYNOPSIS, the DESCRIPTION's two sentences and SEE ALSO.
+the SYNOPSIS, the DESCRIPTION's two sentences, 0's meaning and SEE ALSO.
+
+EXIT STATUS AND ENVIRONMENT, from the source (US-63, our round 45 lap 1 S20
+(5)). Each exit status is an enumerator of CRIPExitCode (src/cyanrip_main.h)
+or, for --verify-log, CRIPLogVerifyExit (src/fun512.h), with the comment
+beside it, as PROVIDER-CONTRACT.md's P4 reads them. Each environment
+variable is a getenv() call in src/, with the `ENV NAME:` comment its file
+gives it; a call with none fails the render, so a new variable cannot reach
+the binary and miss the page.
 """
 
 import argparse
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -56,6 +65,41 @@ def sections(helptext):
     return out
 
 
+EXIT_ENUMS = (("src/cyanrip_main.h", "CRIPExitCode"),
+              ("src/fun512.h", "CRIPLogVerifyExit"))
+
+
+def exit_codes(path, name):
+    """[(value, words)] of enum `name` in `path`: each enumerator with an
+    explicit value and the comment beside it, in the source's order."""
+    text = (ROOT / path).read_text(encoding="utf-8")
+    m = re.search(r"enum\s+%s\s*\{(.*?)\};" % name, text, re.S)
+    if not m:
+        raise SystemExit(f"{path}: no enum {name}")
+    rows = [(int(v), " ".join(words.split()))
+            for _, v, words in re.findall(r"(CRIP_\w+)\s*=\s*(\d+)\s*,\s*/\*(.*?)\*/",
+                                          m.group(1), re.S)]
+    if not rows:
+        raise SystemExit(f"{path}: enum {name} has no value with a comment")
+    return rows
+
+
+def environment():
+    """[(name, words)]: each variable a getenv() call in src/ reads, with
+    the `ENV NAME:` comment in its file, sorted by name."""
+    seen = {}
+    for path in sorted((ROOT / "src").glob("*.c")):
+        text = path.read_text(encoding="utf-8")
+        for name in re.findall(r'\bgetenv\("([A-Za-z_][A-Za-z0-9_]*)"\)', text):
+            m = re.search(r"\bENV %s:(.*?)(?:\*/|\n\s*\*\s*\n)" % re.escape(name), text, re.S)
+            if not m:
+                raise SystemExit(f"{path.relative_to(ROOT)}: getenv(\"{name}\") has no "
+                                 f"`ENV {name}:` comment for the man page")
+            words = " ".join(w.strip("* ") for w in m.group(1).split("\n"))
+            seen[name] = " ".join(words.split())
+    return sorted(seen.items())
+
+
 def render(binary):
     # 60 s: --help prints and exits, reading no drive.
     r = subprocess.run([str(binary), "--help"], capture_output=True,
@@ -86,11 +130,36 @@ def render(binary):
             else:
                 w.append(f".B {roff(long)}")
             w.append(roff(words))
+    w.append(".SH EXIT STATUS")
+    w.append(".TP")
+    w.append(".B 0")
+    w.append("the run ended without a failure or a counted error")
+    for value, words in exit_codes(*EXIT_ENUMS[0]):
+        w.append(".TP")
+        if words.startswith("plus N:"):
+            w.append(f".B {value} + N")
+            words = words[len("plus N:"):].strip()
+        else:
+            w.append(f".B {value}")
+        w.append(roff(words))
+    w.append(".PP")
+    w.append("With")
+    w.append(".BR \\-\\-verify\\-log :")
+    for value, words in exit_codes(*EXIT_ENUMS[1]):
+        w.append(".TP")
+        w.append(f".B {value}")
+        w.append(roff(words))
+    w.append(".SH ENVIRONMENT")
+    for name, words in environment():
+        w.append(".TP")
+        w.append(f".B {roff(name)}")
+        w.append(roff(words))
     w.append(".SH SEE ALSO")
     w.append("The README, and")
     w.append(".IR PROVIDER\\-CONTRACT.md ,")
-    w.append("the generated description of the log and the command line, both in")
-    w.append("cyanrip's source.")
+    w.append("the generated description of the log and the command line, both at")
+    w.append(".UR https://github.com/rmccann\\-hub/cyanrip")
+    w.append(".UE .")
     return "\n".join(w) + "\n"
 
 
