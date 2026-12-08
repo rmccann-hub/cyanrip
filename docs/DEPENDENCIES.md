@@ -113,6 +113,7 @@ Each is a liability with a removal condition, not a fix. The details and what wo
 - And with paranoia disabled (`-P 0`), an unreadable sector never returned at any retry limit.
 - genopt prints its own errors unless you take them.
 - libcdio's `mmc_get_disctype()` never reads the profile list's last descriptor, and answers `0xffff` when it finds nothing.
+- libcdio's Linux driver leaks the name it makes up for a failed command it has no name for.
 
 ## Measured where this was generated
 

@@ -148,6 +148,10 @@
           "value": "libcdio's `mmc_get_disctype()` never reads the profile list's last descriptor, and answers `0xffff` when it finds nothing."
         },
         {
+          "name": "cyanrip-fork:local-mitigation",
+          "value": "libcdio's Linux driver leaks the name it makes up for a failed command it has no name for."
+        },
+        {
           "name": "cyanrip-fork:ci-runner",
           "value": "macos-26"
         },
@@ -1476,5 +1480,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:2d25c05c-6c92-5965-b090-9fd92f4d1d51"
+  "serialNumber": "urn:uuid:0ace73cb-c384-5393-93a6-c11788c07487"
 }
