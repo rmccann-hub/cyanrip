@@ -115,7 +115,10 @@ static int crip_genopt_reading;
     "        The same without MusicBrainz, writing FLAC and MP3\n"              \
     "\n"
 #define GEN_OPT_HELP_GENERAL "General options"
-#define GEN_OPT_HELP_FOOT "Naming schemes and the rest: see the README."
+/* US-63: the README is not installed, so its address. --help's footer is
+ * printed unwrapped, as one value whose newline the log would escape, so it
+ * is one line short enough for 60 columns. */
+#define GEN_OPT_HELP_FOOT "More in the README: https://github.com/rmccann-hub/cyanrip"
 
 /* The terminal's width when stdout is one, else 80 (S26) */
 static int crip_help_width(void)
@@ -268,6 +271,15 @@ static void crip_tray_lock(cyanrip_ctx *ctx)
     driver_return_code_t rc;
 
     ctx->tray_lock_asked = 1;
+    /* .38: a drive Linux would not open for writing is not sent the lock,
+     * which Linux refuses on a read-only open; the line says which open
+     * failed and why (cyanrip_ctx_init()). */
+    if (ctx->tray_write_open_tried && !ctx->tray_write_open_ok) {
+        ctx->tray_lock = CRIP_TRAY_LOCK_NO_WRITE_OPEN;
+        ctx->tray_lock_rc_text = ctx->tray_write_open_errno ?
+                                 strerror(ctx->tray_write_open_errno) : NULL;
+        return;
+    }
     crip_stall_wait_begin("the tray lock");
     rc = mmc_prevent_allow_medium_removal(ctx->cdio, false, true, 0);
     crip_stall_wait_end();
@@ -302,6 +314,94 @@ static void crip_tray_lock(cyanrip_ctx *ctx)
 #else
     ctx->tray_lock_sense_read = CRIP_SENSE_READ_NOT_ASKED;
 #endif
+}
+
+/* .38'S DECLARATIONS AT EXIT (our round 45 lap 1 S13 (a) to (c), accepted in
+ * Platterpus's lap 2 S11 and S12): the temperature and power state again,
+ * and page 2Ah and GET PERFORMANCE, as the open asked them, so the record
+ * says whether the read-speed cap moved within the run. Asked of a drive
+ * the open's declarations were asked of, at the end of every run that
+ * reaches it, -I's included; not after a signal's stop, which this would
+ * lengthen, nor of a disc image. Read-only. */
+static void crip_reply_ask(cyanrip_ctx *ctx, CripReply *r, enum CripReplyKind kind,
+                           const uint8_t *cdb_bytes, int cdb_len, size_t alloc);
+static void crip_read_drive_state(cyanrip_ctx *ctx, int at);
+static void crip_read_exit_declarations(cyanrip_ctx *ctx)
+{
+    if (!ctx->drive_inquiry.asked || ctx->is_image || quit_now)
+        return;
+    ctx->drive_exit_asked = 1;
+    crip_stall_wait_begin("the declarations at exit");
+    crip_read_drive_state(ctx, 1);
+    const uint8_t caps[10] = { 0x5a, 0, CDIO_MMC_CAPABILITIES_PAGE, 0, 0, 0, 0,
+                               CRIP_REPLY_MAX >> 8, CRIP_REPLY_MAX & 0xff, 0 };
+    crip_reply_ask(ctx, &ctx->drive_caps_page_exit, CRIP_REPLY_MODE_SENSE_10,
+                   caps, sizeof(caps), CRIP_REPLY_MAX);
+    const uint8_t perf[12] = { 0xac, 0x10, 0, 0, 0, 0, 0, 0,
+                               CRIP_PERFORMANCE_DESCRIPTORS >> 8,
+                               CRIP_PERFORMANCE_DESCRIPTORS & 0xff, 0x00, 0 };
+    crip_reply_ask(ctx, &ctx->drive_performance_exit, CRIP_REPLY_PERFORMANCE,
+                   perf, sizeof(perf), CRIP_PERFORMANCE_ALLOC);
+    crip_stall_wait_end();
+}
+
+/* --STOP-DISC-AT-EXIT (drive_caps.h): START STOP UNIT with Immed = 1, Start
+ * and LoEj 0, so the disc stops and the tray does not move, sent once after
+ * the declarations at exit, and `Disc stop:` says what it came to. Linux
+ * passes the command on a read-only open (v6.12
+ * drivers/scsi/scsi_ioctl.c:274). The sense is asked on Linux only, as
+ * crip_read_audio_recording() explains. Drive I/O, verified on no drive
+ * here. */
+static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
+{
+    char text[160];
+    enum CripStopDisc state;
+
+    if (!ctx->settings.stop_disc_at_exit)
+        return;
+    ctx->stop_disc_sense_read = CRIP_SENSE_READ_NONE;
+    if (ctx->is_image) {
+        state = CRIP_STOP_DISC_IMAGE;
+    } else if (quit_now) {
+        state = CRIP_STOP_DISC_SIGNAL;
+    } else {
+        mmc_cdb_t cdb = { { 0 } };
+        uint8_t none[1] = { 0 };
+        cdb.field[0] = 0x1b;  /* START STOP UNIT */
+        cdb.field[1] = 0x01;  /* Immed */
+        cdb.field[4] = 0x00;  /* Start 0, LoEj 0 */
+        crip_stall_wait_begin("the disc stop");
+        const driver_return_code_t rc = mmc_run_cmd(ctx->cdio, mmc_timeout_ms, &cdb,
+                                                    SCSI_MMC_DATA_NONE, 0, none);
+        crip_stall_wait_end();
+        ctx->stop_disc_sent = 1;
+        ctx->stop_disc_accepted = rc == DRIVER_OP_SUCCESS;
+        state = ctx->stop_disc_accepted ? CRIP_STOP_DISC_ACCEPTED : CRIP_STOP_DISC_REFUSED;
+        if (!ctx->stop_disc_accepted) {
+            ctx->stop_disc_rc_text = cdio_driver_errmsg(rc);
+#ifdef __linux__
+            cdio_mmc_request_sense_t *sense = NULL;
+            const int n = mmc_last_cmd_sense(ctx->cdio, &sense);
+            if (n > 0 && sense) {
+                ctx->stop_disc_sense_read = CRIP_SENSE_READ_PRESENT;
+                ctx->stop_disc_sense_len = FFMIN(n, CRIP_SENSE_MAX);
+                memcpy(ctx->stop_disc_sense, sense, ctx->stop_disc_sense_len);
+            }
+            free(sense);
+#else
+            ctx->stop_disc_sense_read = CRIP_SENSE_READ_NOT_ASKED;
+#endif
+        }
+    }
+    /* A rip's line goes in its closing block, after `Read stalls:`, which
+     * cyanrip_log_finish_report() prints; -I has no closing block, so its
+     * line is printed here, last before the footer */
+    snprintf(ctx->stop_disc_line, sizeof(ctx->stop_disc_line), "%s",
+             crip_stop_disc_text(text, sizeof(text), state, ctx->stop_disc_sense_read,
+                                 ctx->stop_disc_sense, ctx->stop_disc_sense_len,
+                                 ctx->stop_disc_rc_text));
+    if (ctx->settings.print_info_only)
+        cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
 }
 
 /* F1, OUR ROUND 44 LAP 3 S20: A CAUSE AND A NEXT STEP AFTER A FAILED OPEN.
@@ -653,6 +753,40 @@ static void crip_reply_ask(cyanrip_ctx *ctx, CripReply *r, enum CripReplyKind ki
     r->nb_bytes = (int)(whole < alloc ? whole : alloc);
 }
 
+/* .38 (our round 45 lap 1 S13 (a) and (b); drive_caps.h): LOG SENSE's
+ * Supported Log Pages (00h) and Temperature (0Dh) pages, current cumulative
+ * values, and GET EVENT STATUS NOTIFICATION's power management class,
+ * polled, into slot `at` of each: 0 at open, 1 at exit. Read-only; a drive
+ * that refuses one is kept as not answered.
+ *
+ * LOG SENSE goes only to a device that answered INQUIRY, as the vendor query
+ * below does, and is otherwise not asked: its record fields are then null.
+ * libcdio's Linux driver names a failed command for its info log with
+ * mmc_cmd2str(), which strdup()s a name for an opcode outside its table and
+ * nobody frees it (KNOWN-ISSUES.md, *Known external bugs*). LOG SENSE, 4Dh,
+ * is outside it; GET EVENT STATUS NOTIFICATION is inside. `-d /dev/null -I`
+ * under AddressSanitizer is where the leak showed, 13 bytes a refusal. */
+#define CRIP_ATIP_ALLOC  64
+#define CRIP_LOG_ALLOC   252
+#define CRIP_EVENT_ALLOC 8
+static void crip_read_drive_state(cyanrip_ctx *ctx, int at)
+{
+    const uint8_t pages[10] = { 0x4d, 0, 0x40 | 0x00, 0, 0, 0, 0,
+                                CRIP_LOG_ALLOC >> 8, CRIP_LOG_ALLOC & 0xff, 0 };
+    const uint8_t temp[10]  = { 0x4d, 0, 0x40 | 0x0d, 0, 0, 0, 0,
+                                CRIP_LOG_ALLOC >> 8, CRIP_LOG_ALLOC & 0xff, 0 };
+    const uint8_t power[10] = { 0x4a, 0x01, 0, 0, 0x04, 0, 0,
+                                CRIP_EVENT_ALLOC >> 8, CRIP_EVENT_ALLOC & 0xff, 0 };
+    if (ctx->drive_inquiry.answered) {
+        crip_reply_ask(ctx, &ctx->drive_log_pages[at], CRIP_REPLY_LOG_SENSE,
+                       pages, sizeof(pages), CRIP_LOG_ALLOC);
+        crip_reply_ask(ctx, &ctx->drive_temperature[at], CRIP_REPLY_LOG_SENSE,
+                       temp, sizeof(temp), CRIP_LOG_ALLOC);
+    }
+    crip_reply_ask(ctx, &ctx->drive_power[at], CRIP_REPLY_TOC, power,
+                   sizeof(power), CRIP_EVENT_ALLOC);
+}
+
 static void crip_read_declarations(cyanrip_ctx *ctx)
 {
     const uint8_t inquiry[6] = { 0x12, 0, 0, 0, CRIP_INQUIRY_MAX, 0 };
@@ -669,6 +803,15 @@ static void crip_read_declarations(cyanrip_ctx *ctx)
         crip_reply_ask(ctx, &ctx->drive_mode_pages[pc], CRIP_REPLY_MODE_SENSE_10,
                        sense, sizeof(sense), CRIP_REPLY_MAX);
     }
+
+    /* .38 (our round 45 lap 1 S11): the ATIP, READ TOC/PMA/ATIP format
+     * 0100b with MSF set, which only a recordable disc answers with a
+     * descriptor (drive_caps.h). Then the state the exit asks again. */
+    const uint8_t atip[10] = { 0x43, 0x02, 0x04, 0, 0, 0, 0,
+                               CRIP_ATIP_ALLOC >> 8, CRIP_ATIP_ALLOC & 0xff, 0 };
+    crip_reply_ask(ctx, &ctx->drive_atip, CRIP_REPLY_TOC, atip, sizeof(atip),
+                   CRIP_ATIP_ALLOC);
+    crip_read_drive_state(ctx, 0);
 
     /* The one exception to "nor any vendor command" above: a read-only
      * vendor query from drive_caps.h's table, sent only when the caller asks
@@ -726,13 +869,46 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         }
     }
 
-    ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
+    /* --LOCK-TRAY OPENS A LINUX DRIVE FOR WRITING (.38, our round 45 lap 1
+     * S6 to S9, accepted in Platterpus's lap 2 S6). Linux passes PREVENT
+     * ALLOW MEDIUM REMOVAL from a process without CAP_SYS_RAWIO only on a
+     * device opened for writing (v6.12 drivers/scsi/scsi_ioctl.c:335-341),
+     * and libcdio opens one read-only unless asked for its MMC_RDWR access
+     * mode, O_RDWR | O_NONBLOCK (lib/driver/gnu_linux.c, 2.1.0 to 2.3.0).
+     * Audio is read with READ CD in every access mode, so a rip reads the
+     * same. The kernel drops the lock on the device's last close, so it ends
+     * with the process, SIGKILL included, once nothing else holds the drive
+     * open (drivers/cdrom/cdrom.c:1268-1270).
+     *
+     * When the write open fails, the drive is opened read-only as without
+     * the flag and crip_tray_lock() sends nothing; the reason comes from an
+     * open of cyanrip's own, since libcdio returns none. Only a device is
+     * tried, never an image, and only on Linux, whose access mode this is.
+     * Drive I/O, verified on no drive here: HW-26. */
+#ifdef __linux__
+    if (ctx->settings.lock_tray &&
+        cdio_is_device(ctx->settings.dev_path, DRIVER_LINUX)) {
+        ctx->tray_write_open_tried = 1;
+        ctx->cdio = cdio_open_am(ctx->settings.dev_path, DRIVER_LINUX, "MMC_RDWR");
+        ctx->tray_write_open_ok = !!ctx->cdio;
+        if (!ctx->cdio) {
+            int fd = open(ctx->settings.dev_path, O_RDWR | O_NONBLOCK);
+            ctx->tray_write_open_errno = fd < 0 ? errno : 0;
+            if (fd >= 0)
+                close(fd);
+        }
+    }
+#endif
+    if (!ctx->cdio)
+        ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
     if (!ctx->cdio) {
         cyanrip_log(ctx, 0, "Unable to open device: %s\n", ctx->settings.dev_path);
         crip_explain_open_failure(ctx, ctx->settings.dev_path);
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
+    /* .38: what each time in the record counts from (diagnostics.h) */
+    crip_diag_note_open();
 
     cdio_get_drive_cap(ctx->cdio, &ctx->rcap, &ctx->wcap, &ctx->mcap);
     ctx->is_image = crip_is_image_driver(ctx);
@@ -805,6 +981,11 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     crip_stall_wait_end();
     if (ret < 0) {
         cyanrip_log(ctx, 0, "Unable to open device!\n");
+        /* US-62 (our round 45 lap 1 S20 (4), Platterpus's lap 2 S15): the
+         * next step on a line of its own, the line above unchanged */
+        cyanrip_log(ctx, 0, "libcdio-paranoia could not open the disc for reading: "
+                    "check that a disc is in the drive and has finished loading, "
+                    "then run cyanrip again.\n");
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
@@ -861,6 +1042,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     crip_stall_wait_end();
     if (!ctx->paranoia) {
         cyanrip_log(ctx, 0, "Unable to init paranoia!\n");
+        /* US-62, as "Unable to open device!" above */
+        cyanrip_log(ctx, 0, "libcdio-paranoia could not be set up to read this disc: "
+                    "run cyanrip again, and if this repeats, try the disc in "
+                    "another drive.\n");
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
@@ -940,6 +1125,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     ctx->nb_tracks = ctx->nb_cd_tracks = cdio_cddap_tracks(ctx->drive);
     if ((ctx->nb_tracks < 1) || (ctx->nb_tracks > CDIO_CD_MAX_TRACKS)) {
         cyanrip_log(ctx, 0, "Invalid number of tracks: %i!\n", ctx->nb_tracks);
+        /* US-62, as "Unable to open device!" above */
+        cyanrip_log(ctx, 0, "An audio CD lists 1 to 99 tracks: check that the disc "
+                    "is an audio CD and has finished loading, then run cyanrip "
+                    "again.\n");
         ctx->nb_tracks = 0;
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
@@ -1339,6 +1528,7 @@ static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sect
         av_free(buf);
         av_free(offsets);
         t->c2_refused_reads++;
+        crip_c2_refused_add(t, begin, sectors);
         return crip_cdda_read_audio_c2_lib(d, p, begin, sectors);
     }
 
@@ -1400,6 +1590,7 @@ static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sect
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors)
 {
+    crip_diag_note_cdda_read(begin);
     const long got = crip_cdda_read_audio_lib(d, p, begin, sectors);
     if (got >= 0 || !crip_positions_track)
         return got;
@@ -1407,6 +1598,7 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
     /* The salvaging hook reads errno for ENOMEDIUM after this returns. */
     const int saved_errno = errno;
     CRIPFailedRead e = { .lsn = begin, .sectors = sectors };
+    crip_diag_clock(&e.ms, &e.wall_us);
 #ifdef __linux__
     cdio_mmc_request_sense_t *sense = NULL;
     const int n = mmc_last_cmd_sense(d->p_cdio, &sense);
@@ -3891,7 +4083,11 @@ static void record_invocation(int argc, char **argv, int stop, const char *key)
 }
 
 /* CYANRIP_ACOUSTID_KEY, without a trailing space or line break, which a file
- * read into it can leave and which no key has; NULL when unset or empty */
+ * read into it can leave and which no key has; NULL when unset or empty.
+ *
+ * ENV CYANRIP_ACOUSTID_KEY: the AcoustID user API key, as --acoustid-key
+ * takes it, to submit fingerprints of verified rips; kept out of the
+ * process list. */
 static char *crip_acoustid_key_from_env(void)
 {
     static char *key = NULL;
@@ -4193,7 +4389,9 @@ static int cyanrip_run(int argc, char **argv)
     GEN_OPT_ONE(opts_list, bool,    read_c2, "", 0, 0, 0, 0, 0,
                 "Read each sector with its C2 error pointers, into --diagnostics");
     GEN_OPT_ONE(opts_list, bool,    lock_tray, "", 0, 0, 0, 0, 0,
-                "Hold the drive's tray shut from its open to cyanrip's exit");
+                "Ask the drive to hold its tray shut until exit (see Tray lock:)");
+    GEN_OPT_ONE(opts_list, bool,    stop_disc_at_exit, "", 0, 0, 0, 0, 0,
+                "Ask the drive to stop the disc spinning as cyanrip exits");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
                 "Save each distinct -Z read, the kept one too, as WAV here");
     GEN_OPT_ARR(opts_list, char *,  encoder_option, "", 0, 0, 32, 0, 0,
@@ -4362,6 +4560,7 @@ static int cyanrip_run(int argc, char **argv)
     settings.read_vendor_settings       = read_vendor_settings;
     settings.read_c2                    = read_c2;
     settings.lock_tray                  = lock_tray;
+    settings.stop_disc_at_exit          = stop_disc_at_exit;
     settings.overwrite_existing         = overwrite_existing;
     settings.no_progress                = no_progress;
     crip_progress_off                   = no_progress;
@@ -4492,7 +4691,10 @@ static int cyanrip_run(int argc, char **argv)
         else if (!strcmp(sanitize, "unicode"))    settings.sanitize_method = CRIP_SANITIZE_UNICODE;
         else if (!strcmp(sanitize, "os_unicode")) settings.sanitize_method = CRIP_SANITIZE_OS_UNICODE;
         else {
-            cyanrip_log(ctx, 0, "Invalid sanitation method %s\n", sanitize);
+            /* US-62 (our round 45 lap 1 S20 (4)): the values and the
+             * parser's own ending, after the text Platterpus matches */
+            cyanrip_log(ctx, 0, "Invalid sanitation method %s (simple, os_simple, "
+                        "unicode or os_unicode)." GEN_OPT_ERROR_TAIL "\n", sanitize);
             return CRIP_EXIT_USAGE;
         }
     }
@@ -4658,7 +4860,9 @@ static int cyanrip_run(int argc, char **argv)
         else if (!strncmp(p, "merge",   strlen("merge")))   act = CYANRIP_PREGAP_MERGE;
         else if (!strncmp(p, "track",   strlen("track")))   act = CYANRIP_PREGAP_TRACK;
         else {
-            cyanrip_log(ctx, 0, "Invalid pregap action %s\n", p);
+            /* US-62, as -T's above */
+            cyanrip_log(ctx, 0, "Invalid pregap action %s (default, drop, merge "
+                        "or track)." GEN_OPT_ERROR_TAIL "\n", p);
             return CRIP_EXIT_USAGE;
         }
         settings.pregap_action[idx - 1] = act;
@@ -5760,6 +5964,12 @@ end:
      * Still inside `end:`, so the round-14 property is untouched: all
      * twenty-four `goto end` sites still reach it. */
     ctx->paranoia_skips = paranoia_status[PARANOIA_CB_SKIP];
+
+    /* .38: the drive's declarations at exit, then --stop-disc-at-exit,
+     * whose line goes in the log before its footer */
+    crip_read_exit_declarations(ctx);
+    crip_stop_disc_at_exit(ctx);
+
     if (!ctx->settings.print_info_only)
         cyanrip_log_finish_report(ctx);
 

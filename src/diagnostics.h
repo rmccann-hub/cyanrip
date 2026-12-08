@@ -89,6 +89,20 @@ void crip_failed_reads_free(struct cyanrip_track *t);
 void crip_c2_read_add(struct cyanrip_track *t, int32_t lsn, long sectors,
                       const uint32_t *offsets, int kept, uint32_t nb_flagged);
 void crip_c2_reads_free(struct cyanrip_track *t);
+/* .38: a read whose C2 form did not complete, kept with its time among the
+ * first CRIP_C2_READS_MAX; the caller counts it in c2_refused_reads. Freed
+ * by crip_c2_reads_free(). */
+void crip_c2_refused_add(struct cyanrip_track *t, int32_t lsn, long sectors);
+
+/* .38's times (our round 45 lap 1 S13 (f) and S17, accepted in Platterpus's
+ * lap 2 S11 and S12). crip_diag_note_open() is called once the drive opens;
+ * crip_diag_clock() then gives the milliseconds since, from a monotonic
+ * clock, and the wall clock in microseconds since the epoch, -1 and 0, both
+ * unknown, before the open; crip_diag_note_cdda_read() notes the first audio
+ * read asked of the cdda layer, and the rest are ignored. Neither logs. */
+void crip_diag_note_open(void);
+void crip_diag_clock(int64_t *ms_since_open, int64_t *wall_us);
+void crip_diag_note_cdda_read(int32_t lsn);
 
 /* The value main() is about to return. */
 void crip_diag_set_exit(int code);

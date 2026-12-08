@@ -139,6 +139,15 @@ const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
         snprintf(buf, size, "not held: a disc image has no tray");
         return buf;
     }
+    if (state == CRIP_TRAY_LOCK_NO_WRITE_OPEN) {
+        if (rc_text)
+            snprintf(buf, size, "not held: opening the drive for writing failed (%s), "
+                     "so the lock was not sent", rc_text);
+        else
+            snprintf(buf, size, "not held: libcdio could not open the drive for writing, "
+                     "so the lock was not sent");
+        return buf;
+    }
     if (!rc_text)
         rc_text = "an error";
 
@@ -164,6 +173,53 @@ const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
                  rc_text);
     } else {
         snprintf(buf, size, "not held: libcdio returned \"%s\", with no sense data", rc_text);
+    }
+    return buf;
+}
+
+const char *crip_stop_disc_text(char *buf, size_t size, enum CripStopDisc state,
+                                enum CripSenseRead sense_read,
+                                const uint8_t *sense, int sense_len,
+                                const char *rc_text)
+{
+    switch (state) {
+    case CRIP_STOP_DISC_ACCEPTED:
+        snprintf(buf, size, "sent at exit and accepted by the drive, "
+                 "without waiting for the disc to stop");
+        return buf;
+    case CRIP_STOP_DISC_IMAGE:
+        snprintf(buf, size, "not sent: a disc image has no disc to stop");
+        return buf;
+    case CRIP_STOP_DISC_SIGNAL:
+        snprintf(buf, size, "not sent: the run was stopped by a signal");
+        return buf;
+    case CRIP_STOP_DISC_REFUSED:
+        break;
+    }
+    if (!rc_text)
+        rc_text = "an error";
+
+    /* As crip_tray_lock_text(): the drive answered only when sense came back */
+    if (sense_read == CRIP_SENSE_READ_PRESENT && sense && sense_len > 0) {
+        const int code = sense[0] & 0x7f;
+        if ((code == 0x70 || code == 0x71) && sense_len >= 14) {
+            snprintf(buf, size, "sent at exit and refused by the drive (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
+                     sense[2] & 0x0f, sense[12], sense[13]);
+        } else if ((code == 0x72 || code == 0x73) && sense_len >= 4) {
+            snprintf(buf, size, "sent at exit and refused by the drive (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
+                     sense[1] & 0x0f, sense[2], sense[3]);
+        } else {
+            int n = snprintf(buf, size, "sent at exit and refused by the drive (sense");
+            for (int i = 0; i < sense_len && n > 0 && (size_t)n < size; i++)
+                n += snprintf(buf + n, size - n, " %02x", sense[i]);
+            if (n > 0 && (size_t)n < size)
+                snprintf(buf + n, size - n, ")");
+        }
+    } else if (sense_read == CRIP_SENSE_READ_NOT_ASKED) {
+        snprintf(buf, size, "sent at exit; libcdio returned \"%s\" (sense data not read on this platform)",
+                 rc_text);
+    } else {
+        snprintf(buf, size, "sent at exit; libcdio returned \"%s\", with no sense data", rc_text);
     }
     return buf;
 }
@@ -195,11 +251,57 @@ size_t crip_reply_length(enum CripReplyKind kind, const uint8_t *buf, size_t len
         return len >= 4 ? ((size_t)buf[0] << 24 | (size_t)buf[1] << 16 |
                            (size_t)buf[2] << 8 | buf[3]) + 4 : 0;
     case CRIP_REPLY_MODE_SENSE_10:
+    case CRIP_REPLY_TOC:
         return len >= 2 ? ((size_t)buf[0] << 8 | buf[1]) + 2 : 0;
+    case CRIP_REPLY_LOG_SENSE:
+        return len >= 4 ? ((size_t)buf[2] << 8 | buf[3]) + 4 : 0;
     case CRIP_REPLY_FIXED:
         return len;
     }
     return 0;
+}
+
+int crip_atip_decode(const uint8_t *buf, size_t len, CripAtip *out)
+{
+    const size_t whole = crip_reply_length(CRIP_REPLY_TOC, buf, len);
+    if (whole < len)
+        len = whole;
+    if (!buf || !out || len < 15)
+        return 0;
+    out->cd_rw = !!(buf[6] & 0x40);
+    memcpy(out->lead_in, buf + 8, 3);
+    memcpy(out->last_lead_out, buf + 12, 3);
+    return 1;
+}
+
+int crip_log_temperature(const uint8_t *buf, size_t len)
+{
+    const size_t whole = crip_reply_length(CRIP_REPLY_LOG_SENSE, buf, len);
+    if (whole < len)
+        len = whole;
+    if (!buf || len < 4 || (buf[0] & 0x3f) != 0x0d)
+        return -1;
+    for (size_t off = 4; off + 4 <= len; ) {
+        const unsigned code = (unsigned)buf[off] << 8 | buf[off + 1];
+        const size_t plen = buf[off + 3];
+        if (off + 4 + plen > len)
+            return -1;
+        if (code == 0x0000)
+            return plen >= 2 && buf[off + 5] != 0xff ? buf[off + 5] : -1;
+        off += 4 + plen;
+    }
+    return -1;
+}
+
+const char *crip_power_status(const uint8_t *buf, size_t len)
+{
+    static const char *const names[] = { NULL, "active", "idle", "standby", "sleep" };
+    const size_t whole = crip_reply_length(CRIP_REPLY_TOC, buf, len);
+    if (whole < len)
+        len = whole;
+    if (!buf || len < 6 || (buf[2] & 0x80) || (buf[2] & 0x07) != 2)
+        return NULL;
+    return buf[5] < sizeof(names) / sizeof(names[0]) ? names[buf[5]] : NULL;
 }
 
 static uint32_t be32(const uint8_t *p)

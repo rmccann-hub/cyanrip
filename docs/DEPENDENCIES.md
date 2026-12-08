@@ -6,7 +6,7 @@ Everything above **Measured where this was generated** is declared by the tree a
 
 ## The project
 
-- **cyanrip 0.9.4-rc3+platterpus.37**, the `platterpus-fork` build of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip), at [rmccann-hub/cyanrip](https://github.com/rmccann-hub/cyanrip). The only branch a consumer builds is `platterpus-fork`; `master` mirrors upstream.
+- **cyanrip 0.9.4-rc3+platterpus.38**, the `platterpus-fork` build of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip), at [rmccann-hub/cyanrip](https://github.com/rmccann-hub/cyanrip). The only branch a consumer builds is `platterpus-fork`; `master` mirrors upstream.
 - **Language: C**, `c_std=c11`, built with meson (`meson_version: '>=0.62.0'`), and `-Werror=format`, `-Werror=format-extra-args`, `-Werror=implicit-function-declaration`.
 - **Tools and tests: Python 3, standard library only** — derived: no third-party import in `tools/` or `tests/`. Python `>=3.11`, declared in `meson.build`.
 - **Licence: LGPL-2.1-or-later**, read from `src/utils.c`'s header. The binary links libcdio and libcdio-paranoia, both GPL-3.0-or-later, so a built binary is subject to the GPL's terms; upstream's is too.
@@ -79,6 +79,7 @@ GitHub Actions. Each workflow, and what starts it:
 |---|---|---|---|---|
 | AcoustID | `https://api.acoustid.org/v2/submit` (src/acoustid.c) | yes | `-B` | fingerprints of an accurately ripped disc, sent only when --acoustid-key gives a user key and only in a build with libchromaprint |
 | Cover Art Archive | `https://coverartarchive.org/release` (src/coverart.c) | yes | `-U` | the release's cover art |
+| GitHub repositories, named and never fetched | `https://github.com/cyanreg/cyanrip` (src/accurip.c)<br>`https://github.com/cyanreg/cyanrip` (src/acoustid.c)<br>`https://github.com/cyanreg/cyanrip` (src/coverart.c)<br>`https://github.com/cyanreg/cyanrip` (src/musicbrainz.c)<br>`https://github.com/rmccann-hub/cyanrip` (src/cyanrip_main.c) | no | `none` | this fork's, --help's address of the README (US-63); and upstream's, inside the User-Agent sent to the four services above (US-71) |
 | MusicBrainz | `https://musicbrainz.org/cdtoc/attach?toc=` (src/discid.c) | no | `-N` | the literal in src/ is the disc-submission link, printed and never fetched; lookups reach musicbrainz.org through libmusicbrainz5 |
 | AccurateRip database | `https://www.accuraterip.com/accuraterip` (src/accurip.c) | yes | `-A` | per-track checksums other rips of the disc produced, compared with this rip's |
 
@@ -112,6 +113,7 @@ Each is a liability with a removal condition, not a fix. The details and what wo
 - And with paranoia disabled (`-P 0`), an unreadable sector never returned at any retry limit.
 - genopt prints its own errors unless you take them.
 - libcdio's `mmc_get_disctype()` never reads the profile list's last descriptor, and answers `0xffff` when it finds nothing.
+- libcdio's Linux driver leaks the name it makes up for a failed command it has no name for.
 
 ## Measured where this was generated
 

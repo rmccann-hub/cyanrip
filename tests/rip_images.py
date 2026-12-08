@@ -4645,9 +4645,9 @@ def sc_encode_failure_reaches_the_log():
     except Exception as exc:
         fail(f"encfail: could not read the --diagnostics record: {exc}")
     else:
-        if rec["schema"] != "cyanrip-diagnostics/15":
+        if rec["schema"] != "cyanrip-diagnostics/16":
             fail(f"encfail: --diagnostics schema is {rec['schema']!r}, not "
-                 f"'cyanrip-diagnostics/15'; a schema move needs its own "
+                 f"'cyanrip-diagnostics/16'; a schema move needs its own "
                  f"announcement, as round 32's had")
         else:
             truncated = {int(Path(path).stem) for path in named
@@ -6364,8 +6364,12 @@ def sc_diagnostics():
     # +platterpus.30, adds reads, checked in sc_every_read() and
     # tests/diagrecord.c. /14, for +platterpus.33, adds drive_declared's
     # read_performance, which only a drive answers: tests/diagrecord.c. /15,
-    # for +platterpus.37, adds failed_reads, checked in sc_failed_reads().
-    if d.get("schema") != "cyanrip-diagnostics/15":
+    # for +platterpus.37, adds failed_reads, checked in sc_failed_reads(). /16,
+    # for +platterpus.38, adds the drive's state at open and exit and a time
+    # on each read, announced in our round 45 lap 1 S20 (2) and accepted in
+    # Platterpus's lap 2 S16: sc_drive_state_at_exit(), sc_read_c2(),
+    # sc_failed_reads() and tests/diagrecord.c.
+    if d.get("schema") != "cyanrip-diagnostics/16":
         fail(f"diagnostics: schema is {d.get('schema')!r}")
 
     # TWO INSTANTS, AND THEY MUST BE TWO. The record is written from atexit, so
@@ -9803,6 +9807,15 @@ def sc_failed_reads():
                 fail(f"failed_reads: {tag}: entry {e!r} is not the shim's sense "
                      f"{sense} with key, ASC and ASCQ {want}")
                 break
+            # .38 (our round 45 lap 1 S17): when it returned, since the open
+            if not (isinstance(e.get("ms_since_open"), int) and e["ms_since_open"] >= 0
+                    and re.match(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$",
+                                 e.get("utc") or "")):
+                fail(f"failed_reads: {tag}: entry {e!r} has no time")
+                break
+        ms = [e.get("ms_since_open") for e in fr]
+        if all(isinstance(m, int) for m in ms) and ms != sorted(ms):
+            fail(f"failed_reads: {tag}: the entries are not in the order they returned: {ms}")
         note(f"failed_reads: {tag}: track 2 keeps {len(fr)} failed read(s), "
              f"{dropped} dropped, sense asked {asked} time(s)")
 
@@ -9869,8 +9882,11 @@ def sc_help_and_argument_forms():
         fail(f"help_and_argument_forms: --help opens {lines[:4]}, want {head}")
     if "    cyanrip -N -s 6 -o flac,mp3" not in lines:
         fail("help_and_argument_forms: --help lacks S26's second example")
-    if lines[-1] != "Naming schemes and the rest: see the README.":
-        fail(f"help_and_argument_forms: --help ends {lines[-1]!r}")
+    # US-63 (our round 45 lap 1 S20 (5)): the README's address, since no
+    # install carries it, in one line that fits 60 columns
+    foot = "More in the README: https://github.com/rmccann-hub/cyanrip"
+    if lines[-1] != foot:
+        fail(f"help_and_argument_forms: --help ends {lines[-1]!r}, want {foot!r}")
     if "General options:" not in lines:
         fail("help_and_argument_forms: -h and -v have no heading")
     if "(default: false)" in helptext:
@@ -10193,6 +10209,12 @@ def sc_read_c2():
     - refused, no entry, and c2_refused_reads the shim's count of calls;
     - each with the same audio, byte for byte, as the same rip without the
       flag, and the shim asked nothing without it.
+
+    And .38's times (our round 45 lap 1 S17): every c2_reads entry carries
+    ms_since_open and utc, in read order; refused, c2_refusals lists each
+    refused read at the shim's own lsn and sectors, in order, with its time;
+    and the record's drive_opened_at and first_cdda_read are set, the first
+    read no later than the first C2 entry.
     """
     needs_preload_shim("read_c2")
     ec, out = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "--read-c2")
@@ -10206,6 +10228,7 @@ def sc_read_c2():
         fail(f"read_c2: a shim was not built or not passed ({cap!r}, {bad!r})")
         return
     flagged_lsns = (100, 101, 300)
+    records, shim_calls = {}, {}
 
     def rip_c2(tag, flag, mode=None, drive=True):
         out = WORK / f"out_c2_{tag}"
@@ -10229,8 +10252,11 @@ def sc_read_c2():
                         "--diagnostics", rec, *(["--read-c2"] if flag else []),
                         env=env)
         c2 = [ln for ln in text.splitlines() if ln.startswith("C2 errors:")]
-        state = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"] \
-            if rec.exists() else []
+        whole = json.loads(rec.read_text(encoding="utf-8")) if rec.exists() else {}
+        records[tag] = whole
+        state = whole["rip"]["track_state"] if whole else []
+        if calls.exists():
+            shim_calls[tag] = calls.read_text(encoding="utf-8").split()
         audio = {f.name: f.read_bytes() for f in out.glob("*.wav")}
         n_calls = (len(calls.read_text(encoding="utf-8").splitlines())
                    if calls.exists() else 0)
@@ -10273,6 +10299,24 @@ def sc_read_c2():
                              s.get("c2_reads_dropped") != 0 for s in read):
         fail(f"read_c2: counts not 0 where every read was answered: {state}")
 
+    utc = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$")
+
+    def timed(e):
+        return (isinstance(e.get("ms_since_open"), int) and e["ms_since_open"] >= 0
+                and isinstance(e.get("utc"), str) and utc.match(e["utc"]))
+
+    ms = [e.get("ms_since_open") for e in entries]
+    if not all(timed(e) for e in entries) or ms != sorted(ms):
+        fail(f"read_c2: c2_reads entries without a time, or out of read order: "
+             f"{[(e.get('ms_since_open'), e.get('utc')) for e in entries]}")
+    whole = records.get("flag", {})
+    first = whole.get("first_cdda_read") or {}
+    if (not isinstance(whole.get("drive_opened_at"), str) or not timed(first)
+            or not isinstance(first.get("lsn"), int)
+            or (ms and first["ms_since_open"] > ms[0])):
+        fail(f"read_c2: drive_opened_at {whole.get('drive_opened_at')!r} or "
+             f"first_cdda_read {first!r} unset, or after the first C2 read")
+
     ec, c2, state, audio_ref, n_calls = rip_c2("refuse", True, mode="refuse")
     if ec != 0 or audio_ref != audio_plain:
         fail(f"read_c2: refused, exited {ec} or the audio differs")
@@ -10281,6 +10325,14 @@ def sc_read_c2():
         fail(f"read_c2: refused, the record counts {refused} refusals and "
              f"{[s.get('c2_reads') for s in state]} entries; the shim was "
              f"asked {n_calls} times")
+    listed = [e for s in state for e in (s.get("c2_refusals") or [])]
+    asked = [(int(a.split("=")[1]), int(b.split("=")[1]))
+             for a, b in zip(shim_calls.get("refuse", [])[0::2],
+                             shim_calls.get("refuse", [])[1::2])]
+    if ([(e["lsn"], e["sectors"]) for e in listed] != asked[:256] or not listed
+            or not all(timed(e) for e in listed)):
+        fail(f"read_c2: refused, c2_refusals {[(e.get('lsn'), e.get('sectors')) for e in listed][:5]}... "
+             f"is not the shim's {asked[:5]}... in order, each with a time")
 
 
 def sc_lock_tray():
@@ -10299,6 +10351,14 @@ def sc_lock_tray():
       * held, then a refusal after the open (-l 9, exit 64), which comes
         before the header prints: released;
       * held, then SIGTERM's orderly stop (exit 143): released.
+    And .38's write open (our round 45 lap 1 S9, Platterpus's lap 2 S6), the
+    image taken for a Linux device by CRIP_TRAY_WRITE_OPEN:
+      * the write open succeeds: libcdio is asked for MMC_RDWR, then the lock
+        is sent and released as before;
+      * it fails, and cyanrip's own write open fails with EACCES: the line
+        names the reason, nothing is sent, and the rip goes on read-only;
+      * only libcdio's fails: the line says so, and nothing is sent;
+      * without the flag, the shim present: no write open is asked for.
     The release from atexit after libcdio's error exit is not reached here;
     a drive's own answer is the round's run's (a new *Needs a drive* row).
     """
@@ -10368,6 +10428,227 @@ def sc_lock_tray():
             preload=f"{shim}:{raisesig}")
     if not marker.exists():
         fail("lock_tray: sigterm: the signal shim never fired, so no stop was tested")
+
+    cue = str(WORK / "basic.cue")
+    shimmed("write_open", ["--lock-tray"], 0, 0,
+            ["open_am=MMC_RDWR", "prevent=1", "prevent=0"], held,
+            more={"CRIP_TRAY_WRITE_OPEN": "ok"})
+    shimmed("no_write_open", ["--lock-tray"], 0, 0,
+            ["open_am=MMC_RDWR", "write_open=refused"],
+            "Tray lock:      not held: opening the drive for writing failed "
+            "(Permission denied), so the lock was not sent",
+            more={"CRIP_TRAY_WRITE_OPEN": "fail", "CRIP_TRAY_WRITE_PATH": cue,
+                  "CRIP_TRAY_WRITE_ERRNO": str(errno.EACCES)})
+    shimmed("libcdio_write_open", ["--lock-tray"], 0, 0, ["open_am=MMC_RDWR"],
+            "Tray lock:      not held: libcdio could not open the drive for "
+            "writing, so the lock was not sent",
+            more={"CRIP_TRAY_WRITE_OPEN": "fail"})
+    shimmed("no_flag", [], 0, 0, [], None, more={"CRIP_TRAY_WRITE_OPEN": "ok"})
+
+
+def sc_drive_state_at_exit():
+    """.38'S DECLARATIONS AT EXIT, AND --STOP-DISC-AT-EXIT, ON THE PATHS AN IMAGE REACHES.
+
+    Our round 45 lap 1 S11 and S13, and Platterpus's lap 2 S11, which asks
+    for the flag. A drive's answers are its own (HW-12, HW-26's row); what
+    this holds is which commands are asked and when, and every line and field
+    for each outcome, from tests/imagecap.c taking the image for a drive,
+    whose commands libcdio's image driver then cannot run:
+      * `-I` as a drive: the ATIP, the log pages, the temperature and the
+        power state asked at open, all four and page 2Ah and GET PERFORMANCE
+        again at exit, each kept as not answered; no first audio read;
+      * LOG SENSE, which libcdio leaks a name for when it fails (KNOWN-ISSUES,
+        *Known external bugs*), sent only to a device that answered INQUIRY:
+        four times where the shim answers it, and never, its two fields null
+        at open and at exit, where nothing does, as on `/dev/null`; the
+        shim's list of the opcodes sent says so, whatever the record says;
+      * with --stop-disc-at-exit: the stop sent last, and its refusal worded
+        as `Tray lock:`'s, with no sense, in the log and the record;
+      * on a plain image: drive_declared null, and the stop not sent;
+      * a rip stopped by SIGTERM: nothing asked at exit, the stop not sent,
+        and the line saying so;
+      * without the flag: no `Disc stop:` line and the record's field null.
+    """
+    needs_preload_shim("drive_state_at_exit")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    raisesig = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not cap or not Path(cap).exists() or not raisesig or not Path(raisesig).exists():
+        fail(f"drive_state_at_exit: a shim was not built or not passed ({cap!r}, {raisesig!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    texts = {}
+
+    def run(tag, args, drive=True, preload=None, more=None):
+        rec = WORK / f"exit_state_{tag}.json"
+        rec.unlink(missing_ok=True)
+        sent = WORK / f"exit_state_{tag}.mmc"
+        sent.unlink(missing_ok=True)
+        env = dict(os.environ, ASAN_OPTIONS=asan)
+        if drive:
+            env.update(LD_PRELOAD=preload or cap, CRIP_IMAGE_AS_DRIVE="1",
+                       CRIP_IMAGE_MMC_OUT=str(sent))
+        env.update(more or {})
+        try:
+            ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                            *args, "--diagnostics", rec, env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"drive_state_at_exit: {tag}: did not return")
+            return None, [], {}
+        stop = [ln for ln in text.splitlines() if ln.startswith("Disc stop:")]
+        texts[tag] = text
+        return ec, stop, (json.loads(rec.read_text(encoding="utf-8")) if rec.exists() else {})
+
+    not_answered = {"answered": False, "length": None, "truncated": None, "bytes": None}
+    refused = re.compile(r'^Disc stop:      sent at exit; libcdio returned "[^"]+", '
+                         r'with no sense data$')
+
+    def opcodes(tag):
+        path = WORK / f"exit_state_{tag}.mmc"
+        return path.read_text(encoding="ascii").split() if path.exists() else []
+
+    # No INQUIRY answer, as /dev/null gives: LOG SENSE is not sent
+    ec, stop, rec = run("asdrive_noinquiry", ["-I"])
+    dd = rec.get("drive_declared") or {}
+    sent = opcodes("asdrive_noinquiry")
+    if ec != 0 or "12" not in sent or "4a" not in sent or "4d" in sent:
+        fail(f"drive_state_at_exit: with INQUIRY not answered, exited {ec} having "
+             f"sent {sent!r}; want INQUIRY and GET EVENT STATUS and no LOG SENSE")
+    if (dd.get("inquiry") or {}).get("answered") is not False:
+        fail(f"drive_state_at_exit: the shim answered INQUIRY unasked: {dd.get('inquiry')!r}")
+    for key in ("log_pages_supported", "temperature"):
+        if dd.get(key) != {"at_open": None, "at_exit": None}:
+            fail(f"drive_state_at_exit: with INQUIRY not answered, {key} is "
+                 f"{dd.get(key)!r}, want not asked at open or at exit")
+    if dd.get("power_state") != {"at_open": dict(not_answered, status=None),
+                                 "at_exit": dict(not_answered, status=None)}:
+        fail(f"drive_state_at_exit: with INQUIRY not answered, power_state is "
+             f"{dd.get('power_state')!r}, want asked and not answered")
+
+    ec, stop, rec = run("asdrive", ["-I", "--stop-disc-at-exit"],
+                        more={"CRIP_IMAGE_INQUIRY": "1"})
+    dd = rec.get("drive_declared") or {}
+    sent = opcodes("asdrive")
+    if ec != 0 or len(stop) != 1 or not refused.match(stop[0]):
+        fail(f"drive_state_at_exit: -I as a drive exited {ec} with {stop}")
+    if (dd.get("inquiry") or {}).get("answered") is not True:
+        fail(f"drive_state_at_exit: the shim's INQUIRY answer was not taken: "
+             f"{dd.get('inquiry')!r}")
+    if sent.count("4d") != 4 or sent.count("4a") != 2 or sent[-1:] != ["1b"]:
+        fail(f"drive_state_at_exit: with INQUIRY answered, sent {sent!r}; want "
+             f"LOG SENSE four times, GET EVENT STATUS twice, START STOP UNIT last")
+    if dd.get("atip") != dict(not_answered, disc_type=None, lead_in_start=None,
+                              last_lead_out_start=None):
+        fail(f"drive_state_at_exit: the ATIP is {dd.get('atip')!r}")
+    for key, extra in (("log_pages_supported", {}), ("temperature", {"celsius": None}),
+                       ("power_state", {"status": None})):
+        want = dict(not_answered, **extra)
+        if dd.get(key) != {"at_open": want, "at_exit": want}:
+            fail(f"drive_state_at_exit: {key} is {dd.get(key)!r}, want asked at "
+                 f"open and at exit, neither answered")
+    if dd.get("declared_at_exit") != {"capabilities_page": not_answered,
+                                      "read_performance": dict(not_answered, descriptors=None)}:
+        fail(f"drive_state_at_exit: declared_at_exit is {dd.get('declared_at_exit')!r}")
+    sd = rec.get("stop_disc_at_exit") or {}
+    if (sd.get("sent") is not True or sd.get("accepted") is not False
+            or not isinstance(sd.get("libcdio_returned"), str) or sd.get("sense") is not None
+            or f'"{sd.get("libcdio_returned")}"' not in stop[0] if stop else True):
+        fail(f"drive_state_at_exit: the record's stop is {sd!r}, beside {stop}")
+    if not isinstance(rec.get("drive_opened_at"), str) or rec.get("first_cdda_read") is not None:
+        fail(f"drive_state_at_exit: -I's drive_opened_at {rec.get('drive_opened_at')!r}, "
+             f"first_cdda_read {rec.get('first_cdda_read')!r}; want set and null")
+
+    ec, stop, rec = run("asdrive_noflag", ["-I"])
+    if ec != 0 or stop or rec.get("stop_disc_at_exit", "absent") is not None:
+        fail(f"drive_state_at_exit: without the flag exited {ec}, {stop}, "
+             f"{rec.get('stop_disc_at_exit', 'absent')!r}")
+    if not (rec.get("drive_declared") or {}).get("declared_at_exit"):
+        fail("drive_state_at_exit: without the flag nothing was asked at exit")
+
+    ec, stop, rec = run("image", ["-I", "--stop-disc-at-exit"], drive=False)
+    if (ec != 0 or stop != ["Disc stop:      not sent: a disc image has no disc to stop"]
+            or rec.get("drive_declared") is not None
+            or rec.get("stop_disc_at_exit") != {"sent": False, "accepted": None,
+                                                "libcdio_returned": None, "sense": None}):
+        fail(f"drive_state_at_exit: a plain image exited {ec} with {stop}, "
+             f"{rec.get('stop_disc_at_exit')!r}")
+
+    marker = WORK / "exit_state_sigterm.raised"
+    marker.unlink(missing_ok=True)
+    out = WORK / "out_exit_state_sigterm"
+    shutil.rmtree(out, ignore_errors=True)
+    ec, stop, rec = run("sigterm", ["--stop-disc-at-exit", "-P", "0", "-o", "wav",
+                                    "-D", out, "-F", "{track}", "-l", "1"],
+                        preload=f"{cap}:{raisesig}",
+                        more={"CRIP_RAISE_ON": "Flushing encoders",
+                              "CRIP_RAISE_OUT": str(marker)})
+    if not marker.exists():
+        fail("drive_state_at_exit: sigterm: the signal shim never fired")
+    elif (ec != 143 or stop != ["Disc stop:      not sent: the run was stopped by a signal"]
+          or (rec.get("drive_declared") or {}).get("declared_at_exit", "absent") is not None
+          or (rec.get("stop_disc_at_exit") or {}).get("sent") is not False):
+        fail(f"drive_state_at_exit: stopped by SIGTERM, exited {ec} with {stop}; "
+             f"declared_at_exit "
+             f"{(rec.get('drive_declared') or {}).get('declared_at_exit', 'absent')!r}")
+    # A rip's line is in its closing block, after `Read stalls:`, whose
+    # labels it aligns with; -I's is its last line before the footer
+    lines = texts.get("sigterm", "").splitlines()
+    at = [i for i, ln in enumerate(lines) if ln.startswith("Disc stop:")]
+    if len(at) != 1 or not lines[at[0] - 1].startswith("Read stalls:"):
+        fail(f"drive_state_at_exit: a rip's Disc stop: does not follow Read stalls: "
+             f"{lines[at[0] - 1:at[0] + 1] if at else lines[-6:]!r}")
+
+
+def sc_refusal_next_steps():
+    """FIVE REFUSALS NOW SAY WHAT TO DO NEXT (US-62).
+
+    Our round 45 lap 1 S20 (4), accepted in Platterpus's lap 2 S15 and S17,
+    whose readers match each line by its text from its start and allow what
+    follows it, on the line or after it. So the text stays and the next
+    step follows: -T's and -p's refusals list their values and end as the
+    parser's own do, on the line; the three of the drive's set-up, which
+    tests/imagecap.c reaches on an image by failing libcdio-paranoia's
+    call, keep their line and print the step on the next, each line whole
+    and in order, with the exit each had.
+    """
+    for args, want in (
+            (["-T", "bogus"], "Invalid sanitation method bogus (simple, os_simple, "
+                              "unicode or os_unicode). See cyanrip --help."),
+            (["-p", "1=bogus"], "Invalid pregap action bogus (default, drop, merge "
+                                "or track). See cyanrip --help.")):
+        ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", *args)
+        if ec != 64 or want not in out.splitlines():
+            fail(f"refusal_next_steps: {args} exits {ec} without {want!r}: "
+                 f"{out.splitlines()[-2:]!r}")
+
+    needs_preload_shim("refusal_next_steps")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"refusal_next_steps: the shim was not built or not passed ({cap!r})")
+        return
+    steps = {
+        "open": ("Unable to open device!",
+                 "libcdio-paranoia could not open the disc for reading: check that a "
+                 "disc is in the drive and has finished loading, then run cyanrip again."),
+        "paranoia": ("Unable to init paranoia!",
+                     "libcdio-paranoia could not be set up to read this disc: run "
+                     "cyanrip again, and if this repeats, try the disc in another drive."),
+        "tracks": ("Invalid number of tracks: 0!",
+                   "An audio CD lists 1 to 99 tracks: check that the disc is an audio "
+                   "CD and has finished loading, then run cyanrip again."),
+    }
+    env = dict(os.environ, LD_PRELOAD=cap,
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    for which, (line, step) in steps.items():
+        env["CRIP_FAIL_CDDA"] = which
+        ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-I", env=env)
+        lines = out.splitlines()
+        at = [i for i, ln in enumerate(lines) if ln == line]
+        if len(at) != 1 or lines[at[0] + 1:at[0] + 2] != [step] or ec != 74:
+            fail(f"refusal_next_steps: {which}: exit {ec}, and the lines are "
+                 f"{lines[at[0]:at[0] + 2] if at else lines[-3:]!r}, want "
+                 f"{[line, step]!r}")
+        else:
+            note(f"refusal_next_steps: {which}: exit {ec}, {line!r} and its step")
 
 
 def sc_p0_bad_sector():
@@ -11507,9 +11788,9 @@ def sc_every_read():
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             fail(f"every_read: {tag}: no record of track 1 to read: {e}")
             continue
-        if record.get("schema") != "cyanrip-diagnostics/15":
+        if record.get("schema") != "cyanrip-diagnostics/16":
             fail(f"every_read: {tag}: the record is {record.get('schema')!r}, "
-                 f"not cyanrip-diagnostics/15")
+                 f"not cyanrip-diagnostics/16")
         reads = track.get("reads")
         if not isinstance(reads, list) or len(reads) != 3:
             fail(f"every_read: {tag}: track 1's reads are {reads!r}, not the "

@@ -22,7 +22,7 @@
       "type": "application",
       "bom-ref": "cyanrip",
       "name": "cyanrip",
-      "version": "0.9.4-rc3+platterpus.37",
+      "version": "0.9.4-rc3+platterpus.38",
       "description": "CD ripper; the Platterpus fork of cyanreg/cyanrip",
       "licenses": [
         {
@@ -146,6 +146,10 @@
         {
           "name": "cyanrip-fork:local-mitigation",
           "value": "libcdio's `mmc_get_disctype()` never reads the profile list's last descriptor, and answers `0xffff` when it finds nothing."
+        },
+        {
+          "name": "cyanrip-fork:local-mitigation",
+          "value": "libcdio's Linux driver leaks the name it makes up for a failed command it has no name for."
         },
         {
           "name": "cyanrip-fork:ci-runner",
@@ -1315,6 +1319,47 @@
       ]
     },
     {
+      "bom-ref": "svc:github.com",
+      "name": "GitHub repositories, named and never fetched",
+      "endpoints": [
+        "https://github.com/cyanreg/cyanrip",
+        "https://github.com/rmccann-hub/cyanrip"
+      ],
+      "authenticated": false,
+      "x-trust-boundary": true,
+      "description": "this fork's, --help's address of the README (US-63); and upstream's, inside the User-Agent sent to the four services above (US-71)",
+      "properties": [
+        {
+          "name": "cyanrip-fork:fetched-by-cyanrip",
+          "value": "no"
+        },
+        {
+          "name": "cyanrip-fork:disabled-by",
+          "value": "none"
+        },
+        {
+          "name": "cyanrip-fork:named-in",
+          "value": "src/accurip.c"
+        },
+        {
+          "name": "cyanrip-fork:named-in",
+          "value": "src/acoustid.c"
+        },
+        {
+          "name": "cyanrip-fork:named-in",
+          "value": "src/coverart.c"
+        },
+        {
+          "name": "cyanrip-fork:named-in",
+          "value": "src/cyanrip_main.c"
+        },
+        {
+          "name": "cyanrip-fork:named-in",
+          "value": "src/musicbrainz.c"
+        }
+      ]
+    },
+    {
       "bom-ref": "svc:musicbrainz.org",
       "name": "MusicBrainz",
       "endpoints": [
@@ -1381,6 +1426,7 @@
         "lib:libchromaprint",
         "svc:api.acoustid.org",
         "svc:coverartarchive.org",
+        "svc:github.com",
         "svc:musicbrainz.org",
         "svc:www.accuraterip.com"
       ]
@@ -1434,5 +1480,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:cee33ef2-d682-5d35-b48f-b44b1dacb519"
+  "serialNumber": "urn:uuid:0ace73cb-c384-5393-93a6-c11788c07487"
 }

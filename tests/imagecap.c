@@ -38,11 +38,24 @@
  *                       thirteen zeros, or "" for an empty one; see below
  *   CRIP_IMAGE_MCN_OUT  a file to create when it does, as CRIP_IMAGE_CAP_OUT
  *   CRIP_INVALID_END_LSN  a track whose end libcdio cannot place; see below
+ *   CRIP_FAIL_CDDA      fail one call of libcdio-paranoia's set-up, as a
+ *                       drive with no readable disc can: `open` makes
+ *                       cdio_cddap_open() return -1, `paranoia` makes
+ *                       cdio_paranoia_init() return NULL, and `tracks` makes
+ *                       cdio_cddap_tracks() count none, so each refusal and
+ *                       its next step (US-62) is reached on an image
  *   CRIP_IMAGE_AS_DRIVE  answer cdio_get_driver_id() for an image as Linux's
  *                       drive driver, so cyanrip takes the image for a drive
  *                       where only a drive is checked: with the ISRC bit
  *                       above, `Offset is unset!` and its hint (our round 44
  *                       lap 3 S21), which no image otherwise reaches
+ *   CRIP_IMAGE_INQUIRY  answer an MMC INQUIRY sent to an image as a CD-ROM
+ *                       device's, so the commands asked only of a device
+ *                       that answered it are sent; every other command is
+ *                       left to the image driver, which cannot run it
+ *   CRIP_IMAGE_MMC_OUT  a file each MMC command sent to an image is appended
+ *                       to, its opcode as two hex digits on a line: what was
+ *                       sent, whatever the record says was asked
  */
 
 #define _GNU_SOURCE
@@ -54,6 +67,7 @@
 #include <unistd.h>
 
 #include <cdio/cdio.h>
+#include <cdio/mmc.h>
 
 /* libcdio's own answer, for this shim's checks, whatever it answers cyanrip */
 static driver_id_t real_driver_id(const CdIo_t *p_cdio)
@@ -218,4 +232,100 @@ lsn_t cdio_get_track_last_lsn(const CdIo_t *p_cdio, track_t i_track)
     if (!real)
         real = (lsn_t (*)(const CdIo_t *, track_t))dlsym(RTLD_NEXT, "cdio_get_track_last_lsn");
     return real(p_cdio, i_track);
+}
+
+/* CRIP_FAIL_CDDA (above). libcdio-paranoia's types are not needed to answer,
+ * so its drive is a void pointer, and track_t is libcdio's uint8_t. */
+static int fail_cdda(const char *which)
+{
+    const char *v = getenv("CRIP_FAIL_CDDA");
+    return v && !strcmp(v, which);
+}
+
+int cdio_cddap_open(void *d);
+int cdio_cddap_open(void *d)
+{
+    static int (*real)(void *);
+    if (fail_cdda("open"))
+        return -1;
+    if (!real)
+        real = (int (*)(void *))dlsym(RTLD_NEXT, "cdio_cddap_open");
+    return real(d);
+}
+
+void *cdio_paranoia_init(void *d);
+void *cdio_paranoia_init(void *d)
+{
+    static void *(*real)(void *);
+    if (fail_cdda("paranoia"))
+        return NULL;
+    if (!real)
+        real = (void *(*)(void *))dlsym(RTLD_NEXT, "cdio_paranoia_init");
+    return real(d);
+}
+
+unsigned char cdio_cddap_tracks(void *d);
+unsigned char cdio_cddap_tracks(void *d)
+{
+    static unsigned char (*real)(void *);
+    if (fail_cdda("tracks"))
+        return 0;
+    if (!real)
+        real = (unsigned char (*)(void *))dlsym(RTLD_NEXT, "cdio_cddap_tracks");
+    return real(d);
+}
+
+/* CRIP_IMAGE_INQUIRY and CRIP_IMAGE_MMC_OUT (above), for an image driver
+ * only. The INQUIRY answer: peripheral device type 05h, removable, version
+ * 0, response format 2, additional length 31, and a vendor, product and
+ * revision no drive_caps.h row names. */
+driver_return_code_t mmc_run_cmd(const CdIo_t *p_cdio, unsigned int i_timeout_ms,
+                                 const mmc_cdb_t *p_cdb,
+                                 cdio_mmc_direction_t e_direction,
+                                 unsigned int i_buf, void *p_buf)
+{
+    static driver_return_code_t (*real)(const CdIo_t *, unsigned int,
+                                        const mmc_cdb_t *, cdio_mmc_direction_t,
+                                        unsigned int, void *);
+    if (!real)
+        real = (driver_return_code_t (*)(const CdIo_t *, unsigned int,
+                                         const mmc_cdb_t *, cdio_mmc_direction_t,
+                                         unsigned int, void *))
+               dlsym(RTLD_NEXT, "mmc_run_cmd");
+    switch (real_driver_id(p_cdio)) {
+    case DRIVER_BINCUE:
+    case DRIVER_NRG:
+    case DRIVER_CDRDAO:
+        break;
+    default:
+        return real(p_cdio, i_timeout_ms, p_cdb, e_direction, i_buf, p_buf);
+    }
+
+    const char *out = getenv("CRIP_IMAGE_MMC_OUT");
+    if (out && p_cdb) {
+        int fd = open(out, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (fd >= 0) {
+            static const char hex[] = "0123456789abcdef";
+            const char line[3] = { hex[p_cdb->field[0] >> 4],
+                                   hex[p_cdb->field[0] & 0xf], '\n' };
+            if (write(fd, line, sizeof(line)) < 0) {
+                /* the list is evidence, not a requirement */
+            }
+            close(fd);
+        }
+    }
+
+    if (getenv("CRIP_IMAGE_INQUIRY") && p_cdb && p_buf &&
+        p_cdb->field[0] == CDIO_MMC_GPCMD_INQUIRY) {
+        static const uint8_t answer[36] = {
+            0x05, 0x80, 0x00, 0x02, 31, 0, 0, 0,
+            'C', 'R', 'I', 'P', 'T', 'E', 'S', 'T',
+            'I', 'M', 'A', 'G', 'E', ' ', 'A', 'S', ' ', 'D', 'R', 'I', 'V', 'E',
+            ' ', ' ', '0', '0', '0', '1',
+        };
+        memset(p_buf, 0, i_buf);
+        memcpy(p_buf, answer, i_buf < sizeof(answer) ? i_buf : sizeof(answer));
+        return DRIVER_OP_SUCCESS;
+    }
+    return real(p_cdio, i_timeout_ms, p_cdb, e_direction, i_buf, p_buf);
 }

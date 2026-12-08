@@ -207,6 +207,7 @@ typedef struct cyanrip_settings {
     int read_vendor_settings; /* --read-vendor-settings: send a vendor's read-only settings query (drive_caps.h) */
     int read_c2;              /* --read-c2: read each sector with its C2 error pointers (crip_read_audio_c2()) */
     int lock_tray;            /* --lock-tray: hold the tray shut from the open to the exit (crip_tray_lock()) */
+    int stop_disc_at_exit;    /* --stop-disc-at-exit: START STOP UNIT, Start 0, as cyanrip exits */
     int no_progress;          /* --no-progress: draw no progress line (crip_progress_draw()) */
     int overwrite_existing;   /* --overwrite-existing: replace files the rip would write (crip_refuse_overwrite()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
@@ -312,6 +313,8 @@ typedef struct CRIPFailedRead {
     enum CRIPSenseState sense_state;
     int sense_len;
     uint8_t sense[CRIP_SENSE_MAX];
+    int64_t ms;             /* .38: when it returned, ms since the drive's open */
+    int64_t wall_us;        /* and the wall clock then, us since the epoch */
 } CRIPFailedRead;
 
 /* One read --read-c2 made whose C2 error pointers flagged a byte: the
@@ -327,7 +330,19 @@ typedef struct CRIPC2Read {
     uint32_t nb_flagged;    /* the bytes the pointers flagged, all of them */
     int nb_kept;            /* how many of their offsets flagged[] holds */
     uint32_t *flagged;      /* each flagged byte's offset in the read */
+    int64_t ms;             /* .38: when it returned, ms since the drive's open */
+    int64_t wall_us;        /* and the wall clock then, us since the epoch */
 } CRIPC2Read;
+
+/* .38: one read whose C2 form did not complete and was read again without
+ * it, the record's c2_refusals; the first CRIP_C2_READS_MAX a track are kept,
+ * and c2_refused_reads counts every one (crip_read_audio_c2()). */
+typedef struct CRIPC2Refused {
+    lsn_t lsn;
+    long sectors;
+    int64_t ms;
+    int64_t wall_us;
+} CRIPC2Refused;
 
 /* One distinct read of a -Z track: its checksum, how many whole-track reads
  * gave it, the newest of them, whether it is the read kept, its AccurateRip
@@ -408,6 +423,8 @@ typedef struct cyanrip_track {
     int nb_c2_reads;
     uint64_t c2_reads_dropped;
     uint64_t c2_refused_reads;
+    CRIPC2Refused *c2_refusals;
+    int nb_c2_refusals;
     enum cyanrip_secure_rip_state secure_rip_state; /* -Z convergence verdict */
     uint32_t secure_rip_overruled; /* the first agreement --reread-until-accuraterip
                                     * overruled, as printed; set with AR_MATCHED */
@@ -726,6 +743,13 @@ typedef struct cyanrip_ctx {
     uint8_t tray_lock_sense[CRIP_SENSE_MAX];
     int tray_lock_sense_len;
     const char *tray_lock_rc_text;
+    /* .38 (our round 45 lap 1 S9): on Linux under --lock-tray, whether the
+     * drive was opened for writing (cyanrip_ctx_init()), and when it was
+     * tried and failed, errno from cyanrip's own attempt, 0 when that one
+     * opened and only libcdio's failed. */
+    int tray_write_open_tried;
+    int tray_write_open_ok;
+    int tray_write_open_errno;
     int disc_profile; /* the drive's current profile, or CRIP_PROFILE_IMAGE/_UNREADABLE */
     /* What the drive declares, asked in full and kept as it answered, for
      * the --diagnostics record (drive_caps.h): its INQUIRY, every feature,
@@ -742,6 +766,27 @@ typedef struct cyanrip_ctx {
      * after any -S; not asked of a disc image, nor when the drive did not
      * open */
     CripReply drive_performance;
+    /* .38 (our round 45 lap 1 S11 and S13; drive_caps.h): the ATIP, asked
+     * once at open; LOG SENSE's Supported Log Pages and Temperature pages
+     * and the power state, each at open [0] and at exit [1]; and page 2Ah
+     * and GET PERFORMANCE again at exit. Asked of a drive the declarations
+     * were asked of; drive_exit_asked says the exit's were. */
+    CripReply drive_atip;
+    CripReply drive_log_pages[2];
+    CripReply drive_temperature[2];
+    CripReply drive_power[2];
+    CripReply drive_caps_page_exit;
+    CripReply drive_performance_exit;
+    int drive_exit_asked;
+    /* --stop-disc-at-exit: asked for and sent to a drive; whether the drive
+     * accepted it; libcdio's message for its return; the sense it held */
+    int stop_disc_sent;
+    int stop_disc_accepted;
+    const char *stop_disc_rc_text;
+    enum CripSenseRead stop_disc_sense_read;
+    uint8_t stop_disc_sense[CRIP_SENSE_MAX];
+    int stop_disc_sense_len;
+    char stop_disc_line[192]; /* `Disc stop:`'s value, "" until it is known */
 
     /* Metadata */
     AVDictionary *meta;

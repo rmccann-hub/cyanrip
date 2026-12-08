@@ -1,8 +1,8 @@
 {
   "contract": 1,
   "generated_from": {
-    "version": "0.9.4-rc3+platterpus.37",
-    "commit": "3abcc7c"
+    "version": "0.9.4-rc3+platterpus.38",
+    "commit": "9ee00c5"
   },
   "options": [
     {
@@ -214,7 +214,17 @@
       "range": null,
       "default": null,
       "path": "rip",
-      "help": "Hold the drive's tray shut from its open to cyanrip's exit"
+      "help": "Ask the drive to hold its tray shut until exit (see Tray lock:)"
+    },
+    {
+      "long": "--stop-disc-at-exit",
+      "short": null,
+      "takes_value": false,
+      "type": "bool",
+      "range": null,
+      "default": null,
+      "path": "other",
+      "help": "Ask the drive to stop the disc spinning as cyanrip exits"
     },
     {
       "long": "--keep-every-read",

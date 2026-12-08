@@ -106,11 +106,20 @@ const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2);
  * answer: with none, the line names libcdio's return and claims no refusal
  * by the drive. `image` is a disc image, which libcdio's image drivers send
  * no command to. The last two are wordings S18 did not give, which our
- * round 44 lap 5 sends. */
+ * round 44 lap 5 sends.
+ *
+ * `no write open` is .38's (our round 45 lap 1 S9, accepted in Platterpus's
+ * lap 2 S6): on Linux, under the flag, the drive is opened for writing,
+ * since Linux passes the command from an unprivileged process only on a
+ * write open (drivers/scsi/scsi_ioctl.c); when that open fails, the drive is
+ * opened read-only as without the flag and the lock is not sent. `rc_text` is
+ * then the failed open's reason, strerror()'s, or NULL when cyanrip's own
+ * open for writing succeeded and only libcdio's failed. */
 enum CripTrayLock {
     CRIP_TRAY_LOCK_HELD,
     CRIP_TRAY_LOCK_REFUSED,
     CRIP_TRAY_LOCK_IMAGE,
+    CRIP_TRAY_LOCK_NO_WRITE_OPEN,
 };
 enum CripSenseRead {
     CRIP_SENSE_READ_NONE,     /* libcdio returned no sense data */
@@ -120,6 +129,27 @@ enum CripSenseRead {
 /* `rc_text` is libcdio's cdio_driver_errmsg() for the return, used only when
  * no sense data names the drive's answer. */
 const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
+                                enum CripSenseRead sense_read,
+                                const uint8_t *sense, int sense_len,
+                                const char *rc_text);
+
+/* --STOP-DISC-AT-EXIT (.38; Platterpus's round 45 lap 2 S11, answering our
+ * lap 1 S15): START STOP UNIT (1Bh) with Start = 0, LoEj = 0 and Immed = 1,
+ * sent once as cyanrip exits, after the declarations at exit, so the disc
+ * stops spinning on the caller's word rather than the drive's standby
+ * timer. Immed asks the drive to answer before the disc has stopped, so
+ * `accepted` says the drive took the command, not that the disc stopped.
+ * Not sent to a disc image, nor after a signal's stop. The header's `Disc
+ * stop:` line says which, printed only under the flag; a refusal is worded
+ * as `Tray lock:`'s. cyanrip's first command that changes the drive's
+ * state. */
+enum CripStopDisc {
+    CRIP_STOP_DISC_ACCEPTED,
+    CRIP_STOP_DISC_REFUSED,
+    CRIP_STOP_DISC_IMAGE,
+    CRIP_STOP_DISC_SIGNAL,
+};
+const char *crip_stop_disc_text(char *buf, size_t size, enum CripStopDisc state,
                                 enum CripSenseRead sense_read,
                                 const uint8_t *sense, int sense_len,
                                 const char *rc_text);
@@ -148,6 +178,8 @@ enum CripReplyKind {
     CRIP_REPLY_MODE_SENSE_10,
     CRIP_REPLY_FIXED,      /* no length header: the length asked is the reply's */
     CRIP_REPLY_PERFORMANCE,
+    CRIP_REPLY_TOC,        /* READ TOC/PMA/ATIP and GET EVENT STATUS NOTIFICATION */
+    CRIP_REPLY_LOG_SENSE,
 };
 
 typedef struct CripReply {
@@ -160,9 +192,53 @@ typedef struct CripReply {
 
 /* The whole length a reply declares in its own header: INQUIRY's byte 4 plus
  * 5, GET CONFIGURATION's and GET PERFORMANCE's bytes 0-3 plus 4, MODE SENSE
- * (10)'s bytes 0-1 plus 2. 0 when `len` is too short to hold that header.
- * Pure. */
+ * (10)'s, READ TOC/PMA/ATIP's and GET EVENT STATUS NOTIFICATION's bytes 0-1
+ * plus 2, LOG SENSE's bytes 2-3 plus 4. 0 when `len` is too short to hold
+ * that header. Pure. */
 size_t crip_reply_length(enum CripReplyKind kind, const uint8_t *buf, size_t len);
+
+/* .38'S DECLARATIONS AT OPEN AND AT EXIT (our round 45 lap 1 S11 and S13,
+ * accepted in Platterpus's lap 2 S9 and S11), each a read-only command any
+ * MMC drive may answer or refuse, kept whole in the --diagnostics record and
+ * read here only as far as MMC defines the bytes. Linux passes each on a
+ * read-only open (v6.12 drivers/scsi/scsi_ioctl.c:272-302).
+ *
+ * THE ATIP: READ TOC/PMA/ATIP (43h), format 0100b, asked once at open. Only
+ * a recordable disc has one; a pressed disc's drive refuses it or answers
+ * with no descriptor, and either is kept as such. MMC's descriptor follows a
+ * 4-byte header: its byte 2 (the reply's byte 6) holds Disc Type, bit 6, 0
+ * for CD-R and 1 for CD-RW; its bytes 4-6 the ATIP start time of the
+ * lead-in and bytes 8-10 the last possible start time of the lead-out, each
+ * minute, second and frame. Returns 1 and fills `out` when the reply holds
+ * all three, read no further than its header declares; 0 otherwise. Pure. */
+typedef struct CripAtip {
+    int cd_rw;                 /* Disc Type: 0 CD-R, 1 CD-RW */
+    uint8_t lead_in[3];        /* minute, second, frame */
+    uint8_t last_lead_out[3];  /* minute, second, frame */
+} CripAtip;
+int crip_atip_decode(const uint8_t *buf, size_t len, CripAtip *out);
+
+/* THE DRIVE'S TEMPERATURE: LOG SENSE (4Dh) of the Temperature page (0Dh),
+ * current cumulative values, asked at open and at exit beside the Supported
+ * Log Pages page (00h), which says whether the drive has it. SPC's page: a
+ * 4-byte header whose bytes 2-3 are the length of what follows, then
+ * parameters, each a 2-byte code, a control byte, a length and its value;
+ * parameter 0000h is the temperature, its value's byte 1 in degrees Celsius,
+ * FFh where the drive cannot give one. Returns the degrees, or -1 when the
+ * reply is not page 0Dh, holds no parameter 0000h whole, or gives FFh.
+ * Pure. */
+int crip_log_temperature(const uint8_t *buf, size_t len);
+
+/* THE DRIVE'S POWER STATE: GET EVENT STATUS NOTIFICATION (4Ah), polled, for
+ * the power management class only, asked at open and at exit. MMC's reply:
+ * a 4-byte header, bytes 0-1 the length of what follows, byte 2's bit 7 set
+ * when no event class asked for is supported (NEA) and its bits 0-2 the
+ * class of the descriptor that follows, 2 for power management; then the
+ * descriptor, whose byte 1 (the reply's byte 5) is the power status, 1
+ * active, 2 idle, 3 standby, 4 sleep. Returns that word, or NULL for any
+ * other reply, a status MMC does not name among them. Polled, it may mark a
+ * pending power event as reported; it changes no power state. Pure. */
+const char *crip_power_status(const uint8_t *buf, size_t len);
 
 /* THE READ PERFORMANCE THE DRIVE DECLARES, for +platterpus.33 (our round 38
  * lap 8 S19, accepted in Platterpus's lap 9 S12 as a record field first). GET

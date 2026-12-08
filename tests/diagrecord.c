@@ -228,42 +228,42 @@ static void test_track_fields(void)
     if (!out)
         return;
 
-    CHECK(strstr(out, "\"schema\": \"cyanrip-diagnostics/15\""),
-          "the schema is not cyanrip-diagnostics/15");
+    CHECK(strstr(out, "\"schema\": \"cyanrip-diagnostics/16\""),
+          "the schema is not cyanrip-diagnostics/16");
 
     expect_line(out, "{\"number\":1,\"cd_track\":1,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":\"AA\\\"BB\\\\CC\",\"isrc_disc\":\"ZZZZZ9999999\","
-                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":\"q frames\",\"kept_read_began\":\"2027-01-15T08:00:00Z\",\"block_crcs\":null,\"reads\":null,\"encode_failures\":1,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 1");
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":\"q frames\",\"kept_read_began\":\"2027-01-15T08:00:00Z\",\"block_crcs\":null,\"reads\":null,\"encode_failures\":1,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 1");
     expect_line(out, "{\"number\":2,\"cd_track\":2,\"repeats\":0,\"audio_ripped\":false,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"subcode\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":\"libcdio returned none\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}",
+                     "\"isrc_disc_reason\":\"libcdio returned none\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}",
                 "track 2");
     expect_line(out, "{\"number\":3,\"cd_track\":3,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"toc\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
                      "\"isrc_disc_reason\":\"libcdio returned an empty ISRC\","
-                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 3");
+                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 3");
     expect_line(out, "{\"number\":4,\"cd_track\":4,\"repeats\":0,\"audio_ripped\":false,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":true,"
                      "\"preemphasis\":null,\"deemphasis_applied\":null,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":\"data track\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 4");
+                     "\"isrc_disc_reason\":\"data track\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 4");
     expect_line(out, "{\"number\":5,\"cd_track\":5,\"repeats\":0,\"audio_ripped\":false,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":null,\"deemphasis_applied\":null,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":\"not read\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 5");
+                     "\"isrc_disc_reason\":\"not read\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 5");
     expect_line(out, "{\"number\":6,\"cd_track\":6,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
                      "\"isrc_disc_reason\":\"the driver does not report reading ISRC\","
-                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 6");
+                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 6");
 
     /* No CD-TEXT and no -f: the absent arm names what libcdio reported, every
      * key is still written, and offset_search is null, not an object. */
@@ -293,7 +293,7 @@ static void test_deemphasis_forced(void)
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "forced");
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "forced");
     free(out);
 }
 
@@ -319,7 +319,7 @@ static void test_preemphasis_both(void)
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"both\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "both");
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "both");
     free(out);
 }
 
@@ -345,7 +345,7 @@ static void test_isrc_disc_malformed(void)
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":null,\"isrc_disc\":\"1234567890AB\","
                      "\"isrc_disc_reason\":\"not an ISO 3901 code, so not used\","
-                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "malformed");
+                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "malformed");
     free(out);
 }
 
@@ -604,7 +604,98 @@ static void test_drive_declared(void)
                     "no vendor query without --read-vendor-settings");
         expect_line(out, "\"read_performance\": null",
                     "GET PERFORMANCE not asked: the drive did not open");
+        /* /16: none of .38's asked, so each null */
+        expect_line(out, "\"atip\": null", "ATIP not asked");
+        expect_line(out, "\"log_pages_supported\": {\"at_open\":null,\"at_exit\":null}",
+                    "log pages not asked");
+        expect_line(out, "\"temperature\": {\"at_open\":null,\"at_exit\":null}",
+                    "temperature not asked");
+        expect_line(out, "\"power_state\": {\"at_open\":null,\"at_exit\":null}",
+                    "power state not asked");
+        expect_line(out, "\"declared_at_exit\": null", "nothing asked at exit");
         free(out);
+    }
+
+    /* /16 (our round 45 lap 1 S11 and S13): a CD-RW's ATIP, read; the
+     * temperature at open, 42 C, and at exit, FFh for none; the power state
+     * at open, active, and at exit, standby; page 2Ah and GET PERFORMANCE at
+     * exit. Then a pressed disc's refused ATIP, and one with no descriptor. */
+    {
+        uint8_t atip[28] = { 0x00, 0x1a, 0, 0, 0x80, 0x00, 0xc0, 0x00,
+                             97, 26, 66, 0, 79, 59, 74, 0 };
+        const uint8_t pages[6] = { 0x00, 0x00, 0x00, 0x02, 0x00, 0x0d };
+        uint8_t temp[16] = { 0x0d, 0x00, 0x00, 0x0c,
+                             0x00, 0x00, 0x03, 0x02, 0x00, 42,
+                             0x00, 0x01, 0x03, 0x02, 0x00, 60 };
+        uint8_t power[8] = { 0x00, 0x06, 0x02, 0x04, 0x00, 0x01, 0x00, 0x00 };
+        const uint8_t caps[4] = { 0x00, 0x02, 0x00, 0x00 };
+        uint8_t perf[24] = { 0, 0, 0, 0x14 };
+        perf[8 + 7] = 0x05; perf[8 + 15] = 0x0c;
+        set_reply(&ctx->drive_atip, 1, 28, atip, 28);
+        set_reply(&ctx->drive_log_pages[0], 1, 6, pages, 6);
+        set_reply(&ctx->drive_log_pages[1], 1, 6, pages, 6);
+        set_reply(&ctx->drive_temperature[0], 1, 16, temp, 16);
+        temp[9] = 0xff;
+        set_reply(&ctx->drive_temperature[1], 1, 16, temp, 16);
+        set_reply(&ctx->drive_power[0], 1, 8, power, 8);
+        power[5] = 0x03;
+        set_reply(&ctx->drive_power[1], 1, 8, power, 8);
+        set_reply(&ctx->drive_caps_page_exit, 1, 4, caps, 4);
+        set_reply(&ctx->drive_performance_exit, 1, 24, perf, 24);
+        ctx->drive_exit_asked = 1;
+        out = write_record(ctx, "diagrecord_declared_v16.json");
+        if (out) {
+            expect_line(out, "\"atip\": {\"answered\":true,\"length\":28,\"truncated\":false,"
+                             "\"bytes\":\"001A00008000C000611A42004F3B4A00"
+                             "000000000000000000000000\","
+                             "\"disc_type\":\"CD-RW\",\"lead_in_start\":\"97:26:66\","
+                             "\"last_lead_out_start\":\"79:59:74\"}", "a CD-RW's ATIP");
+            expect_line(out, "\"log_pages_supported\": {\"at_open\":{\"answered\":true,"
+                             "\"length\":6,\"truncated\":false,\"bytes\":\"00000002000D\"},"
+                             "\"at_exit\":{\"answered\":true,\"length\":6,\"truncated\":false,"
+                             "\"bytes\":\"00000002000D\"}}", "the log pages, at open and exit");
+            expect_line(out, "\"temperature\": {\"at_open\":{\"answered\":true,\"length\":16,"
+                             "\"truncated\":false,\"bytes\":\"0D00000C00000302002A00010302003C\","
+                             "\"celsius\":42},\"at_exit\":{\"answered\":true,\"length\":16,"
+                             "\"truncated\":false,\"bytes\":\"0D00000C0000030200FF00010302003C\","
+                             "\"celsius\":null}}", "the temperature, 42 C and none");
+            expect_line(out, "\"power_state\": {\"at_open\":{\"answered\":true,\"length\":8,"
+                             "\"truncated\":false,\"bytes\":\"0006020400010000\",\"status\":\"active\"},"
+                             "\"at_exit\":{\"answered\":true,\"length\":8,\"truncated\":false,"
+                             "\"bytes\":\"0006020400030000\",\"status\":\"standby\"}}",
+                        "the power state, active and standby");
+            expect_line(out, "\"declared_at_exit\": {\"capabilities_page\":{\"answered\":true,"
+                             "\"length\":4,\"truncated\":false,\"bytes\":\"00020000\"},"
+                             "\"read_performance\":{\"answered\":true,\"length\":24,"
+                             "\"truncated\":false,\"bytes\":\"00000014000000000000000000000005000000000000000C\","
+                             "\"descriptors\":[{\"start_lba\":0,\"start_kb_per_s\":5,"
+                             "\"end_lba\":0,\"end_kb_per_s\":12}]}}", "page 2Ah and GET PERFORMANCE at exit");
+            free(out);
+        }
+        set_reply(&ctx->drive_atip, 0, 28, atip, 28);
+        out = write_record(ctx, "diagrecord_declared_atip_refused.json");
+        if (out) {
+            expect_line(out, "\"atip\": {\"answered\":false,\"length\":null,\"truncated\":null,"
+                             "\"bytes\":null,\"disc_type\":null,\"lead_in_start\":null,"
+                             "\"last_lead_out_start\":null}", "a pressed disc's refused ATIP");
+            free(out);
+        }
+        atip[1] = 0x02;
+        set_reply(&ctx->drive_atip, 1, 4, atip, 4);
+        out = write_record(ctx, "diagrecord_declared_atip_empty.json");
+        if (out) {
+            expect_line(out, "\"atip\": {\"answered\":true,\"length\":4,\"truncated\":false,"
+                             "\"bytes\":\"00020000\",\"disc_type\":null,\"lead_in_start\":null,"
+                             "\"last_lead_out_start\":null}", "an ATIP with no descriptor");
+            free(out);
+        }
+        ctx->drive_atip = (CripReply){ 0 };
+        for (int i = 0; i < 2; i++) {
+            ctx->drive_log_pages[i] = ctx->drive_temperature[i] = ctx->drive_power[i] =
+                (CripReply){ 0 };
+        }
+        ctx->drive_caps_page_exit = ctx->drive_performance_exit = (CripReply){ 0 };
+        ctx->drive_exit_asked = 0;
     }
 
     /* /14's read_performance: GET PERFORMANCE's reply, and the descriptors
@@ -864,7 +955,8 @@ static void test_error_positions(void)
 static CRIPFailedRead failed_read(lsn_t lsn, long sectors, const char *hex,
                                   enum CRIPSenseState state)
 {
-    CRIPFailedRead e = { .lsn = lsn, .sectors = sectors, .sense_state = state };
+    CRIPFailedRead e = { .lsn = lsn, .sectors = sectors, .sense_state = state,
+                         .ms = -1, .wall_us = 0 };
     for (; hex && hex[0] && hex[1] && e.sense_len < CRIP_SENSE_MAX; hex += 2) {
         unsigned v;
         sscanf(hex, "%2x", &v);
@@ -882,6 +974,10 @@ static void test_failed_reads(void)
     cyanrip_track *t = &ctx->tracks[0];
     t->read_attempted = 1;
     e = failed_read(399, 16, "f00003000001900a000000001100000000000000", CRIP_SENSE_PRESENT);
+    /* .38: one with a time, 2026-12-08T09:30:59.123Z, 5021 ms after the
+     * open; the rest unknown, as a read before the open is */
+    e.ms = 5021;
+    e.wall_us = INT64_C(1796722259123000);
     crip_failed_read_add(t, &e);
     e = failed_read(400, 1, "7203110000000000", CRIP_SENSE_PRESENT);
     crip_failed_read_add(t, &e);
@@ -925,16 +1021,17 @@ static void test_failed_reads(void)
 
     const char *t1 = "{\"number\":1,";
     CHECK(find_in_line(out, t1, ",\"failed_reads\":["
-          "{\"lsn\":399,\"sectors\":16,\"sense\":\"f00003000001900a000000001100000000000000\","
+          "{\"lsn\":399,\"sectors\":16,\"ms_since_open\":5021,\"utc\":\"2026-12-08T09:30:59.123Z\","
+          "\"sense\":\"f00003000001900a000000001100000000000000\","
           "\"sense_key\":3,\"asc\":17,\"ascq\":0},"
-          "{\"lsn\":400,\"sectors\":1,\"sense\":\"7203110000000000\","
+          "{\"lsn\":400,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":\"7203110000000000\","
           "\"sense_key\":3,\"asc\":17,\"ascq\":0},"
-          "{\"lsn\":401,\"sectors\":1,\"sense\":\"7000030000000000\","
+          "{\"lsn\":401,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":\"7000030000000000\","
           "\"sense_key\":null,\"asc\":null,\"ascq\":null},"
-          "{\"lsn\":402,\"sectors\":1,\"sense\":\"7f00030000000000000000000000\","
+          "{\"lsn\":402,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":\"7f00030000000000000000000000\","
           "\"sense_key\":null,\"asc\":null,\"ascq\":null},"
-          "{\"lsn\":403,\"sectors\":2,\"sense\":null,\"sense_reason\":\"libcdio returned none\"},"
-          "{\"lsn\":404,\"sectors\":3,\"sense\":null,\"sense_reason\":\"not read on this platform\"}"
+          "{\"lsn\":403,\"sectors\":2,\"ms_since_open\":null,\"utc\":null,\"sense\":null,\"sense_reason\":\"libcdio returned none\"},"
+          "{\"lsn\":404,\"sectors\":3,\"ms_since_open\":null,\"utc\":null,\"sense\":null,\"sense_reason\":\"not read on this platform\"}"
           "],\"failed_reads_dropped\":0}"),
           "track 1: the six sense forms are not written as given");
 
@@ -942,7 +1039,7 @@ static void test_failed_reads(void)
     CHECK(count_in_line(out, t2, "{\"lsn\":") == 64,
           "track 2: %i entries, want all 64", count_in_line(out, t2, "{\"lsn\":"));
     CHECK(find_in_line(out, t2, "\"failed_reads\":[{\"lsn\":1000,") &&
-          find_in_line(out, t2, "{\"lsn\":1063,\"sectors\":1,\"sense\":null,"
+          find_in_line(out, t2, "{\"lsn\":1063,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":null,"
                        "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":0}"),
           "track 2: the list is not 1000 to 1063 with 0 dropped");
 
@@ -952,7 +1049,7 @@ static void test_failed_reads(void)
     CHECK(find_in_line(out, t3, "{\"lsn\":31,") && !find_in_line(out, t3, "{\"lsn\":32,") &&
           find_in_line(out, t3, "{\"lsn\":33,"),
           "track 3: 32, the one dropped, is in the list, or 31 or 33 is not");
-    CHECK(find_in_line(out, t3, "{\"lsn\":64,\"sectors\":1,\"sense\":null,"
+    CHECK(find_in_line(out, t3, "{\"lsn\":64,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":null,"
                        "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":1}"),
           "track 3: the list does not end at 64 with 1 dropped");
 
@@ -963,7 +1060,7 @@ static void test_failed_reads(void)
           find_in_line(out, t4, "{\"lsn\":5031,") && !find_in_line(out, t4, "{\"lsn\":5032,") &&
           !find_in_line(out, t4, "{\"lsn\":5067,"),
           "track 4: the head does not end at 5031 and the tail open at 5068");
-    CHECK(find_in_line(out, t4, "{\"lsn\":5099,\"sectors\":1,\"sense\":null,"
+    CHECK(find_in_line(out, t4, "{\"lsn\":5099,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":null,"
                        "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":36}"),
           "track 4: the list does not end at 5099 with 36 dropped");
     free(out);
@@ -982,9 +1079,18 @@ static void test_c2_reads(void)
 
     /* 1: read, not with C2 pointers */
     ctx->tracks[0].read_attempted = 1;
-    /* 2: read with them, none flagged, three refused */
+    /* 2: read with them, none flagged, three refused, each listed (.38) */
     ctx->tracks[1].read_attempted = ctx->tracks[1].c2_read = 1;
-    ctx->tracks[1].c2_refused_reads = 3;
+    for (int i = 0; i < 3; i++) {
+        ctx->tracks[1].c2_refused_reads++;
+        crip_c2_refused_add(&ctx->tracks[1], 31396 + 16 * i, 16);
+    }
+    /* 4: one past the refusals' cap: all counted, the first 256 listed */
+    ctx->tracks[3].read_attempted = ctx->tracks[3].c2_read = 1;
+    for (int i = 0; i < CRIP_C2_READS_MAX + 1; i++) {
+        ctx->tracks[3].c2_refused_reads++;
+        crip_c2_refused_add(&ctx->tracks[3], 9000 + i, 1);
+    }
     /* 3: one past the entry cap, the first entry past the offset cap */
     cyanrip_track *t = &ctx->tracks[2];
     t->read_attempted = t->c2_read = 1;
@@ -1001,14 +1107,23 @@ static void test_c2_reads(void)
                        "\"c2_reads_dropped\":null,\"c2_refused_reads\":null,"),
           "track 1: not null for a track read without C2 pointers");
     CHECK(find_in_line(out, "{\"number\":2,", ",\"c2_reads\":[],"
-                       "\"c2_reads_dropped\":0,\"c2_refused_reads\":3,"),
-          "track 2: not an empty list with 3 refused");
+                       "\"c2_reads_dropped\":0,\"c2_refused_reads\":3,\"c2_refusals\":["
+                       "{\"lsn\":31396,\"sectors\":16,\"ms_since_open\":null,\"utc\":null},"
+                       "{\"lsn\":31412,\"sectors\":16,\"ms_since_open\":null,\"utc\":null},"
+                       "{\"lsn\":31428,\"sectors\":16,\"ms_since_open\":null,\"utc\":null}],"),
+          "track 2: not an empty list with 3 refused, each listed");
+    const char *t4 = "{\"number\":4,";
+    CHECK(count_in_line(out, t4, "{\"lsn\":") == CRIP_C2_READS_MAX &&
+          find_in_line(out, t4, "\"c2_refused_reads\":257,\"c2_refusals\":[{\"lsn\":9000,") &&
+          find_in_line(out, t4, "{\"lsn\":9255,") && !find_in_line(out, t4, "{\"lsn\":9256,"),
+          "track 4: the refusals are not 257 counted and the first 256 listed");
     const char *t3 = "{\"number\":3,";
     CHECK(count_in_line(out, t3, "\"flagged_total\":") == CRIP_C2_READS_MAX,
           "track 3: %i entries, want %i", count_in_line(out, t3, "\"flagged_total\":"),
           CRIP_C2_READS_MAX);
     CHECK(find_in_line(out, t3, ",2350,2351],\"flagged_total\":5000},"
-                       "{\"lsn\":7001,\"sectors\":1,\"flagged\":[7,8],\"flagged_total\":2}"),
+                       "{\"lsn\":7001,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,"
+                       "\"flagged\":[7,8],\"flagged_total\":2}"),
           "track 3: the first entry is not cut at 2352 offsets of 5000");
     CHECK(find_in_line(out, t3, "{\"lsn\":7255,") && !find_in_line(out, t3, "{\"lsn\":7256,") &&
           find_in_line(out, t3, "],\"c2_reads_dropped\":1,\"c2_refused_reads\":0,"),
