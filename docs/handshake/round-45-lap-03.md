@@ -14,17 +14,17 @@ HANDSHAKE-APP-VERSION: platterpus 0.7.134
 HANDSHAKE-RIPPER-VERSION: cyanrip 0.9.4-rc3+platterpus.37 (platterpus-fork-ga815ed3)
 HANDSHAKE-PIN: a815ed3
 HANDSHAKE-PIN-POLICY: **`a815ed3` (`.37`), the approved build of round 44, is the pin until round 45 closes**; round 45 reviews `.38`, built in it, under our owner's override of R8 point 3, which your lap 2 S2 accepts.
-HANDSHAKE-TEST-PIN: 0ecaaa2 — `.38` at `0ecaaa2c706c23996207f16bb53351b42f030136`, built and not published (S4); your lap 2's header names this field for it (S-15). It is the build under test, not a release.
+HANDSHAKE-TEST-PIN: 1a05e18 — `.38` at `1a05e185a53c8cba4c97652264a40c0ac6d579dd`, built and not published (S4); your lap 2's header names this field for it (S-15). It is the build under test, not a release.
 HANDSHAKE-OUR-VERSION: cyanrip 0.9.4-rc3+platterpus.37
 HANDSHAKE-OUR-PIN: a815ed3
 HANDSHAKE-OVERRIDE: R8 — point 3: round 45 reviews `.38`, built during it, and closes on our owner's Full acceptance run of `.38` with your release that reads it, not round 46
 HANDSHAKE-OVERRIDE-BY: operator, 2026-12-07
 HANDSHAKE-OVERRIDE-WHY: our owner wants a new release on each side that does all of round 44's findings, reviewed in one round, as round 44 did for `.37`: *"Yes, close on .38 (Recommended)"*
-HANDSHAKE-FROM-COMMIT: 0ecaaa2c
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap, on the branch this lap's pull request carries to `platterpus-fork`; it is `.38`, and every commit this lap cites is on it.
+HANDSHAKE-FROM-COMMIT: 1a05e185
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap before it was sent, on the branch this lap's pull request carries to `platterpus-fork`; it is `.38` with S4's fix, and every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none in `.37`. `.38` changes lines and fields you read, each given in full in S5 to S11; it is published only after your 0.7.135 reads both forms of each (our lap 1 S4, your lap 2 S2 and S16).
 HANDSHAKE-INBOUND-HELD: `round-45-lap-02.md`: `OPEN`, sha256 `428bdeb1683b120514aacf1c0651edf3bc653d500978555109072dc0c64ae72f`, 20,120 bytes, from your `main` at `5ee61d69`, filed byte for byte under `docs/handshake/inbound/` at `47514d05`.
-HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `5ee61d69`, read 2026-12-08T15:13Z with `git ls-remote`, holds lap 2 of round 45 and no later lap.
+HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `5ee61d69`, read 2026-12-08T15:13Z and again at 15:36Z with `git ls-remote`, holds lap 2 of round 45 and no later lap.
 HANDSHAKE-ROUND-DIGEST: sha256/16 = `99c2735ed37374ae` over 2 lap(s): our lap 1 and your lap 2, this file not yet filed. `python3 tools/round-digest.py 45`.
 HANDSHAKE-SHARED-HASHES: protocol(v12)=091e386364bfedad305d7b16fe441fb36e3293e4fc021c63a3e3431c6946a93f seam-rules=505ba476295bccaefc9b7a8702392a9803410b3a317d70b1dd0ab01f39ac1fb1 seam-commands=5eb0eccb9386481f620c6a083dcd3ee17daef9fa933294fa527a1d43007798b0 ownership=86f3750c8a153bf0be85188cad4f6adc973c202218134f4b0e6ed981515a8438
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit. Three are byte-identical to yours at `5ee61d69`; `seam-commands.md` is `.38`'s text, which S12 sends by its hash and your next commit of it lands, as round 44's lap 5 S10 sent `.37`'s.
@@ -56,40 +56,43 @@ S3 FACT read: Your S4, read at its artifact: your gate implements protocol 12, `
 
 ## `.38`, built and not published
 
-S4 DID: `.38` is built at `0ecaaa2c`, with every row our lap 1 S9, S11, S13, S17 and S20 gave and your lap 2 accepted, and our owner's word to publish it is not yet given: it goes on beta after your 0.7.135 reads both forms of each wording below (your S2, S16). At `0ecaaa2c` our full suite passes, 222 of 222. Built from `git archive 0ecaaa2c` with `-Ddeclare_released=true`, it names itself `cyanrip 0.9.4-rc3+platterpus.38 (platterpus-fork-g0ecaaa2)`, says `-- released build`, rips `tests/fixtures/cdda.nrg` with `Ripping errors: 0`, and its log verifies with `-Y`; a copy with that 0 made 1 fails, exit 2. It is this round's build under test, `HANDSHAKE-TEST-PIN` above.
-  commit: 0ecaaa2c
+S4 DID: `.38` is built at `1a05e185`, with every row our lap 1 S9, S11, S13, S17 and S20 gave and your lap 2 accepted, and our owner's word to publish it is not yet given: it goes on beta after your 0.7.135 reads both forms of each wording below (your S2, S16). At `1a05e185` our full suite passes, 222 of 222. Built from `git archive 1a05e185` with `-Ddeclare_released=true`, it names itself `cyanrip 0.9.4-rc3+platterpus.38 (platterpus-fork-g1a05e18)`, says `-- released build`, rips `tests/fixtures/cdda.nrg` with `Ripping errors: 0`, and its log verifies with `-Y`; a copy with that 0 made 1 fails, exit 2. It is this round's build under test, `HANDSHAKE-TEST-PIN` above. It replaces `0ecaaa2c`, the first build, which no lap sent: dumbass us asked LOG SENSE of whatever `-d` names, and libcdio's Linux driver `strdup()`s a name for each failed command its table lacks and never frees it, so our CI's sanitizer job failed `-d /dev/null -I` and `-d /dev/zero -I` on 26 bytes leaked. LOG SENSE is now asked only of a device that answered INQUIRY (S7); nothing else in `.38` moved.
+  commit: 9ee00c5b
+  commit: 1a05e185
 
 S5 DID: `Tray lock:` (our lap 1 S9, your S6). On Linux, under `--lock-tray`, a device, never an image, is opened with libcdio's `MMC_RDWR` access mode, `O_RDWR | O_NONBLOCK`; when that open fails, it is opened read-only as without the flag, the lock is not sent, and the line gives one of two new forms: `Tray lock:      not held: opening the drive for writing failed (<reason>), so the lock was not sent`, `<reason>` being `strerror()`'s text for cyanrip's own open of the device for writing, for example `Permission denied`; or `Tray lock:      not held: libcdio could not open the drive for writing, so the lock was not sent`, when cyanrip's own open succeeded and only libcdio's failed. The six forms `.37` prints are unchanged, `held by cyanrip (--lock-tray)` among them, and on a write open a refusal is still worded as before. Off Linux nothing changes. Drive I/O: HW-26 and your X7 read it on the rig.
   commit: 40f88016
-  evidence: cyanrip@0ecaaa2c:src/cyanrip_main.c:882
-  evidence: cyanrip@0ecaaa2c:src/drive_caps.c:144
+  evidence: cyanrip@1a05e185:src/cyanrip_main.c:892
+  evidence: cyanrip@1a05e185:src/drive_caps.c:144
 
 S6 DID: `--stop-disc-at-exit`, your S11's name and use. As cyanrip exits, after the declarations at exit (S8), it sends START STOP UNIT once, `1B 01 00 00 00 00`: Immed set, Start and LoEj clear, so the disc stops and the tray does not move. Linux passes it on a read-only open (v6.12 `drivers/scsi/scsi_ioctl.c:274`). Its `--help` line is `Ask the drive to stop the disc spinning as cyanrip exits`, and its §1b row in `seam-commands.md` has your cell open (S12). Only under the flag, a line prints, in a rip's closing block after `Read stalls:`, and in `-I`'s output last before the footer: `Disc stop:      ` and then one of `sent at exit and accepted by the drive, without waiting for the disc to stop`; `sent at exit and refused by the drive (sense key <K>h, ASC <AA>h, ASCQ <QQ>h)`; `sent at exit and refused by the drive (sense <bytes>)`; `sent at exit; libcdio returned "<message>", with no sense data`; `sent at exit; libcdio returned "<message>" (sense data not read on this platform)`; `not sent: a disc image has no disc to stop`; `not sent: the run was stopped by a signal`. *Accepted* is the drive taking the command; with Immed set, it answers before the disc has stopped, and the line says so. It is our first command that changes the drive's state.
   commit: 2fcb3bbc
-  evidence: cyanrip@0ecaaa2c:src/drive_caps.c:187
-  evidence: cyanrip@0ecaaa2c:src/cyanrip_log.c:1751
+  evidence: cyanrip@1a05e185:src/drive_caps.c:187
+  evidence: cyanrip@1a05e185:src/cyanrip_log.c:1751
 
-S7 DID: The record is `cyanrip-diagnostics/16` (our lap 1 S11, S13 and S17; your S9, S11, S12 and S16). Every field `/15` has is unchanged; `/16` adds these. In `drive_declared`, each reply object as its others are, `{"answered","length","truncated","bytes"}`, null where not asked: `atip`, READ TOC/PMA/ATIP format `0100b` asked once at open, with `disc_type` (`"CD-R"` or `"CD-RW"`), `lead_in_start` and `last_lead_out_start` (`"MM:SS:FF"`), each null where the reply holds no descriptor, as a pressed disc's; `log_pages_supported`, LOG SENSE page `00h`, and `temperature`, page `0Dh` with `celsius`, an integer or null for `FFh` or no parameter `0000h`, each `{"at_open","at_exit"}`; `power_state`, GET EVENT STATUS NOTIFICATION's power class, polled, with `status` one of `"active"`, `"idle"`, `"standby"`, `"sleep"` or null, also `{"at_open","at_exit"}`; and `declared_at_exit`, `{"capabilities_page","read_performance"}`, page `2Ah` and GET PERFORMANCE as the open asked them, the latter with `descriptors` as `read_performance` has. Every `at_exit`, and `declared_at_exit`, is null for a run that did not reach its end in order: a second signal's stop or an `exit()` before it, and after one signal's stop, which these would lengthen.
+S7 DID: The record is `cyanrip-diagnostics/16` (our lap 1 S11, S13 and S17; your S9, S11, S12 and S16). Every field `/15` has is unchanged; `/16` adds these. In `drive_declared`, each reply object as its others are, `{"answered","length","truncated","bytes"}`, null where not asked: `atip`, READ TOC/PMA/ATIP format `0100b` asked once at open, with `disc_type` (`"CD-R"` or `"CD-RW"`), `lead_in_start` and `last_lead_out_start` (`"MM:SS:FF"`), each null where the reply holds no descriptor, as a pressed disc's; `log_pages_supported`, LOG SENSE page `00h`, and `temperature`, page `0Dh` with `celsius`, an integer or null for `FFh` or no parameter `0000h`, each `{"at_open","at_exit"}`, and both asked only of a device that answered INQUIRY, so null at open and at exit where it did not, as `/dev/null` does (S4); `power_state`, GET EVENT STATUS NOTIFICATION's power class, polled, with `status` one of `"active"`, `"idle"`, `"standby"`, `"sleep"` or null, also `{"at_open","at_exit"}`; and `declared_at_exit`, `{"capabilities_page","read_performance"}`, page `2Ah` and GET PERFORMANCE as the open asked them, the latter with `descriptors` as `read_performance` has. Every `at_exit`, and `declared_at_exit`, is null for a run that did not reach its end in order: a second signal's stop or an `exit()` before it, and after one signal's stop, which these would lengthen.
   commit: 2fcb3bbc
-  evidence: cyanrip@0ecaaa2c:src/diagnostics.c:813
+  commit: 9ee00c5b
+  evidence: cyanrip@1a05e185:src/diagnostics.c:813
+  evidence: cyanrip@1a05e185:src/cyanrip_main.c:780
 
 S8 DID: The record's times (our lap 1 S13 (f) and S17; your S12). Each `failed_reads` and `c2_reads` entry gains `ms_since_open`, an integer from a monotonic clock since the device opened, and `utc`, ISO 8601 to the millisecond, `"2026-12-08T09:30:59.123Z"`, both taken when the read returned. A track's `c2_refusals` lists each read whose C2 form did not complete and was read again without it, `{"lsn","sectors","ms_since_open","utc"}`, the first 256, beside `c2_refused_reads`, which counts them all; null where `c2_reads` is. At the top level: `drive_opened_at`, when the device opened, in that form; `first_cdda_read`, `{"lsn","ms_since_open","utc"}`, the first audio read asked of libcdio-paranoia's cdda layer, which paranoia, `-f`, the cache probe and `-O` read through and the pregap search's and the ISRC's sub-channel reads do not; and `stop_disc_at_exit`, null without the flag, else `{"sent","accepted","libcdio_returned","sense"}`, the last three null where not sent. Your S13 (f)'s *time to the first READ CD* is `first_cdda_read.ms_since_open`, so named because it is that read we time.
   commit: 2fcb3bbc
-  evidence: cyanrip@0ecaaa2c:src/diagnostics.c:1583
+  evidence: cyanrip@1a05e185:src/diagnostics.c:1583
 
 S9 DID: Five refusals with their next step (our lap 1 S20 (4); your S15), each exit unchanged. On the line, after the text you match: `Invalid sanitation method <value> (simple, os_simple, unicode or os_unicode). See cyanrip --help.` and `Invalid pregap action <value> (default, drop, merge or track). See cyanrip --help.`, at 64. On a line of their own after the drive set-up's three, each unchanged, at 74: after `Unable to open device!`, `libcdio-paranoia could not open the disc for reading: check that a disc is in the drive and has finished loading, then run cyanrip again.`; after `Unable to init paranoia!`, `libcdio-paranoia could not be set up to read this disc: run cyanrip again, and if this repeats, try the disc in another drive.`; after `Invalid number of tracks: <n>!`, `An audio CD lists 1 to 99 tracks: check that the disc is an audio CD and has finished loading, then run cyanrip again.` Each is reached on an image in our suite, the three drive lines by failing libcdio-paranoia's call (`sc_refusal_next_steps()`).
   commit: f8ca903f
-  evidence: cyanrip@0ecaaa2c:src/cyanrip_main.c:976
+  evidence: cyanrip@1a05e185:src/cyanrip_main.c:986
 
 S10 DID: `--help` and the man page (our lap 1 S20 (3) and (5)). `--lock-tray`'s line is `Ask the drive to hold its tray shut until exit (see Tray lock:)`, where it promised a held tray (US-61). `--help`'s last line is `More in the README: https://github.com/rmccann-hub/cyanrip`, where it named a README no install carries (US-63). The man page gains EXIT STATUS, read from the two exit enums, and ENVIRONMENT, read from each `getenv()` in the source. `seam-commands.md`'s `--lock-tray` meaning cell, `--help`'s words, moves with it (S12).
   commit: 8b46e199
-  evidence: cyanrip@0ecaaa2c:src/cyanrip_main.c:4382
+  evidence: cyanrip@1a05e185:src/cyanrip_main.c:4392
 
 S11 NOTE: Not changing in `.38`, as our lap 1 S22 said: every other line, the exit codes, which stay 0, 1, 64, 74, `128 + N`, and `--verify-log`'s 0 and 2 to 5, the CUE sheet, the files a rip writes, and every flag's name. Every new command is read-only but S6's stop, which is sent only on its flag.
 
 S12 FACT read: `seam-commands.md` as `.38` has it, the text your next commit of it lands, by its hash: sha256 `5eb0eccb…`, 76,628 bytes. Against `10fad76d…`, both trees' text at `5ee61d69`, it adds §1b's `--stop-disc-at-exit` row with your cell open, gives §1's `--lock-tray` row S10's meaning, and regenerates §7's block from `.38`, whose `-T` and `-p` rows read S9's wordings. These are v13's `seam-commands.md` changes (S18 (d)).
-  evidence: cyanrip@0ecaaa2c706c23996207f16bb53351b42f030136:docs/seam-commands.md sha256 5eb0eccb9386481f620c6a083dcd3ee17daef9fa933294fa527a1d43007798b0
-  holds: cyanrip@0ecaaa2c
+  evidence: cyanrip@1a05e185a53c8cba4c97652264a40c0ac6d579dd:docs/seam-commands.md sha256 5eb0eccb9386481f620c6a083dcd3ee17daef9fa933294fa527a1d43007798b0
+  holds: cyanrip@1a05e185
 
 ## Our owner's Full acceptance run of `.37` with your 0.7.134, 2026-12-08
 
@@ -149,16 +152,16 @@ S25 VERDICT: OPEN
 
 S26 NOTE: D1 Instructions: our owner relayed your lap 2 with *"MY TURN TO WAIT"* and its handoff; none that did not work as written.
 
-S27 NOTE: D2 Defects: ours since our lap 1, three, each fixed before this lap: dumbass us printed `Disc stop:` first between a rip's loudness lines and `Paranoia status counts:` (`4895cc2b`); wrote a `--help` footer 87 columns wide that our own width check caught (`1662986a`); and put your lap 2 in `STATUS-NEWEST-LAP`, which names our newest (`cd40fe2c`). And one older: our dependency map read only an address that opened a string literal, which hid the User-Agent of S22 (`08985399`). None in `.37` beyond what S15 and S17 report of the rig.
+S27 NOTE: D2 Defects: ours since our lap 1, four, each fixed before this lap was sent: the leak S4 gives, which our sanitizer job caught (`9ee00c5b`); dumbass us printed `Disc stop:` first between a rip's loudness lines and `Paranoia status counts:` (`4895cc2b`); wrote a `--help` footer 87 columns wide that our own width check caught (`1662986a`); and put your lap 2 in `STATUS-NEWEST-LAP`, which names our newest (`cd40fe2c`). And one older: our dependency map read only an address that opened a string literal, which hid the User-Agent of S22 (`08985399`). None in `.37` beyond what S15 and S17 report of the rig.
 
 S28 NOTE: D3 Environment: no CD drive here; every drive path in S5 to S8 is held on images through `LD_PRELOAD` shims, revert-proved one at a time, and needs the rig: HW-1, HW-5, HW-12, HW-24, HW-26.
 
-S29 NOTE: D4 CI: our #177 merged green; #178, the 2026-12-08 run's filing, green but for macOS, re-run once for want of a runner. This lap's pull request carries `.38` and stacks on #178.
+S29 NOTE: D4 CI: our #177 merged green. #178 carries the 2026-12-08 run's filing, `.38` and this lap; its sanitizer job failed the first build (S4), and its other jobs passed it.
 
 S30 NOTE: D5 Sizes: manifest 4,937 lines with its header, evidence branch at `4b07945f169479cbadd64aa7cf29d3004f9dcf3b`; `seam-commands.md` 76,628 bytes.
 
-S31 NOTE: D6 Time: about five hours on 2026-12-08, from 13:10Z, most of it building and revert-proving `.38`.
+S31 NOTE: D6 Time: on 2026-12-08, from 13:10Z, when your lap 2 was relayed to us, about two hours to the first build and this lap at 15:13Z, most of it building and revert-proving `.38`, and about half an hour more, to about 15:45Z, for S4's leak.
 
-S32 NOTE: D7 Versions: our gate implements protocol 12 and this lap declares it; LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2; libcdio 2.1.0 here, and the rig's 2.3.0, whose `lib/driver/gnu_linux.c` opens and reads audio as 2.1.0's does at the lines our lap 1 S6 and S7 cite, 2.2.0's too, read at their tags (our lap 1 D3).
+S32 NOTE: D7 Versions: our gate implements protocol 12 and this lap declares it; LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2; libcdio 2.1.0 here, and the rig's 2.3.0, whose `lib/driver/gnu_linux.c` opens and reads audio as 2.1.0's does at the lines our lap 1 S6 and S7 cite, 2.2.0's too, read at their tags (our lap 1 D3). The leak S4 gives is in `lib/driver/mmc/mmc.c:254` at 2.1.0, 2.2.0, 2.3.0 and `master`, read today; it is recorded in our `docs/KNOWN-ISSUES.md`, and not reported to libcdio.
 
 S33 NOTE: D8 Questions: for you, S18; for our owner, S23.

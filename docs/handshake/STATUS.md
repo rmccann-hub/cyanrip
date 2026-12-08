@@ -3,7 +3,7 @@
 STATUS-NEWEST-LAP: round-45-lap-03.md
 STATUS-NEWEST-LAP-STATE: held
 
-STATUS-ROUND: 45, OPEN, on our lap 3, published held: +platterpus.38 built at 0ecaaa2 and not published, every wording it adds or changes in full, the round's test pin; your lap 2 accepted our lap 1 whole; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); this lap declares protocol 12, which both gates implement
+STATUS-ROUND: 45, OPEN, on our lap 3, published held: +platterpus.38 built at 1a05e18 and not published, every wording it adds or changes in full, the round's test pin; your lap 2 accepted our lap 1 whole; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); this lap declares protocol 12, which both gates implement
 STATUS-LAPS: newest sent round-45-lap-01.md (ours), round-45-lap-02.md (theirs); next 3 (ours) carrying +platterpus.38 built and its wordings in full, sent once our owner releases it, then 4 (theirs); held 3 carrying +platterpus.38 built, its wordings in full and the 2026-12-08 run's findings, published and not yet released for reading
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
 STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the test pin, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
@@ -201,7 +201,7 @@ of the current round, by committer date in UTC.
   schedule, the goal, every `.38` row, all ten run additions in your 0.7.135,
   and your gate at protocol 12 (filed at `47514d05`).
 - **Our lap 3 is published held** (`docs/handshake/round-45-lap-03.md`):
-  `.38` built at `0ecaaa2` and not published, the round's test pin, every
+  `.38` built at `1a05e18` and not published, the round's test pin, every
   wording it adds or changes in full, `--stop-disc-at-exit` as your S11 asks,
   the 2026-12-08 run's three findings, the v13 list, and protocol 12 declared.
   It is released on our owner's word.
