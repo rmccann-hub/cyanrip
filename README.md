@@ -223,7 +223,7 @@ This table follows the tip of `platterpus-fork`, which can be ahead of the relea
 | --diagnostics `path` | Write a machine-readable JSON record, even for a run that opens no log (fork) |
 | -v, -V               | Print version (`--version` also works; `-V` is a fork-only alias, see below)                 |
 | -h                   | Print usage (this)                                                                          |
-| -f                   | Find drive offset (requires a disc with an AccuRip DB entry)                                |
+| -f                   | Find drive offset (requires a disc with an AccurateRip entry)                               |
 
 
 Metadata
