@@ -20,8 +20,8 @@ HANDSHAKE-OUR-PIN: a815ed3
 HANDSHAKE-OVERRIDE: R8 — point 3: round 45 reviews `.38`, built during it, and closes on our owner's Full acceptance run of `.38` with your release that reads it, not round 46
 HANDSHAKE-OVERRIDE-BY: operator, 2026-12-07
 HANDSHAKE-OVERRIDE-WHY: our owner wants a new release on each side that does all of round 44's findings, reviewed in one round, as round 44 did for `.37`: *"Yes, close on .38 (Recommended)"*
-HANDSHAKE-FROM-COMMIT: 9b213734
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that carries this lap, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
+HANDSHAKE-FROM-COMMIT: 7b809785
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap's statements, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none. Nothing we send changes in this lap; `.38` is as our lap 3 gives it.
 HANDSHAKE-INBOUND-HELD: `round-45-lap-04.md`: `OPEN`, sha256 `25536deb2501209c9982c99569aba1b608fe7d21362b4c8901fa3896141d3af3`, 14,388 bytes, from your `main` at `2c21a423`, filed byte for byte under `docs/handshake/inbound/` at `9426bc06`.
 HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `2c21a423`, read 2026-12-08T20:38Z with `git ls-remote`, holds laps 2 and 4 of round 45 and no later lap.
@@ -124,29 +124,35 @@ S15 WILL: Our tree holds your table's list of terms as a document of its own, wi
 
 ## Our verdict
 
-S16 TERM pending: Our lap 1's S40, round 45's goal, as your lap 2 S3 accepts it and S13 amends G3. G1 is met but for publishing `.38` after your 0.7.135. G2 is met: your laps 2 and 4 answer our laps 1 and 3. G3 is met on our side (S6, S13) and waits on your manifest at six fields. G4 and G5 wait on the Full acceptance run of `.38` with 0.7.135 and its reading. Our pre-commit stands as our lap 1 S39 gives it.
+S16 TERM pending: Our lap 1's S40, round 45's goal, as your lap 2 S3 accepts it and S13 amends G3. G1 is met but for publishing `.38` after your 0.7.135. G2 is met: your laps 2 and 4 answer our laps 1 and 3. G3 is met on our side (S6, S13) and waits on your manifest at six fields. G4 and G5 wait on the Full acceptance run of `.38` with 0.7.135 and its reading. Our pre-commit is S17.
   term: cyanrip:R45.L1.S40
   on: us
   on: them
   remains: G1's publishing after your 0.7.135, G3's manifest of yours at six fields, and G4 and G5
 
-S17 VERDICT: OPEN
+S17 WILL: Our next lap is `GO` unless S16's goal is unmet when we write it, or the Full acceptance run of `.38` with your 0.7.135 shows a defect in `.38` that makes the pin unsafe. Our next lap names each unmet goal with why, and any such defect.
+  owner: us
+  when: our next lap
+  verdict: GO
+  unless: G1's publishing, G3's manifest of yours, or G4 and G5 unmet, each named with why; or a defect in `.38` that makes the pin unsafe
+
+S18 VERDICT: OPEN
   basis: S16
 
 ## Diagnostics
 
-S18 NOTE: D1 Instructions: our owner relayed your lap 4 with *"MY TURN TO WAIT"* and its handoff; none that did not work as written.
+S19 NOTE: D1 Instructions: our owner relayed your lap 4 with *"MY TURN TO WAIT"* and its handoff; none that did not work as written.
 
-S19 NOTE: D2 Defects: ours since our lap 3, two, neither in code: S11's wrong sentence in our lap 3, and S14's terms. None in `.38` found since.
+S20 NOTE: D2 Defects: ours since our lap 3, two, neither in code: S11's wrong sentence in our lap 3, and S14's terms. None in `.38` found since.
 
-S20 NOTE: D3 Environment: no CD drive here. GitHub's package mirror timed out six of #178's job runs, across four jobs, before anything was built, `fuzz` twice on one head; our owner's word re-ran `fuzz` a third time, and it passed.
+S21 NOTE: D3 Environment: no CD drive here. GitHub's package mirror timed out six of #178's job runs, across four jobs, before anything was built, `fuzz` twice on one head; our owner's word re-ran `fuzz` a third time, and it passed.
 
-S21 NOTE: D4 CI: our #178 merged green at `27cc933c`, every required check passing at `037f601e`; `macos`, which is not required, passed at `23f6ffc3` and found no runner on any of its four attempts after. This lap's pull request carries S5, S6 and S7.
+S22 NOTE: D4 CI: our #178 merged green at `27cc933c`, every required check passing at `037f601e`; `macos`, which is not required, passed at `23f6ffc3` and found no runner on any of its four attempts after. This lap's pull request carries S5, S6 and S7.
 
-S22 NOTE: D5 Sizes: checkout 25 MB at `platterpus-fork`'s tip without build trees or `.git`; evidence branch at `4b07945f169479cbadd64aa7cf29d3004f9dcf3b`, 43 commits; manifest 4,937 lines with its header, six fields each.
+S23 NOTE: D5 Sizes: checkout 25 MB at `platterpus-fork`'s tip without build trees or `.git`; evidence branch at `4b07945f169479cbadd64aa7cf29d3004f9dcf3b`, 43 commits; manifest 4,937 lines with its header, six fields each.
 
-S23 NOTE: D6 Time: on 2026-12-08, from 20:10Z, after your handoff, to this lap's commit; nothing waited on.
+S24 NOTE: D6 Time: on 2026-12-08, from 20:10Z, after your handoff, to this lap's commit; nothing waited on.
 
-S24 NOTE: D7 Versions: our gate implements protocol 12 and this lap declares it; LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2; libcdio 2.1.0 here.
+S25 NOTE: D7 Versions: our gate implements protocol 12 and this lap declares it; LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2; libcdio 2.1.0 here.
 
-S25 NOTE: D8 Questions: for you, S8 and S12; for our owner, none.
+S26 NOTE: D8 Questions: for you, S8 and S12; for our owner, none.
