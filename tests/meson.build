@@ -296,12 +296,23 @@ shim_env = [ 'CYANRIP_PRELOAD_SHIMS=' + (preload_shims ? '1' : '0') ]
 shim_deps = []
 
 if preload_shims
+## No shim is built with ThreadSanitizer. A preloaded shim sits in front of
+## libc for the sanitizer's runtime too: TSan's symbolizer, which runs to match
+## a race against tests/tsan.supp, opens debug files with libc's open(), and
+## from .38 badsector.c defines open(). Instrumented, its function exit took a
+## lock the symbolizer held, and the rip never returned (CI's thread job,
+## 2026-12-08: lock_tray and read_c2, 5 of 16 here under load). The shims are
+## single-threaded fixtures; what TSan checks is cyanrip's threads.
+shim_args = get_option('b_sanitize').contains('thread') ? [ '-fno-sanitize=thread' ] : []
+
 ## One unreadable sector, for the image rips. An LD_PRELOAD shim, not a test
 ## of its own: rip_images.py's `bad_sector` scenario rips through it. See the
 ## file header for why a drive is not needed for this half of "damaged media".
 badsector_shim = shared_module('badsector',
     sources: [ 'badsector.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl') ],
 )
 
@@ -311,6 +322,8 @@ badsector_shim = shared_module('badsector',
 raisesig_shim = shared_module('raisesig',
     sources: [ 'raisesig.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl') ],
 )
 
@@ -320,6 +333,8 @@ raisesig_shim = shared_module('raisesig',
 imagecap_shim = shared_module('imagecap',
     sources: [ 'imagecap.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl'), dependency('libcdio') ],
 )
 ## One write to the log that fails, with the writes around it going through,
@@ -328,6 +343,8 @@ imagecap_shim = shared_module('imagecap',
 losewrite_shim = shared_module('losewrite',
     sources: [ 'losewrite.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl') ],
 )
 ## One libcdio call that outlasts the stall watchdog's ten seconds, for the
@@ -336,6 +353,8 @@ losewrite_shim = shared_module('losewrite',
 slowcall_shim = shared_module('slowcall',
     sources: [ 'slowcall.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl'), dependency('libcdio') ],
 )
 ## An AccurateRip answer without the network, so `-f`'s offset search runs:
@@ -343,6 +362,8 @@ slowcall_shim = shared_module('slowcall',
 fakear_shim = shared_module('fakear',
     sources: [ 'fakear.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl'), dependency('libcurl') ],
 )
 ## A MusicBrainz answer without the network, so how a lookup ends can be
@@ -350,6 +371,8 @@ fakear_shim = shared_module('fakear',
 fakemb_shim = shared_module('fakemb',
     sources: [ 'fakemb.c' ],
     name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
     dependencies: [ dependency('dl'), dependency('libmusicbrainz5') ],
 )
 shim_env += [ 'CYANRIP_BADSECTOR_SHIM=' + badsector_shim.full_path(),
