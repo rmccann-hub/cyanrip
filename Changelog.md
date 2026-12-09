@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Three rows of `docs/eac-parity.md` put right**: row 23 said no recordable disc had been read on a drive, though round 44's census read a burned CD-R as `yes, CD-R` on 2026-12-04; row 21 said the cue writes track 9's earlier bound without saying it is undecided, though `.36` writes `REM PREGAP_UNDECIDED` beside it, and tracked it in HW-6 and R43-1, which left the open list on 2026-12-02 and 2026-11-30; and row 10 tracked the read positions in a `STATUS.md` line that does not exist, where they are the record's `error_positions`.
+
 **`docs/upstream/README.md` no longer says every report was filed**: its bold lead called `defect-reports.md` bug reports filed on 2026-10-16 for thirty-seven defects, while the same cell, OW-8 and `issues-to-file.md` say only 1 to 23 were; the lead now says 1 to 23.
 
 **`docs/upstream/carried-patches.md` catches up with reports 36 to 38 and `.36`'s cover fix**: it said reports 1 to 35 are rendered for upstream, where `issues-to-file.md` renders 38, and its table of our fixes lacked 36 (`52ebaff`), 37 (`b7d0929`) and 38 (`80981d3`); report 34's row said Targa, JPEG 2000, Sun Raster and JPEG-LS covers still fail here, which `21513c49` fixed in `.36`; it called raw P-W reading open as US-12, which closed on 2026-12-02; and it counted fourteen long-only options of ours, missing `--read-c2` and `--stop-disc-at-exit`.
