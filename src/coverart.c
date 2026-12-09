@@ -353,6 +353,11 @@ static int fetch_image(cyanrip_ctx *ctx, CURL *curl_ctx, CRIPArt *art,
         art->size = data_len;
     }
 
+    /* The URL the transfer ended at replaces the one the art was fetched
+     * by, own_url, which the art owns: freed first, or a cover fetched from
+     * a URL it was given leaked that URL at exit (sc_cover_url_fetched). A
+     * Cover Art DB fetch's art has none yet. own_url is not read again. */
+    av_free(art->source_url);
     art->source_url = av_strdup(final_url);
 
 end:
