@@ -679,26 +679,28 @@ def test_protocol_version_matches_the_shared_spec():
           f"trees; tools/seam-sync-check.py --fetch says when)")
 
 
-def test_gate_implements_12_once_both_trees_hold_it():
-    """Our gate implements 12, as round 45's opening lap says.
+def test_gate_implements_13_once_both_trees_hold_it():
+    """Our gate implements 13, as round 46's opening lap is to say.
 
-    v12 (PROTOCOL.md §20) was byte-identical in both trees from Platterpus's
-    filing of our round 44 lap 7 (platterpus@e3403068), read with
-    tools/seam-sync-check.py --fetch at platterpus@7e54c866 and @5e5ce6bf on
-    2026-12-05 and at platterpus@36bd8659 on 2026-12-07, which ends the
-    landing window above; §20 lets neither gate implement 12 before that.
-    v12's rule for the close (§5b step 5, C50, C51) is keyed on a lap that
-    declares 12, so laps declaring 11 or less are judged as before, and no lap
-    declares 12 until both sides have said in a lap that their gate implements
-    it. The test above cannot see the other tree, so this pins the version
-    the window closed at. (It pinned 11 from 2026-12-02, platterpus@ceb54b3,
-    until this, 10 from 2026-11-18, and 9 from 2026-10-14 before that.)"""
-    for v in (9, 10, 11, 12):
+    v13 (PROTOCOL.md §21) was byte-identical in both trees from Platterpus's
+    filing of our round 45 lap 7 (platterpus@254439e1, their lap 8 S2), read
+    with tools/seam-sync-check.py --fetch at platterpus@3325c20e on
+    2026-12-09, which ends the landing window above; §21 lets neither gate
+    implement 13 before that. v13 corrects two names and changes no rule and
+    no check, adding no field and no conformance row, so the step is this
+    constant alone, as 10's and 11's were. Round 45's laps declare 12 and
+    stay readable, since the gate refuses only a version above its own; round
+    45 closes under v12, and no lap declares 13 until both sides have said in
+    a lap that their gate implements it. The test above cannot see the other
+    tree, so this pins the version the window closed at. (It pinned 12 from
+    2026-12-07, platterpus@36bd8659, until this, 11 from 2026-12-02, 10 from
+    2026-11-18, and 9 from 2026-10-14 before that.)"""
+    for v in (9, 10, 11, 12, 13):
         check(rg.version_refusal(f"HANDSHAKE-PROTOCOL: {v}\n") is None,
               f"the gate refuses a lap declaring {v}: "
               f"{rg.version_refusal(f'HANDSHAKE-PROTOCOL: {v}')}")
-    check(rg.version_refusal("HANDSHAKE-PROTOCOL: 13\n") is not None,
-          "the gate reads a lap declaring 13, which no shared file defines")
+    check(rg.version_refusal("HANDSHAKE-PROTOCOL: 14\n") is not None,
+          "the gate reads a lap declaring 14, which no shared file defines")
 
 
 
