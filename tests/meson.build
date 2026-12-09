@@ -204,6 +204,21 @@ drivecaps_test = executable('drivecaps_test',
 )
 test('Drive header lines: speed, C2, accurate stream, recordable medium', drivecaps_test)
 
+## --measure-accurate-stream's comparison, layout, reads and every wording of
+## `Accurate stream measured:`, on a disc of pseudo-random bytes read through
+## a function: aligned, shifted either way, past the search, partly
+## different, silent and periodic, faster than a seek, failed and stopped.
+## An image returns every byte where it was asked for, so no rip of one
+## shows a shifted read; sc_accurate_stream_measured shows the same through
+## the binary, on an image taken for a drive.
+accuratestream_test = executable('accuratestream_test',
+    sources: [ 'accuratestream.c' ],
+    include_directories: [ '../src' ],
+    objects: cyanrip_exe.extract_objects([ 'drive_caps.c' ]),
+    dependencies: unit_test_deps,
+)
+test('Accurate stream measured on synthetic reads', accuratestream_test)
+
 ## Links the diagnostics object to drive it past its own retention cap, which
 ## no rip can reach: an image rip prints ~124 messages against a 20000 cap, so
 ## the truncation path shipped head-only -- keeping the first lines and
@@ -1167,6 +1182,7 @@ rip_scenarios = [
     'failed_reads',
     'lock_tray',
     'drive_state_at_exit',
+    'accurate_stream_measured',
     'refusal_next_steps',
     'open_and_offset_hints',
     'toc_folder_hint',

@@ -10768,6 +10768,133 @@ def sc_drive_state_at_exit():
              f"{lines[at[0] - 1:at[0] + 1] if at else lines[-6:]!r}")
 
 
+def sc_accurate_stream_measured():
+    """--MEASURE-ACCURATE-STREAM: ITS LINE ON AN IMAGE, AND ITS READS ON AN IMAGE TAKEN FOR A DRIVE.
+
+    Platterpus's ask P3, for .38. A drive's answer is the rig's to give; what
+    this holds through the binary:
+      * without the flag, no `Accurate stream measured:` line;
+      * an image: `not measured: a disc image has no drive to measure`,
+        straight under `Accurate stream:`, which stays as it was and is the
+        only line `^Accurate stream:` matches, as Platterpus's readers
+        anchor it (platterpus@b52884f9:src/platterpus/parsers/
+        cyanrip_log.py:257, drive_declarations.py:59-60);
+    and, with tests/imagecap.c taking the image for a drive and returning
+    its audio reads as a drive would:
+      * basic.cue, whose tracks are 300 sectors: no track has room;
+      * a 1400-sector track of noise, read at memory speed: every re-read
+        faster than a seek, so none compared, and the five reads made where
+        the line says, one sector apart;
+      * each read slowed past 6 ms: all four lined up;
+      * the third and fifth read shifted 3 samples later and 12 earlier:
+        two lined up, and each shift named;
+      * a read of the span, and one of the sectors read past it, failing:
+        libcdio's words and the read's place;
+      * the flag not given: none of those reads made.
+    """
+    def lines(text):
+        return [ln for ln in text.splitlines() if ln.startswith("Accurate stream")]
+
+    ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "-P", "0")
+    if ec != 0 or lines(text) != ["Accurate stream: unknown (image)"]:
+        fail(f"accurate_stream_measured: without the flag, exit {ec} and {lines(text)!r}")
+    ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "-P", "0",
+                    "--measure-accurate-stream")
+    want = ["Accurate stream: unknown (image)",
+            "Accurate stream measured: not measured: a disc image has no drive to measure"]
+    if ec != 0 or lines(text) != want:
+        fail(f"accurate_stream_measured: an image, exit {ec} and {lines(text)!r}, "
+             f"want {want!r}")
+    at = text.splitlines().index(want[0]) if want[0] in text.splitlines() else -1
+    if at < 0 or text.splitlines()[at + 1] != want[1]:
+        fail("accurate_stream_measured: the measured line is not straight under "
+             "`Accurate stream:`")
+    if len(re.findall(r"^Accurate stream:", text, re.M)) != 1:
+        fail("accurate_stream_measured: `^Accurate stream:` matches the measured line too, "
+             "so a reader anchored on it reads two values")
+
+    needs_preload_shim("accurate_stream_measured")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"accurate_stream_measured: the image shim was not built or not passed ({cap!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+
+    # Noise, so no shift but the true one lines up: 1400 sectors, one track
+    sectors = 1400
+    noise = b"".join(hashlib.sha256(i.to_bytes(4, "little")).digest()
+                     for i in range(sectors * 2352 // 32))
+    (WORK / "noise.bin").write_bytes(noise)
+    (WORK / "noise.cue").write_text('FILE "noise.bin" BINARY\n  TRACK 01 AUDIO\n'
+                                    '    INDEX 01 00:00:00\n', encoding="utf-8")
+
+    def as_drive(tag, cue, more=None, flag=True):
+        out = WORK / f"stream_{tag}.reads"
+        out.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=cap, CRIP_IMAGE_AS_DRIVE="1",
+                   CRIP_IMAGE_READ_OUT=str(out), ASAN_OPTIONS=asan, **(more or {}))
+        args = ["-d", WORK / cue, "-I", "-N", "-A", "-U", "-s", "0"]
+        ec, text = crip(*args, *(["--measure-accurate-stream"] if flag else []), env=env)
+        measured = [ln for ln in lines(text) if ln.startswith("Accurate stream measured:")]
+        reads = out.read_text(encoding="ascii").split("\n")[:-1] if out.exists() else []
+        if ec != 0:
+            fail(f"accurate_stream_measured: {tag}: exited {ec}")
+        return measured, reads
+
+    got, _ = as_drive("no_room", "basic.cue")
+    want = ["Accurate stream measured: not measured: the reads need an audio track of "
+            "1229 sectors or more, and the disc has none"]
+    if got != want:
+        fail(f"accurate_stream_measured: no room: {got!r}, want {want!r}")
+
+    got, _ = as_drive("cached", "noise.cue")
+    m = re.fullmatch(r"Accurate stream measured: not measured: all 4 re-reads took under "
+                     r"6 ms, faster than a seek, so came from the drive's cache \(5 reads of "
+                     r"25 sectors, starting 0 to 4 sectors before LSN (\d+), each after "
+                     r"reading 1200 sectors from LSN (\d+)\)", got[0] if len(got) == 1 else "")
+    if not m:
+        fail(f"accurate_stream_measured: reads at memory speed: {got!r}")
+        return
+    span, flush = int(m.group(1)), int(m.group(2))
+    if flush != span + 25 or span - 4 < 0 or flush + 1200 > sectors:
+        fail(f"accurate_stream_measured: the reads at LSN {span}, past them from {flush}, "
+             f"do not lie inside the {sectors}-sector track")
+    tail = (f" (5 reads of 25 sectors, starting 0 to 4 sectors before LSN {span}, "
+            f"each after reading 1200 sectors from LSN {flush})")
+    window = {"CRIP_IMAGE_READ_FROM": str(span - 4), "CRIP_IMAGE_READ_TO": str(span)}
+    _, reads = as_drive("where", "noise.cue", window)
+    want = [f"lsn={span - k} sectors=25 shift=0" for k in range(5)]
+    if reads != want:
+        fail(f"accurate_stream_measured: the reads of the span were {reads!r}, want {want!r}")
+
+    slow = dict(window, CRIP_IMAGE_READ_DELAY_US="8000")
+    got, _ = as_drive("aligned", "noise.cue", slow)
+    want = ["Accurate stream measured: 4 of 4 re-reads lined up byte for byte with the "
+            "first read" + tail]
+    if got != want:
+        fail(f"accurate_stream_measured: aligned: {got!r}, want {want!r}")
+
+    got, reads = as_drive("drifts", "noise.cue", dict(slow, CRIP_IMAGE_READ_SHIFTS="0,0,3,0,-12"))
+    want = ["Accurate stream measured: 2 of 4 re-reads lined up byte for byte with the "
+            "first read; 1 started 3 samples later, 1 started 12 samples earlier" + tail]
+    if got != want or [r.split()[-1] for r in reads] != ["shift=0", "shift=0", "shift=3",
+                                                          "shift=0", "shift=-12"]:
+        fail(f"accurate_stream_measured: a drive that drifts: {got!r} from {reads!r}, "
+             f"want {want!r}")
+
+    for tag, lsn in (("span_fails", span - 2), ("past_fails", flush)):
+        got, _ = as_drive(tag, "noise.cue", dict(slow, CRIP_IMAGE_READ_FAIL_LSN=str(lsn)))
+        want = [f'Accurate stream measured: not measured: libcdio returned "driver I/O '
+                f'error" reading 25 sectors at LSN {lsn}']
+        if got != want:
+            fail(f"accurate_stream_measured: {tag}: {got!r}, want {want!r}")
+
+    got, reads = as_drive("no_flag", "noise.cue", slow, flag=False)
+    if got or reads:
+        fail(f"accurate_stream_measured: without the flag, {got!r}, and the span read "
+             f"{len(reads)} times")
+
+
 def sc_refusal_next_steps():
     """FIVE REFUSALS NOW SAY WHAT TO DO NEXT (US-62).
 

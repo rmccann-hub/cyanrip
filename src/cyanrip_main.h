@@ -208,6 +208,7 @@ typedef struct cyanrip_settings {
     int read_c2;              /* --read-c2: read each sector with its C2 error pointers (crip_read_audio_c2()) */
     int lock_tray;            /* --lock-tray: hold the tray shut from the open to the exit (crip_tray_lock()) */
     int stop_disc_at_exit;    /* --stop-disc-at-exit: START STOP UNIT, Start 0, as cyanrip exits */
+    int measure_accurate_stream; /* --measure-accurate-stream: read one span from several starts (drive_caps.h) */
     int no_progress;          /* --no-progress: draw no progress line (crip_progress_draw()) */
     int overwrite_existing;   /* --overwrite-existing: replace files the rip would write (crip_refuse_overwrite()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
@@ -730,6 +731,7 @@ typedef struct cyanrip_ctx {
     cdio_drive_write_cap_t wcap;
     cdio_drive_misc_cap_t  mcap;
     enum CripAccurateStream accurate_stream; /* page 2Ah's declaration, or why there is none */
+    CripStreamMeasure stream_measured; /* --measure-accurate-stream's reads, or why there were none */
     int is_image;       /* The device is a disc image (crip_is_image_driver()) */
     int speed_failed;   /* -S was given and libcdio could not set the speed */
     /* --lock-tray: what the first send came to, for `Tray lock:`; the

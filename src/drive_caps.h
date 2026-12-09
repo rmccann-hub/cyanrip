@@ -42,6 +42,146 @@ enum CripAccurateStream crip_accurate_stream_parse(const uint8_t *buf, size_t le
 /* The value of the `Accurate stream:` line, as round 32 lap 1 S19 proposed it. */
 const char *crip_accurate_stream_text(enum CripAccurateStream s);
 
+/* --MEASURE-ACCURATE-STREAM: WHETHER THE DRIVE'S READS LINE UP, MEASURED
+ * (Platterpus's ask P3, for .38). `Accurate stream:` is what page 2Ah
+ * declares; this reads the disc. One span of audio is read
+ * CRIP_STREAM_READS times, each read starting a sector earlier than the one
+ * before it, and each later read is compared byte for byte with the first
+ * where the two overlap. A drive whose stream is accurate returns every
+ * sector's bytes at the same place in each read; one whose stream is not
+ * returns them shifted by some samples between reads, which is the jitter
+ * libcdio-paranoia's overlap matching exists to absorb. EAC's Detect read
+ * features tests the same property; its method is not published, and
+ * nothing here claims to be it.
+ *
+ * THE READ IS THE ONE A RIP MAKES, WITHOUT PARANOIA: cdio_read_audio_sectors(),
+ * which libcdio-paranoia's cdda layer calls for every read (read_blocks(),
+ * lib/cdda_interface/cddap_interface.c:89 at libcdio-paranoia
+ * release-10.2+2.0.1, db4dfff), and which on Linux is READ CD (BEh) with the
+ * CD-DA sector type (libcdio 2.1.0 lib/driver/read.c:131-146,
+ * lib/driver/gnu_linux.c:908-918, lib/driver/mmc/mmc.c:1224-1250). Raw:
+ * nothing is corrected or retried. One command per read, of
+ * CRIP_STREAM_READ_SECTORS, the most those two comments say libcdio reads
+ * in one; cache_probe.c's PROBE_CHUNK_SECTORS for the same reason.
+ *
+ * THE CACHE. A read the drive serves from its cache returns the bytes of an
+ * earlier read, so it would line up whatever the drive's stream does.
+ * Before each read, `flush_sectors` sectors are read just past the span, in
+ * commands of the same size, so each read of the span is a seek back to it;
+ * libcdio-paranoia's model of a drive's cache takes a backseek to flush it,
+ * and a sector the reads have moved more than the model's size past to be
+ * out of it (cdrom_cache_update(), lib/paranoia/paranoia.c:2573-2596, and
+ * CACHEMODEL_SECTORS, 1200, lib/paranoia/p_block.h:34, at the same tag);
+ * cyanrip passes the model's size, which it leaves at 1200 for a drive. A
+ * drive whose cache holds more can still serve a read from it, and that
+ * read is then faster than any seek: a re-read under
+ * CRIP_STREAM_CACHED_BELOW_US, cd-paranoia's
+ * MIN_SEEK_MS (paranoia.c:114) as CRIP_CACHE_HIT_BELOW_US in cache_probe.h
+ * is, is counted as from the cache and not compared. A slower read is not
+ * proved to have come off the disc: a slow bus can make a cached read slow.
+ *
+ * WHAT IT CANNOT SHOW. Shifts are whole stereo samples of 4 bytes, up to
+ * CRIP_STREAM_MAX_SHIFT either way; a drive that shifts by part of a sample
+ * or further reads as matching at no shift. Audio that matches itself at
+ * more than one shift, digital silence or a signal repeating exactly,
+ * places nothing, and is counted as such. Every read is measured against
+ * the first, so a drive that returns all five shifted alike, its read
+ * offset among them, lines up: accurate stream is the reads agreeing, not
+ * their absolute position. Run on no drive yet: drive I/O, verified here
+ * only on synthetic reads (tests/accuratestream.c) and on an image taken for
+ * a drive (tests/imagecap.c). */
+#define CRIP_STREAM_READS           5
+#define CRIP_STREAM_READ_SECTORS    25
+#define CRIP_STREAM_SECTOR_BYTES    2352  /* CDIO_CD_FRAMESIZE_RAW, asserted in cyanrip_main.c */
+#define CRIP_STREAM_MAX_SHIFT       1176  /* samples either way: two sectors */
+#define CRIP_STREAM_MIN_OVERLAP     (16 * CRIP_STREAM_SECTOR_BYTES)
+#define CRIP_STREAM_CACHED_BELOW_US 6000  /* CRIP_CACHE_HIT_BELOW_US, asserted in cyanrip_main.c */
+#define CRIP_STREAM_READ_STOP       1     /* a read callback's answer: a signal stopped the run */
+
+enum CripStreamMatch {
+    CRIP_STREAM_MATCH_NONE,  /* the bytes agree at no shift in the range */
+    CRIP_STREAM_MATCH_ONE,   /* at exactly one shift, in *shift */
+    CRIP_STREAM_MATCH_MANY,  /* at more than one, which places nothing */
+};
+
+/* Where a later read lines up with the first. `ref` holds `sectors` sectors
+ * read from `ref_lsn`, `got` as many read from `got_lsn`. At a shift s, in
+ * samples, `got`'s byte j is taken to be the disc's byte
+ * got_lsn * 2352 + 4 s + j, and `ref`'s byte i the disc's ref_lsn * 2352 + i:
+ * s > 0 says the later read's audio started s samples later on the disc than
+ * the first read's would have for the same LSN. Every s from -max_shift to
+ * max_shift whose overlap holds `min_overlap` bytes or more is tried, and
+ * matches when every byte of that overlap agrees. Sets *shift only for
+ * CRIP_STREAM_MATCH_ONE. Pure. */
+enum CripStreamMatch crip_stream_compare(const uint8_t *ref, int32_t ref_lsn,
+                                         const uint8_t *got, int32_t got_lsn,
+                                         int sectors, int max_shift,
+                                         size_t min_overlap, int *shift);
+
+enum CripStreamMeasureState {
+    CRIP_STREAM_MEASURE_NOT_ASKED = 0, /* the flag not given: no line */
+    CRIP_STREAM_MEASURE_IMAGE,         /* a disc image: no drive to measure */
+    CRIP_STREAM_MEASURE_NO_ROOM,       /* no audio track holds need_sectors */
+    CRIP_STREAM_MEASURE_NO_MEMORY,
+    CRIP_STREAM_MEASURE_READ_FAILED,   /* failed_lsn, failed_sectors, failed_rc */
+    CRIP_STREAM_MEASURE_STOPPED,       /* a signal stopped the run between reads */
+    CRIP_STREAM_MEASURE_ALL_CACHED,    /* every re-read faster than a seek */
+    CRIP_STREAM_MEASURE_DONE,
+};
+
+typedef struct CripStreamTrack {
+    int32_t first;  /* the track's first and last sector, as the rip reads it */
+    int32_t last;
+    int audio;      /* 0 for a data track, which READ CD of CD-DA cannot read */
+} CripStreamTrack;
+
+typedef struct CripStreamMeasure {
+    enum CripStreamMeasureState state;
+    int32_t span_lsn;      /* where the first read starts; read k starts k sectors before */
+    int32_t flush_lsn;     /* where each read's flush starts, just past the span */
+    int flush_sectors;     /* read there before each read of the span */
+    int need_sectors;      /* the audio track length the layout needs */
+    int compared;          /* re-reads compared with the first */
+    int lined_up;          /* of them, matching it at shift 0 alone */
+    int no_match;          /* matching it at no shift in the range */
+    int ambiguous;         /* matching it at more than one */
+    int cached;            /* re-reads faster than a seek, not compared */
+    int nb_shifted;
+    int shift[CRIP_STREAM_READS - 1];   /* each shifted re-read's, in samples, in order */
+    int64_t read_us[CRIP_STREAM_READS]; /* each read of the span, -1 where not timed */
+    int32_t failed_lsn;
+    int failed_sectors;
+    int failed_rc;              /* libcdio's driver_return_code_t */
+    const char *failed_rc_text; /* cdio_driver_errmsg() of it, set by the caller */
+} CripStreamMeasure;
+
+/* Lays the reads out in the longest audio track, the first of equals, so
+ * that the span and the sectors read past it lie inside it, centred: sets
+ * span_lsn, flush_lsn, flush_sectors and need_sectors and returns 1, or sets
+ * the state to CRIP_STREAM_MEASURE_NO_ROOM and returns 0 when no audio track
+ * holds need_sectors, CRIP_STREAM_READS - 1 + CRIP_STREAM_READ_SECTORS +
+ * flush_sectors. Pure. */
+int crip_stream_plan(CripStreamMeasure *m, const CripStreamTrack *tracks,
+                     int nb_tracks, int flush_sectors);
+
+/* One read: `sectors` sectors from `lsn` into `buf`, and, where `us` is not
+ * NULL, how long it took in microseconds, -1 if it could not be timed.
+ * Returns 0, CRIP_STREAM_READ_STOP, or libcdio's negative return. */
+typedef int (*CripStreamRead)(void *opaque, uint8_t *buf, int32_t lsn,
+                              int sectors, int64_t *us);
+
+/* The reads, on a plan crip_stream_plan() laid out, then the comparisons;
+ * sets the state and the counts. Every read goes through `read`, so the
+ * whole of it runs on synthetic reads. Allocates and frees its own
+ * buffers. */
+void crip_stream_measure(CripStreamMeasure *m, CripStreamRead read_fn, void *opaque);
+
+/* The value of the `Accurate stream measured:` line, printed under
+ * --measure-accurate-stream below `Accurate stream:`. Writes into buf, which
+ * 512 bytes always holds, and returns it. Pure. */
+const char *crip_stream_measured_text(char *buf, size_t size,
+                                      const CripStreamMeasure *m);
+
 /* Whether the drive reports the disc as recordable, from its current
  * profile (GET CONFIGURATION): CD-ROM is pressed, CD-R and CD-RW were
  * written. It is the drive's report of the medium, not a judgement of the

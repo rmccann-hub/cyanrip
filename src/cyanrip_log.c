@@ -1496,6 +1496,16 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
                              !!(ctx->rcap & CDIO_DRIVE_CAP_READ_C2_ERRS),
                              ctx->read_c2_active));
     cyanrip_log(ctx, 0, "Accurate stream: %s\n", crip_accurate_stream_text(ctx->accurate_stream));
+    /* --measure-accurate-stream only: what reading the disc found, under the
+     * line that says what the drive declares, which stays as it was
+     * (crip_stream_measured_text(), whose every wording
+     * tests/accuratestream.c holds) */
+    if (ctx->settings.measure_accurate_stream) {
+        char measured[512];
+        cyanrip_log(ctx, 0, "Accurate stream measured: %s\n",
+                    crip_stream_measured_text(measured, sizeof(measured),
+                                              &ctx->stream_measured));
+    }
     char recordable[64];
     cyanrip_log(ctx, 0, "Recordable:     %s\n",
                 crip_recordable_text(recordable, sizeof(recordable), ctx->disc_profile));

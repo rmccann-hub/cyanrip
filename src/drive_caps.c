@@ -16,8 +16,12 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+#include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+
+#include <libavutil/attributes.h>
 
 #include "drive_caps.h"
 
@@ -237,6 +241,248 @@ const char *crip_accurate_stream_text(enum CripAccurateStream s)
         break;
     }
     return "unknown (capabilities page not readable)";
+}
+
+enum CripStreamMatch crip_stream_compare(const uint8_t *ref, int32_t ref_lsn,
+                                         const uint8_t *got, int32_t got_lsn,
+                                         int sectors, int max_shift,
+                                         size_t min_overlap, int *shift)
+{
+    const int64_t len = (int64_t)sectors * CRIP_STREAM_SECTOR_BYTES;
+    int found = 0, at = 0;
+
+    if (!ref || !got || sectors < 1)
+        return CRIP_STREAM_MATCH_NONE;
+    if (max_shift < 0)
+        max_shift = 0;
+
+    for (int s = -max_shift; s <= max_shift; s++) {
+        /* got's byte j is ref's byte j + delta, where both hold it */
+        const int64_t delta = ((int64_t)got_lsn - ref_lsn) * CRIP_STREAM_SECTOR_BYTES +
+                              4 * (int64_t)s;
+        const int64_t lo = delta < 0 ? -delta : 0;
+        const int64_t hi = delta > 0 ? len - delta : len;
+        if (hi - lo < (int64_t)min_overlap || hi <= lo)
+            continue;
+        if (memcmp(got + lo, ref + lo + delta, (size_t)(hi - lo)))
+            continue;
+        /* A second match decides it: the audio cannot place the read */
+        if (found++)
+            return CRIP_STREAM_MATCH_MANY;
+        at = s;
+    }
+    if (!found)
+        return CRIP_STREAM_MATCH_NONE;
+    *shift = at;
+    return CRIP_STREAM_MATCH_ONE;
+}
+
+int crip_stream_plan(CripStreamMeasure *m, const CripStreamTrack *tracks,
+                     int nb_tracks, int flush_sectors)
+{
+    const int64_t need = (int64_t)CRIP_STREAM_READS - 1 + CRIP_STREAM_READ_SECTORS +
+                         (flush_sectors > 0 ? flush_sectors : 0);
+    int best = -1;
+    int64_t best_len = 0;
+
+    m->flush_sectors = flush_sectors > 0 ? flush_sectors : 0;
+    m->need_sectors = (int)need;
+    for (int i = 0; i < nb_tracks; i++) {
+        const int64_t len = (int64_t)tracks[i].last - tracks[i].first + 1;
+        if (tracks[i].audio && len > best_len) {
+            best = i;
+            best_len = len;
+        }
+    }
+    if (best < 0 || best_len < need) {
+        m->state = CRIP_STREAM_MEASURE_NO_ROOM;
+        return 0;
+    }
+
+    /* The earliest read starts CRIP_STREAM_READS - 1 sectors before the
+     * first; the sectors read past them follow the first read's end */
+    const int32_t start = tracks[best].first + (int32_t)((best_len - need) / 2);
+    m->span_lsn = start + CRIP_STREAM_READS - 1;
+    m->flush_lsn = m->span_lsn + CRIP_STREAM_READ_SECTORS;
+    return 1;
+}
+
+/* Records the read that failed, or the signal that stopped the reads */
+static void stream_read_failed(CripStreamMeasure *m, int rc, int32_t lsn,
+                               int sectors)
+{
+    if (rc == CRIP_STREAM_READ_STOP) {
+        m->state = CRIP_STREAM_MEASURE_STOPPED;
+        return;
+    }
+    m->state = CRIP_STREAM_MEASURE_READ_FAILED;
+    m->failed_lsn = lsn;
+    m->failed_sectors = sectors;
+    m->failed_rc = rc;
+}
+
+void crip_stream_measure(CripStreamMeasure *m, CripStreamRead read_fn, void *opaque)
+{
+    const size_t one = (size_t)CRIP_STREAM_READ_SECTORS * CRIP_STREAM_SECTOR_BYTES;
+    uint8_t *buf = malloc(one * CRIP_STREAM_READS);
+
+    m->compared = m->lined_up = m->no_match = m->ambiguous = 0;
+    m->cached = m->nb_shifted = 0;
+    for (int k = 0; k < CRIP_STREAM_READS; k++)
+        m->read_us[k] = -1;
+    if (!buf) {
+        m->state = CRIP_STREAM_MEASURE_NO_MEMORY;
+        return;
+    }
+
+    for (int k = 0; k < CRIP_STREAM_READS; k++) {
+        uint8_t *dst = buf + one * k;
+
+        /* Past the span and forward, so the read below is a seek back to
+         * it; into the slot that read then overwrites */
+        for (int done = 0; done < m->flush_sectors;) {
+            const int n = m->flush_sectors - done < CRIP_STREAM_READ_SECTORS ?
+                          m->flush_sectors - done : CRIP_STREAM_READ_SECTORS;
+            const int rc = read_fn(opaque, dst, m->flush_lsn + done, n, NULL);
+            if (rc) {
+                stream_read_failed(m, rc, m->flush_lsn + done, n);
+                goto end;
+            }
+            done += n;
+        }
+
+        const int32_t lsn = m->span_lsn - k;
+        int64_t us = -1;
+        const int rc = read_fn(opaque, dst, lsn, CRIP_STREAM_READ_SECTORS, &us);
+        if (rc) {
+            stream_read_failed(m, rc, lsn, CRIP_STREAM_READ_SECTORS);
+            goto end;
+        }
+        m->read_us[k] = us;
+    }
+
+    for (int k = 1; k < CRIP_STREAM_READS; k++) {
+        /* A re-read no seek could be as fast as came from the cache, a copy
+         * of an earlier read; one that could not be timed is compared */
+        if (m->read_us[k] >= 0 && m->read_us[k] < CRIP_STREAM_CACHED_BELOW_US) {
+            m->cached++;
+            continue;
+        }
+        m->compared++;
+        int s = 0;
+        switch (crip_stream_compare(buf, m->span_lsn, buf + one * k, m->span_lsn - k,
+                                    CRIP_STREAM_READ_SECTORS, CRIP_STREAM_MAX_SHIFT,
+                                    CRIP_STREAM_MIN_OVERLAP, &s)) {
+        case CRIP_STREAM_MATCH_NONE:
+            m->no_match++;
+            break;
+        case CRIP_STREAM_MATCH_MANY:
+            m->ambiguous++;
+            break;
+        case CRIP_STREAM_MATCH_ONE:
+            if (s)
+                m->shift[m->nb_shifted++] = s;
+            else
+                m->lined_up++;
+            break;
+        }
+    }
+    m->state = m->compared ? CRIP_STREAM_MEASURE_DONE : CRIP_STREAM_MEASURE_ALL_CACHED;
+
+end:
+    free(buf);
+}
+
+/* snprintf() at buf + *n, keeping *n at most size - 1, so a cut line stays
+ * terminated and later appends write nothing */
+static void stream_append(char *buf, size_t size, size_t *n, const char *fmt, ...)
+    av_printf_format(4, 5);
+static void stream_append(char *buf, size_t size, size_t *n, const char *fmt, ...)
+{
+    if (*n + 1 >= size)
+        return;
+    va_list ap;
+    va_start(ap, fmt);
+    const int w = vsnprintf(buf + *n, size - *n, fmt, ap);
+    va_end(ap);
+    if (w > 0)
+        *n = *n + (size_t)w < size ? *n + (size_t)w : size - 1;
+}
+
+const char *crip_stream_measured_text(char *buf, size_t size,
+                                      const CripStreamMeasure *m)
+{
+    size_t n = 0;
+
+    if (!size)
+        return buf;
+    buf[0] = '\0';
+    switch (m->state) {
+    case CRIP_STREAM_MEASURE_NOT_ASKED:
+        stream_append(buf, size, &n, "not measured: --measure-accurate-stream not given");
+        return buf;
+    case CRIP_STREAM_MEASURE_IMAGE:
+        stream_append(buf, size, &n, "not measured: a disc image has no drive to measure");
+        return buf;
+    case CRIP_STREAM_MEASURE_NO_ROOM:
+        stream_append(buf, size, &n, "not measured: the reads need an audio track of "
+                      "%i sectors or more, and the disc has none", m->need_sectors);
+        return buf;
+    case CRIP_STREAM_MEASURE_NO_MEMORY:
+        stream_append(buf, size, &n, "not measured: out of memory");
+        return buf;
+    case CRIP_STREAM_MEASURE_READ_FAILED:
+        stream_append(buf, size, &n, "not measured: libcdio returned \"%s\" reading "
+                      "%i sector%s at LSN %i",
+                      m->failed_rc_text ? m->failed_rc_text : "an error",
+                      m->failed_sectors, m->failed_sectors == 1 ? "" : "s",
+                      (int)m->failed_lsn);
+        return buf;
+    case CRIP_STREAM_MEASURE_STOPPED:
+        stream_append(buf, size, &n, "not measured: the run was stopped by a signal");
+        return buf;
+    case CRIP_STREAM_MEASURE_ALL_CACHED:
+        stream_append(buf, size, &n, "not measured: all %i re-reads took under %i ms, "
+                      "faster than a seek, so came from the drive's cache",
+                      m->cached, CRIP_STREAM_CACHED_BELOW_US / 1000);
+        break;
+    case CRIP_STREAM_MEASURE_DONE:
+        stream_append(buf, size, &n, "%i of %i re-read%s lined up byte for byte "
+                      "with the first read", m->lined_up, m->compared,
+                      m->compared == 1 ? "" : "s");
+        /* Each shift once, with how many re-reads it was, in the order seen */
+        for (int i = 0; i < m->nb_shifted; i++) {
+            int seen = 0, count = 0;
+            for (int j = 0; j < m->nb_shifted; j++) {
+                seen |= j < i && m->shift[j] == m->shift[i];
+                count += m->shift[j] == m->shift[i];
+            }
+            if (seen)
+                continue;
+            const int mag = m->shift[i] < 0 ? -m->shift[i] : m->shift[i];
+            stream_append(buf, size, &n, "%s%i started %i sample%s %s",
+                          i ? ", " : "; ", count, mag, mag == 1 ? "" : "s",
+                          m->shift[i] > 0 ? "later" : "earlier");
+        }
+        if (m->no_match)
+            stream_append(buf, size, &n, "; %i matched it at no shift up to %i samples "
+                          "either way", m->no_match, CRIP_STREAM_MAX_SHIFT);
+        if (m->ambiguous)
+            stream_append(buf, size, &n, "; %i matched it at more than one shift, "
+                          "so cannot be placed", m->ambiguous);
+        if (m->cached)
+            stream_append(buf, size, &n, "; %i more took under %i ms, faster than a "
+                          "seek, so came from the drive's cache, and %s not compared",
+                          m->cached, CRIP_STREAM_CACHED_BELOW_US / 1000,
+                          m->cached == 1 ? "was" : "were");
+        break;
+    }
+    stream_append(buf, size, &n, " (%i reads of %i sectors, starting 0 to %i sectors "
+                  "before LSN %i, each after reading %i sector%s from LSN %i)",
+                  CRIP_STREAM_READS, CRIP_STREAM_READ_SECTORS, CRIP_STREAM_READS - 1,
+                  (int)m->span_lsn, m->flush_sectors, m->flush_sectors == 1 ? "" : "s",
+                  (int)m->flush_lsn);
+    return buf;
 }
 
 size_t crip_reply_length(enum CripReplyKind kind, const uint8_t *buf, size_t len)
