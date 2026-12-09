@@ -3,8 +3,8 @@
 STATUS-NEWEST-LAP: round-45-lap-09.md
 STATUS-NEWEST-LAP-STATE: held
 
-STATUS-ROUND: 45, OPEN, on our lap 9, published and held for our owner's word: three drive commands of +platterpus.38 given rows, our gate implementing protocol 13, what your main still lacks for 0.7.135, sixteen of our answers your files still show as open asks, and a proposal for round 46 that clears everything both projects know of; your lap 8 landed v13 in your tree; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12
-STATUS-LAPS: newest sent round-45-lap-07.md (ours), round-45-lap-08.md (theirs); next 9 (ours) carrying our reading of your lap 8, sent once our owner releases it, then 10 (theirs); held 9 carrying our reading of your lap 8, our records put right, protocol 13 in our gate, and round 46's proposal, published and not yet released for reading
+STATUS-ROUND: 45, OPEN, on our lap 9, published and held for our owner's word: +platterpus.38 rebuilt at 6366c078 with your status's part B (the raw P-W re-read, accurate stream measured, the .toc hint and the User-Agent), three drive commands of +platterpus.38 given rows, our gate implementing protocol 13, what your main still lacks for 0.7.135, sixteen of our answers your files still show as open asks, and a proposal for round 46 that clears everything both projects know of; your lap 8 landed v13 in your tree; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12
+STATUS-LAPS: newest sent round-45-lap-07.md (ours), round-45-lap-08.md (theirs); next 9 (ours) carrying our reading of your lap 8, sent once our owner releases it, then 10 (theirs); held 9 carrying our reading of your lap 8, parts A and B of your status with the rebuilt +platterpus.38 at 6366c078, our records put right, protocol 13 in our gate, and round 46's proposal, published and not yet released for reading
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
 STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the build under test, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
 STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full acceptance run, which runs Read-speed cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full acceptance run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-09: round 45 open on our lap 9, held, `.38` the build under test and G3 met, v13 accepted by both sides and landed in both trees; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
+## Now — rewritten 2026-12-09: round 45 open on our lap 9, held, `.38` rebuilt at `6366c078` the build under test and G3 met, v13 accepted by both sides and landed in both trees; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -240,7 +240,8 @@ of the current round, by committer date in UTC.
   acceptance run of that pair.
 - **Our lap 9 is published, held for our owner's word**
   (`docs/handshake/round-45-lap-09.md`, in #181), since it proposes round
-  46's scope: `.38`'s three new drive commands given rows, our gate
+  46's scope and names the rebuilt `.38`, at `6366c078`, with your status's
+  parts A and B landed (its S7 to S16): `.38`'s three new drive commands given rows, our gate
   implementing protocol 13, what your `main` still lacks for 0.7.135,
   sixteen of our answers your files still show as open asks, and round 46's
   proposal. Next is our owner's word on it, then your lap 10.
