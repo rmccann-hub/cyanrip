@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The handshake README's filing procedure for a send file is one step now** (*What our owner sends*): it said to take the send file apart by hand, step by step, and cited a line of `tools/ingest-bundle.py` that US-60 changed. What is still done by hand, a rotated app log and splitting a send file that holds several tests, is named.
+
 **`tools/ingest-bundle.py` no longer crashes on an archive with nothing to file**: the folder `--into` names was made only when a file was filed, so writing `SHA256SUMS` into it failed with exit 1. It is made before `SHA256SUMS` is written, and a test (which fails two checks without the fix) files an archive holding one unfileable member. Found by the helper session that wrote US-60's changes; older than them.
 
 **`tools/ingest-bundle.py` files our owner's send file whole** (US-60, closed): it checks the send file's `SHA256SUMS` before filing any of it, opens each bundle inside (recognised by its contents, one level down, each checked against its own `MANIFEST.txt` and filed in a folder named after it), and files `.jsonl` files such as the drive-speed history. A test runs `tools/platterpus-gather.sh` itself and ingests what it packs; each part's test fails with that part reverted, and a plain bundle files exactly as before.
