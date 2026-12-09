@@ -28,6 +28,16 @@ needs none. Find it with a disc AccurateRip knows, then rip:
 `cyanrip -I` prints what a rip would do, folders and file names included,
 without reading any audio. The options are under [CLI](#cli).
 
+A rip writes into a folder under the current one, one folder per output
+format, each holding that format's tracks, the log, the CUE sheet and the
+album's cover art, if it has any. `-D` (`--folder-scheme`) names the folder:
+by default the album's title, its MusicBrainz release comment in parentheses
+if it has one, and the format in brackets, as in `Album [FLAC]`. It may also
+give an absolute path, and with more than one format it must contain
+`{format}`. Since `.37` the log's `Output folder:` lines, near its end, name
+each folder the rip wrote in. The [naming scheme](#naming-scheme) section has
+the rest.
+
 Features
 --------
  * Automatic tag lookup from the MusicBrainz database

@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The Changelog and README now speak to users** (US-69, closed): each released section from `.23` to `.37` opens with a few lines on what a person running cyanrip would notice, each checked against that release's commit; the headings of `.32`, `.34`, `.35` and `.37` give the date each reached stable, from `docs/release-ledger.tsv`; the README's option table gives each letter's long name, from the built binary's `--help`; and its quick start says where a rip's files go, checked by ripping `tests/fixtures/cdda.nrg`.
+
 **The handshake README's round table runs oldest first** (US-70, closed): rounds 5 to 45 in order, every row byte for byte as it was; it ran 5 to 28, then 37 to 44, then 36 down to 29.
 
 **`docs/KNOWN-ISSUES.md` no longer keeps closed items under *Open*** (US-64, closed): the encoder failure counted twice, the six drive answers, the shared documents' three gaps and a superseded track's read time move word for word to `docs/history/KNOWN-ISSUES-2026-12-05.md`, whose header gives each one's fix, release and test, and says where R41-3, US-41, R41-5, US-5 and HW-18 left the open list. A pointer stays where each was.
