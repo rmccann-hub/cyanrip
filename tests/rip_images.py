@@ -13096,7 +13096,7 @@ def sc_encoder_failure_counted_once():
     round 43 lap 1 S9's wording. -K turns ReplayGain off, so each track is
     encoded as it is read, and a write that fails stops the read. `.35`
     counted it twice, a track not finished and an encoder failure, and its
-    footer read, as docs/KNOWN-ISSUES.md records:
+    footer read, as docs/history/KNOWN-ISSUES-2026-12-05.md records:
 
         Ripping errors: 2
         Encoder errors: not applicable; no whole track was encoded
@@ -13106,7 +13106,7 @@ def sc_encoder_failure_counted_once():
     partial track's failure too; `Partial files:` is unchanged.
 
     The write fails as in sc_encode_failure_reaches_the_log(): a file-size
-    limit, SIGXFSZ ignored. Here 64 KiB, as KNOWN-ISSUES measured, over two
+    limit, SIGXFSZ ignored. Here 64 KiB, as that entry measured, over two
     20-second tracks of noise, which FLAC cannot shrink, so the limit is
     reached in the first half second of track 1 and the read is far from its
     end when the encoder fails. One file on disk is the limit's length, and
