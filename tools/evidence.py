@@ -54,8 +54,8 @@ program.
     tools/evidence.py check-tags                # CI: no tag reaches evidence
     tools/evidence.py build --folders LIST --date ISO --manifest-out FILE [--push]
     tools/evidence.py verify-move EVIDENCE_COMMIT REMOVAL_COMMIT
-    tools/evidence.py file STAGING --as docs/rig-NAME [--push]
-    tools/evidence.py file STAGING --as docs/outside-reviews-NAME [--push]
+    tools/evidence.py file STAGING --as docs/rig-NAME --push URL
+    tools/evidence.py file STAGING --as docs/outside-reviews-NAME --push URL
 """
 
 import argparse
@@ -698,13 +698,23 @@ def file_run(store, staging, dest, date=None, push_url=None):
     """HR-2 10a: one new run as one evidence commit on the current tip.
 
     Returns (commit, rows). The rows' last_default_commit is empty: the files
-    were filed straight to evidence."""
+    were filed straight to evidence.
+
+    Refused without push_url, before anything is cloned or written. The
+    commit is built in a temporary clone deleted on return, so unpushed it
+    exists nowhere, and until the docs audit of 2026-12-05 (finding 20) the
+    caller still wrote manifest rows citing it."""
+    if not push_url:
+        raise RuntimeError("file needs --push URL: unpushed, its commit "
+                           "would exist only in a temporary clone deleted on "
+                           "exit, and its rows would cite a commit nobody "
+                           "can fetch; nothing was filed")
     staging = pathlib.Path(staging)
     if run_folder(dest.rstrip("/") + "/x") != dest.rstrip("/"):
         raise RuntimeError(f"{dest} is not an evidence folder path "
                            f"(docs/rig-NAME or docs/outside-reviews-NAME)")
     dest = dest.rstrip("/")
-    url = push_url or remote_url(store.root)
+    url = push_url
     date = date or datetime.datetime.now(datetime.timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     with tempfile.TemporaryDirectory(prefix="evidence-file-") as d:
@@ -733,11 +743,9 @@ def file_run(store, staging, dest, date=None, push_url=None):
                          f"evidence: file {dest}", env=identity_env(date),
                          check=True))
         rows = rows_for_tree(tmp, commit, [dest], commit, "")
-        if push_url:
-            subprocess.run(["git", "-C", str(tmp), "-c", "push.negotiate=false",
-                            "push", push_url,
-                            f"{commit}:refs/heads/{BRANCH}"], check=True,
-                           timeout=NET_TIMEOUT)
+        subprocess.run(["git", "-C", str(tmp), "-c", "push.negotiate=false",
+                        "push", url, f"{commit}:refs/heads/{BRANCH}"],
+                       check=True, timeout=NET_TIMEOUT)
         return commit, rows
 
 
@@ -1119,9 +1127,8 @@ def main():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(readme, target)
             print(f"commit {commit}: {len(rows)} file(s) under {args.dest}"
-                  + (f", pushed to {args.push}" if args.push else
-                     ", NOT pushed")
-                  + f"; {len(rows)} row(s) added to {MANIFEST}")
+                  f", pushed to {args.push}; {len(rows)} row(s) added to "
+                  f"{MANIFEST}")
             for r in rows:
                 print(f"  cyanrip@{commit}:{r.path} sha256 {r.sha256}")
             return 0
