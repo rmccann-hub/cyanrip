@@ -587,6 +587,12 @@ test('Interrupted sample freshness', python,
 ## files, the fork point -- is not compared, so CI is not drift.
 test('Dependency map is current', python,
      args: [ files('../tools/gen-dependency-map.py'), '--check' ])
+## The programs a Bash script in tools/ or tests/ runs are read from its
+## commands by Bash's grammar, and what the reader cannot follow stops the
+## generator (US-67: the gather script's tar, sha256sum, xdg-open and date
+## were in no map).
+test('Dependency map reads shell scripts', python,
+     args: [ files('shell_commands.py') ])
 
 ## Argument-surface probe (seam-rules S-9/S-11)
 ## ===========================================
