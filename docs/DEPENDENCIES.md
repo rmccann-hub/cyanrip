@@ -37,7 +37,7 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 
 | program | run by | for |
 |---|---|---|
-| `bash` | `tests/mingw_build.py`, `tests/workflows.py` | runs the Windows build script's functions, and CI's static-analysis step as Actions does, their builds stubbed, to check where each stops |
+| `bash` | `tests/ingest_bundle.py`, `tests/mingw_build.py`, `tests/workflows.py` | runs the Windows build script's functions, and CI's static-analysis step as Actions does, their builds stubbed, to check where each stops; and, on Linux, the owner's gather script, to file the send file it packs |
 | `cd-paranoia` | `tools/rig-check.py` | on the rig only: the cache size the probe is measured against |
 | `cdparanoia` | `tools/rig-check.py` | on the rig only: the same, under its older name |
 | `clang` | `tests/hardening_probe.py` | links a probe to learn whether it ignores an argument, then sets up a scratch build with it to check the hardening flags survive; skipped where it is missing |
