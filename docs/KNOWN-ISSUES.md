@@ -211,6 +211,27 @@ asked for one, left `docs/OPEN-ITEMS.md` on 2026-12-02 as not reachable on a
 rig with one drive (our round 44 lap 1 S33), and this entry stays until a
 second drive reads it.
 
+**A second read form for the undecided sector, built for `.38` without a
+drive** (Platterpus's ask F2). Our search reads formatted Q, READ CD
+sub-channel selection `010b` (`src/pregap.c`, `read_audio_subq_sectors_mmc()`),
+which is the drive's own rendering of the channel. Raw P-W, `001b`, is a
+different read on this drive, not the same one twice: the reads of 2026-11-09
+return 145566's frame for 145567 in the first form and 145567's own, failing
+its CRC, in the second, and agree byte for byte on the other 15 sectors
+(`tests/subq.c`, on copies of those reads). The record of 2026-12-02 closing
+US-12, *"a second method on one drive reads the same Q"*, is wrong as worded:
+the two forms returned different frames; what holds is that neither gave
+145567 a frame of its own passing its CRC. From `.38`, where the search
+leaves one sector undecided, that sector is read again as raw P-W, walked
+with the search's own retries, and `Pregap search:` ends with what it came to.
+On this drive and disc the filed raw reads predict `left it undecided`; the
+case it decides is a drive whose formatted Q stands another sector's frame in
+for a damaged one while its raw P-W reads that sector clean; the BDR-209D does
+the first at 145567 and not the second. **Needs a drive** (the sub-channel
+search's row, HW-5, in `docs/OPEN-ITEMS.md`): whether the BDR-209D answers a one-sector raw
+read as it answered the 16-sector reads, and how long its 207 reads take. Not
+on macOS, whose read path has no raw form written.
+
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 
 ### `-H` on a disc without HDCD delivers a file 6.02 dB quieter, beside checksums of the read (the line fixed for `.29`)
