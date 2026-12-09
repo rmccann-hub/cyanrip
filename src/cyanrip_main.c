@@ -404,6 +404,65 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
 }
 
+/* --MEASURE-ACCURATE-STREAM (drive_caps.h). The two constants drive_caps.h
+ * keeps without libcdio's or cache_probe.h's headers, held to theirs. */
+_Static_assert(CRIP_STREAM_SECTOR_BYTES == CDIO_CD_FRAMESIZE_RAW,
+               "a read's sector is libcdio's raw audio sector");
+_Static_assert(CRIP_STREAM_CACHED_BELOW_US == CRIP_CACHE_HIT_BELOW_US,
+               "a cached re-read is timed as --cache-probe times one");
+
+/* One read of the measurement: cdio_read_audio_sectors(), as the cdda layer
+ * reads without --read-c2, bracketed for the stall watchdog as
+ * cache_probe.c's reads are, on its track 0, which says no track is being
+ * ripped. Nothing more is read once a signal has asked the run to stop. */
+static int crip_stream_read(void *opaque, uint8_t *buf, int32_t lsn, int sectors,
+                            int64_t *us)
+{
+    cyanrip_ctx *ctx = opaque;
+    if (quit_now)
+        return CRIP_STREAM_READ_STOP;
+    crip_stall_read_begin(0, lsn);
+    const int64_t t0 = av_gettime_relative();
+    const driver_return_code_t rc = cdio_read_audio_sectors(ctx->cdio, buf, lsn, sectors);
+    const int64_t took = av_gettime_relative() - t0;
+    crip_stall_read_end();
+    if (us)
+        *us = took;
+    return rc;
+}
+
+/* Before the header, so `Accurate stream measured:` can follow `Accurate
+ * stream:` in it; after the TOC, for the tracks, and after any -S, so the
+ * reads are at the speed the rip reads at. In the longest audio track, from
+ * its first sector to its last as the rip reads them, a CD-Extra's session
+ * gap already cut. The sectors read past the span before each read are
+ * paranoia's cache model's, the size `Cache model:` prints when paranoia is
+ * on. Drive I/O, verified on no drive here. */
+static void crip_measure_accurate_stream(cyanrip_ctx *ctx)
+{
+    CripStreamMeasure *m = &ctx->stream_measured;
+    CripStreamTrack tracks[CDIO_CD_MAX_TRACKS];
+
+    if (ctx->is_image) {
+        m->state = CRIP_STREAM_MEASURE_IMAGE;
+        return;
+    }
+    const int nb = FFMIN(ctx->nb_cd_tracks, CDIO_CD_MAX_TRACKS);
+    for (int i = 0; i < nb; i++) {
+        const cyanrip_track *t = &ctx->tracks[i];
+        tracks[i] = (CripStreamTrack){
+            .first = FFMAX(t->start_lsn, ctx->start_lsn),
+            .last  = FFMIN(t->end_lsn, ctx->audio_end_lsn),
+            .audio = !t->track_is_data,
+        };
+    }
+    if (!crip_stream_plan(m, tracks, nb, cdio_paranoia_cachemodel_size(ctx->paranoia, -1)))
+        return;
+    crip_stream_measure(m, crip_stream_read, ctx);
+    if (m->state == CRIP_STREAM_MEASURE_READ_FAILED)
+        m->failed_rc_text = cdio_driver_errmsg(m->failed_rc);
+}
+
 /* F1, OUR ROUND 44 LAP 3 S20: A CAUSE AND A NEXT STEP AFTER A FAILED OPEN.
  *
  * libcdio says only that it could not open the path. This opens it itself,
@@ -412,7 +471,10 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
  * its reason, or that the open succeeded, in which case the refusal was
  * libcdio's and any lines above are its own. Where the reason is a
  * permission and the path's group is not one of this process's groups, it
- * names the group. Nothing is read or sent to a drive. */
+ * names the group. Nothing is read or sent to a drive. After an open that
+ * succeeded, a .toc's next step follows (crip_toc_folder_hint()). */
+static void crip_toc_folder_hint(cyanrip_ctx *ctx, const char *path);
+
 static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
 {
 #ifdef O_NONBLOCK
@@ -427,6 +489,7 @@ static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
         close(fd);
         cyanrip_log(ctx, 0, "open(2) of %s: succeeded, so the refusal is libcdio's "
                     "(any lines above are its own)\n", path);
+        crip_toc_folder_hint(ctx, path);
         return;
     }
     cyanrip_log(ctx, 0, "open(2) of %s: %s\n", path, strerror(err));
@@ -611,6 +674,41 @@ static CdIo_t *cyanrip_open_dev(const char *dev_path)
         return cdio_open_cdrdao(dev_path);
 
     return cdio_open(dev_path, DRIVER_UNKNOWN);
+}
+
+/* US-62'S LAST PART, FINDING 13 OF THE DOCS AUDIT OF 2026-12-05: A .TOC
+ * OPENED FROM ANOTHER FOLDER.
+ *
+ * libcdio's cdrdao driver joins each file a .toc names to the .toc's folder
+ * and then opens the name as written (lib/driver/image/cdrdao.c gives
+ * cdio_stdio_new() psz_field, not psz_filename), so a relative name is found
+ * from the current folder; docs/KNOWN-ISSUES.md has it. Read in libcdio
+ * 2.1.0, 2.2.0, 2.3.0 and 2.4.0; libcdio's master after 2.4.0 opens the
+ * joined name, so the line is printed only where the libcdio running is
+ * 2.4.0 or older. Called after a refusal of a path open(2) opened, it names
+ * the next step when the path is a .toc outside the current folder: run from
+ * the .toc's folder. The folders are compared by device and inode, which
+ * have no meaning in Windows' stat(), so not on Windows. */
+static void crip_toc_folder_hint(cyanrip_ctx *ctx, const char *path)
+{
+#ifndef _WIN32
+    if (!cyanrip_ends_with(path, ".toc") || libcdio_version_num > 20400)
+        return;
+    const char *slash = strrchr(path, '/');
+    if (!slash)
+        return; /* named from the current folder */
+    char *dir = slash == path ? av_strdup("/") : av_strndup(path, slash - path);
+    struct stat in, here;
+    if (dir && !stat(dir, &in) && !stat(".", &here) &&
+        (in.st_dev != here.st_dev || in.st_ino != here.st_ino))
+        cyanrip_log(ctx, 0, "libcdio opens the files a .toc names relative to the "
+                    "current folder, not the .toc's own: change to %s, then run "
+                    "cyanrip again with -d %s.\n", dir, slash + 1);
+    av_free(dir);
+#else
+    (void)ctx;
+    (void)path;
+#endif
 }
 
 /* WITH PARANOIA DISABLED (-P 0), A READ THAT FAILS OUTRIGHT NEVER RETURNED.
@@ -4363,6 +4461,11 @@ static int cyanrip_run(int argc, char **argv)
      * does. sc_cache_probe_only() runs both halves so this stays true. */
     GEN_OPT_ONE(opts_list, bool,    cache_probe, "", 0, 0, 0, 0, 0,
                 "Measure the drive's cache first (-I to measure without ripping)");
+    /* Off by default for the reason --cache-probe is: it costs drive time,
+     * five reads of the span and the sectors past it before each, about
+     * 6,000 sectors. -I measures without ripping, as there. */
+    GEN_OPT_ONE(opts_list, bool,    measure_accurate_stream, "", 0, 0, 0, 0, 0,
+                "Measure accurate stream first, by reading one span from several starts");
     GEN_OPT_ONE(opts_list, char *,  consumer, "", 1, 1, NULL, 0, 0,
                 "Name the calling program in the log, verbatim and unverified");
     GEN_OPT_ONE(opts_list, char *,  diagnostics, "", 1, 1, NULL, 0, 0,
@@ -4561,6 +4664,7 @@ static int cyanrip_run(int argc, char **argv)
     settings.read_c2                    = read_c2;
     settings.lock_tray                  = lock_tray;
     settings.stop_disc_at_exit          = stop_disc_at_exit;
+    settings.measure_accurate_stream    = measure_accurate_stream;
     settings.overwrite_existing         = overwrite_existing;
     settings.no_progress                = no_progress;
     crip_progress_off                   = no_progress;
@@ -5351,6 +5455,11 @@ static int cyanrip_run(int argc, char **argv)
             av_free(cuefile);
         }
     }
+
+    /* Read-only, before any track is ripped; before the header, which
+     * prints what it found (crip_measure_accurate_stream()) */
+    if (ctx->settings.measure_accurate_stream)
+        crip_measure_accurate_stream(ctx);
 
     cyanrip_log_start_report(ctx);
 

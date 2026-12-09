@@ -55,3 +55,5 @@ tests/fixtures/evidence/rig-2026-09-24-df91ae7/rips/secure-reread.log	docs/rig-2
 tests/fixtures/evidence/rig-2026-09-24-df91ae7/rips/secure-reread.platterpus-addendum.txt	docs/rig-2026-09-24-df91ae7/rips/secure-reread.platterpus-addendum.txt	97598b3b84e2fa38b4ede27cc36dd3c8e31ec65b012b9baafae966617efd046c
 tests/fixtures/evidence/rig-2026-09-30b-174a134/rips/secure-reread.log	docs/rig-2026-09-30b-174a134/rips/secure-reread.log	522d65d31624ea3556ed949152c1e74e1080a223a78c8409023489c1ccb263b5
 tests/fixtures/evidence/rig-2026-10-06-5704062/rips/secure-reread.log	docs/rig-2026-10-06-5704062/rips/secure-reread.log	edc3cc68afc603882ad9824fa0dec5957813e999d377648623d0f8545c58c7e4
+tests/fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/q1.bin	docs/rig-2026-11-09-5cc1c6b/session/track9/q1.bin	ccf7caf10bde7495bd1d0d0aa0613de7bcd1cd9a7eda5e7573d8ae5afd9f5b17
+tests/fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/raw1.bin	docs/rig-2026-11-09-5cc1c6b/session/track9/raw1.bin	dc5deed78c212173f5c8cbf8d1d2fb7c478fb90c7ef0852789a194b0c01fc4cb

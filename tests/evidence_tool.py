@@ -360,6 +360,18 @@ with tempfile.TemporaryDirectory() as d:
     (staging / "README.md").write_bytes(b"# run C\n")
     (staging / "rips" / "c.log").write_bytes(b"log C\n")
     Cn = "docs/rig-2026-01-03-ccccccc"
+    # Without --push, nothing (US-66, the docs audit of 2026-12-05, finding
+    # 20): the commit was built in a temporary clone deleted on exit, and the
+    # manifest still gained rows citing it, with the README copied beside them.
+    held_manifest = (work / evidence.MANIFEST).read_bytes()
+    rc, o = tool(work, "file", staging, "--as", Cn, "--date", DATE)
+    check(rc == 1 and len(o.splitlines()) == 1
+          and o.startswith("FAIL: file needs --push URL"),
+          f"file without --push is refused in one line: {rc} {o.strip()}")
+    check((work / evidence.MANIFEST).read_bytes() == held_manifest
+          and not (work / Cn).exists()
+          and git(origin, "rev-parse", "evidence") == C,
+          "and it adds no row, copies no README and pushes nothing")
     rc, o = tool(work, "file", staging, "--as", Cn, "--date", DATE,
                  "--push", url)
     check(rc == 0, f"file: {o.strip()}")

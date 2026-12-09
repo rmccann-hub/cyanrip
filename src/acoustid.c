@@ -253,12 +253,9 @@ static int submit_fingerprints(cyanrip_ctx *ctx)
         goto end;
     }
 
-    char user_agent[256];
-    snprintf(user_agent, sizeof(user_agent), "cyanrip/%s ( https://github.com/cyanreg/cyanrip )",
-             PROJECT_VERSION_STRING);
-
     curl_easy_setopt(curl_ctx, CURLOPT_URL, ACOUSTID_SUBMIT_URL);
-    curl_easy_setopt(curl_ctx, CURLOPT_USERAGENT, user_agent);
+    /* US-71: this fork's repository, from meson.build */
+    curl_easy_setopt(curl_ctx, CURLOPT_USERAGENT, PROJECT_USER_AGENT);
     curl_easy_setopt(curl_ctx, CURLOPT_POSTFIELDS, body.str);
     curl_easy_setopt(curl_ctx, CURLOPT_POSTFIELDSIZE, (long)body.len);
     curl_easy_setopt(curl_ctx, CURLOPT_WRITEFUNCTION, receive_data);

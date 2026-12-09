@@ -18,8 +18,8 @@ outside tests/, the records and the held files. Records keep what was written
 when it was written: our sent laps and the ones we filed, the proposals a
 round decided, docs/history/, the filed run folders, the reports to upstream,
 the evidence manifest and the Changelog's released sections. Held files are
-the four shared documents and v13's drafts of them, which change only in a
-version both sides ship; each entry must still need its hold. Inline code and
+the four shared documents, which change only in a version both sides ship;
+each entry must still need its hold. Inline code and
 words in double quotes are quotes, and an identifier is not a word a reader
 is told: the matcher needs a space between two words, and a source file name
 is not a word.
@@ -49,8 +49,6 @@ HELD = {
         "shared with Platterpus; its v11 paragraph names the words v13 retired",
     "docs/OWNERSHIP.md":
         "shared with Platterpus; its §10 names the word v13 retired",
-    "docs/handshake/draft-shared-v13/":
-        "v13's drafts of the shared documents, byte for byte as both sides accepted them",
 }
 
 # Records: files that keep what was written when it was written.

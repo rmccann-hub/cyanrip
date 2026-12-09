@@ -95,7 +95,7 @@ laps and released before the run:
 | The SATA cable, port and power connector (HW-24) | Physical | Our owner, once, with the PC off |
 | Pulling the disc or pressing eject mid-read without a lock (D) | Our owner's rule of 2026-11-04 keeps the disc untouched during a run | Only if our owner wants it, by hand, last |
 | A second drive, or a second PC and distribution | Hardware the rig does not have | Our owner, if one is ever available |
-| Filing upstream items 24 to 38 (OW-8); the names file on the rip PC (OW-9) | Our owner's own acts | Our owner |
+| Filing upstream items 24 to 39 (OW-8); the names file on the rip PC (OW-9) | Our owner's own acts | Our owner |
 
 ## 5. Order
 

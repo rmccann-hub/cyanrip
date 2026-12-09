@@ -1,16 +1,16 @@
-# 38 upstream issues for cyanreg/cyanrip, ready to paste
+# 39 upstream issues for cyanreg/cyanrip, ready to paste
 
-**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `a9b4727a6944377e`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
+**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `51434e2409cbef9d`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
 
 **Links were resolved against upstream's `master` at `648b1dd`**, our mirror's tip when this was rendered: a commit it reaches links to upstream, and any other commit our history reaches links to the fork. `--check` renders against that commit, not against what a clone's `master` holds, so every clone holding it gives the same answer; `git fetch origin master` brings it.
 
-**Items 1 to 23 were filed on 2026-10-16**, by the operator, as one issue combining them in the order of importance below: <https://github.com/cyanreg/cyanrip/issues/167>. That link is the operator's word; this file's generator does not read upstream's tracker. An item asked for as an issue of its own is pasted from here. **Items 24 to 38 are not filed yet**: they go to the same issue as a comment, or each as an issue of its own, as the operator decides.
+**Items 1 to 23 were filed on 2026-10-16**, by the operator, as one issue combining them in the order of importance below: <https://github.com/cyanreg/cyanrip/issues/167>. That link is the operator's word; this file's generator does not read upstream's tracker. An item asked for as an issue of its own is pasted from here. **Items 24 to 39 are not filed yet**: they go to the same issue as a comment, or each as an issue of its own, as the operator decides.
 
 **How to file.** For each item: open <https://github.com/cyanreg/cyanrip/issues/new>, paste the **Title** line into the title box and everything between the two `BODY` markers into the body. File them in order: item 5 refers to item 4, so once item 4 is filed you can replace *"item 4 of this set"* in item 5 with its issue link. Before filing, a quick search of upstream's open issues for each title's key words avoids a duplicate; this list was not checked against their tracker.
 
 **Suggested order of importance**, if you file only some: 6 (apostrophes corrupt metadata on real rips), 8 (disc images rip corrupted audio with `Ripping errors: 0`), 19 (with libcdio 2.3.0 or later, every image rip without `-s` stops at `Offset is unset!`), 1 and 2 (a hung or cut-off process with the drive held), 4 and 5 (`-H` silently drops de-emphasis and the log claims it), then the rest.
 
-## Item 1 of 38
+## Item 1 of 39
 
 **Title:** The signal handler calls `cyanrip_log()`, which is not async-signal-safe
 
@@ -47,7 +47,7 @@ SIGTERM, and a -Z loop that ignored both").
 
 <!-- BODY END -->
 
-## Item 2 of 38
+## Item 2 of 39
 
 **Title:** SIGTERM is not handled at all
 
@@ -74,7 +74,7 @@ footer names the signal (`Rip completed:  no (interrupted by SIGTERM, …)`), in
 
 <!-- BODY END -->
 
-## Item 3 of 38
+## Item 3 of 39
 
 **Title:** `cyanrip_log_finish_report()` sits above `end:`, so every `goto end` skips it
 
@@ -106,7 +106,7 @@ state").
 
 <!-- BODY END -->
 
-## Item 4 of 38
+## Item 4 of 39
 
 **Title:** The filter graph is a ternary cascade, so `-H` discards de-emphasis
 
@@ -135,7 +135,7 @@ de-emphasis").
 
 <!-- BODY END -->
 
-## Item 5 of 38
+## Item 5 of 39
 
 **Title:** `(deemphasis applied)` is printed from the settings, not from what happened
 
@@ -160,7 +160,7 @@ fixed with the filter-graph issue (item 4 of this set) in [`b866900`](https://gi
 
 <!-- BODY END -->
 
-## Item 6 of 38
+## Item 6 of 39
 
 **Title:** A bare apostrophe in `-a` or `-t` swallows every later field
 
@@ -187,7 +187,7 @@ double-escaping the consumer's").
 
 <!-- BODY END -->
 
-## Item 7 of 38
+## Item 7 of 39
 
 **Title:** An invalid UTF-8 byte truncates a name, and can make `-D` absolute
 
@@ -215,7 +215,7 @@ truncating and logging").
 
 <!-- BODY END -->
 
-## Item 8 of 38
+## Item 8 of 39
 
 **Title:** Ripping a disc image at any paranoia level above 0 returns corrupted audio and reports `Ripping errors: 0`
 
@@ -328,7 +328,7 @@ with image size.
 
 <!-- BODY END -->
 
-## Item 9 of 38
+## Item 9 of 39
 
 **Title:** `-r` reaches libcdio-paranoia unrounded, and `-r 3` never returns on a bad sector
 
@@ -357,7 +357,7 @@ there.
 
 <!-- BODY END -->
 
-## Item 10 of 38
+## Item 10 of 39
 
 **Title:** `media` is tagged from the `-H` setting, so every `-H` rip says HDCD
 
@@ -379,7 +379,7 @@ says").
 
 <!-- BODY END -->
 
-## Item 11 of 38
+## Item 11 of 39
 
 **Title:** The AccurateRip tally counts a track whose read was interrupted
 
@@ -402,7 +402,7 @@ in a real rip.
 
 <!-- BODY END -->
 
-## Item 12 of 38
+## Item 12 of 39
 
 **Title:** A 450 lookup falls through to the whole-track checksum on a miss
 
@@ -432,7 +432,7 @@ fork's copy of the same code.
 
 <!-- BODY END -->
 
-## Item 13 of 38
+## Item 13 of 39
 
 **Title:** The AccurateRip disc status can never read `mismatch`
 
@@ -479,7 +479,7 @@ of the fetch, unchanged, so a recorded response can be tested with no network
 
 <!-- BODY END -->
 
-## Item 14 of 38
+## Item 14 of 39
 
 **Title:** A one-frame AccurateRip entry under the threshold is logged as `(not found)`
 
@@ -519,7 +519,7 @@ threshold rejects it"). The tally of partial matches is unchanged.
 
 <!-- BODY END -->
 
-## Item 15 of 38
+## Item 15 of 39
 
 **Title:** A track's success line ignores paranoia's skips and a `-Z` repeat limit
 
@@ -569,7 +569,7 @@ repeat limit as read with errors").
 
 <!-- BODY END -->
 
-## Item 16 of 38
+## Item 16 of 39
 
 **Title:** A failed track ends a rip of every track silently, and the album is finalised over it
 
@@ -611,7 +611,7 @@ under `-l`.
 
 <!-- BODY END -->
 
-## Item 17 of 38
+## Item 17 of 39
 
 **Title:** A stopped `-f` search is retried with a larger radius
 
@@ -660,7 +660,7 @@ was, and end a -f search on a stop").
 
 <!-- BODY END -->
 
-## Item 18 of 38
+## Item 18 of 39
 
 **Title:** The footer can count a one-frame match the track's lines never printed
 
@@ -705,7 +705,7 @@ match in the footer only where the track's line says so").
 
 <!-- BODY END -->
 
-## Item 19 of 38
+## Item 19 of 39
 
 **Title:** A disc image is taken for a drive with libcdio 2.3.0 or later
 
@@ -757,7 +757,7 @@ driver, not by CDIO_DRIVE_CAP_READ_ISRC").
 
 <!-- BODY END -->
 
-## Item 20 of 38
+## Item 20 of 39
 
 **Title:** `-Y` on a directory overflows a signed length
 
@@ -797,7 +797,7 @@ paths that skipped it").
 
 <!-- BODY END -->
 
-## Item 21 of 38
+## Item 21 of 39
 
 **Title:** A failed read in `-Y` is reported as a log with no checksum
 
@@ -834,7 +834,7 @@ as an I/O error, not as one without a checksum").
 
 <!-- BODY END -->
 
-## Item 22 of 38
+## Item 22 of 39
 
 **Title:** The paranoia counters are printed with `%lu` from `uint64_t`
 
@@ -877,7 +877,7 @@ build found this.
 
 <!-- BODY END -->
 
-## Item 23 of 38
+## Item 23 of 39
 
 **Title:** Three start-up failures return without tearing the context down
 
@@ -936,7 +936,7 @@ paths that skipped it").
 
 <!-- BODY END -->
 
-## Item 24 of 38
+## Item 24 of 39
 
 **Title:** An argument that is only its separator crashes with no message
 
@@ -978,7 +978,7 @@ giving the fork's argument probe a malformed-shape axis; it had no report until
 
 <!-- BODY END -->
 
-## Item 25 of 38
+## Item 25 of 39
 
 **Title:** A number past `INT_MAX` wraps and is used
 
@@ -1029,7 +1029,7 @@ fork's argument probe.
 
 <!-- BODY END -->
 
-## Item 26 of 38
+## Item 26 of 39
 
 **Title:** The AccurateRip tally divides by a count that includes data tracks
 
@@ -1069,7 +1069,7 @@ answering Platterpus's question.
 
 <!-- BODY END -->
 
-## Item 27 of 38
+## Item 27 of 39
 
 **Title:** A value the log echoes can start a line of its own
 
@@ -1116,7 +1116,7 @@ keep the value as it came. Found on 2026-10-26 by a review of the fork.
 
 <!-- BODY END -->
 
-## Item 28 of 38
+## Item 28 of 39
 
 **Title:** A path over 1,003 bytes is cut there, extension and all
 
@@ -1164,7 +1164,7 @@ the log, the CUE sheet and both tracks, each under its own name. Found on
 
 <!-- BODY END -->
 
-## Item 29 of 38
+## Item 29 of 39
 
 **Title:** `C2 errors: unsupported by drive` is printed for a disc image, and for a drive that returns C2 pointers
 
@@ -1282,7 +1282,7 @@ failure, which unchanged [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/6
 
 <!-- BODY END -->
 
-## Item 30 of 38
+## Item 30 of 39
 
 **Title:** A disc change mid-rip is reported as `Error ripping: Invalid argument`
 
@@ -1394,7 +1394,7 @@ Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) and ru
 
 <!-- BODY END -->
 
-## Item 31 of 38
+## Item 31 of 39
 
 **Title:** `Embedded cover art:` names the cover that was asked for, not what the file holds
 
@@ -1511,7 +1511,7 @@ In upstream's code there are two steps.
 
 <!-- BODY END -->
 
-## Item 32 of 38
+## Item 32 of 39
 
 **Title:** A cover whose codec parameters carry extradata, such as an AVIF, aborts the rip with a double free
 
@@ -1714,7 +1714,7 @@ offsets only. Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/6
 
 <!-- BODY END -->
 
-## Item 33 of 38
+## Item 33 of 39
 
 **Title:** A failed AccurateRip query can print a line holding only `!`, and log `AccurateRip: disabled`
 
@@ -1814,7 +1814,7 @@ day, while this report was drafted.
 
 <!-- BODY END -->
 
-## Item 34 of 38
+## Item 34 of 39
 
 **Title:** A JPEG XL cover, and four other formats, are saved under an extension no muxer takes, stopping the rip before its first track
 
@@ -1953,7 +1953,7 @@ cover before the rip; that was not tried.
 
 <!-- BODY END -->
 
-## Item 35 of 38
+## Item 35 of 39
 
 **Title:** `-f` never tests an offset of 0, and asks libcdio for each track by its position
 
@@ -2132,7 +2132,7 @@ sheets, each with confidence 3 and exit 0, and loads tracks 3, 4 and 5 from
 
 <!-- BODY END -->
 
-## Item 36 of 38
+## Item 36 of 39
 
 **Title:** A metadata key reaches the CUE sheet as typed, so an `-a` key can break its `REM` line or start a line of its own
 
@@ -2248,7 +2248,7 @@ will do.
 
 <!-- BODY END -->
 
-## Item 37 of 38
+## Item 37 of 39
 
 **Title:** `Appended:` and `Prepended:` count frames and call them silence, so 667 samples of silence are logged as `2 frames of silence`
 
@@ -2392,7 +2392,7 @@ to unpatched [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd)'s. A
 
 <!-- BODY END -->
 
-## Item 38 of 38
+## Item 38 of 39
 
 **Title:** `-f`'s scan reads up to 2,348 bytes past the end of its buffer
 
@@ -2538,6 +2538,126 @@ Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) by han
 errors from 0 contexts`, exit 0, for each of the three entries. Each search
 finds the same offset as before, and +2941 is still found at radius 12, after
 `Was not able to find drive offset with a radius of 6 frames`.
+
+---
+*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
+
+<!-- BODY END -->
+
+## Item 39 of 39
+
+**Title:** A cover fetched by URL leaks that URL, which LeakSanitizer reports at exit
+
+<!-- BODY START -->
+
+**Where:** `src/coverart.c:246` at [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd), in `fetch_image()`:
+
+```c
+    art->source_url = av_strdup(final_url);
+```
+
+`final_url` is the URL the transfer ended at, from `CURLINFO_EFFECTIVE_URL`
+(`:216-217`). For a cover `-C` names by URL, `art->source_url` already holds
+a string of the art's own: `main()` copies each `-C` value into it, at
+`src/cyanrip_main.c:2018` for an album cover and `:2186` for a track's,
+
+```c
+        ctx->cover_arts[i].source_url = av_strdup(cover_arts[i].source_url);
+```
+
+and `crip_fill_coverart()` (`coverart.c:394`) and
+`crip_fill_track_coverart()` (`:426`) pass that string to `fetch_image()`
+as `own_url`. Line 246 writes the new copy over it without freeing it, and
+`crip_free_art()` (`coverart.c:120`) frees only the new one. The line is
+upstream's [`3bfdd7d3`](https://github.com/cyanreg/cyanrip/commit/3bfdd7d3) (2020-11-01).
+
+**What happens:** each cover named by a URL loses one allocation, the URL's
+length plus one byte, held until the process exits.
+
+- **Under LeakSanitizer**, which an AddressSanitizer build runs at exit by
+  default on Linux, the rip ends with `Direct leak of 33 byte(s) in 1
+  object(s)`, allocated at `cyanrip_main.c:2018`, and exits 1 where it would
+  exit 0. The 33 bytes are `http://127.0.0.1:38080/front.png` and its
+  terminating NUL.
+- **One allocation per cover.** With `Front`, `Back` and track 1's cover each
+  named by URL, it reports `95 byte(s) leaked in 3 allocation(s)`: 65 bytes in
+  2 from `:2018` and 30 in 1 from `:2186`.
+- **A build without a sanitizer shows nothing.** The same rip exits 0.
+- **What the rip writes is the same.** In both builds the saved cover is the
+  bytes the server sent, and the tracks' audio is the same.
+
+A cover fetched from the Cover Art Archive loses nothing, read from the code
+and not run: its art is the next unused entry of `ctx->cover_arts`
+(`coverart.c:366`), whose `source_url` is still null in a context
+`av_mallocz()` made.
+
+**How to reproduce:** on a build of [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) with AddressSanitizer (`meson
+setup build-asan -Db_sanitize=address -Db_lundef=false`), with GCC 13.3.0 on
+x86-64, against FFmpeg 6.1.1, libcdio 2.1.0 and libcurl 8.5.0, and the
+two-track image from item 29. Serve an image over HTTP on the loopback: here
+Python's `http.server`, on port 38080, answered every `GET` with an 8x8 PNG.
+Then:
+
+```
+cyanrip -d disc.cue -N -A -U -B -s 0 -o flac -D out -F '{track}' -L log -C Front=http://127.0.0.1:38080/front.png
+```
+
+It asks the server once, rips both tracks with `Ripping errors: 0`, saves
+`out/Front.png` byte for byte as served, and exits 1. Its output ends,
+trimmed:
+
+```
+==23836==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 33 byte(s) in 1 object(s) allocated from:
+    #0 0x7f3ca18fc778 in realloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:85
+    #1 0x7f3c9de60056 in av_strdup (/lib/x86_64-linux-gnu/libavutil.so.58+0x60056)
+    #2 0x56293d934d77 in main ../src/src/cyanrip_main.c:2018
+    ...
+
+SUMMARY: AddressSanitizer: 33 byte(s) leaked in 1 allocation(s).
+```
+
+Frame `#2` needs `ASAN_OPTIONS=fast_unwind_on_malloc=0`; with ASan's
+defaults the trace stops at `av_strdup`, and the rest is the same. Adding
+`-C Back=http://127.0.0.1:38080/back.png -C 1=http://127.0.0.1:38080/t1.png`
+gives the three allocations above. The same command on a build of [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd)
+without the sanitizer exits 0 and prints no report. Each run set
+`no_proxy='*'`, so libcurl asked the loopback server directly. Run on disc
+images only, on 2026-12-09, and not on a drive; the cover's fetch does not
+read the drive, which is read from the code.
+
+**What the fork did:** [`f0bcf346`](https://github.com/rmccann-hub/cyanrip/commit/f0bcf346) ("Free a fetched cover's URL before
+replacing it", 2026-12-09) frees the old URL first. The fork's test of it,
+added in [`0d4d960b`](https://github.com/rmccann-hub/cyanrip/commit/0d4d960b), rips with `-C` naming a URL on a loopback server of its
+own and checks for one request, exit 0 and the served bytes. In the fork's
+AddressSanitizer build, without the free, the rip it runs reports `Direct
+leak of 33 byte(s)` and ends by SIGABRT; with the free it exits 0. Found by the fork's sanitizer sweep of its tests,
+when a test of the fork's User-Agent became the first to fetch a cover by
+URL: every cover its tests had used was a file. Not yet in a published
+release of the fork.
+
+In upstream's code the change is one line, added before `:246`:
+
+```c
+    av_free(art->source_url);
+    art->source_url = av_strdup(final_url);
+```
+
+A Cover Art Archive fetch's art has no URL, so there the free is of a null
+pointer and does nothing. `own_url` points to the string freed and is not
+read after `:246`, and neither caller reads its own copy of the pointer
+after the call (`:387-404`, `:417-436`).
+
+Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) by hand and run the same way under AddressSanitizer:
+
+- The command above exits 0 with no LeakSanitizer report, after one request,
+  and saves the same `Front.png`.
+- With the three covers by URL, it exits 0 with no report, where unpatched
+  [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) reports 95 bytes in 3 allocations.
+- In both, each track's decoded audio, each saved cover and the CUE sheet
+  are byte-identical to the unpatched build's. The logs differ only in the
+  output folder's name, the times, and the `Log FUN512:` checksum over them.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*

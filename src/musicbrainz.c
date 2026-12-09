@@ -368,8 +368,8 @@ static int mb_release_by_id(cyanrip_ctx *ctx, Mb5Query query, const char *releas
 static int mb_metadata(cyanrip_ctx *ctx, int manual_metadata_specified, int release_idx, char *release_str, int discnumber)
 {
     int ret = CRIP_MB_OK, notfound = 0, possible_stub = 0, not_listed = 0;
-    const char *ua = "cyanrip/" PROJECT_VERSION_STRING " ( https://github.com/cyanreg/cyanrip )";
-    Mb5Query query = mb5_query_new(ua, NULL, 0);
+    /* US-71: this fork's repository, from meson.build */
+    Mb5Query query = mb5_query_new(PROJECT_USER_AGENT, NULL, 0);
     if (!query) {
         cyanrip_log(ctx, 0, "Could not connect to MusicBrainz.\n");
         return CRIP_MB_FAILED;

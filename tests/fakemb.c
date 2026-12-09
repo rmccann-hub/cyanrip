@@ -33,13 +33,16 @@
  *
  *   CRIP_FAKEMB_OUT  a file to create when a query is answered, so a test can
  *                    prove the shim answered and the run was not vacuous
+ *   CRIP_FAKEMB_UA   a file each User-Agent cyanrip gives mb5_query_new() is
+ *                    appended to, a line each (US-71)
  *
- * Unset, every call goes to the library. mb5_query_new() is the library's
- * own, which connects to nothing. */
+ * Unset, every call goes to the library. mb5_query_new() is always the
+ * library's own, which connects to nothing. */
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -67,6 +70,23 @@ static void mark(void)
         }
         close(fd);
     }
+}
+
+Mb5Query mb5_query_new(const char *UserAgent, const char *Server, int Port)
+{
+    static Mb5Query (*real)(const char *, const char *, int);
+    const char *out = getenv("CRIP_FAKEMB_UA");
+    if (out) {
+        FILE *f = fopen(out, "a");
+        if (f) {
+            fprintf(f, "%s\n", UserAgent ? UserAgent : "(null)");
+            fclose(f);
+        }
+    }
+    if (!real)
+        real = (Mb5Query (*)(const char *, const char *, int))
+               dlsym(RTLD_NEXT, "mb5_query_new");
+    return real(UserAgent, Server, Port);
 }
 
 Mb5Metadata mb5_query_query(Mb5Query Query, const char *Entity, const char *ID,

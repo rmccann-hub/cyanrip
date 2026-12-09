@@ -280,7 +280,15 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-basename",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-bash",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-cat",
           "value": "True"
         },
         {
@@ -293,6 +301,14 @@
         },
         {
           "name": "cyanrip-fork:measured:env:has-clang",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-cp",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-date",
           "value": "True"
         },
         {
@@ -312,6 +328,10 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-find",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-gcov",
           "value": "True"
         },
@@ -324,6 +344,18 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-mkdir",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-mktemp",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-mv",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-ninja",
           "value": "True"
         },
@@ -332,7 +364,15 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-paste",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-pkg-config",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-rm",
           "value": "True"
         },
         {
@@ -344,12 +384,32 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-sha256sum",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-sort",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-tar",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-valgrind",
+          "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-wc",
           "value": "True"
         },
         {
           "name": "cyanrip-fork:measured:env:has-xargs",
           "value": "True"
+        },
+        {
+          "name": "cyanrip-fork:measured:env:has-xdg-open",
+          "value": "False"
         }
       ]
     }
@@ -880,18 +940,56 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:basename",
+      "name": "basename",
+      "scope": "excluded",
+      "description": "the gather script: names each session folder, and the test bundles it takes",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:bash",
       "name": "bash",
       "scope": "excluded",
-      "description": "runs the Windows build script's functions, and CI's static-analysis step as Actions does, their builds stubbed, to check where each stops",
+      "description": "runs the Windows build script's functions, and CI's static-analysis step as Actions does, their builds stubbed, to check where each stops; runs the gather script, which needs Bash 4.4 or later for `mapfile -d`, as our owner does, on a home folder built by its test, and, on Linux, to file the send file it packs",
       "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tests/ingest_bundle.py"
+        },
         {
           "name": "cyanrip-fork:run-by",
           "value": "tests/mingw_build.py"
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/platterpus_gather.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/workflows.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:cat",
+      "name": "cat",
+      "scope": "excluded",
+      "description": "the gather script: reads when it last ran, from `~/platterpus-send/.last-gather`",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
         }
       ]
     },
@@ -931,6 +1029,36 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tests/hardening_probe.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:cp",
+      "name": "cp",
+      "scope": "excluded",
+      "description": "the gather script: copies each session's test bundle or text files, the app's log and the drive-speed history, moving nothing; `--parents` needs GNU cp",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:date",
+      "name": "date",
+      "scope": "excluded",
+      "description": "the gather script: the send file's time, and a first run's look back of 24 hours, which needs GNU date's `-d`, so its test asks date whether it is GNU's",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tests/platterpus_gather.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
         }
       ]
     },
@@ -999,6 +1127,23 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tests/rip_images.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:find",
+      "name": "find",
+      "scope": "excluded",
+      "description": "the gather script: finds each session's test bundle or text files and the bundles the app saved since it last ran; `-printf` needs GNU find, so its test asks find whether it is GNU's",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tests/platterpus_gather.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
         }
       ]
     },
@@ -1175,6 +1320,45 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:mkdir",
+      "name": "mkdir",
+      "scope": "excluded",
+      "description": "the gather script: makes `~/platterpus-send` and the folders of the send file",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:mktemp",
+      "name": "mktemp",
+      "scope": "excluded",
+      "description": "the gather script: the temporary folder it packs in",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:mv",
+      "name": "mv",
+      "scope": "excluded",
+      "description": "the gather script: moves the SHA256SUMS it wrote into the folder it packs",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:ninja",
       "name": "ninja",
       "scope": "excluded",
@@ -1201,6 +1385,19 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:paste",
+      "name": "paste",
+      "scope": "excluded",
+      "description": "the gather script: puts the names of a session's test bundles on one line",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:pkg-config",
       "name": "pkg-config",
       "scope": "excluded",
@@ -1209,6 +1406,19 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tools/gen-dependency-map.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:rm",
+      "name": "rm",
+      "scope": "excluded",
+      "description": "the gather script: removes its own temporary folder on exit, and nothing else",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
         }
       ]
     },
@@ -1244,6 +1454,45 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:sha256sum",
+      "name": "sha256sum",
+      "scope": "excluded",
+      "description": "the gather script: a SHA256SUMS of every file it packs",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:sort",
+      "name": "sort",
+      "scope": "excluded",
+      "description": "the gather script: orders that SHA256SUMS by path",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:tar",
+      "name": "tar",
+      "scope": "excluded",
+      "description": "the gather script: packs the one send file, `~/platterpus-send/send-<time>.tar.gz`",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:valgrind",
       "name": "valgrind",
       "scope": "excluded",
@@ -1261,6 +1510,19 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:wc",
+      "name": "wc",
+      "scope": "excluded",
+      "description": "the gather script: counts the text files it took from a session with no test bundle",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:xargs",
       "name": "xargs",
       "scope": "excluded",
@@ -1269,6 +1531,19 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tests/mingw_build.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "run:xdg-open",
+      "name": "xdg-open",
+      "scope": "excluded",
+      "description": "the gather script: opens `~/platterpus-send` on the rig's desktop, where it is installed",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
         }
       ]
     }
@@ -1326,12 +1601,11 @@
       "bom-ref": "svc:github.com",
       "name": "GitHub repositories, named and never fetched",
       "endpoints": [
-        "https://github.com/cyanreg/cyanrip",
         "https://github.com/rmccann-hub/cyanrip"
       ],
       "authenticated": false,
       "x-trust-boundary": true,
-      "description": "this fork's, --help's address of the README (US-63); and upstream's, inside the User-Agent sent to the four services above (US-71)",
+      "description": "this fork's, named twice: --help's address of the README (US-63), and meson.build's, inside the User-Agent sent to the four services above (US-71)",
       "properties": [
         {
           "name": "cyanrip-fork:fetched-by-cyanrip",
@@ -1343,23 +1617,11 @@
         },
         {
           "name": "cyanrip-fork:named-in",
-          "value": "src/accurip.c"
-        },
-        {
-          "name": "cyanrip-fork:named-in",
-          "value": "src/acoustid.c"
-        },
-        {
-          "name": "cyanrip-fork:named-in",
-          "value": "src/coverart.c"
+          "value": "meson.build"
         },
         {
           "name": "cyanrip-fork:named-in",
           "value": "src/cyanrip_main.c"
-        },
-        {
-          "name": "cyanrip-fork:named-in",
-          "value": "src/musicbrainz.c"
         }
       ]
     },
@@ -1484,5 +1746,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:01e96e4d-9373-5737-8b23-280ad8f383f4"
+  "serialNumber": "urn:uuid:0faf2bd8-6d39-5d6c-ad2f-76d2ec3a74b3"
 }

@@ -69,12 +69,29 @@ MANIFEST.txt gives every member's SHA-256 of the bytes they wrote, in
 sha256sum's format; a member whose bytes differ, or one listed and absent,
 means the archive is not the bundle they wrote, and the tool stops with exit
 3 having filed nothing. A bundle with no such hashes is reported as not
-checked, which is not the same as intact.
+checked, which is not the same as intact. A send file from
+tools/platterpus-gather.sh has no MANIFEST.txt but a SHA256SUMS, sha256sum's
+own output over every file it packed, and that is checked the same way
+(US-60; until 2026-12-09 it went unread).
 
 AND EVERY FILED NAME LANDS UNDER --into (review C 1.7, 2026-10-27). A
 member's name is the archive's, so each is resolved against --into before
 anything is written; a name that resolves outside it stops the tool with
 exit 3, the names listed and nothing filed.
+
+AND AN ARCHIVE INSIDE THE ARCHIVE IS OPENED (US-60, 2026-12-09). A send file
+from tools/platterpus-gather.sh holds each test's bundle, and each rip
+bundle, as an archive of its own, and until then the ingest named each by
+its hash and filed nothing in it, so every send file was taken apart by
+hand. Now each member whose BYTES are a tar archive (never its name: the
+gather script takes a bundle renamed on the way) is opened, one level down,
+and read as a bundle is: checked against its own MANIFEST.txt, its verdict,
+pair and endings reported apart from the rest, and its files filed under
+the archive's own name, as a folder. The archive is still named by its hash
+as not filed, and an archive inside it is not opened. Each name it holds
+must land under that folder, so a name that climbs out of it, or is
+absolute, stops the tool with exit 3, as a name outside --into does; so do
+two names that would be filed on one path, as one would replace the other.
 
 AND AFTER HR-2'S MOVE A RUN IS NOT FILED INTO THIS CHECKOUT (PROTOCOL.md v9
 §17, point 10). Once docs/evidence-manifest.tsv exists, --into a run folder
@@ -89,7 +106,9 @@ any lap cites them; the lap checker refuses a citation with no row.
 import argparse
 import datetime
 import hashlib
+import io
 import json
+import lzma
 import os
 import pathlib
 import re
@@ -97,6 +116,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -110,7 +130,11 @@ BANNER = re.compile(r"cyanrip (\S+) \(platterpus-fork-g([0-9a-f]{7,40})\)")
 VERDICT_FILES = ("report.json", "transcript.txt")
 
 # Extensions filed in full. Everything else is recorded by hash and named.
-TEXT_SUFFIXES = (".log", ".cue", ".txt", ".toc", ".md")
+# `.jsonl` since 2026-12-09 (US-60): the drive-speed history is one, under
+# `app/` in a send file from tools/platterpus-gather.sh and under
+# `session/artifacts/` in a bundle. Until then it was named as not filed, so
+# each filing from the census of 2026-12-04 on renamed it `.jsonl.txt` by hand.
+TEXT_SUFFIXES = (".log", ".cue", ".txt", ".toc", ".md", ".jsonl")
 
 # CYANRIP'S OWN --diagnostics RECORDS ARE FILED, whatever their name or folder.
 # Until 2026-11-11 a record was a .json, so it was named as not filed and
@@ -145,37 +169,48 @@ def sha256(data):
 # escapes a backslash or a newline, as GNU sha256sum writes it.
 MANIFEST_HASH = re.compile(r"^(\\?)([0-9a-f]{64})  (.+)$", re.M)
 
+# A send file's SHA256SUMS is sha256sum's own output: tools/platterpus-gather.sh
+# runs `find . -type f ! -name SHA256SUMS -exec sha256sum {} +` in the
+# send-<time>/ folder it packs, so each name is relative to that folder and
+# starts `./`. The same line as above, or `hash *name` from --binary.
+SUMS = "SHA256SUMS"
+SUMS_HASH = re.compile(r"^(\\?)([0-9a-f]{64}) [ *](.+)$", re.M)
 
-def check_sender_hashes(members):
-    """Each member against the SHA-256 the sender's MANIFEST.txt gives it.
 
-    Returns (refused, lines). A hash the sender computed from the bytes it
-    wrote is a second witness: without it a member changed after the export
-    is filed as though it were the sender's. When the bundle gives no hashes
-    the lines say so, because "nothing was checked" is not "every member is
-    intact"."""
-    manifest = members.get("MANIFEST.txt")
-    if manifest is None:
-        return False, ["  NO MANIFEST.txt at the archive's root: no member is "
-                       "checked against a sender's hash.",
-                       "  This is NOT 'every member is intact'."]
+def hash_list(data, pattern):
+    """{name: digest} from sha256sum's lines, each escaped name unescaped as
+    GNU sha256sum escapes it."""
     listed = {}
-    for esc, digest, name in MANIFEST_HASH.findall(
-            manifest.decode("utf-8", "replace")):
+    for esc, digest, name in pattern.findall(data.decode("utf-8", "replace")):
         if esc:
             name = re.sub(r"\\(.)", lambda m: "\n" if m.group(1) == "n"
                           else m.group(1), name)
         listed[name] = digest
-    if not listed:
-        return False, ["  MANIFEST.txt gives no SHA-256 for any member (a "
-                       "bundle exported before 2026-10-14): no member is "
-                       "checked against a sender's hash.",
-                       "  This is NOT 'every member is intact'."]
+    return listed
+
+
+def sums_member(members):
+    """The archive's SHA256SUMS and the folder its names are relative to: at
+    the archive's root, or at the root of its one top-level folder, which is
+    where tools/platterpus-gather.sh puts it. (None, None) if neither."""
+    norm = {pathlib.PurePosixPath(n).as_posix(): n for n in members}
+    if SUMS in norm:
+        return norm[SUMS], ""
+    tops = {pathlib.PurePosixPath(n).parts[:1] for n in members}
+    if len(tops) == 1:
+        top = tops.pop()
+        if top and f"{top[0]}/{SUMS}" in norm:
+            return norm[f"{top[0]}/{SUMS}"], top[0]
+    return None, None
+
+
+def compare_hashes(members, listed, own, label, whole):
+    """The members against one list of the sender's hashes, keyed by member
+    name. Returns (refused, lines)."""
     changed = [n for n, d in sorted(listed.items())
                if n in members and sha256(members[n]) != d]
     missing = sorted(n for n in listed if n not in members)
-    unlisted = sorted(n for n in members
-                      if n not in listed and n != "MANIFEST.txt")
+    unlisted = sorted(n for n in members if n not in listed and n != own)
     lines = []
     for n in changed:
         lines.append(f"  CHANGED: {n} -- the sender's SHA-256 is "
@@ -184,7 +219,7 @@ def check_sender_hashes(members):
     for n in missing:
         lines.append(f"  LISTED, NOT IN THE ARCHIVE: {n}")
     good = len(listed) - len(changed) - len(missing)
-    lines.append(f"  {good} of {len(listed)} member(s) the MANIFEST hashes "
+    lines.append(f"  {good} of {len(listed)} member(s) the {label} hashes "
                  f"match it byte for byte.")
     if unlisted:
         lines.append(f"  {len(unlisted)} member(s) carry no hash of the "
@@ -192,8 +227,58 @@ def check_sender_hashes(members):
     refused = bool(changed or missing)
     if refused:
         lines.append(f"  REFUSED: {len(changed) + len(missing)} member(s) "
-                     f"differ from the sender's MANIFEST, so this archive is "
-                     f"not the bundle the sender wrote. Nothing is filed.")
+                     f"differ from the sender's {label}, so this archive is "
+                     f"not {whole}. Nothing is filed.")
+    return refused, lines
+
+
+def check_sender_hashes(members):
+    """Each member against the SHA-256 the sender gives it: in MANIFEST.txt,
+    a Platterpus bundle's, and in SHA256SUMS, a send file's (US-60: until
+    2026-12-09 a send file's went unchecked, as only MANIFEST.txt was read).
+
+    Returns (refused, lines). A hash the sender computed from the bytes it
+    wrote is a second witness: without it a member changed after the export
+    is filed as though it were the sender's. When the archive gives no hashes
+    the lines say so, because "nothing was checked" is not "every member is
+    intact"."""
+    manifest = members.get("MANIFEST.txt")
+    sums, folder = sums_member(members)
+    if manifest is None and sums is None:
+        return False, ["  NO MANIFEST.txt at the archive's root: no member is "
+                       "checked against a sender's hash.",
+                       "  This is NOT 'every member is intact'."]
+    refused, checked, lines = False, False, []
+    if manifest is not None:
+        listed = hash_list(manifest, MANIFEST_HASH)
+        if listed:
+            checked = True
+            refused, lines = compare_hashes(members, listed, "MANIFEST.txt",
+                                            "MANIFEST",
+                                            "the bundle the sender wrote")
+        else:
+            lines.append("  MANIFEST.txt gives no SHA-256 for any member (a "
+                         "bundle exported before 2026-10-14): no member is "
+                         "checked against "
+                         + ("it." if sums else "a sender's hash."))
+    if sums is not None:
+        lines.append(f"  {sums}, the sender's list in sha256sum's format:")
+        norm = {pathlib.PurePosixPath(n).as_posix(): n for n in members}
+        listed = {}
+        for name, digest in hash_list(members[sums], SUMS_HASH).items():
+            key = pathlib.PurePosixPath(folder, name).as_posix()
+            listed[norm.get(key, key)] = digest
+        if listed:
+            checked = True
+            r, more = compare_hashes(members, listed, sums, SUMS,
+                                     "what the sender packed")
+            refused = refused or r
+            lines += more
+        else:
+            lines.append(f"  {sums} gives no SHA-256 for any member: no "
+                         f"member is checked against it.")
+    if not checked:
+        lines.append("  This is NOT 'every member is intact'.")
     return refused, lines
 
 
@@ -552,6 +637,91 @@ def verify_original(crip, name, data):
         f"does NOT verify (exit {r.returncode})"
 
 
+def read_members(tf):
+    """An open archive's regular files as {name: bytes}. A link, a device or
+    a folder is not a file: it is never written, so never followed."""
+    members = {}
+    for m in tf.getmembers():
+        if not m.isfile():
+            continue
+        f = tf.extractfile(m)
+        members[m.name] = f.read() if f else b""
+    return members
+
+
+# What a damaged or foreign archive raises while it is read: tarfile's own
+# errors, and the decompressors' as they reach it unwrapped.
+ARCHIVE_ERRORS = (tarfile.TarError, EOFError, OSError, zlib.error,
+                  lzma.LZMAError)
+
+
+def open_inner(data):
+    """A member read as an archive: (its members, None) when its bytes are a
+    tar archive, compressed or not, holding anything; (None, None) when they
+    are not one; and (None, reason) when they open as one and cannot be read
+    whole, which is said rather than filed in part.
+
+    "Holding anything", because to tarfile 1 KiB of zero bytes is an archive
+    with nothing in it, two end blocks, and a zero-filled member is not a
+    bundle: the first draft opened a 2 KiB one, in a run against the tool
+    as it was before, which filed it as it files any binary."""
+    try:
+        tf = tarfile.open(fileobj=io.BytesIO(data), mode="r:*")
+    except ARCHIVE_ERRORS:
+        return None, None
+    try:
+        with tf:
+            if not tf.getmembers():
+                return None, None
+            return read_members(tf), None
+    except ARCHIVE_ERRORS as e:
+        return None, f"{type(e).__name__}: {e}"
+
+
+def unit_heading(prefix, unit):
+    """The line naming whose members a block reports, once there are several."""
+    if prefix:
+        return (f"  -- {prefix}: an archive inside it, opened, "
+                f"{len(unit)} member(s) --")
+    return "  -- the delivered archive's own members --"
+
+
+def print_verdict(members):
+    """Section 1 for one archive's members. Returns the `ok` it read."""
+    ok, lines = read_verdict(members)
+    if not lines:
+        print("  NO VERDICT FILE FOUND. Looked for: " + ", ".join(VERDICT_FILES))
+        print("  This is NOT 'the run passed'. It is 'the bundle does not say'.")
+    else:
+        print("\n".join(lines))
+    print()
+    if ok is False:
+        print("  ***  THE BUNDLE SAYS THE RUN DID NOT PASS.  ***")
+        print("  Do not describe this session as a pass. Rips inside a failed")
+        print("  run are still evidence about the ripper; the run is not.")
+    elif ok is True:
+        print("  The bundle asserts the run passed. Check the sections you")
+        print("  care about anyway -- `ok` is their aggregate, not ours.")
+    elif lines:
+        print("  Nothing here asserts that the run passed or failed: no")
+        print("  report.json declares `ok`. This is NOT 'the run passed'.")
+    print()
+    return ok
+
+
+def files_in_full(name, data):
+    """Whether a member is filed, rather than named by its hash.
+
+    A VERDICT FILE IS ALWAYS FILED, whatever its extension. The first draft
+    of this tool keyed only on TEXT_SUFFIXES, so `report.json` -- the file
+    that carries `ok` -- was named as not-filed and dropped. That is the same
+    defect the tool exists to prevent, reproduced in the act of writing it,
+    and tests/ingest_bundle.py is what found it."""
+    return (os.path.basename(name) in VERDICT_FILES
+            or is_cyanrip_record(name, data)
+            or pathlib.PurePosixPath(name).suffix.lower() in TEXT_SUFFIXES)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("archive")
@@ -572,13 +742,21 @@ def main():
     print(f"archive: {args.archive}")
     print(f"sha256 : {sha256(blob)}\n")
 
-    members = {}
     with tarfile.open(args.archive, "r:*") as tf:
-        for m in tf.getmembers():
-            if not m.isfile():
-                continue
-            f = tf.extractfile(m)
-            members[m.name] = f.read() if f else b""
+        members = read_members(tf)
+
+    # Each archive inside it, opened one level down (US-60). Every section
+    # below reports each apart, as one run's verdict, start and builds are
+    # not another's.
+    units, unreadable = [("", members)], {}
+    for name in sorted(members):
+        inner, why = open_inner(members[name])
+        if why:
+            unreadable[name] = why
+        elif inner is not None:
+            units.append((name, inner))
+    opened = {prefix: len(unit) for prefix, unit in units if prefix}
+    many = len(units) > 1
 
     # ---- 0. EACH MEMBER AGAINST THE SENDER'S OWN HASH (X7) ----------------
     # Before the verdict: a member changed after the export makes every
@@ -586,8 +764,17 @@ def main():
     print("=" * 68)
     print("INTEGRITY -- each member against the sender's SHA-256 (X7)")
     print("=" * 68)
-    refused, lines = check_sender_hashes(members)
-    print("\n".join(lines))
+    refused = False
+    for prefix, unit in units:
+        if many:
+            print(unit_heading(prefix, unit))
+        r, lines = check_sender_hashes(unit)
+        print("\n".join(lines))
+        refused = refused or r
+    for name, why in sorted(unreadable.items()):
+        print(f"  UNREADABLE: {name} opens as an archive and cannot be read "
+              f"whole ({why}): it is named by its hash, and nothing in it is "
+              f"checked or filed.")
     print()
     if refused:
         return 3
@@ -596,37 +783,31 @@ def main():
     print("=" * 68)
     print("RUN VERDICT -- what the bundle says about itself")
     print("=" * 68)
-    ok, lines = read_verdict(members)
-    if not lines:
-        print("  NO VERDICT FILE FOUND. Looked for: " + ", ".join(VERDICT_FILES))
-        print("  This is NOT 'the run passed'. It is 'the bundle does not say'.")
-    else:
-        print("\n".join(lines))
-    print()
-    if ok is False:
-        print("  ***  THE BUNDLE SAYS THE RUN DID NOT PASS.  ***")
-        print("  Do not describe this session as a pass. Rips inside a failed")
-        print("  run are still evidence about the ripper; the run is not.")
-    elif ok is True:
-        print("  The bundle asserts the run passed. Check the sections you")
-        print("  care about anyway -- `ok` is their aggregate, not ours.")
-    elif lines:
-        print("  Nothing here asserts that the run passed or failed: no")
-        print("  report.json declares `ok`. This is NOT 'the run passed'.")
-    print()
+    oks = []
+    for prefix, unit in units:
+        if many:
+            print(unit_heading(prefix, unit))
+        oks.append(print_verdict(unit))
+    ok = False if any(o is False for o in oks) else None
 
     # ---- 1b. THE PAIR: WAS IT THE NEWEST WHEN THE RUN BEGAN (D3) ---------
     print("=" * 68)
     print("PAIR -- was it the newest pair when the run began (D3)")
     print("=" * 68)
-    print("\n".join(report_pair(members, args.peer)))
+    for prefix, unit in units:
+        if many:
+            print(unit_heading(prefix, unit))
+        print("\n".join(report_pair(unit, args.peer)))
     print()
 
     # ---- 1c. HOW EACH CYANRIP LOG ENDS ------------------------------------
     print("=" * 68)
     print("ENDINGS -- did every cyanrip log reach its signed footer")
     print("=" * 68)
-    print("\n".join(report_endings(members)[0]))
+    for prefix, unit in units:
+        if many:
+            print(unit_heading(prefix, unit))
+        print("\n".join(report_endings(unit)[0]))
     print()
 
     if args.verdict_only:
@@ -650,19 +831,63 @@ def main():
               f"{evidence.run_folder(rel + '/x')} --push URL (PROTOCOL.md v9 "
               f"§17, point 10)")
         return 2
+    # Every member of every archive by the name it is filed under: an opened
+    # archive's members under that archive's own name, as a folder. Two
+    # members with one such name would leave one in no list.
+    flat, place, clash = {}, {}, set()
+    for prefix, unit in units:
+        for name, data in unit.items():
+            full = f"{prefix}/{name}" if prefix else name
+            if full in flat:
+                clash.add(full)
+            flat[full] = data
+            place[full] = (prefix, name)
+
     # Every name is checked before the first write, so a refused bundle
-    # leaves nothing behind
+    # leaves nothing behind. An opened archive's member must land under the
+    # folder that archive is filed as, not merely under --into: its names
+    # are the inner archive's, and climbing out of that folder is how one
+    # would reach a file the delivered archive's own hashes vouch for.
     root = dest.resolve()
     outside = []
-    for name in sorted(members):
-        target = (root / name).resolve()
-        if target == root or not target.is_relative_to(root):
-            outside.append(name)
+    for full in sorted(flat):
+        prefix, name = place[full]
+        home = (root / prefix).resolve() if prefix else root
+        target = (home / name).resolve()
+        if (target == home or not target.is_relative_to(home)
+                or not target.is_relative_to(root)):
+            outside.append(full)
     if outside:
         print("REFUSED: these member names resolve outside --into "
-              f"({dest}); a filed name must land under it. Nothing is filed.")
-        for name in outside:
-            print(f"  {name!r}")
+              f"({dest}); a filed name must land under it"
+              + (", and an opened archive's under the folder it is filed as"
+                 if any(place[f][0] for f in outside) else "")
+              + ". Nothing is filed.")
+        for full in outside:
+            prefix, name = place[full]
+            print(f"  {name!r}" + (f", inside {prefix}" if prefix else ""))
+        return 3
+
+    # And no two filed names on one path, nor one filed name where another
+    # needs a folder: one would replace the other, or stop the filing half
+    # written. A crafted archive beside one it holds is how they would meet.
+    to_file = {n for n in flat
+               if n not in opened and files_in_full(n, flat[n])}
+    targets = {}
+    for n in sorted(to_file):
+        targets.setdefault((root / n).resolve(), []).append(n)
+    for target, ns in targets.items():
+        above = [p for p in target.parents if p in targets]
+        if len(ns) > 1 or above:
+            clash.update(ns)
+            for p in above:
+                clash.update(targets[p])
+    if clash:
+        print("REFUSED: these member names would be filed on one path, or "
+              "one where another needs a folder, so one would replace the "
+              "other. Nothing is filed.")
+        for n in sorted(clash):
+            print(f"  {n!r}")
         return 3
 
     filed, dropped = [], []
@@ -670,7 +895,7 @@ def main():
     # the machine, and every other file that mentions it is then redacted too.
     names = redact.local_names(args.names)
     hosts = set()
-    for data in members.values():
+    for data in flat.values():
         try:
             hosts |= redact.hostnames_in(data.decode("utf-8"))
         except UnicodeDecodeError:
@@ -682,15 +907,8 @@ def main():
     # log verified, and the reading ran -Y by hand. Checked on the delivered
     # bytes, which for an unredacted log are the filed bytes too.
     signatures = {}
-    for name, data in sorted(members.items()):
-        # A VERDICT FILE IS ALWAYS FILED, whatever its extension. The first
-        # draft of this tool keyed only on TEXT_SUFFIXES, so `report.json` --
-        # the file that carries `ok` -- was named as not-filed and dropped.
-        # That is the same defect the tool exists to prevent, reproduced in the
-        # act of writing it, and tests/ingest_bundle.py is what found it.
-        is_verdict = os.path.basename(name) in VERDICT_FILES
-        if (is_verdict or is_cyanrip_record(name, data)
-                or pathlib.PurePosixPath(name).suffix.lower() in TEXT_SUFFIXES):
+    for name, data in sorted(flat.items()):
+        if name in to_file:
             out = dest / name
             out.parent.mkdir(parents=True, exist_ok=True)
             new, rep = redact.redact_bytes(data, hosts, names)
@@ -711,6 +929,9 @@ def main():
     print("=" * 68)
     print(f"FILED {len(filed)} / NOT FILED {len(dropped)}   (derived, not recalled)")
     print("=" * 68)
+    # Made here too: an archive with nothing to file made no folder above,
+    # and writing SHA256SUMS into one that is not there crashed (exit 1).
+    dest.mkdir(parents=True, exist_ok=True)
     sums = dest / "SHA256SUMS"
     with sums.open("w") as fh:
         fh.write("# Filed here: each file's hash as filed. A file whose\n"
@@ -723,7 +944,7 @@ def main():
             if n in redacted and redacted[n][0].changed():
                 rep, verdict = redacted[n]
                 fh.write(f"#   redacted: {rep.summary()}; the bundle's bytes "
-                         f"were {sha256(members[n])}\n")
+                         f"were {sha256(flat[n])}\n")
                 if verdict:
                     fh.write(f"#   -Y on the bundle's bytes, before redaction: "
                              f"{verdict}\n")
@@ -735,7 +956,13 @@ def main():
                  "# run's own verdict were dropped from a filing whose own\n"
                  "# paragraph called the omissions 'a choice'.\n")
         for n in dropped:
-            fh.write(f"{sha256(members[n])}  (not filed) {n}\n")
+            fh.write(f"{sha256(flat[n])}  (not filed) {n}\n")
+            if n in opened:
+                fh.write(f"#   an archive, opened: each of its {opened[n]} "
+                         f"member(s) is filed or named under {n}/\n")
+            elif n in unreadable:
+                fh.write(f"#   opens as an archive and cannot be read whole "
+                         f"({unreadable[n]}), so nothing in it is filed\n")
         fh.write(f"\n# The archive as delivered.\n{sha256(blob)}  (not filed) "
                  f"{os.path.basename(args.archive)}\n")
     print(f"  SHA256SUMS written: {len(filed)} filed + {len(dropped)} named-not-filed")

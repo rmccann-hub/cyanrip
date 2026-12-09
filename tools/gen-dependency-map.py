@@ -18,8 +18,9 @@ one format kept current beats two.
 DERIVED, NOT DESCRIBED, as PROVIDER-CONTRACT.md is. Each list is read from
 the file that decides it: the libraries and their minimum versions from
 src/meson.build, the toolchain from meson.build, the programs the tools and
-tests run from their subprocess calls, the network endpoints from src/'s
-string literals, CI from .github/, the shared seam documents from
+tests run from their subprocess calls and their Bash scripts' commands, the
+network endpoints from the string literals of src/ and meson.build, CI from
+.github/, the shared seam documents from
 tools/seam-sync-check.py, and the local workarounds from docs/KNOWN-ISSUES.md's
 section on them. It does not copy release-manifest.json, which names the releases: a
 copy made every release regenerate this map for no new fact (operator,
@@ -109,7 +110,8 @@ LICENCE_PHRASE = {
 }
 
 # The programs the tools and tests run, keyed by name. The KEYS must equal what
-# programs() finds in their subprocess calls; describe() refuses if not.
+# programs() finds in their subprocess calls and their Bash scripts' commands;
+# describe() refuses if not.
 PROGRAMS = {
     "git": "reads history: lap commits, ledger publication dates, contract "
            "and upstream deltas; builds the scratch repositories tests run on",
@@ -131,7 +133,10 @@ PROGRAMS = {
             "copyright file",
     "bash": "runs the Windows build script's functions, and CI's "
             "static-analysis step as Actions does, their builds stubbed, to "
-            "check where each stops",
+            "check where each stops; runs the gather script, which needs "
+            "Bash 4.4 or later for `mapfile -d`, as our owner does, on a home "
+            "folder built by its test, and, on Linux, to file the send file "
+            "it packs",
     "xargs": "asked its version: that check needs GNU xargs, which the "
              "script runs, as MSYS2 has",
     "sh": "runs the session-start hook on scratch repositories, as Claude "
@@ -146,6 +151,39 @@ PROGRAMS = {
     "clang": "links a probe to learn whether it ignores an argument, then "
              "sets up a scratch build with it to check the hardening flags "
              "survive; skipped where it is missing",
+    # tools/platterpus-gather.sh, which our owner runs on the rig after each
+    # test (docs/OWNER-GUIDE.md), and nothing else, unless a row says so
+    "basename": "the gather script: names each session folder, and the test "
+                "bundles it takes",
+    "cat": "the gather script: reads when it last ran, from "
+           "`~/platterpus-send/.last-gather`",
+    "cp": "the gather script: copies each session's test bundle or text "
+          "files, the app's log and the drive-speed history, moving nothing; "
+          "`--parents` needs GNU cp",
+    "date": "the gather script: the send file's time, and a first run's "
+            "look back of 24 hours, which needs GNU date's `-d`, so its test "
+            "asks date whether it is GNU's",
+    "find": "the gather script: finds each session's test bundle or text "
+            "files and the bundles the app saved since it last ran; "
+            "`-printf` needs GNU find, so its test asks find whether it is "
+            "GNU's",
+    "mkdir": "the gather script: makes `~/platterpus-send` and the "
+             "folders of the send file",
+    "mktemp": "the gather script: the temporary folder it packs in",
+    "mv": "the gather script: moves the SHA256SUMS it wrote into the folder "
+          "it packs",
+    "paste": "the gather script: puts the names of a session's test bundles "
+             "on one line",
+    "rm": "the gather script: removes its own temporary folder on exit, and "
+          "nothing else",
+    "sha256sum": "the gather script: a SHA256SUMS of every file it packs",
+    "sort": "the gather script: orders that SHA256SUMS by path",
+    "tar": "the gather script: packs the one send file, "
+           "`~/platterpus-send/send-<time>.tar.gz`",
+    "wc": "the gather script: counts the text files it took from a session "
+          "with no test bundle",
+    "xdg-open": "the gather script: opens `~/platterpus-send` on the "
+                "rig's desktop, where it is installed",
 }
 
 # Every http(s) literal in src/, keyed by host. The KEYS must equal what
@@ -165,9 +203,9 @@ SERVICES = {
                          "when --acoustid-key gives a user key and only in a "
                          "build with libchromaprint"),
     "github.com": ("GitHub repositories, named and never fetched", False, "none",
-                   "this fork's, --help's address of the README (US-63); and "
-                   "upstream's, inside the User-Agent sent to the four "
-                   "services above (US-71)"),
+                   "this fork's, named twice: --help's address of the README "
+                   "(US-63), and meson.build's, inside the User-Agent sent to "
+                   "the four services above (US-71)"),
 }
 
 
@@ -223,8 +261,287 @@ def libraries():
     return out
 
 
+# ------------------------------------------------- the shell scripts' commands
+#
+# A shell script names its programs as commands, not in subprocess calls, so
+# tools/platterpus-gather.sh's tar, sha256sum, xdg-open and GNU date stayed
+# out of this map until US-67 (the docs audit of 2026-12-05, finding 22). The
+# reader below follows Bash's grammar just far enough to find each command's
+# first word: after a newline, `;`, `&`, `|`, `&&`, `||` or `(`, after a
+# reserved word that starts a command, past assignments, and inside `$(...)`,
+# `<(...)`, backticks and a trap's action. What it cannot read -- a case
+# statement, a here-document, eval, a command named by an expansion or a path
+# -- stops the generator, naming the script, rather than passing unread.
+
+# Bash's reserved words and builtins, as `compgen -k` and `compgen -b` print
+# them in Bash 5.2. The language's own table, not a list of what a script
+# says: a command named by one is never a program on the path, in any script.
+BASH_KEYWORDS = frozenset(
+    "if then else elif fi case esac for select while until do done in "
+    "function time { } ! [[ ]] coproc".split())
+BASH_BUILTINS = frozenset(
+    ". : [ alias bg bind break builtin caller cd command compgen complete "
+    "compopt continue declare dirs disown echo enable eval exec exit export "
+    "false fc fg getopts hash help history jobs kill let local logout mapfile "
+    "popd printf pushd pwd read readarray readonly return set shift shopt "
+    "source suspend test times trap true type typeset ulimit umask unalias "
+    "unset wait".split())
+# find(1)'s grammar: the word after one of these is a program it runs.
+RUNS_A_PROGRAM = {"find": ("-exec", "-execdir", "-ok", "-okdir")}
+REDIRECTION = re.compile(r"&>>|&>|<<<|<<-|<<|>>|>&|<&|<>|>\||>|<")
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=")
+
+
+def _balanced(text, i, opening, closing):
+    """The index after the `closing` that matches text[i], which is
+    `opening`, stepping over quoted strings."""
+    depth = 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c in "'\"":
+            j = i + 1
+            while j < len(text) and text[j] != c:
+                j += 2 if c == '"' and text[j] == "\\" else 1
+            i = j + 1
+            continue
+        if c == opening:
+            depth += 1
+        elif c == closing:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    raise ValueError(f"an unclosed {opening!r}")
+
+
+def _expansion(text, i, progs):
+    """At a `$` or a backtick: the index after the expansion it opens,
+    reading a command substitution's commands into progs; i when none."""
+    if text.startswith("$((", i):
+        return _balanced(text, i + 1, "(", ")")
+    if text.startswith("$(", i):
+        return _commands(text, i + 2, progs, stop=")")
+    if text.startswith("${", i):
+        return _balanced(text, i + 1, "{", "}")
+    if text[i] == "`":
+        j = text.index("`", i + 1)
+        _commands(text[i + 1:j], 0, progs)
+        return j + 1
+    return i
+
+
+def _double_quoted(text, i, progs):
+    """The index after the double-quoted string that opens at text[i]."""
+    i += 1
+    while i < len(text) and text[i] != '"':
+        if text[i] == "\\":
+            i += 2
+        elif text[i] in "$`" and (j := _expansion(text, i, progs)) != i:
+            i = j
+        else:
+            i += 1
+    if i >= len(text):
+        raise ValueError("an unclosed double quote")
+    return i + 1
+
+
+def _unquoted(word):
+    """A word as the shell passes it on, its quotes and escapes removed."""
+    out, i = [], 0
+    while i < len(word):
+        c = word[i]
+        if c == "'":
+            j = word.index("'", i + 1)
+            out.append(word[i + 1:j])
+            i = j + 1
+        elif c == '"':
+            j = i + 1
+            while word[j] != '"':
+                if word[j] == "\\" and word[j + 1] in '"\\$`':
+                    j += 1
+                out.append(word[j])
+                j += 1
+            i = j + 1
+        elif c == "\\" and i + 1 < len(word):
+            out.append(word[i + 1])
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def _commands(text, i, progs, stop=None):
+    """Split shell text from i into words, operators and redirections, and
+    add each program it runs to progs. With stop=")", it is the inside of a
+    `$(` or `<(`, and the index after its closing parenthesis is returned."""
+    toks, word, depth = [], None, 0
+
+    def end():
+        nonlocal word
+        if word is not None:
+            toks.append(("w", word))
+            word = None
+
+    while i < len(text):
+        c = text[i]
+        if c == "\\" and text.startswith("\n", i + 1):
+            i += 2
+        elif c == "\\":
+            word = (word or "") + text[i:i + 2]
+            i += 2
+        elif c in " \t":
+            end()
+            i += 1
+        elif c == "#" and word is None:
+            while i < len(text) and text[i] != "\n":
+                i += 1
+        elif c == "'":
+            j = text.index("'", i + 1) + 1
+            word, i = (word or "") + text[i:j], j
+        elif c == '"':
+            j = _double_quoted(text, i, progs)
+            word, i = (word or "") + text[i:j], j
+        elif c in "$`" and (j := _expansion(text, i, progs)) != i:
+            word, i = (word or "") + text[i:j], j
+        elif text.startswith("((", i) and word is None and (
+                not toks or toks[-1][0] == "op"
+                or toks[-1][1] in BASH_KEYWORDS):
+            # An arithmetic command, or a C-style for's header
+            j = _balanced(text, i, "(", ")")
+            toks.append(("arith", text[i:j]))
+            i = j
+        elif c in "<>" and text.startswith("(", i + 1) and word is None:
+            j = _commands(text, i + 2, progs, stop=")")
+            word, i = text[i:j], j
+        elif c == "(" and word is not None and word.endswith("="):
+            j = _balanced(text, i, "(", ")")
+            word, i = word + text[i:j], j
+        elif c in "<>" or text.startswith("&>", i):
+            if word is not None and word.isdigit():
+                word = None
+            end()
+            op = REDIRECTION.match(text, i).group(0)
+            if op in ("<<", "<<-"):
+                raise ValueError("a here-document")
+            toks.append(("redir", op))
+            i += len(op)
+        elif c in "\n;&|()":
+            end()
+            if c == ")" and stop == ")" and depth == 0:
+                _read_commands(toks, progs)
+                return i + 1
+            op = text[i:i + 2] if text[i:i + 2] in ("&&", "||", ";;",
+                                                    "|&") else c
+            depth += {"(": 1, ")": -1}.get(op, 0)
+            toks.append(("op", op))
+            i += len(op)
+        else:
+            word = (word or "") + c
+            i += 1
+    end()
+    if stop:
+        raise ValueError("an unclosed $( or <(")
+    _read_commands(toks, progs)
+    return i
+
+
+def _read_commands(toks, progs):
+    """Each command's first word, from the tokens of one list of commands."""
+    expect, target, skip, cmd, prev, names_next = True, False, None, None, \
+        None, False
+    funcs = {toks[k][1] for k in range(len(toks) - 2)
+             if toks[k][0] == "w" and toks[k + 1:k + 3] == [("op", "("),
+                                                            ("op", ")")]}
+
+    def command(word, raw):
+        nonlocal cmd, prev, expect, names_next
+        cmd, prev, expect, names_next = word, None, False, False
+        if word in funcs:
+            return
+        if "$" in raw or "`" in raw or "/" in word:
+            raise ValueError(f"a command named by an expansion or a path, "
+                             f"{raw}")
+        if word == "eval":
+            raise ValueError("eval")
+        if word in ("command", "exec", "builtin"):
+            names_next = True
+        elif word not in BASH_BUILTINS:
+            progs.add(word)
+
+    last = None
+    for kind, v in toks:
+        before, last = last, (kind, v)
+        if skip == "]]":
+            if (kind, v) == ("w", "]]"):
+                skip, expect = None, False
+            continue
+        if kind == "redir":
+            target = True
+            continue
+        if kind == "arith":
+            expect = skip == "for"
+            continue
+        if kind == "op":
+            if skip == "for" and v in (";", "\n"):
+                skip = None
+            target, cmd, prev, names_next = False, None, None, False
+            # After a subshell's `)` come only operators and redirections;
+            # after a function's `()`, its body
+            expect = v != ")" or before == ("op", "(")
+            continue
+        if target:
+            target = False
+            continue
+        if skip == "for":
+            continue
+        word = _unquoted(v)
+        if expect:
+            if ASSIGNMENT.match(v):
+                continue
+            if word in BASH_KEYWORDS:
+                if word in ("case", "coproc", "function"):
+                    raise ValueError(f"a `{word}`")
+                skip = {"[[": "]]", "for": "for", "select": "for"}.get(word)
+                expect = word not in ("fi", "done", "esac", "}")
+                continue
+            command(word, v)
+        elif names_next and not word.startswith("-"):
+            command(word, v)
+        elif names_next and word in ("-v", "-V"):
+            names_next = False
+        elif cmd == "trap" and prev is None and not word.startswith("-"):
+            _commands(word, 0, progs)
+            prev = word
+        else:
+            if prev in RUNS_A_PROGRAM.get(cmd, ()):
+                progs.add(word)
+            prev = word
+
+
+def shell_programs(path):
+    """Each program a Bash script runs: its interpreter, from the #! line,
+    and the first word of each command that is not Bash's own. Raises
+    ValueError for what the reader cannot follow."""
+    text = path.read_text(encoding="utf-8")
+    shebang = text.split("\n", 1)[0]
+    words = shebang[2:].split() if shebang.startswith("#!") else []
+    interp = words[1] if words[:1] and words[0].endswith("/env") \
+        and len(words) > 1 else (words[0].rsplit("/", 1)[-1] if words else "")
+    if interp != "bash":
+        raise ValueError(f"its interpreter is {interp or 'not named'}, and "
+                         f"only Bash's grammar and builtins are read here")
+    progs = {"bash"}
+    _commands(text, 0, progs)
+    return progs
+
+
 def programs():
-    """Programs named first in a subprocess call in tools/ and tests/."""
+    """Programs named first in a subprocess call in tools/ and tests/, and
+    each program their Bash scripts run."""
     pat = re.compile(r"(?:subprocess\.(?:run|check_output|check_call|call|"
                      r"Popen)|shutil\.which)\(\s*\[?\s*[\"']([A-Za-z][\w.+-]*)"
                      r"[\"']")
@@ -234,6 +551,16 @@ def programs():
         for m in pat.finditer(p.read_text(encoding="utf-8", errors="replace")):
             found.setdefault(m.group(1), set()).add(
                 p.relative_to(ROOT).as_posix())
+    for p in sorted(list((ROOT / "tools").glob("*.sh"))
+                    + list((ROOT / "tests").glob("*.sh"))):
+        rel = p.relative_to(ROOT).as_posix()
+        try:
+            progs = shell_programs(p)
+        except ValueError as e:
+            sys.exit(f"refusing to write a map without {rel}'s programs: "
+                     f"its commands cannot be read here: {e}")
+        for prog in progs:
+            found.setdefault(prog, set()).add(rel)
     return {k: sorted(v) for k, v in sorted(found.items())}
 
 
@@ -257,18 +584,36 @@ def python_imports():
     return {k: sorted(v) for k, v in sorted(third.items())}
 
 
+def meson_literals(text):
+    """The single-quoted strings of a meson file, its comments skipped: a
+    comment's apostrophes would otherwise pair into strings."""
+    for line in text.splitlines():
+        for m in re.finditer(r"'((?:[^'\\]|\\.)*)'|#.*", line):
+            if m.group(0).startswith("#"):
+                break
+            yield m.group(1)
+
+
 def endpoints():
-    """Every http(s) address inside a string literal in src/, grouped by
-    host. Each literal is read whole, so an address after other words in it
-    counts: until .38 only one that opened a literal did, and --help's
-    README address, after "More in the README: ", went unseen."""
-    out = {}
+    """Every http(s) address inside a string literal in src/ or the top-level
+    meson.build, grouped by host. Each literal is read whole, so an address
+    after other words in it counts: until .38 only one that opened a literal
+    did, and --help's README address, after "More in the README: ", went
+    unseen. meson.build is read because a value it gives config.h is compiled
+    in as a literal of the program's own."""
+    found = []
     for p in sorted((ROOT / "src").glob("*.[ch]")):
         text = p.read_text(encoding="utf-8", errors="replace")
-        for lit in re.finditer(r'"((?:[^"\\\n]|\\.)*)"', text):
-            for m in re.finditer(r"(https?://([^/\s\"]+)[^\s\"]*)", lit.group(1)):
-                out.setdefault(m.group(2), set()).add(
-                    (m.group(1), p.relative_to(ROOT).as_posix()))
+        found += [(lit.group(1), p) for lit in
+                  re.finditer(r'"((?:[^"\\\n]|\\.)*)"', text)]
+    meson = ROOT / "meson.build"
+    found += [(lit, meson) for lit in
+              meson_literals(meson.read_text(encoding="utf-8"))]
+    out = {}
+    for lit, p in found:
+        for m in re.finditer(r"(https?://([^/\s\"']+)[^\s\"']*)", lit):
+            out.setdefault(m.group(2), set()).add(
+                (m.group(1), p.relative_to(ROOT).as_posix()))
     return {k: sorted(v) for k, v in sorted(out.items())}
 
 
@@ -644,7 +989,8 @@ def markdown(model, meas):
     a("")
     a("Generated by `tools/gen-dependency-map.py` from the files that decide "
       "each list: `meson.build`, `src/meson.build`, the subprocess calls in "
-      "`tools/` and `tests/`, the URL literals in `src/`, "
+      "`tools/` and `tests/` and the commands of their Bash scripts, the URL "
+      "literals in `src/` and `meson.build`, "
       "`.github/workflows/` and `.github/mingw-build.sh`, "
       "`tools/seam-sync-check.py` and `docs/KNOWN-ISSUES.md`'s section on "
       "external bugs. **The machine-readable form is "
@@ -699,7 +1045,8 @@ def markdown(model, meas):
       f"compiler**, with " + ", ".join(f"`{x}`" for x in p["werror"])
       + " making those warnings errors.")
     a("- **Programs the tools and tests run**, derived from their subprocess "
-      "calls:")
+      "calls, and from each command their Bash scripts run, read by Bash's "
+      "grammar:")
     a("")
     a("| program | run by | for |")
     a("|---|---|---|")
@@ -764,7 +1111,7 @@ def markdown(model, meas):
     a("")
     a("## Network services cyanrip contacts")
     a("")
-    a("| service | endpoint in `src/` | fetched by cyanrip | disabled by | what for |")
+    a("| service | endpoint in `src/` or `meson.build` | fetched by cyanrip | disabled by | what for |")
     a("|---|---|---|---|---|")
     for host, uses in model["endpoints"].items():
         title, fetched, flag, why = SERVICES[host]

@@ -214,6 +214,38 @@ static driver_return_code_t read_audio_subq_sectors_mmc(
 #endif
 
 
+/* Audio and raw P-W sub-channel: 2352 bytes, then 96, one bit of each of the
+ * eight channels P to W in each byte. */
+#define CYANRIP_CD_FRAMESIZE_RAW_AND_PW (CDIO_CD_FRAMESIZE_RAW + 96)
+
+/* The same READ CD as read_audio_subq_sectors_mmc(), one sector, asking for
+ * the sub-channel as raw P-W (selection 001b) rather than formatted Q
+ * (010b). libcdio 2.1.0's mmc_read_cd() puts the selection in CDB byte 10
+ * unchanged (lib/driver/mmc/mmc_ll_cmds.c:335), and its header documents 1
+ * as "RAW P-W Sub-channel data ... (96 byte)" and 2 as "Formatted Q
+ * sub-channel data ... (16 bytes)" (include/cdio/mmc_ll_cmds.h). Formatted Q
+ * is the drive's own rendering of the channel: on the rig's BDR-209D, LSN
+ * 145567's formatted Q is LSN 145566's frame, with a passing CRC, where its
+ * raw P-W carries its own frame, failing its CRC (docs/KNOWN-ISSUES.md, the
+ * reads of 2026-11-09; tests/subq.c holds both against those reads). MMC-3
+ * makes every selection but 000b optional, so a drive may refuse this. Not
+ * on macOS, whose IOKit path above asks for Q alone, and no raw read is
+ * written for it here. */
+#ifndef __APPLE__
+static driver_return_code_t read_audio_pw_sector_mmc(void *opaque, uint8_t *audio_pw_buf,
+                                                     lsn_t lsn)
+{
+    const CdIo_t *p_cdio = opaque;
+    const int expected_sector_type = 1; /* CD-DA sectors */
+    const uint8_t subchannel_selection = 1; /* raw P-W sub-channel */
+
+    return mmc_read_cd(p_cdio, audio_pw_buf, lsn, expected_sector_type,
+        false, false, 0, true, false, 0, subchannel_selection,
+        CYANRIP_CD_FRAMESIZE_RAW_AND_PW, 1);
+}
+#endif
+
+
 // Reading Q subchannel using the READ CD command is an MMC-2 feature. Ancient
 // drives don't support it and will return zeroes.
 static driver_return_code_t read_audio_subq_sector(
@@ -314,6 +346,10 @@ static void fixup_subq_to_bcd(uint8_t *subq_buf)
  * Mutates subq_buf in place when a fixup is applied, so callers must
  * decode_subq() only after this returns, and must not call it twice on the
  * same buffer -- a second call would re-encode already-encoded fields.
+ *
+ * A *needs_fixup of -1 never applies it: a raw P-W frame is the disc's own
+ * bits, the ones its CRC was computed over, so re-encoding one could only
+ * turn a frame that fails into one that passes by chance.
  * Returns 1 if the sector is valid, 0 otherwise. */
 /* Both track LSNs must be real before either is used in arithmetic. Separated
  * out so tests/subq.c can assert it without a CdIo_t: the caller needs a live
@@ -336,7 +372,7 @@ static int verify_subq_crc(uint8_t *subq_buf, int *needs_fixup)
     if (!crc_read)
         return 0;
 
-    if (*needs_fixup)
+    if (*needs_fixup > 0)
         fixup_subq_to_bcd(subq_buf);
 
     if (crc_read == crc_subq(subq_buf))
@@ -365,6 +401,54 @@ static driver_return_code_t read_subq_from_drive(void *opaque, uint8_t *audio_su
                                                  lsn_t lsn)
 {
     return read_audio_subq_sector(opaque, audio_subq_buf, lsn);
+}
+
+/* Reads one sector's audio and its raw P-W sub-channel into audio_pw_buf,
+ * CYANRIP_CD_FRAMESIZE_RAW_AND_PW bytes; NULL where there is no such read. */
+typedef driver_return_code_t (*pw_read_fn)(void *opaque, uint8_t *audio_pw_buf, lsn_t lsn);
+
+#ifdef __APPLE__
+#define READ_PW_FROM_DRIVE NULL
+#else
+#define READ_PW_FROM_DRIVE read_audio_pw_sector_mmc
+#endif
+
+/* The Q channel of a raw P-W block, into the twelve bytes formatted Q puts
+ * first and four zero bytes after them. Each of the 96 bytes carries bit 6
+ * of Q, the first byte's the most significant bit of Q's first byte, as
+ * cdrdao reads it (dao/PWSubChannel96.cc, docs/history/2026-11-04-pregaps.md
+ * section 3). Read so, 15 of the 16 sectors the rig's BDR-209D read both
+ * ways on 2026-11-09 give its own formatted Q byte for byte; the 16th is LSN
+ * 145567, whose formatted Q is another sector's (tests/subq.c). */
+static inline void subq_from_pw(const uint8_t *pw, uint8_t *q)
+{
+    memset(q, 0, 16);
+    for (int k = 0; k < 96; k++)
+        q[k / 8] |= ((pw[k] >> 6) & 1) << (7 - k % 8);
+}
+
+/* A raw P-W read answering as a formatted-Q one would, so the search reads
+ * through either without knowing which: its Q, from subq_from_pw(), where
+ * formatted Q would be, and the reads sent counted. */
+struct pw_as_subq {
+    pw_read_fn read;
+    void *opaque;
+    int reads;
+};
+
+static driver_return_code_t read_subq_from_pw(void *opaque, uint8_t *audio_subq_buf,
+                                              lsn_t lsn)
+{
+    struct pw_as_subq *r = opaque;
+    uint8_t audio_pw_buf[CYANRIP_CD_FRAMESIZE_RAW_AND_PW];
+
+    r->reads++;
+    driver_return_code_t ret = r->read(r->opaque, audio_pw_buf, lsn);
+    if (ret)
+        return ret;
+    memcpy(audio_subq_buf, audio_pw_buf, CDIO_CD_FRAMESIZE_RAW);
+    subq_from_pw(audio_pw_buf + CDIO_CD_FRAMESIZE_RAW, audio_subq_buf + CDIO_CD_FRAMESIZE_RAW);
+    return DRIVER_OP_SUCCESS;
 }
 
 /* Returns the driver error code (if any) via the return value, and whether the
@@ -437,6 +521,13 @@ static lsn_t subq_frame_lsn(const subq_t *subq, lsn_t near)
  * steering the reads. */
 #define SUBQ_MAX_SHIFT CDIO_CD_FRAMES_PER_SEC
 
+/* How often a sector whose frame fails its CRC, or answers for another
+ * sector, is read again: first, and on the pass the search makes when skipping
+ * such sectors left its bounds apart. UltraFuzzy's numbers; the comment where
+ * pregap_search_subq() starts its search gives his reasons. */
+#define SUBQ_RETRY_MAX 5
+#define SUBQ_HARDER_RETRY_MAX 200
+
 struct pregap_search {
     subq_read_fn read;
     void *opaque;
@@ -458,7 +549,8 @@ struct pregap_search {
     /* Whether this drive returns the Q sub-channel MSF/track fields as raw
      * binary instead of BCD. Detected on the first sector that validates only
      * after re-encoding, then reused for the rest of this search. Kept local
-     * rather than on the context so one odd disc cannot poison the next. */
+     * rather than on the context so one odd disc cannot poison the next.
+     * -1 for raw P-W frames, which are never re-encoded (verify_subq_crc()). */
     int needs_bcd_fixup;
     int retry_max;
     /* What the search saw, for the log (struct cyanrip_pregap_stats) */
@@ -570,6 +662,50 @@ static driver_return_code_t pregap_observe(struct pregap_search *s, lsn_t want,
     return 0;
 }
 
+/* Loop over sectors from left bound to right bound attempting to contract
+ * bounds until they meet. Skip over sectors with repeated bad CRCs and
+ * attempt to find a good sector that allows us to contract the bounds and
+ * rule out those bad sectors as the pregap start. Returns a driver error, or
+ * 0 with the bounds as far as the frames moved them. */
+static driver_return_code_t pregap_walk(struct pregap_search *s)
+{
+    driver_return_code_t ret;
+    int moved;
+    enum pregap_observation seen;
+    lsn_t lsn = s->left_bound;
+    int elsewhere = 0;
+
+    while (s->left_bound + 1 != s->right_bound) {
+        lsn += 1;
+        if (lsn >= s->right_bound) {
+            // Skipping over sectors with bad CRCs failed.
+            // If we've already been here, give up.
+            if (s->retry_max == SUBQ_HARDER_RETRY_MAX)
+                break;
+            // Getting here means we skipped over bad sectors that it turns must
+            // be read in order to decide where the pregap starts. TRY HARDER.
+            s->retry_max = SUBQ_HARDER_RETRY_MAX;
+            lsn = s->left_bound;
+            continue;
+        }
+        if ((ret = pregap_observe(s, lsn, &moved, &seen)))
+            return ret;
+        if (moved) {
+            // A bound moved: carry on from the previous track's last known sector.
+            lsn = s->left_bound;
+            elsewhere = 0;
+        } else if (seen == PREGAP_OBS_ELSEWHERE && elsewhere++ < s->retry_max) {
+            // Another sector's frame said nothing new: ask for this one again,
+            // as often as a frame that fails its CRC would be.
+            lsn -= 1;
+        } else {
+            elsewhere = 0;
+        }
+    }
+
+    return 0;
+}
+
 /* The search proper: from the TOC's start of the previous track and of this
  * one, find the first sector whose Q frame names this track. */
 static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
@@ -608,9 +744,9 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
         // will only be used for bad sectors that cannot be ruled out as possibly
         // containing the start of a pregap. This should be rare and when it does
         // happen these sectors must be read for pregap finding to succeed.
-        .retry_max = 5,
+        .retry_max = SUBQ_RETRY_MAX,
     };
-    const int harder_retry_max = 200;
+    const int harder_retry_max = SUBQ_HARDER_RETRY_MAX;
     driver_return_code_t ret;
     int moved;
     enum pregap_observation seen;
@@ -655,40 +791,9 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
         }
     }
 
-    // Loop over sectors from left bound to right bound attempting to contract
-    // bounds until they meet. Skip over sectors with repeated bad CRCs and
-    // attempt to find a good sector that allows us to contract the bounds and
-    // rule out those bad sectors as the pregap start.
-    lsn = s.left_bound;
-    int elsewhere = 0;
-    while (s.left_bound + 1 != s.right_bound) {
-        lsn += 1;
-        if (lsn >= s.right_bound) {
-            // Skipping over sectors with bad CRCs failed.
-            // If we've already been here, give up.
-            if (s.retry_max == harder_retry_max)
-                break;
-            // Getting here means we skipped over bad sectors that it turns must
-            // be read in order to decide where the pregap starts. TRY HARDER.
-            s.retry_max = harder_retry_max;
-            lsn = s.left_bound;
-            continue;
-        }
-        if ((ret = pregap_observe(&s, lsn, &moved, &seen))) {
-            SET_SOURCE(CYANRIP_PREGAP_SRC_ERR_READ);
-            DONE(CDIO_INVALID_LSN);
-        }
-        if (moved) {
-            // A bound moved: carry on from the previous track's last known sector.
-            lsn = s.left_bound;
-            elsewhere = 0;
-        } else if (seen == PREGAP_OBS_ELSEWHERE && elsewhere++ < s.retry_max) {
-            // Another sector's frame said nothing new: ask for this one again,
-            // as often as a frame that fails its CRC would be.
-            lsn -= 1;
-        } else {
-            elsewhere = 0;
-        }
+    if ((ret = pregap_walk(&s))) {
+        SET_SOURCE(CYANRIP_PREGAP_SRC_ERR_READ);
+        DONE(CDIO_INVALID_LSN);
     }
 
     // Bounds failed to converge (repeated CRC mismatches even at harder_retry_max):
@@ -705,6 +810,77 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
     DONE(CDIO_INVALID_LSN);
 #undef DONE
 #undef SET_SOURCE
+}
+
+/* The search above, then, only where it narrowed the bounds to one sector
+ * without deciding it, a second read of that sector in another form: raw P-W
+ * where the search read formatted Q. Platterpus's ask F2 (their audit of
+ * 2026-11-25), after EAC, whose gap detection offers three methods to try
+ * when one fails. The sector is walked as the search walks it, from the
+ * search's own bounds, with its retries and its 200-retry pass, so the read
+ * form is the only thing that differs.
+ *
+ * Every other outcome, every answer the search decided among them, is
+ * returned as the search gave it, stats and all, and no raw read is sent.
+ * The stats' first-search fields are kept as the search left them, its
+ * bounds included, and the raw reads add theirs (struct
+ * cyanrip_pregap_stats). A refused raw read, or raw reads that decide
+ * nothing, leave the search's undecided answer as it was.
+ *
+ * What it can and cannot settle, measured: on the rig's BDR-209D, the
+ * reference disc's LSN 145567 reads as LSN 145566's frame in formatted Q and
+ * as its own frame failing its CRC in raw P-W, three reads each, byte for
+ * byte (2026-11-09), so on that drive this is expected to leave track 9
+ * undecided too. A drive whose formatted Q stands another sector's frame in
+ * for a damaged one, and whose raw P-W reads the sector's own cleanly, is the
+ * case it decides. Neither has been run on a drive. */
+static lsn_t pregap_search_subq_then_pw(subq_read_fn read, pw_read_fn read_pw,
+                                        void *opaque, const track_t track_number,
+                                        const lsn_t prev_track_start_lsn,
+                                        const lsn_t track_start_lsn,
+                                        enum cyanrip_pregap_source *source,
+                                        struct cyanrip_pregap_stats *stats)
+{
+    enum cyanrip_pregap_source src = CYANRIP_PREGAP_SRC_NONE;
+    struct cyanrip_pregap_stats st;
+    lsn_t lsn = pregap_search_subq(read, opaque, track_number, prev_track_start_lsn,
+                                   track_start_lsn, &src, &st);
+
+    if (read_pw && src == CYANRIP_PREGAP_SRC_ERR_CRC && st.right - st.left == 2) {
+        struct pw_as_subq pw = { .read = read_pw, .opaque = opaque };
+        struct pregap_search s = {
+            .read = read_subq_from_pw,
+            .opaque = &pw,
+            .prev_track_number = track_number - 1,
+            .track_number = track_number,
+            .left_bound = st.left,
+            .right_bound = st.right,
+            .first_readable = prev_track_start_lsn,
+            .last_readable = track_start_lsn - 1,
+            .needs_bcd_fixup = -1,
+            .retry_max = SUBQ_RETRY_MAX,
+        };
+        const driver_return_code_t ret = pregap_walk(&s);
+
+        st.rawpw_reads = pw.reads;
+        st.rawpw_crc_failed = s.st.crc_failed;
+        st.rawpw_elsewhere = s.st.elsewhere;
+        if (ret) {
+            st.rawpw = CYANRIP_PREGAP_RAWPW_REFUSED;
+        } else if (s.left_bound + 1 == s.right_bound) {
+            st.rawpw = CYANRIP_PREGAP_RAWPW_DECIDED;
+            src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
+            lsn = s.right_bound;
+        } else {
+            st.rawpw = CYANRIP_PREGAP_RAWPW_UNDECIDED;
+        }
+    }
+
+    if (source)
+        *source = src;
+    if (stats)
+        *stats = st;
+    return lsn;
 }
 
 
@@ -855,7 +1031,8 @@ lsn_t cyanrip_get_track_pregap_lsn(CdIo_t *p_cdio, const track_t track_number,
         return CDIO_INVALID_LSN;
     }
 
-    return pregap_search_subq(read_subq_from_drive, p_cdio, track_number,
-                              prev_track_start_lsn, track_start_lsn, source, stats);
+    return pregap_search_subq_then_pw(read_subq_from_drive, READ_PW_FROM_DRIVE, p_cdio,
+                                      track_number, prev_track_start_lsn,
+                                      track_start_lsn, source, stats);
 #undef SET_SOURCE
 }

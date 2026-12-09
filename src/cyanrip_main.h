@@ -114,6 +114,23 @@ struct cyanrip_pregap_stats {
     int harder;       /* the 200-retry pass ran */
     lsn_t left;       /* when it stopped, the last sector known to be the previous track's */
     lsn_t right;      /* and the first known to be this track's */
+    /* The counts above are the formatted-Q search's (READ CD sub-channel
+     * selection 010b). Where it left one sector undecided, that sector is
+     * read again as raw P-W (001b), and these say what those reads saw:
+     * all zero where none ran, and left and right stay the first search's. */
+    int rawpw;            /* enum cyanrip_pregap_rawpw */
+    int rawpw_reads;      /* raw P-W reads sent, a refused one included */
+    int rawpw_crc_failed; /* of those, reads whose Q failed its CRC */
+    int rawpw_elsewhere;  /* frames placed at another sector than the one wanted */
+};
+
+/* What reading the one sector a formatted-Q search left undecided as raw P-W
+ * came to, for the track block's `Pregap re-read:` line. */
+enum cyanrip_pregap_rawpw {
+    CYANRIP_PREGAP_RAWPW_NONE = 0,  /* not read: no search, or it did not end one sector undecided */
+    CYANRIP_PREGAP_RAWPW_DECIDED,   /* a frame placed at the sector said whose it is */
+    CYANRIP_PREGAP_RAWPW_UNDECIDED, /* no frame placed at it passed its CRC and said whose it is */
+    CYANRIP_PREGAP_RAWPW_REFUSED,   /* the drive refused a raw P-W read */
 };
 
 enum cyanrip_secure_rip_state {
@@ -208,6 +225,7 @@ typedef struct cyanrip_settings {
     int read_c2;              /* --read-c2: read each sector with its C2 error pointers (crip_read_audio_c2()) */
     int lock_tray;            /* --lock-tray: hold the tray shut from the open to the exit (crip_tray_lock()) */
     int stop_disc_at_exit;    /* --stop-disc-at-exit: START STOP UNIT, Start 0, as cyanrip exits */
+    int measure_accurate_stream; /* --measure-accurate-stream: read one span from several starts (drive_caps.h) */
     int no_progress;          /* --no-progress: draw no progress line (crip_progress_draw()) */
     int overwrite_existing;   /* --overwrite-existing: replace files the rip would write (crip_refuse_overwrite()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
@@ -730,6 +748,7 @@ typedef struct cyanrip_ctx {
     cdio_drive_write_cap_t wcap;
     cdio_drive_misc_cap_t  mcap;
     enum CripAccurateStream accurate_stream; /* page 2Ah's declaration, or why there is none */
+    CripStreamMeasure stream_measured; /* --measure-accurate-stream's reads, or why there were none */
     int is_image;       /* The device is a disc image (crip_is_image_driver()) */
     int speed_failed;   /* -S was given and libcdio could not set the speed */
     /* --lock-tray: what the first send came to, for `Tray lock:`; the

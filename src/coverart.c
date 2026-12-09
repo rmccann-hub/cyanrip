@@ -218,9 +218,8 @@ static int fetch_image(cyanrip_ctx *ctx, CURL *curl_ctx, CRIPArt *art,
         curl_easy_setopt(curl_ctx, CURLOPT_URL, own_url);
     }
 
-    char user_agent[256] = { 0 };
-    snprintf(user_agent, sizeof(user_agent), "cyanrip/%s ( https://github.com/cyanreg/cyanrip )", PROJECT_VERSION_STRING);
-    curl_easy_setopt(curl_ctx, CURLOPT_USERAGENT, user_agent);
+    /* US-71: this fork's repository, from meson.build */
+    curl_easy_setopt(curl_ctx, CURLOPT_USERAGENT, PROJECT_USER_AGENT);
 
     curl_easy_setopt(curl_ctx, CURLOPT_WRITEFUNCTION, receive_image);
     curl_easy_setopt(curl_ctx, CURLOPT_WRITEDATA, &recv);
@@ -353,6 +352,11 @@ static int fetch_image(cyanrip_ctx *ctx, CURL *curl_ctx, CRIPArt *art,
         art->size = data_len;
     }
 
+    /* The URL the transfer ended at replaces the one the art was fetched
+     * by, own_url, which the art owns: freed first, or a cover fetched from
+     * a URL it was given leaked that URL at exit (sc_cover_url_fetched). A
+     * Cover Art DB fetch's art has none yet. own_url is not read again. */
+    av_free(art->source_url);
     art->source_url = av_strdup(final_url);
 
 end:

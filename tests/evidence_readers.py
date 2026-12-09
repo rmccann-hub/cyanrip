@@ -75,8 +75,9 @@ ALLOWED = {
     "tests/rip_images.py": (5, "two prefix tests on folders listed by "
                                "tools/evidence.py, and three docstrings"),
     "tools/cross-rip.py": (3, "its docstring's examples"),
-    "tools/evidence.py": (8, "the one tool every evidence reader goes "
-                             "through, naming both kinds of folder of ours"),
+    "tools/evidence.py": (10, "the one tool every evidence reader goes "
+                              "through, naming both kinds of folder of ours, "
+                              "and file's --as help naming both again"),
     "tools/ingest-bundle.py": (3, "help text and the refusal naming where a "
                                   "run is filed after the move"),
     "tools/read-run.py": (4, "examples, and the earlier runs it compares, "

@@ -1,15 +1,15 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-07.md
+STATUS-NEWEST-LAP: round-45-lap-09.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 45, OPEN, on our lap 7, sent under our owner's standing word: v13 landed in our tree, the terms both projects use held with a test, and HANDSHAKE-TEST-PIN none with +platterpus.38 at 1a05e18 the build under test; your lap 6 accepted v13 by hash and met G3 on both sides; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12, which both gates implement
-STATUS-LAPS: newest sent round-45-lap-07.md (ours), round-45-lap-06.md (theirs); next 8 (theirs) carrying v13 landed in your tree, your reading of our terms list, and 0.7.135 once it is out; held none
+STATUS-ROUND: 45, OPEN, on our lap 9, sent 2026-12-09 on our owner's word: +platterpus.38 rebuilt at 6366c078 with your status's part B (the raw P-W re-read, accurate stream measured, the .toc hint and the User-Agent), three drive commands of +platterpus.38 given rows, our gate implementing protocol 13, what your main still lacks for 0.7.135, sixteen of our answers your files still show as open asks, and a proposal for round 46 that clears everything both projects know of; your lap 8 landed v13 in your tree; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12
+STATUS-LAPS: newest sent round-45-lap-09.md (ours), round-45-lap-08.md (theirs); next 10 (theirs) carrying your reading of the rebuilt +platterpus.38 at 6366c078 and of our findings and round 46's proposal, your cell for seam-commands.md's new row, and 0.7.135 named once it is out; held none
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
-STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the build under test, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
+STATUS-RELEASE-NEXT: +platterpus.38, rebuilt at 6366c078 and not published, named in our lap 9 as the build under test, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
 STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full acceptance run, which runs Read-speed cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full acceptance run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
-STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-26, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's Full acceptance run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
-STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 38, drafted from 2026-10-19 to 2026-12-02, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
+STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-31, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's Full acceptance run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
+STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 39, drafted from 2026-10-19 to 2026-12-09, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02, and item 39 on 2026-12-09); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
 **The block above is the proposal's D6, and it is checked, not trusted**
 (`sc_status_block_is_current()`): the round and its state against the release
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-09: round 45 open on our lap 7, `.38` the build under test and G3 met, v13 accepted by both sides and landed in our tree; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
+## Now — rewritten 2026-12-09: round 45 open on our lap 9, sent, `.38` rebuilt at `6366c078` the build under test and G3 met, v13 accepted by both sides and landed in both trees; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -64,14 +64,14 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 44 is open, on our lap 1, sent on our owner's word of 2026-12-02**
+- **Round 44 opened on our lap 1, sent on our owner's word of 2026-12-02**
   (`docs/handshake/round-44-lap-01.md`). On our owner's word of 2026-12-01
   and 2 it settles every open row of both lists and leaves none for round 45:
   it approves `.36` on the run of 2026-12-01, we build `.37` with every row it
   agrees, and it closes on our owner's Full acceptance run of `.37` with Platterpus's
   release that reads it, under our owner's override of R8 point 3, recorded in
   the lap. Our gate implements protocol 11 from this lap.
-- **No release of either side until round 44 can close** (our owner, 2026-12-02,
+- **No release of either side until round 44 could close** (our owner, 2026-12-02,
   after lap 1 was sent): *"No releases happen for either repo until the lap is
   easy to close, and does close, on all open times. Fork then Releases. then
   sends a lap to platterlus with info, platterpus then releases new version And
@@ -191,7 +191,7 @@ of the current round, by committer date in UTC.
   It also files the owner's `drivespeedthencap.txt` run of 2026-12-05, whose
   kernel lines hold two SATA link resets during `--read-c2` reads (HW-24).
   Round 45 opens with our lap 1.
-- **Round 45 is open**, on our lap 1, sent 2026-12-07 on our owner's word,
+- **Round 45 is open**, opened by our lap 1, sent 2026-12-07 on our owner's word,
   *"Release when ready (Recommended)"*, under their override of R8 point 3,
   *"Yes, close on .38 (Recommended)"*. It builds `.38` (a tray lock that
   holds, the ATIP and your S17's measurements in the record, a time on each
@@ -221,8 +221,8 @@ of the current round, by committer date in UTC.
 - **Our lap 7 is released** under our owner's standing word
   (`docs/handshake/round-45-lap-07.md`): v13 landed in our tree
   (`0d31782c`), the terms both projects use held in `docs/TERMS.md` with a
-  test, 183 retired words reworded, and (A) taken. It is sent when the pull
-  request carrying it merges.
+  test, 183 retired words reworded, and (A) taken. It was sent when #180
+  merged, at `9d48de48`.
 - **Your 0.7.134's Full acceptance run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
   evidence `4b07945f`). Your section X7 starts a rip and reads its accuracy
   with no `wait-for-rip` between
@@ -233,6 +233,19 @@ of the current round, by committer date in UTC.
   steps; the cap went 14x, 40x, 14x across three reloads of the reference
   disc (HW-12); and the kernel reset the SATA link once, on a C2 read in
   track 3 inside the run's only rip with a refused C2 read (HW-24, HW-1).
+- **Your lap 8, released 2026-12-09, lands v13 in your tree**
+  (`platterpus@254439e1`) and closes our lap 7 S8's gap in your terms test
+  (filed at `ff8970c4`). It is `OPEN`: G2 and G3 met on both sides, G1
+  waiting on `.38` published after your 0.7.135, and G4 and G5 on the Full
+  acceptance run of that pair.
+- **Our lap 9 is released**, on our owner's word of 2026-12-09
+  (`docs/handshake/round-45-lap-09.md`, in #181); it was held since it proposes round
+  46's scope and names the rebuilt `.38`, at `6366c078`, with your status's
+  parts A and B landed (its S7 to S16): `.38`'s three new drive commands given rows, our gate
+  implementing protocol 13, what your `main` still lacks for 0.7.135,
+  sixteen of our answers your files still show as open asks, and round 46's
+  proposal. It is sent when the pull request carrying it merges; your lap 10
+  is next.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
@@ -321,23 +334,25 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 ### The protocol
 
 **Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
-gates implementing it and both sides' laps declaring it; our gate
-(`PROTOCOL_VERSION` in `tools/release-gate.py`) still reads earlier rounds'
-laps. **v13 is landed in our tree** (`0d31782c`): `PROTOCOL.md` v13,
-`seam-rules.md` v11 and `OWNERSHIP.md` v5, as both sides accepted them by
-hash (your lap 6 S5), and lands in yours when you file our lap 7. Until then
-`tools/seam-sync-check.py --fetch` reads those three as differing between the
-trees, as it should. Round 45 closes under v12; v13 governs from round 46. Our evidence
-manifest has HR-2.2's six fields from `f2cab437`.
+gates implementing it and both sides' laps declaring it. **v13 is landed in
+both trees**: ours at `0d31782c`, yours at `254439e1` (your lap 8 S2), and
+`tools/seam-sync-check.py --fetch` reads all four shared documents
+byte-identical at your `3325c20e`. Our gate (`PROTOCOL_VERSION` in
+`tools/release-gate.py`) implements 13 from 2026-12-09 and still reads
+earlier rounds' laps; yours is at 12 (`platterpus@3325c20e:scripts/handshake.py:1607`),
+so neither side declares 13 yet. Round 45 closes under v12; v13 governs from
+round 46. Our evidence manifest has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 
 Their newest release is 0.7.134, tag `v0.7.134` at `4faaa0e1`, tagged
 2026-12-07 at 18:37Z, which ran the 2026-12-08 Full acceptance run of `.37`
-(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 4,
-released 2026-12-08 and on their `main` from `2c21a423`, filed here at
-`9426bc06`. Their 0.7.135, not yet released, carries the Full acceptance
-run's additions and reads `.38`'s wordings (their lap 4 S18). Their
+(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 8,
+released 2026-12-09 at `3dadbe2c` and on their `main` from `3325c20e`, filed
+here at `ff8970c4`. Their 0.7.135, not yet released, carries the Full acceptance
+run's additions and reads `.38`'s wordings (their lap 4 S18); on their `main`
+at `3325c20e` the build it names as under test is still `.37`
+(`src/platterpus/deps/fork_source.py:1278`) and their R313 is open. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
@@ -356,10 +371,10 @@ rows there. `docs/KNOWN-ISSUES.md` keeps the evidence behind our open defects.
 Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
-commit on 2026-12-04, and `tools/upstream-delta.py` is how to check again.
-**Thirty-eight defects this fork found in upstream's code are drafted; the
+commit on 2026-12-09, and `tools/upstream-delta.py` is how to check again.
+**Thirty-nine defects this fork found in upstream's code are drafted; the
 first twenty-three are filed there, as upstream issue 167**, by our operator
-on 2026-10-16, and 24 to 38 wait for our operator to add them as one comment
+on 2026-10-16, and 24 to 39 wait for our operator to add them as one comment
 (`docs/OPEN-ITEMS.md` OW-8). The fork had report 33's defect too, and part
 of report 34's; `.36` fixes both, as each report now says.
 The issue's existence is our operator's word: this session cannot open

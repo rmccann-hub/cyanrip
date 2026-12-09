@@ -122,6 +122,22 @@ def test_a_clean_transcript_names_what_it_read():
           f"a clean transcript must name how many lines it read: {out[:300]}")
 
 
+def test_an_archive_with_nothing_to_file_still_writes_its_sums():
+    """Nothing filed is still a filing: SHA256SUMS names what was not filed.
+
+    The folder --into names was made only when a file was filed, so an
+    archive holding nothing fileable crashed writing SHA256SUMS (exit 1)."""
+    a = make({"extra/blob.bin": b"\0" * 32})
+    d = pathlib.Path(tempfile.mkdtemp()) / "not" / "there"
+    rc, out = run(a, "--into", str(d))
+    check("Traceback" not in out, f"it must not crash: {out[-300:]}")
+    sums = d / "SHA256SUMS"
+    check(sums.exists(), "SHA256SUMS must be written though nothing was filed")
+    if sums.exists():
+        check("(not filed) extra/blob.bin" in sums.read_text(encoding="utf-8"),
+              "the member must be named as not filed")
+
+
 def test_the_not_filed_list_is_derived_not_written():
     """Every archive member is either filed or named in SHA256SUMS. No third state."""
     files = {
@@ -182,6 +198,35 @@ def test_cyanrip_records_are_filed_and_other_json_is_named():
     for name in ("COMPONENTS.json", "SETTINGS.json", "broken.json"):
         check(not (d / name).exists(), f"{name} is not a cyanrip record and must not be filed")
         check(f"(not filed) {name}" in sums, f"{name} must be NAMED as not filed")
+
+
+def test_a_jsonl_member_is_filed_in_full():
+    """US-60: the drive-speed history is a .jsonl, and was named as not filed.
+
+    A bundle carried it under session/artifacts/ and the ingest named it as
+    not filed, so the owner's copy of it was renamed `.jsonl.txt` by hand to
+    be filed at all. It is filed byte for byte now, and listed with its hash
+    as filed; a .json that is not a cyanrip record beside it is still only
+    named."""
+    history = (b'{"at": "2026-12-05T15:36:38Z", "drive_kbps": 2469}\n'
+               b'{"at": "2026-12-05T15:41:38Z", "drive_kbps": 2469}\n')
+    name = "session/artifacts/03platterpus/drive-speed-history.jsonl"
+    files = {"album/x/x.log": RIP,
+             "extra/report.json": json.dumps({"ok": True}).encode(),
+             name: history,
+             "SETTINGS.json": json.dumps({"ripper": "cyanrip"}).encode()}
+    d = pathlib.Path(tempfile.mkdtemp()) / "rig"
+    rc, out = run(make(files), "--into", str(d))
+    check(rc == 0, f"a passing bundle must file: {out[-400:]}")
+    check((d / name).is_file() and (d / name).read_bytes() == history,
+          f"{name} must be filed byte-exact")
+    sums = (d / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    want = f"{hashlib.sha256(history).hexdigest()}  {name}"
+    check(want in sums, f"{name} must be listed as filed, with its hash: {sums}")
+    check(not any(l.endswith(f"(not filed) {name}") for l in sums),
+          f"{name} must not be named as not filed: {sums}")
+    check("(not filed) SETTINGS.json" in "\n".join(sums),
+          f"a .json that is not a record is still only named: {sums}")
 
 
 def test_a_name_outside_into_is_refused_and_nothing_filed():
@@ -526,6 +571,350 @@ def test_a_bundle_with_no_hashes_is_not_called_intact():
     check("NO MANIFEST.txt" in out
           and "This is NOT 'every member is intact'." in out,
           f"a bundle with no MANIFEST must say so: {out[:600]}")
+
+
+SEND = "send-20261209t120000z"
+
+
+def sums_for(files):
+    """SHA256SUMS as tools/platterpus-gather.sh writes it: sha256sum run from
+    inside send-<time>/ on `find .`, so each name starts `./`, sorted by
+    name, a name holding a backslash or a newline escaped as sha256sum does."""
+    out = []
+    for name, data in sorted(files.items(), key=lambda kv: "./" + kv[0]):
+        h = hashlib.sha256(data).hexdigest()
+        if "\\" in name or "\n" in name:
+            esc = name.replace("\\", "\\\\").replace("\n", "\\n")
+            out.append(f"\\{h}  ./{esc}\n")
+        else:
+            out.append(f"{h}  ./{name}\n")
+    return "".join(out).encode()
+
+
+def send_file(files, sums=None):
+    """A send file: every file under one send-<time>/ folder, with that
+    folder's SHA256SUMS over them (or `sums`, for a list written earlier)."""
+    sums = sums_for(files) if sums is None else sums
+    return make({**{f"{SEND}/{n}": d for n, d in files.items()},
+                 f"{SEND}/SHA256SUMS": sums})
+
+
+def test_a_send_files_sha256sums_is_checked():
+    """US-60: a send file's own hashes went unchecked.
+
+    The ingest read sender hashes only from a MANIFEST.txt at the archive's
+    root, which a send file has none of, so it printed `NO MANIFEST.txt ...
+    no member is checked` over a SHA256SUMS that hashed every file in it,
+    and filed a member changed after packing as though it were the
+    sender's."""
+    files = {"app/log.txt": b"2026-12-05 15:36:38 app started\n",
+             "app/log.txt.1": b"2026-12-04 20:06:00 rotated\n",
+             "app/drive-speed-history.jsonl": b'{"drive_kbps": 2469}\n',
+             "sessions/platterpustestsession20261209t110000z/a\\b.txt": b"x\n"}
+    rc, out = run(send_file(files), "--verdict-only")
+    check(rc == 0, f"a send file whose hashes match must not be refused: "
+                   f"{rc} {out[:900]}")
+    check(f"{SEND}/SHA256SUMS, the sender's list in sha256sum's format:" in out,
+          f"the list checked must be named: {out[:900]}")
+    check("  4 of 4 member(s) the SHA256SUMS hashes match it byte for byte."
+          in out.splitlines(),
+          f"every file it lists, the escaped name too, must be matched: {out[:900]}")
+    check("NO MANIFEST.txt" not in out and "is NOT 'every member is intact'"
+          not in out,
+          f"a checked send file must not be called unchecked: {out[:900]}")
+
+    sent = sums_for(files)
+    edited = dict(files, **{"app/log.txt": b"2026-12-05 15:36:38 app edited\n"})
+    del edited["app/log.txt.1"]
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    rc, out = run(send_file(edited, sent), "--into", str(into))
+    check(rc == 3, f"a changed or missing file must stop the tool with 3: "
+                   f"{rc} {out[:900]}")
+    check(f"  CHANGED: {SEND}/app/log.txt -- the sender's SHA-256 is "
+          f"{hashlib.sha256(files['app/log.txt']).hexdigest()}" in out,
+          f"the changed file must be named, with the sender's hash: {out[:900]}")
+    check(f"  LISTED, NOT IN THE ARCHIVE: {SEND}/app/log.txt.1" in out,
+          f"the missing file must be named: {out[:900]}")
+    check("REFUSED: 2 member(s) differ from the sender's SHA256SUMS" in out
+          and "Nothing is filed." in out, f"it must say so: {out[:900]}")
+    check(not into.exists() or not any(into.iterdir()), "and must file nothing")
+
+    rc, out = run(send_file(files, b"no hashes here\n"), "--verdict-only")
+    check(f"{SEND}/SHA256SUMS gives no SHA-256 for any member" in out
+          and "This is NOT 'every member is intact'." in out,
+          f"a list with no hash in it is not a check: {out[:900]}")
+
+
+SESSION = "sessions/platterpustestsession20261205t153638z"
+INNER = f"{SESSION}/platterpusbundle20261205t153638z.tar.gz"
+RIPB = "rip-bundles/aef30093-platterpusbundle20261205t160000z.tar.gz"
+
+
+def block(out, section, heading):
+    """The lines a section prints under one archive's heading, up to the
+    next heading or the next section."""
+    lines = out.splitlines()
+    try:
+        s = next(i for i, l in enumerate(lines) if l.startswith(section))
+        h = lines.index(heading, s)
+    except (StopIteration, ValueError):
+        return []
+    rest = lines[h + 1:]
+    end = next((i for i, l in enumerate(rest)
+                if l.startswith("  -- ") or l.startswith("=" * 68)), len(rest))
+    return rest[:end]
+
+
+def test_a_bundle_inside_a_send_file_is_opened_and_filed():
+    """US-60: a send file holds each test's bundle as an archive of its own,
+    and the ingest named each by its hash and filed nothing in it, so every
+    send file was taken apart by hand.
+
+    Each archive inside is now read as a bundle: its MANIFEST.txt checked,
+    its verdict, start and endings reported under its own name, apart from
+    the other's, and its files filed under the archive's name, as a folder.
+    One bundle here passes and one fails, so a failure that reached the
+    filing only through an archive inside must still exit non-zero."""
+    passing = {
+        "album/x/x.log": BANNER19 + b"Rip completed:  yes (14 of 14 tracks)\n",
+        "session/run/report.json": json.dumps(
+            {"ok": True, "started_at": "2026-12-05T15:36:38+00:00"}).encode(),
+        "session/transcript.txt": b"[  ok  ] L1  log hello\n",
+        "session/artifacts/x.png": b"\x89PNG\r\n\x1a\n" + b"\0" * 40,
+    }
+    passing["MANIFEST.txt"] = manifest_for(passing)
+    failing = {"session/run/report.json": json.dumps({"ok": False}).encode(),
+               "session/transcript.txt": b"log\n[ FAIL ] L9  wait-for-rip 30\n"}
+    files = {"app/log.txt": b"2026-12-05 16:04:27 SEND THIS ONE FILE\n",
+             "app/zeros.bin": b"\0" * 2048,
+             INNER: make(passing).read_bytes(),
+             RIPB: make(failing).read_bytes()}
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    rc, out = run(send_file(files), "--into", str(into))
+    check(rc == 1, f"a failing run inside the send file must exit 1: {rc} {out[-900:]}")
+    lines = out.splitlines()
+    inner = f"  -- {SEND}/{INNER}: an archive inside it, opened, 5 member(s) --"
+    ripb = f"  -- {SEND}/{RIPB}: an archive inside it, opened, 2 member(s) --"
+    outer = "  -- the delivered archive's own members --"
+    check(lines.count(inner) == 4 and lines.count(ripb) == 4
+          and lines.count(outer) == 4,
+          f"each archive must head each of the four sections: {out[:1500]}")
+    check("  4 of 4 member(s) the MANIFEST hashes match it byte for byte."
+          in block(out, "INTEGRITY", inner),
+          f"the bundle's own MANIFEST must be checked: {out[:1500]}")
+    check("  4 of 4 member(s) the SHA256SUMS hashes match it byte for byte."
+          in block(out, "INTEGRITY", outer),
+          f"and the send file's list, the bundles' bytes included: {out[:1500]}")
+    failed = block(out, "RUN VERDICT", ripb)
+    check("  session/transcript.txt: 1 [ FAIL ] line(s)" in failed
+          and "  ***  THE BUNDLE SAYS THE RUN DID NOT PASS.  ***" in failed,
+          f"the failing bundle's verdict must be read under its name: {failed}")
+    passed = block(out, "RUN VERDICT", inner)
+    check("  session/run/report.json: ok = True" in passed
+          and not any("DID NOT PASS" in l for l in passed),
+          f"and the passing one's under its own: {passed}")
+    check("  run start: 2026-12-05T15:36:38+00:00 (started_at in "
+          "session/run/report.json)" in block(out, "PAIR", inner)
+          and any(l.startswith("  run start: unknown")
+                  for l in block(out, "PAIR", ripb)),
+          f"each bundle's start must be its own: {out[-1500:]}")
+    check(any(l.startswith("  UNSIGNED:  album/x/x.log")
+              for l in block(out, "ENDINGS", inner)),
+          f"the bundle's logs must be read for their endings: {out[-900:]}")
+
+    base = into / SEND / INNER
+    for name in ("album/x/x.log", "session/run/report.json",
+                 "session/transcript.txt", "MANIFEST.txt"):
+        check((base / name).is_file() and (base / name).read_bytes() == passing[name],
+              f"{INNER}/{name} must be filed byte-exact under the archive's name")
+    check(not (base / "session/artifacts/x.png").exists(),
+          "a picture inside is not filed")
+    sums = (into / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    for name, data in passing.items():
+        h = hashlib.sha256(data).hexdigest()
+        check(f"{h}  {SEND}/{INNER}/{name}" in sums
+              or f"{h}  (not filed) {SEND}/{INNER}/{name}" in sums,
+              f"{name} inside the bundle must be in one list, with its hash: {sums}")
+    # To tarfile 2 KiB of zeros is an empty archive; it is no bundle.
+    z = sums.index(f"{hashlib.sha256(files['app/zeros.bin']).hexdigest()}  "
+                   f"(not filed) {SEND}/app/zeros.bin") if any(
+        l.endswith(f"(not filed) {SEND}/app/zeros.bin") for l in sums) else None
+    check(z is not None and not sums[z + 1].startswith("#   an archive")
+          and f"  -- {SEND}/app/zeros.bin" not in out,
+          f"a zero-filled member is named, not opened: {sums}")
+    at = sums.index(f"{hashlib.sha256(files[INNER]).hexdigest()}  (not filed) "
+                    f"{SEND}/{INNER}") if any(
+        l.endswith(f"(not filed) {SEND}/{INNER}") for l in sums) else None
+    check(at is not None and sums[at + 1] == f"#   an archive, opened: each of "
+          f"its 5 member(s) is filed or named under {SEND}/{INNER}/",
+          f"the bundle itself is named by its hash, and said to be opened: {sums}")
+
+
+def test_an_opened_archives_names_stay_in_its_folder():
+    """An opened archive's names are the inner archive's, so each must land
+    under the folder that archive is filed as: one that climbs out, even to
+    a place under --into, or is absolute, stops the tool with 3 before the
+    first write. A link inside is never written. And a member of the send
+    file that lands where an opened archive's member would is refused, as
+    one would replace the other."""
+    top = pathlib.Path(tempfile.mkdtemp())
+    for n, bad in enumerate(("../escaped.txt", "../../../app/log.txt",
+                             str(top / "abs.txt"))):
+        into = top / f"staging{n}"
+        inner = make({"session/transcript.txt": b"ok\n", bad: b"outside\n"})
+        rc, out = run(send_file({"app/log.txt": b"a\n",
+                                 INNER: inner.read_bytes()}), "--into", str(into))
+        check(rc == 3, f"{bad!r} inside must stop the tool with 3: {rc} {out[-600:]}")
+        check(f"  {bad!r}, inside {SEND}/{INNER}" in out.splitlines(),
+              f"{bad!r} must be named with its archive: {out[-600:]}")
+        check("Nothing is filed." in out, f"it must say so: {out[-600:]}")
+        check(not into.exists() or not any(into.iterdir()),
+              f"{bad!r}: nothing may be filed under --into")
+        check(not any(top.glob("*.txt")), f"{bad!r}: nothing beside --into")
+
+    d = pathlib.Path(tempfile.mkdtemp())
+    p = d / "linked.tar.gz"
+    with tarfile.open(p, "w:gz") as tf:
+        body = b"ok\n"
+        info = tarfile.TarInfo("session/transcript.txt")
+        info.size = len(body)
+        tf.addfile(info, io.BytesIO(body))
+        for kind, name in ((tarfile.SYMTYPE, "session/link.txt"),
+                           (tarfile.LNKTYPE, "session/hard.txt")):
+            info = tarfile.TarInfo(name)
+            info.type, info.linkname = kind, "../../../../../../../etc/passwd"
+            tf.addfile(info)
+    into = d / "staging"
+    rc, out = run(send_file({INNER: p.read_bytes()}), "--into", str(into))
+    base = into / SEND / INNER / "session"
+    check(rc == 0 and (base / "transcript.txt").read_bytes() == b"ok\n",
+          f"a bundle holding links still files its files: {rc} {out[-600:]}")
+    for name in ("link.txt", "hard.txt"):
+        check(not (base / name).exists() and not (base / name).is_symlink(),
+              f"a link inside an opened archive must never be written: {name}")
+
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    inner = make({"session/transcript.txt": b"the bundle's\n"})
+    rc, out = run(send_file({INNER: inner.read_bytes(),
+                             f"{INNER}/session/transcript.txt": b"a planted one\n"}),
+                  "--into", str(into))
+    check(rc == 3 and "would be filed on one path" in out
+          and f"  '{SEND}/{INNER}/session/transcript.txt'" in out.splitlines(),
+          f"two members on one path must stop the tool with 3: {rc} {out[-600:]}")
+    check(not into.exists() or not any(into.iterdir()),
+          "and nothing may be filed")
+
+
+GATHER = HERE.parent / "tools" / "platterpus-gather.sh"
+
+
+def test_a_send_file_the_gather_script_packs_is_filed_whole():
+    """US-60 against the producer itself, not a copy of its format.
+
+    tools/platterpus-gather.sh is run, as the owner runs it, on a home
+    folder built here: two test sessions, one with a bundle and one without
+    (a Disc census makes none), a rip bundle, the app log, a rotated one and
+    the drive-speed history. The ingest must file the one file it packs:
+    every file the script hashed matches its SHA256SUMS, each bundle inside
+    is opened and checked against its own MANIFEST.txt, and every file in
+    the send file and in each bundle is filed or named, under its own name.
+    The counts are read from the send file and the bundles, not from the
+    ingest's output."""
+    if not sys.platform.startswith("linux"):
+        print("UNPROBED: the gather script was not run: it needs GNU date, "
+              "cp and find, so only a Linux host runs it here")
+        return
+    import datetime
+    home = pathlib.Path(tempfile.mkdtemp())
+    data, rig = home / ".local/share/platterpus", home / "platterpus-rig"
+    now = datetime.datetime.now(datetime.timezone.utc)
+    stamps = [(now - datetime.timedelta(minutes=m)).strftime("%Y%m%dt%H%M%Sz")
+              for m in (3, 2, 1)]
+    (data / "bundles").mkdir(parents=True)
+    app = {"log.txt": b"2026-12-05 16:04:27 SEND THIS ONE FILE\n",
+           "log.txt.1": b"2026-12-04 20:06:00 an older log\n",
+           "drive-speed-history.jsonl": b'{"drive_kbps": 2469}\n'}
+    for name, body in app.items():
+        (data / name).write_bytes(body)
+    bundle = {"album/x/x.log": BANNER19 + b"Rip completed:  yes (1 of 1 tracks)\n",
+              "session/run/report.json": json.dumps({"ok": True}).encode(),
+              "session/transcript.txt": b"[  ok  ] L1  log hello\n"}
+    bundle["MANIFEST.txt"] = manifest_for(bundle)
+    tested = rig / f"platterpustestsession{stamps[0]}"
+    tested.mkdir(parents=True)
+    (tested / f"platterpusbundle{stamps[0]}.tar.gz").write_bytes(
+        make(bundle).read_bytes())
+    census = rig / f"platterpustestsession{stamps[1]}"
+    (census / "session/run").mkdir(parents=True)
+    (census / "session/run/report.json").write_bytes(b'{"ok": true}')
+    (census / "session/transcript.txt").write_bytes(b"[  ok  ] L1  census\n")
+    (census / "shot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    rip = {"rip/y.log": BANNER19 + b"Rip completed:  yes (2 of 2 tracks)\n"}
+    (data / "bundles" / f"platterpusbundle{stamps[2]}.tar.gz").write_bytes(
+        make(rip).read_bytes())
+    stub = home / "bin" / "xdg-open"  # so the script opens no window
+    stub.parent.mkdir()
+    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.chmod(0o755)
+    env = dict(os.environ, HOME=str(home), TMPDIR=str(home),
+               PATH=f"{stub.parent}{os.pathsep}{os.environ.get('PATH', '')}")
+    r = subprocess.run(["bash", str(GATHER)], capture_output=True, text=True,
+                       env=env, timeout=120, encoding="utf-8")
+    sent = [l.split(": ", 1)[1] for l in r.stdout.splitlines()
+            if l.startswith("UPLOAD THIS ONE FILE: ")]
+    check(r.returncode == 0 and len(sent) == 1,
+          f"the gather script must pack one file: {r.returncode} "
+          f"{r.stdout[-600:]} {r.stderr[-600:]}")
+    if len(sent) != 1:
+        return
+    send = pathlib.Path(sent[0])
+    top = send.name[:-len(".tar.gz")]
+    with tarfile.open(send) as tf:
+        outer = {m.name: tf.extractfile(m).read() for m in tf.getmembers()
+                 if m.isfile()}
+    packed = [n for n in outer if n != f"{top}/SHA256SUMS"]
+    check(len(packed) == 7, f"the script packed 7 files (3 from the app, 2 "
+                            f"from the census, 2 bundles; no picture) and a "
+                            f"SHA256SUMS: {sorted(outer)}")
+
+    into = home / "staging"
+    rc, out = run(send, "--into", str(into))
+    check(rc == 0, f"a send file of passing runs must file: {rc} {out[-900:]}")
+    lines = out.splitlines()
+    check(f"  {len(packed)} of {len(packed)} member(s) the SHA256SUMS hashes "
+          f"match it byte for byte." in lines,
+          f"every file the script hashed must match its SHA256SUMS: {out[:1500]}")
+    check(not any("carry no hash" in l for l in block(
+        out, "INTEGRITY", "  -- the delivered archive's own members --")),
+          f"the script hashes every file it packs: {out[:1500]}")
+    check("  3 of 3 member(s) the MANIFEST hashes match it byte for byte."
+          in lines, f"the test's bundle must be checked: {out[:1500]}")
+
+    sums = (into / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    every = dict(outer)
+    for name, body in outer.items():
+        inner = None
+        try:
+            with tarfile.open(fileobj=io.BytesIO(body)) as tf:
+                inner = {m.name: tf.extractfile(m).read()
+                         for m in tf.getmembers() if m.isfile()}
+        except tarfile.TarError:
+            pass
+        for n, b in (inner or {}).items():
+            every[f"{name}/{n}"] = b
+    check(len(every) == 8 + 4 + 1,
+          f"the send file holds 8 files, its bundles 4 and 1: {sorted(every)}")
+    for name, body in every.items():
+        h = hashlib.sha256(body).hexdigest()
+        check(f"{h}  {name}" in sums or f"{h}  (not filed) {name}" in sums,
+              f"{name} must be filed or named, with its hash: {sums}")
+    for name in (f"{top}/app/drive-speed-history.jsonl",
+                 f"{top}/sessions/{census.name}/session/transcript.txt",
+                 f"{top}/sessions/{tested.name}/platterpusbundle{stamps[0]}"
+                 f".tar.gz/session/run/report.json",
+                 f"{top}/rip-bundles/platterpusbundle{stamps[2]}.tar.gz/rip/y.log"):
+        check((into / name).is_file() and (into / name).read_bytes() == every[name],
+              f"{name} must be filed byte-exact")
 
 
 for name, fn in sorted(globals().items()):

@@ -56,11 +56,30 @@
  *   CRIP_IMAGE_MMC_OUT  a file each MMC command sent to an image is appended
  *                       to, its opcode as two hex digits on a line: what was
  *                       sent, whatever the record says was asked
+ *
+ * AND AUDIO READS AS A DRIVE RETURNS THEM, for --measure-accurate-stream,
+ * which no image can otherwise fail: an image returns every read at once,
+ * and every byte where it was asked for. Each acts on an image driver's
+ * cdio_read_audio_sectors() only, and only on a read starting from
+ * CRIP_IMAGE_READ_FROM to CRIP_IMAGE_READ_TO, both LSNs:
+ *   CRIP_IMAGE_READ_DELAY_US  sleep this long first, as a drive's seek takes
+ *   CRIP_IMAGE_READ_SHIFTS    the n-th such read's audio is taken this many
+ *                       samples later, or earlier for a negative number,
+ *                       from a comma-separated list, at most 588 either way,
+ *                       as a drive whose stream is not accurate returns it;
+ *                       reads past the list are not shifted
+ *   CRIP_IMAGE_READ_OUT  a file each such read is appended to, as
+ *                       `lsn=N sectors=M shift=S`: what was read
+ * and on any read:
+ *   CRIP_IMAGE_READ_FAIL_LSN  a read starting at this LSN fails with
+ *                       DRIVER_OP_ERROR, as a drive's read of a damaged
+ *                       sector does
  */
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -328,4 +347,82 @@ driver_return_code_t mmc_run_cmd(const CdIo_t *p_cdio, unsigned int i_timeout_ms
         return DRIVER_OP_SUCCESS;
     }
     return real(p_cdio, i_timeout_ms, p_cdb, e_direction, i_buf, p_buf);
+}
+
+/* CRIP_IMAGE_READ_* (above). For a shift, the real read, through libcdio's
+ * image driver, reads one sector more, from a sector earlier for a negative
+ * shift, and the bytes asked for are taken from it 4 bytes a sample along. */
+driver_return_code_t cdio_read_audio_sectors(const CdIo_t *p_cdio, void *p_buf,
+                                             lsn_t i_lsn, uint32_t i_blocks)
+{
+    static driver_return_code_t (*real)(const CdIo_t *, void *, lsn_t, uint32_t);
+    static int nth;
+    if (!real)
+        real = (driver_return_code_t (*)(const CdIo_t *, void *, lsn_t, uint32_t))
+               dlsym(RTLD_NEXT, "cdio_read_audio_sectors");
+    switch (real_driver_id(p_cdio)) {
+    case DRIVER_BINCUE:
+    case DRIVER_NRG:
+    case DRIVER_CDRDAO:
+        break;
+    default:
+        return real(p_cdio, p_buf, i_lsn, i_blocks);
+    }
+
+    const char *fail = getenv("CRIP_IMAGE_READ_FAIL_LSN");
+    if (fail && atoi(fail) == i_lsn)
+        return DRIVER_OP_ERROR;
+    const char *from = getenv("CRIP_IMAGE_READ_FROM");
+    const char *to = getenv("CRIP_IMAGE_READ_TO");
+    if (!from || !to || i_lsn < atoi(from) || i_lsn > atoi(to))
+        return real(p_cdio, p_buf, i_lsn, i_blocks);
+
+    const char *delay = getenv("CRIP_IMAGE_READ_DELAY_US");
+    if (delay) {
+        const long us = atol(delay);
+        const struct timespec ts = { us / 1000000, (us % 1000000) * 1000 };
+        nanosleep(&ts, NULL);
+    }
+
+    int shift = 0;
+    const char *list = getenv("CRIP_IMAGE_READ_SHIFTS");
+    for (int i = 0; list && *list; i++) {
+        char *end;
+        const long v = strtol(list, &end, 10);
+        if (end == list)
+            break;
+        if (i == nth) {
+            shift = (int)v;
+            break;
+        }
+        list = *end == ',' ? end + 1 : end;
+    }
+    nth++;
+
+    const char *out = getenv("CRIP_IMAGE_READ_OUT");
+    if (out) {
+        int fd = open(out, O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (fd >= 0) {
+            char line[96];
+            const int n = snprintf(line, sizeof(line), "lsn=%i sectors=%u shift=%i\n",
+                                   (int)i_lsn, (unsigned)i_blocks, shift);
+            if (n > 0 && write(fd, line, (size_t)n) < 0) {
+                /* the list is evidence, not a requirement */
+            }
+            close(fd);
+        }
+    }
+    if (!shift || shift > 588 || shift < -588)
+        return real(p_cdio, p_buf, i_lsn, i_blocks);
+
+    uint8_t *wide = malloc((size_t)(i_blocks + 1) * CDIO_CD_FRAMESIZE_RAW);
+    if (!wide)
+        return DRIVER_OP_ERROR;
+    const lsn_t first = shift > 0 ? i_lsn : i_lsn - 1;
+    const driver_return_code_t rc = real(p_cdio, wide, first, i_blocks + 1);
+    if (rc == DRIVER_OP_SUCCESS)
+        memcpy(p_buf, wide + (shift > 0 ? 4 * shift : CDIO_CD_FRAMESIZE_RAW + 4 * shift),
+               (size_t)i_blocks * CDIO_CD_FRAMESIZE_RAW);
+    free(wide);
+    return rc;
 }

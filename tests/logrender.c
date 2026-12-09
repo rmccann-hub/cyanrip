@@ -1075,6 +1075,150 @@ static void test_pregap_undecided(void)
     }
 }
 
+/* Since `.38`, where the formatted-Q search left one sector undecided, that
+ * sector is read again as raw P-W (src/pregap.c,
+ * pregap_search_subq_then_pw()), and a `Pregap re-read:` line directly below
+ * `Pregap search:` says what those reads saw and came to. `Pregap search:`
+ * itself reads exactly as it did: Platterpus reads its value whole. Decided,
+ * `Pregap source:` names the sector the formatted-Q search left and says the
+ * re-read decided it, under the 200 characters Platterpus keeps of it, and the
+ * rest of the block reads as for any decided pregap; undecided or refused,
+ * every line but the new one reads as it did, the `Gaps:` row and the cue's
+ * INDEX 00 included. With no re-read there is no such line and no such
+ * source. The numbers are the reference disc's track 9: LSN 145567 between
+ * bounds 145566 and 145568, INDEX 01 at 145662. No image reaches any of it:
+ * its sub-channel is unreadable. */
+static void test_pregap_rawpw(void)
+{
+    static const char *const search =
+        "    Pregap search: 412 sectors asked; 0 reads failed the CRC; 0 sectors "
+        "gave no frame passing it; 408 frames were another sector's; 0 had no "
+        "address; frames answer +1 sectors off; 200-retry pass ran";
+    static const char *const plain = "    Pregap source: sub-channel (not signalled by TOC)";
+    const struct {
+        enum cyanrip_pregap_source src;
+        lsn_t lsn, second;
+        int rawpw, reads, failed;
+        const char *lsn_line, *length, *source, *undecided, *reread, *gap;
+        lsn_t cue;
+    } cases[] = {
+        { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145567, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_DECIDED, 1, 0,
+          "    Pregap LSN:  145567 (duration: 00:01.20)",
+          "    Pregap length: 95 frames",
+          "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
+          "145567 undecided, a raw P-W re-read decided it)", "",
+          "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
+          "frames were another sector's; decided it", NULL, 145567 },
+        { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145568, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_DECIDED, 3, 2,
+          "    Pregap LSN:  145568 (duration: 00:01.19)",
+          "    Pregap length: 94 frames",
+          "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
+          "145567 undecided, a raw P-W re-read decided it)", "",
+          "    Pregap re-read: raw P-W of LSN 145567: 3 reads; 2 failed the CRC; 0 "
+          "frames were another sector's; decided it", NULL, 145568 },
+        /* the second search disagreeing: both said, the first used */
+        { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145567, 145568,
+          CYANRIP_PREGAP_RAWPW_DECIDED, 1, 0,
+          "    Pregap LSN:  145567 (duration: 00:01.20)",
+          "    Pregap length: 95 frames",
+          "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
+          "145567 undecided, a raw P-W re-read decided it; two searches read 95 and "
+          "94 frames, the first is used)", "",
+          "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
+          "frames were another sector's; decided it", NULL, 145567 },
+        { CYANRIP_PREGAP_SRC_ERR_CRC, CDIO_INVALID_LSN, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_UNDECIDED, 207, 207,
+          "    Pregap LSN:  145567 or 145568 (undecided)",
+          "    Pregap length: 94 or 95 frames (undecided)", NULL,
+          "; LSN 145567 to 145567 undecided",
+          "    Pregap re-read: raw P-W of LSN 145567: 207 reads; 207 failed the CRC; 0 "
+          "frames were another sector's; left it undecided",
+          "    pregap of track 9: 94 or 95 frames (undecided)", 145567 },
+        { CYANRIP_PREGAP_SRC_ERR_CRC, CDIO_INVALID_LSN, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_REFUSED, 2, 0,
+          "    Pregap LSN:  145567 or 145568 (undecided)",
+          "    Pregap length: 94 or 95 frames (undecided)", NULL,
+          "; LSN 145567 to 145567 undecided",
+          "    Pregap re-read: raw P-W of LSN 145567: 2 reads; 0 failed the CRC; 0 "
+          "frames were another sector's; ended by a read the drive refused",
+          "    pregap of track 9: 94 or 95 frames (undecided)", 145567 },
+        /* no re-read: as before, and no line for one */
+        { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145568, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_NONE, 0, 0,
+          "    Pregap LSN:  145568 (duration: 00:01.19)",
+          "    Pregap length: 94 frames", plain, "", NULL, NULL, 145568 },
+        { CYANRIP_PREGAP_SRC_ERR_CRC, CDIO_INVALID_LSN, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_NONE, 0, 0,
+          "    Pregap LSN:  145567 or 145568 (undecided)",
+          "    Pregap length: 94 or 95 frames (undecided)", NULL,
+          "; LSN 145567 to 145567 undecided", NULL,
+          "    pregap of track 9: 94 or 95 frames (undecided)", 145567 },
+    };
+
+    for (size_t i = 0; i < sizeof(cases)/sizeof(*cases); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        char want[1024];
+        base_track(&t);
+        t.number = 9;
+        t.pregap_source = cases[i].src;
+        t.pregap_lsn = cases[i].lsn;
+        t.pregap_lsn_second = cases[i].second;
+        t.start_lsn = t.start_lsn_sig = 145662;
+        t.pregap_stats = (struct cyanrip_pregap_stats){
+            .searched = 1, .asked = 412, .elsewhere = 408, .shift = 1, .harder = 1,
+            .left = 145566, .right = 145568, .rawpw = cases[i].rawpw,
+            .rawpw_reads = cases[i].reads, .rawpw_crc_failed = cases[i].failed };
+
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        expect_line(out, cases[i].lsn_line, "pregap/rawpw LSN");
+        expect_line(out, cases[i].length, "pregap/rawpw length");
+        if (cases[i].source) {
+            expect_line(out, cases[i].source, "pregap/rawpw source");
+            /* Platterpus keeps up to 200 characters of the value */
+            const size_t value = strlen(cases[i].source) - strlen("    Pregap source: ");
+            if (value > 200)
+                FAIL("pregap/rawpw: case %zu's source value is %zu characters", i, value);
+        } else if (strstr(out, "Pregap source:")) {
+            FAIL("pregap/rawpw: case %zu gives a source for no pregap", i);
+        }
+        if (cases[i].source != plain)
+            expect_no_line(out, plain, "pregap/rawpw plain source");
+
+        /* `Pregap search:` exactly as before the re-read, and the re-read's
+         * line, when there is one, the line after it */
+        snprintf(want, sizeof(want), "%s%s", search, cases[i].undecided);
+        expect_line(out, want, "pregap/rawpw search");
+        if (cases[i].reread) {
+            snprintf(want, sizeof(want), "\n%s%s\n%s\n", search, cases[i].undecided,
+                     cases[i].reread);
+            if (!strstr(out, want))
+                FAIL("pregap/rawpw: case %zu has no line\n%s\ndirectly below "
+                     "Pregap search:", i, cases[i].reread);
+        } else if (strstr(out, "Pregap re-read:")) {
+            FAIL("pregap/rawpw: case %zu prints a re-read no search made", i);
+        }
+        if (cases[i].src == CYANRIP_PREGAP_SRC_SUBCHANNEL && strstr(out, "undecided)"))
+            FAIL("pregap/rawpw: case %zu, decided, prints an (undecided) line", i);
+
+        if (cases[i].gap) {
+            cyanrip_log_gap_not_found(ctx, &t);
+            expect_line(drain(ctx), cases[i].gap, "pregap/rawpw Gaps row");
+        }
+        if (crip_cue_pregap_lsn(&t) != cases[i].cue)
+            FAIL("pregap/rawpw cue: case %zu places INDEX 00 at %i, not %i",
+                 i, (int)crip_cue_pregap_lsn(&t), (int)cases[i].cue);
+        if ((crip_pregap_undecided_lsn(&t) != CDIO_INVALID_LSN) !=
+            (cases[i].src == CYANRIP_PREGAP_SRC_ERR_CRC))
+            FAIL("pregap/rawpw: case %zu is %sundecided for the cue's REM", i,
+                 crip_pregap_undecided_lsn(&t) == CDIO_INVALID_LSN ? "not " : "");
+        free_ctx(ctx);
+    }
+}
+
 /* The cue sheet itself, through cyanrip_cue_track(): an undecided pregap's
  * INDEX 00 is the earlier bound, under the previous track's FILE, the
  * longer length before INDEX 01 (our round 38 lap 1 S8, Platterpus's lap 2
@@ -2535,6 +2679,7 @@ int main(void)
     test_pregap_two_searches();
     test_pregap_search_line();
     test_pregap_undecided();
+    test_pregap_rawpw();
     test_cue_undecided_pregap();
     test_merged_pregap_counts_to_index_01();
     test_track_one_counts_from_disc_start();

@@ -50,13 +50,19 @@ naming_test = executable('naming_test',
 test('Naming schemes', naming_test)
 
 ## Includes pregap.c rather than linking it: the Q sub-channel helpers are
-## static, and this is the one pregap path no disc image can reach.
+## static, and this is the one pregap path no disc image can reach. The two
+## files are byte-for-byte copies of the rig's reads of the reference disc's
+## LSN 145560 to 145575 on 2026-11-09, raw P-W and formatted Q, which hold the
+## raw P-W decoding against the drive's own formatted Q
+## (tests/fixtures/evidence/SOURCES.tsv names each copy's source and SHA-256).
 subq_test = executable('subq_test',
     sources: [ 'subq.c' ],
     include_directories: [ '../src' ],
     dependencies: unit_test_deps + [ dependency('libcdio_paranoia') ],
 )
-test('Q sub-channel decoding', subq_test)
+test('Q sub-channel decoding', subq_test,
+     args: [ files('fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/raw1.bin'),
+             files('fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/q1.bin') ])
 
 ## The read kept at the -Z repeat limit: the rule in spool.h, which a disc
 ## image reaches only through the shim and AccurateRip not at all.
@@ -203,6 +209,21 @@ drivecaps_test = executable('drivecaps_test',
     dependencies: unit_test_deps,
 )
 test('Drive header lines: speed, C2, accurate stream, recordable medium', drivecaps_test)
+
+## --measure-accurate-stream's comparison, layout, reads and every wording of
+## `Accurate stream measured:`, on a disc of pseudo-random bytes read through
+## a function: aligned, shifted either way, past the search, partly
+## different, silent and periodic, faster than a seek, failed and stopped.
+## An image returns every byte where it was asked for, so no rip of one
+## shows a shifted read; sc_accurate_stream_measured shows the same through
+## the binary, on an image taken for a drive.
+accuratestream_test = executable('accuratestream_test',
+    sources: [ 'accuratestream.c' ],
+    include_directories: [ '../src' ],
+    objects: cyanrip_exe.extract_objects([ 'drive_caps.c' ]),
+    dependencies: unit_test_deps,
+)
+test('Accurate stream measured on synthetic reads', accuratestream_test)
 
 ## Links the diagnostics object to drive it past its own retention cap, which
 ## no rip can reach: an image rip prints ~124 messages against a 20000 cap, so
@@ -587,6 +608,12 @@ test('Interrupted sample freshness', python,
 ## files, the fork point -- is not compared, so CI is not drift.
 test('Dependency map is current', python,
      args: [ files('../tools/gen-dependency-map.py'), '--check' ])
+## The programs a Bash script in tools/ or tests/ runs are read from its
+## commands by Bash's grammar, and what the reader cannot follow stops the
+## generator (US-67: the gather script's tar, sha256sum, xdg-open and date
+## were in no map).
+test('Dependency map reads shell scripts', python,
+     args: [ files('shell_commands.py') ])
 
 ## Argument-surface probe (seam-rules S-9/S-11)
 ## ===========================================
@@ -627,6 +654,12 @@ test('Terms both projects use', python,
 ## two change together (our owner's word of 2026-12-05, US-58).
 test('Owner guide matches the gather script', python,
      args: [ files('owner_guide.py') ])
+## And the script itself, run on a home folder the test builds, with HOME and
+## TMPDIR inside it: a session of each kind, a Disc census among them, then a
+## second run after its mark (US-67). Skipped without Bash 4.4 and GNU
+## coreutils and findutils, as on CI's macOS.
+test('Gather script packs one send file', python,
+     args: [ files('platterpus_gather.py') ])
 
 ## And the table the probe publishes, in the shared docs/seam-commands.md §7,
 ## bounded by its generated-block delimiters so the check never reads prose the
@@ -957,6 +990,9 @@ test('No personal details in new laps or evidence', python,
 ## straight to evidence never pass through a checkout, so their personal-
 ## details check runs where they are fetched: CI's evidence job, 77 elsewhere.
 test('Evidence tool', python, args: [ files('evidence_tool.py') ], timeout: 120)
+## A tool's --help describes every subcommand and option, and only prints
+## (US-66, the docs audit of 2026-12-05, finding 21).
+test('Tools describe their arguments', python, args: [ files('tool_help.py') ])
 test('Evidence readers and fixture copies', python,
      args: [ files('evidence_readers.py') ])
 ## Not meson's 30 s default: it reads every manifest row with no default
@@ -1152,8 +1188,10 @@ rip_scenarios = [
     'failed_reads',
     'lock_tray',
     'drive_state_at_exit',
+    'accurate_stream_measured',
     'refusal_next_steps',
     'open_and_offset_hints',
+    'toc_folder_hint',
     'output_folders',
     'naming_scheme_warning',
     'no_progress',
@@ -1165,6 +1203,7 @@ rip_scenarios = [
     'block_crcs',
     'block_crcs_kept',
     'cover_art_formats',
+    'cover_url_fetched',
     'repeat_limit_keeps_most_agreed',
     'every_read',
     'vendor_settings',
@@ -1200,6 +1239,7 @@ rip_scenarios = [
     'invalid_end_lsn_tears_down',
     'diagnostics_path_refused',
     'musicbrainz_exit_codes',
+    'user_agent_names_this_fork',
     'ripping_errors_name_their_cause',
     'encoder_failure_counted_once',
     'album_loudness_unknown',

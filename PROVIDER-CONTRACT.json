@@ -2,7 +2,7 @@
   "contract": 1,
   "generated_from": {
     "version": "0.9.4-rc3+platterpus.38",
-    "commit": "9ee00c5"
+    "commit": "43349d5"
   },
   "options": [
     {
@@ -109,6 +109,16 @@
       "default": null,
       "path": "other",
       "help": "Measure the drive's cache first (-I to measure without ripping)"
+    },
+    {
+      "long": "--measure-accurate-stream",
+      "short": null,
+      "takes_value": false,
+      "type": "bool",
+      "range": null,
+      "default": null,
+      "path": "other",
+      "help": "Measure accurate stream first, by reading one span from several starts"
     },
     {
       "long": "--consumer",

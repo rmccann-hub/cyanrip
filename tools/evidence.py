@@ -54,8 +54,8 @@ program.
     tools/evidence.py check-tags                # CI: no tag reaches evidence
     tools/evidence.py build --folders LIST --date ISO --manifest-out FILE [--push]
     tools/evidence.py verify-move EVIDENCE_COMMIT REMOVAL_COMMIT
-    tools/evidence.py file STAGING --as docs/rig-NAME [--push]
-    tools/evidence.py file STAGING --as docs/outside-reviews-NAME [--push]
+    tools/evidence.py file STAGING --as docs/rig-NAME --push URL
+    tools/evidence.py file STAGING --as docs/outside-reviews-NAME --push URL
 """
 
 import argparse
@@ -698,13 +698,23 @@ def file_run(store, staging, dest, date=None, push_url=None):
     """HR-2 10a: one new run as one evidence commit on the current tip.
 
     Returns (commit, rows). The rows' last_default_commit is empty: the files
-    were filed straight to evidence."""
+    were filed straight to evidence.
+
+    Refused without push_url, before anything is cloned or written. The
+    commit is built in a temporary clone deleted on return, so unpushed it
+    exists nowhere, and until the docs audit of 2026-12-05 (finding 20) the
+    caller still wrote manifest rows citing it."""
+    if not push_url:
+        raise RuntimeError("file needs --push URL: unpushed, its commit "
+                           "would exist only in a temporary clone deleted on "
+                           "exit, and its rows would cite a commit nobody "
+                           "can fetch; nothing was filed")
     staging = pathlib.Path(staging)
     if run_folder(dest.rstrip("/") + "/x") != dest.rstrip("/"):
         raise RuntimeError(f"{dest} is not an evidence folder path "
                            f"(docs/rig-NAME or docs/outside-reviews-NAME)")
     dest = dest.rstrip("/")
-    url = push_url or remote_url(store.root)
+    url = push_url
     date = date or datetime.datetime.now(datetime.timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     with tempfile.TemporaryDirectory(prefix="evidence-file-") as d:
@@ -733,11 +743,9 @@ def file_run(store, staging, dest, date=None, push_url=None):
                          f"evidence: file {dest}", env=identity_env(date),
                          check=True))
         rows = rows_for_tree(tmp, commit, [dest], commit, "")
-        if push_url:
-            subprocess.run(["git", "-C", str(tmp), "-c", "push.negotiate=false",
-                            "push", push_url,
-                            f"{commit}:refs/heads/{BRANCH}"], check=True,
-                           timeout=NET_TIMEOUT)
+        subprocess.run(["git", "-C", str(tmp), "-c", "push.negotiate=false",
+                        "push", url, f"{commit}:refs/heads/{BRANCH}"],
+                       check=True, timeout=NET_TIMEOUT)
         return commit, rows
 
 
@@ -981,42 +989,101 @@ def check_tags(store):
 
 # --------------------------------------------------------------------------
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=pathlib.Path, default=ROOT)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("where")
-    p.add_argument("paths", nargs="+")
-    p = sub.add_parser("cat")
-    p.add_argument("path")
-    p = sub.add_parser("fetch")
+def parser():
+    """The command line, every subcommand and option described: until the
+    docs audit of 2026-12-05 (finding 21) --help listed the subcommands'
+    names and nothing else."""
+    ap = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"exit status: 0 done; 1 a check failed, or a refusal; 77 a "
+               f"file this clone\nhas not fetched, or 1 for it with "
+               f"{REQUIRED_ENV}=1, as in CI's\nevidence job; 2 a usage error. "
+               f"`run` exits with its command's status, or\n124 after "
+               f"{RUN_TIMEOUT // 60} minutes.\n\n"
+               f"{CACHE_ENV} names the evidence cache (default: "
+               f"cyanrip-evidence.git\nin the git directory), and {URL_ENV} "
+               f"the repository `fetch`\nreads (default: this clone's "
+               f"origin).")
+    ap.add_argument("--root", type=pathlib.Path, default=ROOT,
+                    help="the checkout whose manifest is read (default: the "
+                         "one this tool is in)")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
+    p = sub.add_parser("where", help="say where each path's bytes are held: "
+                       "tree, clone, cache or NOT FETCHED")
+    p.add_argument("paths", nargs="+", metavar="PATH",
+                   help="a file path as the manifest names it")
+    p = sub.add_parser("cat", help="write one file's bytes to stdout, checked "
+                       "against its row when read from git")
+    p.add_argument("path", metavar="PATH",
+                   help="a file path as the manifest names it")
+    p = sub.add_parser("fetch", help="fetch each commit the manifest names, by "
+                       "hash at depth 1, into the evidence cache, never into "
+                       "this clone")
     p.add_argument("--branch", action="store_true",
                    help=f"also fetch the {BRANCH} branch, for reachability")
-    p.add_argument("--url")
-    p = sub.add_parser("run")
-    p.add_argument("--folder", action="append", default=[])
-    p.add_argument("argv", nargs=argparse.REMAINDER)
-    p = sub.add_parser("verify-rows")
-    p.add_argument("--base")
+    p.add_argument("--url", help=f"the repository to fetch from (default: "
+                   f"${URL_ENV}, else this clone's origin)")
+    p = sub.add_parser("run", help="run a command where the run folders' "
+                       "files are present, in an overlay of this checkout for "
+                       "those it lacks")
+    p.add_argument("--folder", action="append", default=[],
+                   help="a run folder the command reads; repeat it for more "
+                        "(default: every run folder)")
+    p.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- CMD",
+                   help="the command and its arguments, after --")
+    p = sub.add_parser("verify-rows", help="CI: check manifest rows against "
+                       "their files, their commits against the "
+                       f"{BRANCH} branch, and the manifest only gaining rows")
+    p.add_argument("--base", help="a default-branch revision: check only the "
+                   "rows added since it, and that its own rows are unchanged "
+                   "(default: every row against its file)")
     p.add_argument("--current", help="the default branch as it stands, for "
                    "HR-2.1 b's check of a removal (default: --base)")
-    sub.add_parser("check-tags")
-    p = sub.add_parser("build")
+    sub.add_parser("check-tags", help=f"CI: fail if a tag points at or reaches "
+                   f"the {BRANCH} branch")
+    p = sub.add_parser("build", help="HR-2 5b-5d: build the move commit for "
+                       "the listed run folders in a temporary clone and write "
+                       "its manifest rows")
     p.add_argument("--folders", required=True, type=pathlib.Path,
                    help="a file naming each folder to move, one a line")
     p.add_argument("--date", required=True,
                    help="the instant round 33's lap 1 fixes (HR-2 5c)")
     p.add_argument("--source", help="what to clone (default: this checkout)")
-    p.add_argument("--manifest-out", required=True, type=pathlib.Path)
-    p.add_argument("--push", metavar="URL")
-    p = sub.add_parser("verify-move")
-    p.add_argument("evidence_commit")
-    p.add_argument("removal_commit")
-    p = sub.add_parser("file")
-    p.add_argument("staging", type=pathlib.Path)
-    p.add_argument("--as", dest="dest", required=True)
-    p.add_argument("--date")
-    p.add_argument("--push", metavar="URL")
+    p.add_argument("--manifest-out", required=True, type=pathlib.Path,
+                   metavar="FILE", help="where to write the commit's rows")
+    p.add_argument("--push", metavar="URL", help=f"push the commit to URL's "
+                   f"{BRANCH} branch (default: build it and push nothing, to "
+                   f"compare its ID, HR-2 5c)")
+    p = sub.add_parser("verify-move", help="HR-2 5d: check a removal commit "
+                       "against the move's evidence commit")
+    p.add_argument("evidence_commit", metavar="EVIDENCE_COMMIT",
+                   help="the move commit, as the manifest's rows name it")
+    p.add_argument("removal_commit", metavar="REMOVAL_COMMIT",
+                   help="the default-branch commit that deletes the moved "
+                        "files")
+    p = sub.add_parser("file", help="HR-2 10a: file a staging folder as one "
+                       f"commit on the {BRANCH} branch's tip, add its rows and "
+                       "copy its README here",
+                       usage="%(prog)s [-h] --as DEST --push URL [--date DATE] "
+                             "STAGING")
+    p.add_argument("staging", type=pathlib.Path, metavar="STAGING",
+                   help="the folder to file, outside this checkout, its "
+                        "README.md written first")
+    p.add_argument("--as", dest="dest", required=True, metavar="DEST",
+                   help="its path on the evidence branch: docs/rig-NAME or "
+                        "docs/outside-reviews-NAME")
+    p.add_argument("--date", help="the commit's author and committer date "
+                   "(default: now, in UTC)")
+    p.add_argument("--push", metavar="URL",
+                   help=f"required: the repository whose {BRANCH} branch the "
+                        f"commit is built on and pushed to; without it "
+                        f"nothing is filed")
+    return ap
+
+
+def main():
+    ap = parser()
     args = ap.parse_args()
 
     try:
@@ -1119,9 +1186,8 @@ def main():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(readme, target)
             print(f"commit {commit}: {len(rows)} file(s) under {args.dest}"
-                  + (f", pushed to {args.push}" if args.push else
-                     ", NOT pushed")
-                  + f"; {len(rows)} row(s) added to {MANIFEST}")
+                  f", pushed to {args.push}; {len(rows)} row(s) added to "
+                  f"{MANIFEST}")
             for r in rows:
                 print(f"  cyanrip@{commit}:{r.path} sha256 {r.sha256}")
             return 0

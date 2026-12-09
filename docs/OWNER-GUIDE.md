@@ -61,24 +61,27 @@ prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP
 (`OPEN-ITEMS.md` HW-5). It always says what the command reads and that it
 writes nothing.
 
-## The tests round 44 still needs
+## Round 44's two tests are in round 45's run
 
-| Test | Disc | Time | By hand |
-|---|---|---|---|
-| Read-speed cap, damaged disc | the damaged disc | 30 minutes to 2 hours | Nothing: it stops its own track 18 rip 60 seconds in |
-| Drive speed | the reference disc | 40 to 60 minutes | Nothing |
-
-The app states its own estimate when a test starts. Platterpus's `main`, for
-their next release, calls the read-speed cap the *read-speed cap*.
+Round 44 closed on 2026-12-07. The two tests it still needed, the read-speed
+cap on the damaged disc and Drive speed, were carried to round 45's Full
+acceptance run on our owner's word of 2026-12-05, *"Carry both to round 45
+(Recommended)"* (`OPEN-ITEMS.md` HW-9; `handshake/STATUS.md`, *Rounds*), so
+neither needs a run of its own.
 
 ## The Full acceptance run, from round 45
 
-Platterpus's `main`, for their next release, folds every test above into one
-Full acceptance run: about 14
-to 23 hours, unattended until it asks for the damaged disc and then for each
-other disc you have (`docs/handshake/full-run-round-45.md`). Start it first
-thing in the day, after the drive has sat idle overnight, and leave it. When it
-ends, run step 6 above once.
+Platterpus's 0.7.134, released 2026-12-07, folds both into one Full acceptance
+run. Its in-app help puts the run at about 16 to 25 hours at this rig's
+recorded speed, 17 to 27 while a newer cyanrip build is being tested, plus the
+time you take to swap discs and the damaged disc's hard tracks. It runs
+unattended until it asks for the damaged disc and then for each other disc you
+have (`docs/handshake/full-run-round-45.md`). Round 45's run is of `.38` with
+their next release, 0.7.135, which also fixes the step that stopped 0.7.134's
+run of 2026-12-08 before the damaged disc (`OPEN-ITEMS.md` US-59). The app
+states its own estimate when a test starts. Start it first thing in the day,
+after the drive has sat idle overnight, and leave it. When it ends, run step 6
+above once.
 
 ## When something goes wrong
 
@@ -103,3 +106,7 @@ What this guide says about Platterpus is read from their release 0.7.133,
   `src/platterpus/evidence_bundle.py:197`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.
+
+What it says of the Full acceptance run's length is read from their release
+0.7.134, `platterpus@4faaa0e1b3b98e02807d7189c6fcb0b409376be2`: their in-app
+help, `src/platterpus/help_content.py:672` to `:676`.

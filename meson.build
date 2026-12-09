@@ -52,6 +52,16 @@ conf.set_quoted('PROJECT_VERSION_STRING', meson.project_version())
 # `0.9.4-rc1` alone, which upstream also answers to.
 conf.set_quoted('PROJECT_FORK_ID', 'platterpus-fork')
 
+# How every request this build makes names its caller, in the User-Agent sent
+# to AccurateRip, AcoustID, the Cover Art Archive and MusicBrainz (US-71):
+# `cyanrip/<version> ( <this fork's repository> )`. Upstream's code named
+# upstream's repository there, beside this fork's `+platterpus.N` version, so
+# each service was told a fork's requests came from upstream. Defined once,
+# here beside the fork's other identity, so the four cannot disagree.
+fork_repository = 'https://github.com/rmccann-hub/cyanrip'
+conf.set_quoted('PROJECT_USER_AGENT', '@0@/@1@ ( @2@ )'.format(
+    meson.project_name(), meson.project_version(), fork_repository))
+
 version_split = meson.project_version().split('.')
 ver_major = version_split[0]
 ver_minor = version_split[1]

@@ -325,3 +325,39 @@ another sector is the inference above, not a measurement. The next rig rips of
 the reference disc settle it: from `.26` the log says when two searches
 disagree (`Pregap source: sub-channel (not signalled by TOC; two searches read
 … and … frames, the first is used)`), and with this change they should not.
+
+## A raw P-W re-read of an undecided sector (2026-12-09, for `.38`)
+
+The search reads formatted Q, READ CD sub-channel selection `010b`. Where it
+narrows the bounds to one sector without deciding it, that sector is now read
+again as raw P-W, `001b`, and its Q taken from bit 6 of each of the 96
+sub-channel bytes (`pregap_search_subq_then_pw()`, `subq_from_pw()`). The
+walk is the search's own, moved into `pregap_walk()` with its retries and its
+200-retry pass, from the search's bounds, so the read form is the one
+difference. A raw frame is never re-encoded to BCD: it is the disc's bits.
+
+**What it keeps.** No raw read is sent for any other outcome, and the answer,
+source and record are then the search's exactly: 200,000 random simulated
+drives gave the same answer, source, every stats field, read count and order
+of sectors asked from HEAD's search and this one, run in the session and not
+committed; `tests/subq.c` pins named cases. Where the raw reads decide, the
+simulated disc's pregap was the answer in every case.
+
+**What it settles, and what it cannot.** On the rig's BDR-209D the reads of
+2026-11-09 give LSN 145567 as 145566's frame in formatted Q and as its own,
+failing its CRC, in raw P-W, so there it is expected to print `left it
+undecided`. `tests/subq.c` runs the search on those reads and gets that. It
+decides on a drive whose formatted Q stands another sector's frame in for a
+damaged one and whose raw P-W reads that sector clean. Neither has run on a
+drive. macOS has no raw form written: its IOKit path is unchanged.
+
+**Where the log says so.** First as a clause on `Pregap search:` and on its
+`Pregap searches:` row; moved the same day, before it shipped, to a line of
+its own, because Platterpus reads that value whole with only its two clauses
+optional (platterpus@b52884f9:src/platterpus/pregap_search.py:57-66), and ends
+its reading of `Pregap searches:` at any line not naming a track
+(platterpus@b52884f9:src/platterpus/parsers/cyanrip_log.py:4285-4295). Both
+lines read as before. The track block's `Pregap re-read:` line, directly below
+`Pregap search:`, gives the raw reads and their outcome, and a pregap they
+decided says so on `Pregap source:`. A track not ripped has no block, so its
+record says nothing of the re-read.

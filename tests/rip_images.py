@@ -2110,6 +2110,70 @@ def sc_art():
                 fail(f"art: {f}.flac picture type {ptype!r}")
 
 
+def rip_with_url_cover(name):
+    """Rip basic.cue with -C naming its front cover by an http:// URL on a
+    loopback server of this file's own, which answers every GET with
+    tests/fixtures/art.png as image/png and keeps each request's User-Agent
+    headers. Returns (exit, output, the headers per request, out folder).
+    No proxy is used for the loopback, whatever the environment sets."""
+    import http.server
+    import threading
+    art = (FIX / "art.png").read_bytes()
+    heard = []
+
+    class Cover(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            heard.append(self.headers.get_all("User-Agent") or [])
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(art)))
+            self.end_headers()
+            self.wfile.write(art)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Cover)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    out = WORK / f"out_{name}"
+    shutil.rmtree(out, ignore_errors=True)
+    try:
+        ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                       "-C", f"Front=http://127.0.0.1:{server.server_address[1]}/front.png",
+                       "-o", "flac", "-D", out, "-F", "{track}", "-L", "log",
+                       env=dict(os.environ, no_proxy="*", NO_PROXY="*"))
+    finally:
+        server.shutdown()
+        server.server_close()
+    if ec != 0:
+        # A sanitizer's report is in it, for the Sanitizer sweep to find
+        print(log)
+    return ec, log, heard, out
+
+
+def sc_cover_url_fetched():
+    """A COVER -C NAMES BY URL IS FETCHED, SAVED, AND ITS URL FREED.
+
+    No scenario had fetched one: sc_art's cover is a file. fetch_image()
+    put the URL libcurl ended at in the art's source_url over the one the
+    art was fetched by, main()'s copy of -C's, without freeing it, so every
+    such rip leaked that URL at exit: 33 bytes when measured, which LeakSanitizer
+    reports and the Sanitizer sweep's build aborts on (exit -6). Upstream's
+    coverart.c has the same line. Only a sanitizer build sees the leak; in
+    any build the rip exits 0, asks once, and saves the server's bytes.
+    """
+    ec, log, heard, out = rip_with_url_cover("cover_url")
+    saved = (out / "Front.png").read_bytes() if (out / "Front.png").exists() else None
+    if len(heard) != 1:
+        fail(f"cover_url_fetched: the server was asked {len(heard)} times, want 1")
+    if ec != 0 or saved != (FIX / "art.png").read_bytes():
+        fail(f"cover_url_fetched: exit {ec}; Front.png "
+             f"{'missing' if saved is None else f'is {len(saved)} bytes'}, "
+             f"want the served {len((FIX / 'art.png').read_bytes())} at exit 0")
+    else:
+        note("cover_url_fetched: one fetch, the served bytes saved, exit 0")
+
+
 def art_hashes(path):
     """A cover's packet hash, extradata size and extradata hash, in that
     order: what a copy of it must keep."""
@@ -10190,6 +10254,112 @@ def sc_open_and_offset_hints():
              f"gate then {hint!r} at 64")
 
 
+TOC_HINT = re.compile(r"libcdio opens the files a \.toc names relative to the "
+                      r"current folder, not the \.toc's own: change to (.+), "
+                      r"then run cyanrip again with -d (.+)\.")
+
+
+def sc_toc_folder_hint():
+    """A .TOC OPENED FROM ANOTHER FOLDER NAMES THE NEXT STEP (US-62, FINDING 13).
+
+    libcdio's cdrdao driver opens the files a .toc names relative to the
+    current folder (docs/KNOWN-ISSUES.md), so a .toc named from another
+    folder is refused, and the refusal gave no hint. After the refusal and
+    its F1 cause, both unchanged and in their order, a .toc that open(2)
+    opens, outside the current folder, gets the next step on the next line,
+    as the drive's set-up refusals of sc_refusal_next_steps() do. Held:
+      * from another folder, by an absolute path and by a relative one: the
+        three lines whole and in order, exit 74; and the step, followed as
+        written, rips -I from the folder it names at exit 0;
+      * from its own folder, a .toc that opens: no step;
+      * from its own folder, a .toc whose file is missing, named both bare
+        and by its absolute path: refused, and no step, the folders being
+        compared as folders and not as text;
+      * from another folder, a file that is not a .toc, and a .toc that
+        does not exist: no step, since neither is the case it names.
+    """
+    away = WORK / "toc_elsewhere"
+    away.mkdir(exist_ok=True)
+    toc = (WORK / "cdtext.toc").read_text(encoding="utf-8")
+    if toc.count('"cdtext.bin"') < 1:
+        fail("toc_folder_hint: cdtext.toc no longer names cdtext.bin, so "
+             "gone.toc names nothing missing")
+        return
+    (WORK / "gone.toc").write_text(toc.replace('"cdtext.bin"', '"gone.bin"'),
+                                   encoding="utf-8")
+    (WORK / "toc_hint_plain.txt").write_text("not a disc image\n", encoding="utf-8")
+    base = ("-I", "-N", "-A", "-U", "-s", "0")
+
+    def lines_of(path, cwd):
+        ec, out = crip("-d", path, *base, cwd=cwd)
+        return ec, out.splitlines()
+
+    def refused(ec, lines, path):
+        """The refusal's index, once it is the run's with F1's cause after it"""
+        at = [i for i, ln in enumerate(lines) if ln == f"Unable to open device: {path}"]
+        cause = (f"open(2) of {path}: succeeded, so the refusal is libcdio's "
+                 f"(any lines above are its own)")
+        if ec != 74 or len(at) != 1 or lines[at[0] + 1:at[0] + 2] != [cause]:
+            fail(f"toc_folder_hint: {path} exits {ec} with "
+                 f"{lines[at[0]:at[0] + 2] if at else lines[-3:]!r}, want the "
+                 f"refusal then {cause!r} at 74")
+            return None
+        return at[0]
+
+    for n, (path, folder) in enumerate(((WORK / "cdtext.toc", str(WORK)),
+                                        (Path("..") / "cdtext.toc", ".."))):
+        ec, lines = lines_of(path, away)
+        if n == 0 and ec == 0:
+            unprobed("toc_folder_hint: the libcdio running opened a .toc from "
+                     "another folder, so the step for when it cannot is not "
+                     "reached")
+            return
+        at = refused(ec, lines, path)
+        if at is None:
+            continue
+        step = (f"libcdio opens the files a .toc names relative to the current "
+                f"folder, not the .toc's own: change to {folder}, then run "
+                f"cyanrip again with -d cdtext.toc.")
+        if lines[at + 2:at + 3] != [step]:
+            fail(f"toc_folder_hint: {path} from another folder: after the "
+                 f"refusal and its cause {lines[at + 2:at + 3]!r}, want {step!r}")
+            continue
+        # The step as written: its folder, from where the run was, and its -d
+        m = TOC_HINT.fullmatch(lines[at + 2])
+        ec2, out2 = crip("-d", m.group(2), *base, cwd=away / m.group(1))
+        if ec2 != 0:
+            fail(f"toc_folder_hint: the step from {path}, followed, exits {ec2}: "
+                 f"{out2.splitlines()[-3:]!r}")
+        else:
+            note(f"toc_folder_hint: {path} from another folder names its step, "
+                 f"and the step rips -I at exit 0")
+
+    # (path, folder run from, why no step, the open(2) line wanted or None
+    # for a run that opens the image)
+    missing = WORK / "no_such.toc"
+    for path, cwd, why, cause in (
+            (Path("cdtext.toc"), WORK, "a .toc that opens, from its own folder",
+             None),
+            (Path("gone.toc"), WORK, "a .toc missing its file, from its own folder",
+             "succeeded"),
+            (WORK / "gone.toc", WORK, "the same by its absolute path", "succeeded"),
+            (WORK / "toc_hint_plain.txt", away, "a file that is not a .toc",
+             "succeeded"),
+            (missing, away, "a .toc that does not exist",
+             f"open(2) of {missing}: {os.strerror(errno.ENOENT)}")):
+        ec, lines = lines_of(path, cwd)
+        steps = [ln for ln in lines if TOC_HINT.fullmatch(ln)]
+        if steps:
+            fail(f"toc_folder_hint: {why} ({path}) printed {steps!r}")
+        elif cause is None:
+            if ec != 0:
+                fail(f"toc_folder_hint: {why} exits {ec}, so no open was tested")
+        elif cause == "succeeded":
+            refused(ec, lines, path)
+        elif ec != 74 or cause not in lines:
+            fail(f"toc_folder_hint: {why} exits {ec} without {cause!r}")
+
+
 def sc_read_c2():
     """--READ-C2 READS EACH SECTOR WITH ITS C2 POINTERS, AND THE AUDIO IS UNCHANGED.
 
@@ -10596,6 +10766,133 @@ def sc_drive_state_at_exit():
     if len(at) != 1 or not lines[at[0] - 1].startswith("Read stalls:"):
         fail(f"drive_state_at_exit: a rip's Disc stop: does not follow Read stalls: "
              f"{lines[at[0] - 1:at[0] + 1] if at else lines[-6:]!r}")
+
+
+def sc_accurate_stream_measured():
+    """--MEASURE-ACCURATE-STREAM: ITS LINE ON AN IMAGE, AND ITS READS ON AN IMAGE TAKEN FOR A DRIVE.
+
+    Platterpus's ask P3, for .38. A drive's answer is the rig's to give; what
+    this holds through the binary:
+      * without the flag, no `Accurate stream measured:` line;
+      * an image: `not measured: a disc image has no drive to measure`,
+        straight under `Accurate stream:`, which stays as it was and is the
+        only line `^Accurate stream:` matches, as Platterpus's readers
+        anchor it (platterpus@b52884f9:src/platterpus/parsers/
+        cyanrip_log.py:257, drive_declarations.py:59-60);
+    and, with tests/imagecap.c taking the image for a drive and returning
+    its audio reads as a drive would:
+      * basic.cue, whose tracks are 300 sectors: no track has room;
+      * a 1400-sector track of noise, read at memory speed: every re-read
+        faster than a seek, so none compared, and the five reads made where
+        the line says, one sector apart;
+      * each read slowed past 6 ms: all four lined up;
+      * the third and fifth read shifted 3 samples later and 12 earlier:
+        two lined up, and each shift named;
+      * a read of the span, and one of the sectors read past it, failing:
+        libcdio's words and the read's place;
+      * the flag not given: none of those reads made.
+    """
+    def lines(text):
+        return [ln for ln in text.splitlines() if ln.startswith("Accurate stream")]
+
+    ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "-P", "0")
+    if ec != 0 or lines(text) != ["Accurate stream: unknown (image)"]:
+        fail(f"accurate_stream_measured: without the flag, exit {ec} and {lines(text)!r}")
+    ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U", "-P", "0",
+                    "--measure-accurate-stream")
+    want = ["Accurate stream: unknown (image)",
+            "Accurate stream measured: not measured: a disc image has no drive to measure"]
+    if ec != 0 or lines(text) != want:
+        fail(f"accurate_stream_measured: an image, exit {ec} and {lines(text)!r}, "
+             f"want {want!r}")
+    at = text.splitlines().index(want[0]) if want[0] in text.splitlines() else -1
+    if at < 0 or text.splitlines()[at + 1] != want[1]:
+        fail("accurate_stream_measured: the measured line is not straight under "
+             "`Accurate stream:`")
+    if len(re.findall(r"^Accurate stream:", text, re.M)) != 1:
+        fail("accurate_stream_measured: `^Accurate stream:` matches the measured line too, "
+             "so a reader anchored on it reads two values")
+
+    needs_preload_shim("accurate_stream_measured")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"accurate_stream_measured: the image shim was not built or not passed ({cap!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+
+    # Noise, so no shift but the true one lines up: 1400 sectors, one track
+    sectors = 1400
+    noise = b"".join(hashlib.sha256(i.to_bytes(4, "little")).digest()
+                     for i in range(sectors * 2352 // 32))
+    (WORK / "noise.bin").write_bytes(noise)
+    (WORK / "noise.cue").write_text('FILE "noise.bin" BINARY\n  TRACK 01 AUDIO\n'
+                                    '    INDEX 01 00:00:00\n', encoding="utf-8")
+
+    def as_drive(tag, cue, more=None, flag=True):
+        out = WORK / f"stream_{tag}.reads"
+        out.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=cap, CRIP_IMAGE_AS_DRIVE="1",
+                   CRIP_IMAGE_READ_OUT=str(out), ASAN_OPTIONS=asan, **(more or {}))
+        args = ["-d", WORK / cue, "-I", "-N", "-A", "-U", "-s", "0"]
+        ec, text = crip(*args, *(["--measure-accurate-stream"] if flag else []), env=env)
+        measured = [ln for ln in lines(text) if ln.startswith("Accurate stream measured:")]
+        reads = out.read_text(encoding="ascii").split("\n")[:-1] if out.exists() else []
+        if ec != 0:
+            fail(f"accurate_stream_measured: {tag}: exited {ec}")
+        return measured, reads
+
+    got, _ = as_drive("no_room", "basic.cue")
+    want = ["Accurate stream measured: not measured: the reads need an audio track of "
+            "1229 sectors or more, and the disc has none"]
+    if got != want:
+        fail(f"accurate_stream_measured: no room: {got!r}, want {want!r}")
+
+    got, _ = as_drive("cached", "noise.cue")
+    m = re.fullmatch(r"Accurate stream measured: not measured: all 4 re-reads took under "
+                     r"6 ms, faster than a seek, so came from the drive's cache \(5 reads of "
+                     r"25 sectors, starting 0 to 4 sectors before LSN (\d+), each after "
+                     r"reading 1200 sectors from LSN (\d+)\)", got[0] if len(got) == 1 else "")
+    if not m:
+        fail(f"accurate_stream_measured: reads at memory speed: {got!r}")
+        return
+    span, flush = int(m.group(1)), int(m.group(2))
+    if flush != span + 25 or span - 4 < 0 or flush + 1200 > sectors:
+        fail(f"accurate_stream_measured: the reads at LSN {span}, past them from {flush}, "
+             f"do not lie inside the {sectors}-sector track")
+    tail = (f" (5 reads of 25 sectors, starting 0 to 4 sectors before LSN {span}, "
+            f"each after reading 1200 sectors from LSN {flush})")
+    window = {"CRIP_IMAGE_READ_FROM": str(span - 4), "CRIP_IMAGE_READ_TO": str(span)}
+    _, reads = as_drive("where", "noise.cue", window)
+    want = [f"lsn={span - k} sectors=25 shift=0" for k in range(5)]
+    if reads != want:
+        fail(f"accurate_stream_measured: the reads of the span were {reads!r}, want {want!r}")
+
+    slow = dict(window, CRIP_IMAGE_READ_DELAY_US="8000")
+    got, _ = as_drive("aligned", "noise.cue", slow)
+    want = ["Accurate stream measured: 4 of 4 re-reads lined up byte for byte with the "
+            "first read" + tail]
+    if got != want:
+        fail(f"accurate_stream_measured: aligned: {got!r}, want {want!r}")
+
+    got, reads = as_drive("drifts", "noise.cue", dict(slow, CRIP_IMAGE_READ_SHIFTS="0,0,3,0,-12"))
+    want = ["Accurate stream measured: 2 of 4 re-reads lined up byte for byte with the "
+            "first read; 1 started 3 samples later, 1 started 12 samples earlier" + tail]
+    if got != want or [r.split()[-1] for r in reads] != ["shift=0", "shift=0", "shift=3",
+                                                          "shift=0", "shift=-12"]:
+        fail(f"accurate_stream_measured: a drive that drifts: {got!r} from {reads!r}, "
+             f"want {want!r}")
+
+    for tag, lsn in (("span_fails", span - 2), ("past_fails", flush)):
+        got, _ = as_drive(tag, "noise.cue", dict(slow, CRIP_IMAGE_READ_FAIL_LSN=str(lsn)))
+        want = [f'Accurate stream measured: not measured: libcdio returned "driver I/O '
+                f'error" reading 25 sectors at LSN {lsn}']
+        if got != want:
+            fail(f"accurate_stream_measured: {tag}: {got!r}, want {want!r}")
+
+    got, reads = as_drive("no_flag", "noise.cue", slow, flag=False)
+    if got or reads:
+        fail(f"accurate_stream_measured: without the flag, {got!r}, and the span read "
+             f"{len(reads)} times")
 
 
 def sc_refusal_next_steps():
@@ -13037,6 +13334,110 @@ def sc_musicbrainz_exit_codes():
                  f"{made}")
 
 
+def sc_user_agent_names_this_fork():
+    """EVERY SERVICE IS TOLD THIS FORK'S REPOSITORY IN THE USER-AGENT (US-71).
+
+    Upstream's code sent `cyanrip/<version> ( https://github.com/cyanreg/cyanrip )`
+    to AccurateRip, AcoustID, the Cover Art Archive and MusicBrainz:
+    upstream's address beside this fork's `+platterpus.N` version. Each now
+    sends meson.build's PROJECT_USER_AGENT. The version wanted is
+    meson.build's, and the address is written here, not read from the build.
+    Each is caught where it can be:
+
+      * the Cover Art Archive's, on the wire. One function fetches the
+        Archive's covers and -C's URLs (coverart.c, fetch_image()), so -C
+        names a URL on rip_with_url_cover()'s loopback server, which keeps
+        each User-Agent header libcurl sent and serves the fixture's cover;
+      * AccurateRip's, as libcurl is given it, by tests/fakear.c, which
+        answers the lookup and writes each beside the URL it went with;
+      * MusicBrainz's, as libmusicbrainz5 is given it, by tests/fakemb.c,
+        which answers the query `notfound`, and -a lets the rip go on;
+      * AcoustID's, in the source only, and UNPROBED at run time: a
+        submission needs a build with libchromaprint, which CI's builds do
+        not have, and a disc AccurateRip knows, with MusicBrainz's recording
+        IDs. So every CURLOPT_USERAGENT and mb5_query_new() in src/'s code
+        must take PROJECT_USER_AGENT, the name the three above were caught
+        sending through.
+    """
+    fork = "https://github.com/rmccann-hub/cyanrip"
+    m = re.search(r"^\s*version:\s*'([^']+)'",
+                  (ROOT / "meson.build").read_text(encoding="utf-8"), re.M)
+    if not m:
+        fail("user_agent_names_this_fork: no version in meson.build")
+        return
+    want = f"cyanrip/{m.group(1)} ( {fork} )"
+
+    # The source: every call that gives a service its User-Agent, in code,
+    # comments and literals emptied, so a literal argument reads as ""
+    sites = []
+    for path in sorted((ROOT / "src").glob("*.c")):
+        code = _strip_c_comments(path.read_text(encoding="utf-8", errors="replace"))
+        for c in re.finditer(r"\bCURLOPT_USERAGENT\s*,\s*([^)]*)\)"
+                             r"|\bmb5_query_new\s*\(\s*([^,)]*)", code):
+            sites.append((path.name, (c.group(1) or c.group(2)).strip()))
+    if len(sites) < 4 or "acoustid.c" not in {f for f, _ in sites}:
+        fail(f"user_agent_names_this_fork: found {sites} in src/, want at "
+             f"least the four services' calls, AcoustID's among them -- the "
+             f"scan is broken, not the code")
+    for f, arg in sites:
+        if arg != "PROJECT_USER_AGENT":
+            fail(f"user_agent_names_this_fork: src/{f} gives a User-Agent of "
+                 f"{arg!r}, not PROJECT_USER_AGENT")
+    unprobed("user_agent_names_this_fork: AcoustID's User-Agent at run time, "
+             "which needs libchromaprint and a disc AccurateRip knows; its "
+             "call is held to PROJECT_USER_AGENT in the source only")
+
+    # The Cover Art Archive's fetch, on the wire
+    ec, _, heard, out = rip_with_url_cover("user_agent_cover")
+    if heard != [[want]]:
+        fail(f"user_agent_names_this_fork: the cover's fetch sent User-Agent "
+             f"{heard!r}, want [[{want!r}]] (exit {ec})")
+    elif ec != 0 or not (out / "Front.png").exists():
+        fail(f"user_agent_names_this_fork: the rip with a fetched cover exited "
+             f"{ec}, saving {sorted(p.name for p in out.iterdir()) if out.exists() else []}")
+    else:
+        note(f"user_agent_names_this_fork: the cover's fetch sent {want!r}")
+
+    # AccurateRip's and MusicBrainz's, as their libraries are given them
+    if os.environ.get("CYANRIP_PRELOAD_SHIMS") == "0":
+        unprobed("user_agent_names_this_fork: AccurateRip's and MusicBrainz's "
+                 "User-Agent, caught by LD_PRELOAD shims, which this "
+                 "platform's loader does not honour")
+        return
+    ar, mb = (os.environ.get("CYANRIP_FAKEAR_SHIM"),
+              os.environ.get("CYANRIP_FAKEMB_SHIM"))
+    if not ar or not Path(ar).exists() or not mb or not Path(mb).exists():
+        fail(f"user_agent_names_this_fork: the shims were not built or not "
+             f"passed ({ar!r}, {mb!r})")
+        return
+    ar_out, mb_out = WORK / "user_agent.ar", WORK / "user_agent.mb"
+    out = WORK / "out_user_agent_lookups"
+    env = dict(os.environ, LD_PRELOAD=f"{ar}:{mb}", CRIP_FAKEAR_UA=str(ar_out),
+               CRIP_FAKEMB="notfound", CRIP_FAKEMB_UA=str(mb_out),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, log = crip("-d", WORK / "basic.cue", "-a", "album=Kept", "-U", "-s", "0",
+                   "-o", "flac", "-D", out, "-F", "{track}", "-L", "log", env=env)
+    sent = [ln.split("\t") for ln in
+            (ar_out.read_text(encoding="utf-8").splitlines() if ar_out.exists() else [])]
+    if (not sent or any(len(s) != 2 for s in sent)
+            or any(not s[0].startswith("https://www.accuraterip.com/") for s in sent)):
+        fail(f"user_agent_names_this_fork: the shim kept {sent!r}, want each "
+             f"User-Agent beside an AccurateRip URL (exit {ec})")
+    elif any(s[1] != want for s in sent):
+        fail(f"user_agent_names_this_fork: AccurateRip was sent "
+             f"{sorted({s[1] for s in sent})!r}, want {want!r}")
+    else:
+        note(f"user_agent_names_this_fork: {len(sent)} AccurateRip lookup(s) "
+             f"sent {want!r}")
+    given = mb_out.read_text(encoding="utf-8").splitlines() if mb_out.exists() else []
+    if given != [want]:
+        fail(f"user_agent_names_this_fork: MusicBrainz was given {given!r}, "
+             f"want [{want!r}] (exit {ec})")
+    else:
+        note(f"user_agent_names_this_fork: MusicBrainz was given {want!r}")
+
+
 def sc_ripping_errors_name_their_cause():
     """`Ripping errors:` names the part of its count each error belongs to.
 
@@ -13096,7 +13497,7 @@ def sc_encoder_failure_counted_once():
     round 43 lap 1 S9's wording. -K turns ReplayGain off, so each track is
     encoded as it is read, and a write that fails stops the read. `.35`
     counted it twice, a track not finished and an encoder failure, and its
-    footer read, as docs/KNOWN-ISSUES.md records:
+    footer read, as docs/history/KNOWN-ISSUES-2026-12-05.md records:
 
         Ripping errors: 2
         Encoder errors: not applicable; no whole track was encoded
@@ -13106,7 +13507,7 @@ def sc_encoder_failure_counted_once():
     partial track's failure too; `Partial files:` is unchanged.
 
     The write fails as in sc_encode_failure_reaches_the_log(): a file-size
-    limit, SIGXFSZ ignored. Here 64 KiB, as KNOWN-ISSUES measured, over two
+    limit, SIGXFSZ ignored. Here 64 KiB, as that entry measured, over two
     20-second tracks of noise, which FLAC cannot shrink, so the limit is
     reached in the first half second of track 1 and the read is far from its
     end when the encoder fails. One file on disk is the limit's length, and
