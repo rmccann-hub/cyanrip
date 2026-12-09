@@ -957,6 +957,9 @@ test('No personal details in new laps or evidence', python,
 ## straight to evidence never pass through a checkout, so their personal-
 ## details check runs where they are fetched: CI's evidence job, 77 elsewhere.
 test('Evidence tool', python, args: [ files('evidence_tool.py') ], timeout: 120)
+## A tool's --help describes every subcommand and option, and only prints
+## (US-66, the docs audit of 2026-12-05, finding 21).
+test('Tools describe their arguments', python, args: [ files('tool_help.py') ])
 test('Evidence readers and fixture copies', python,
      args: [ files('evidence_readers.py') ])
 ## Not meson's 30 s default: it reads every manifest row with no default
