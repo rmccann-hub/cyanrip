@@ -1601,12 +1601,11 @@
       "bom-ref": "svc:github.com",
       "name": "GitHub repositories, named and never fetched",
       "endpoints": [
-        "https://github.com/cyanreg/cyanrip",
         "https://github.com/rmccann-hub/cyanrip"
       ],
       "authenticated": false,
       "x-trust-boundary": true,
-      "description": "this fork's, --help's address of the README (US-63); and upstream's, inside the User-Agent sent to the four services above (US-71)",
+      "description": "this fork's, named twice: --help's address of the README (US-63), and meson.build's, inside the User-Agent sent to the four services above (US-71)",
       "properties": [
         {
           "name": "cyanrip-fork:fetched-by-cyanrip",
@@ -1618,23 +1617,11 @@
         },
         {
           "name": "cyanrip-fork:named-in",
-          "value": "src/accurip.c"
-        },
-        {
-          "name": "cyanrip-fork:named-in",
-          "value": "src/acoustid.c"
-        },
-        {
-          "name": "cyanrip-fork:named-in",
-          "value": "src/coverart.c"
+          "value": "meson.build"
         },
         {
           "name": "cyanrip-fork:named-in",
           "value": "src/cyanrip_main.c"
-        },
-        {
-          "name": "cyanrip-fork:named-in",
-          "value": "src/musicbrainz.c"
         }
       ]
     },
@@ -1759,5 +1746,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:b6f21498-ca6a-5437-a4ec-4ec36438fc48"
+  "serialNumber": "urn:uuid:0faf2bd8-6d39-5d6c-ad2f-76d2ec3a74b3"
 }
