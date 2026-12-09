@@ -110,7 +110,11 @@ BANNER = re.compile(r"cyanrip (\S+) \(platterpus-fork-g([0-9a-f]{7,40})\)")
 VERDICT_FILES = ("report.json", "transcript.txt")
 
 # Extensions filed in full. Everything else is recorded by hash and named.
-TEXT_SUFFIXES = (".log", ".cue", ".txt", ".toc", ".md")
+# `.jsonl` since 2026-12-09 (US-60): the drive-speed history is one, under
+# `app/` in a send file from tools/platterpus-gather.sh and under
+# `session/artifacts/` in a bundle. Until then it was named as not filed, so
+# each filing from the census of 2026-12-04 on renamed it `.jsonl.txt` by hand.
+TEXT_SUFFIXES = (".log", ".cue", ".txt", ".toc", ".md", ".jsonl")
 
 # CYANRIP'S OWN --diagnostics RECORDS ARE FILED, whatever their name or folder.
 # Until 2026-11-11 a record was a .json, so it was named as not filed and

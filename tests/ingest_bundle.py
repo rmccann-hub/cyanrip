@@ -184,6 +184,35 @@ def test_cyanrip_records_are_filed_and_other_json_is_named():
         check(f"(not filed) {name}" in sums, f"{name} must be NAMED as not filed")
 
 
+def test_a_jsonl_member_is_filed_in_full():
+    """US-60: the drive-speed history is a .jsonl, and was named as not filed.
+
+    A bundle carried it under session/artifacts/ and the ingest named it as
+    not filed, so the owner's copy of it was renamed `.jsonl.txt` by hand to
+    be filed at all. It is filed byte for byte now, and listed with its hash
+    as filed; a .json that is not a cyanrip record beside it is still only
+    named."""
+    history = (b'{"at": "2026-12-05T15:36:38Z", "drive_kbps": 2469}\n'
+               b'{"at": "2026-12-05T15:41:38Z", "drive_kbps": 2469}\n')
+    name = "session/artifacts/03platterpus/drive-speed-history.jsonl"
+    files = {"album/x/x.log": RIP,
+             "extra/report.json": json.dumps({"ok": True}).encode(),
+             name: history,
+             "SETTINGS.json": json.dumps({"ripper": "cyanrip"}).encode()}
+    d = pathlib.Path(tempfile.mkdtemp()) / "rig"
+    rc, out = run(make(files), "--into", str(d))
+    check(rc == 0, f"a passing bundle must file: {out[-400:]}")
+    check((d / name).is_file() and (d / name).read_bytes() == history,
+          f"{name} must be filed byte-exact")
+    sums = (d / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    want = f"{hashlib.sha256(history).hexdigest()}  {name}"
+    check(want in sums, f"{name} must be listed as filed, with its hash: {sums}")
+    check(not any(l.endswith(f"(not filed) {name}") for l in sums),
+          f"{name} must not be named as not filed: {sums}")
+    check("(not filed) SETTINGS.json" in "\n".join(sums),
+          f"a .json that is not a record is still only named: {sums}")
+
+
 def test_a_name_outside_into_is_refused_and_nothing_filed():
     """Review C 1.7: every filed name lands under --into. One that resolves
     outside it, by ".." or by being absolute, stops the tool with 3 before
