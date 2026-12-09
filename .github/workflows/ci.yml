@@ -31,6 +31,9 @@ on:
   # the default branch, so its run saves where they can all read it.
   schedule:
     - cron: '17 9 * * *'
+    # Weekly, Sundays 06:43 UTC, for the macos job alone (and mingw, which
+    # runs on every schedule): macOS runs off the pull-request path, below.
+    - cron: '43 6 * * 0'
 
 # Read-only unless a job says otherwise, and only the two upload jobs below do.
 permissions:
@@ -290,8 +293,17 @@ jobs:
               -print_final_stats=1 "corpus/$h"
           done
 
+  # Off the pull-request path since our owner's word of 2026-12-09 ("do
+  # recomended", option 1 of three): on 2026-12-09 GitHub acquired no
+  # macos-26 runner for PR #181's head from 14:03 to 23:04 UTC, thirteen tries
+  # each cancelled at 15 minutes, while every other job was green, and no user
+  # of this fork builds it on macOS (Platterpus is Linux only). It runs on
+  # each push to platterpus-fork, weekly and by hand, and a release is
+  # published only after it passed on the release's sources (the handshake
+  # README's *Cutting a release*), so a macOS break is still caught before
+  # anything ships, without holding a merge or a lap.
   macos:
-    if: github.event_name != 'release' && github.event_name != 'schedule'
+    if: github.event_name != 'release' && github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '43 6 * * 0')
     runs-on: macos-26
     timeout-minutes: 60
     steps:
