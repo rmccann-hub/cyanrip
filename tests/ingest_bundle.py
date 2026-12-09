@@ -789,6 +789,118 @@ def test_an_opened_archives_names_stay_in_its_folder():
           "and nothing may be filed")
 
 
+GATHER = HERE.parent / "tools" / "platterpus-gather.sh"
+
+
+def test_a_send_file_the_gather_script_packs_is_filed_whole():
+    """US-60 against the producer itself, not a copy of its format.
+
+    tools/platterpus-gather.sh is run, as the owner runs it, on a home
+    folder built here: two test sessions, one with a bundle and one without
+    (a Disc census makes none), a rip bundle, the app log, a rotated one and
+    the drive-speed history. The ingest must file the one file it packs:
+    every file the script hashed matches its SHA256SUMS, each bundle inside
+    is opened and checked against its own MANIFEST.txt, and every file in
+    the send file and in each bundle is filed or named, under its own name.
+    The counts are read from the send file and the bundles, not from the
+    ingest's output."""
+    if not sys.platform.startswith("linux"):
+        print("UNPROBED: the gather script was not run: it needs GNU date, "
+              "cp and find, so only a Linux host runs it here")
+        return
+    import datetime
+    home = pathlib.Path(tempfile.mkdtemp())
+    data, rig = home / ".local/share/platterpus", home / "platterpus-rig"
+    now = datetime.datetime.now(datetime.timezone.utc)
+    stamps = [(now - datetime.timedelta(minutes=m)).strftime("%Y%m%dt%H%M%Sz")
+              for m in (3, 2, 1)]
+    (data / "bundles").mkdir(parents=True)
+    app = {"log.txt": b"2026-12-05 16:04:27 SEND THIS ONE FILE\n",
+           "log.txt.1": b"2026-12-04 20:06:00 an older log\n",
+           "drive-speed-history.jsonl": b'{"drive_kbps": 2469}\n'}
+    for name, body in app.items():
+        (data / name).write_bytes(body)
+    bundle = {"album/x/x.log": BANNER19 + b"Rip completed:  yes (1 of 1 tracks)\n",
+              "session/run/report.json": json.dumps({"ok": True}).encode(),
+              "session/transcript.txt": b"[  ok  ] L1  log hello\n"}
+    bundle["MANIFEST.txt"] = manifest_for(bundle)
+    tested = rig / f"platterpustestsession{stamps[0]}"
+    tested.mkdir(parents=True)
+    (tested / f"platterpusbundle{stamps[0]}.tar.gz").write_bytes(
+        make(bundle).read_bytes())
+    census = rig / f"platterpustestsession{stamps[1]}"
+    (census / "session/run").mkdir(parents=True)
+    (census / "session/run/report.json").write_bytes(b'{"ok": true}')
+    (census / "session/transcript.txt").write_bytes(b"[  ok  ] L1  census\n")
+    (census / "shot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    rip = {"rip/y.log": BANNER19 + b"Rip completed:  yes (2 of 2 tracks)\n"}
+    (data / "bundles" / f"platterpusbundle{stamps[2]}.tar.gz").write_bytes(
+        make(rip).read_bytes())
+    stub = home / "bin" / "xdg-open"  # so the script opens no window
+    stub.parent.mkdir()
+    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.chmod(0o755)
+    env = dict(os.environ, HOME=str(home), TMPDIR=str(home),
+               PATH=f"{stub.parent}{os.pathsep}{os.environ.get('PATH', '')}")
+    r = subprocess.run(["bash", str(GATHER)], capture_output=True, text=True,
+                       env=env, timeout=120, encoding="utf-8")
+    sent = [l.split(": ", 1)[1] for l in r.stdout.splitlines()
+            if l.startswith("UPLOAD THIS ONE FILE: ")]
+    check(r.returncode == 0 and len(sent) == 1,
+          f"the gather script must pack one file: {r.returncode} "
+          f"{r.stdout[-600:]} {r.stderr[-600:]}")
+    if len(sent) != 1:
+        return
+    send = pathlib.Path(sent[0])
+    top = send.name[:-len(".tar.gz")]
+    with tarfile.open(send) as tf:
+        outer = {m.name: tf.extractfile(m).read() for m in tf.getmembers()
+                 if m.isfile()}
+    packed = [n for n in outer if n != f"{top}/SHA256SUMS"]
+    check(len(packed) == 7, f"the script packed 7 files (3 from the app, 2 "
+                            f"from the census, 2 bundles; no picture) and a "
+                            f"SHA256SUMS: {sorted(outer)}")
+
+    into = home / "staging"
+    rc, out = run(send, "--into", str(into))
+    check(rc == 0, f"a send file of passing runs must file: {rc} {out[-900:]}")
+    lines = out.splitlines()
+    check(f"  {len(packed)} of {len(packed)} member(s) the SHA256SUMS hashes "
+          f"match it byte for byte." in lines,
+          f"every file the script hashed must match its SHA256SUMS: {out[:1500]}")
+    check(not any("carry no hash" in l for l in block(
+        out, "INTEGRITY", "  -- the delivered archive's own members --")),
+          f"the script hashes every file it packs: {out[:1500]}")
+    check("  3 of 3 member(s) the MANIFEST hashes match it byte for byte."
+          in lines, f"the test's bundle must be checked: {out[:1500]}")
+
+    sums = (into / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    every = dict(outer)
+    for name, body in outer.items():
+        inner = None
+        try:
+            with tarfile.open(fileobj=io.BytesIO(body)) as tf:
+                inner = {m.name: tf.extractfile(m).read()
+                         for m in tf.getmembers() if m.isfile()}
+        except tarfile.TarError:
+            pass
+        for n, b in (inner or {}).items():
+            every[f"{name}/{n}"] = b
+    check(len(every) == 8 + 4 + 1,
+          f"the send file holds 8 files, its bundles 4 and 1: {sorted(every)}")
+    for name, body in every.items():
+        h = hashlib.sha256(body).hexdigest()
+        check(f"{h}  {name}" in sums or f"{h}  (not filed) {name}" in sums,
+              f"{name} must be filed or named, with its hash: {sums}")
+    for name in (f"{top}/app/drive-speed-history.jsonl",
+                 f"{top}/sessions/{census.name}/session/transcript.txt",
+                 f"{top}/sessions/{tested.name}/platterpusbundle{stamps[0]}"
+                 f".tar.gz/session/run/report.json",
+                 f"{top}/rip-bundles/platterpusbundle{stamps[2]}.tar.gz/rip/y.log"):
+        check((into / name).is_file() and (into / name).read_bytes() == every[name],
+              f"{name} must be filed byte-exact")
+
+
 for name, fn in sorted(globals().items()):
     if name.startswith("test_") and callable(fn):
         fn()

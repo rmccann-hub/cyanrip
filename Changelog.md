@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`tools/ingest-bundle.py` files our owner's send file whole** (US-60, closed): it checks the send file's `SHA256SUMS` before filing any of it, opens each bundle inside (recognised by its contents, one level down, each checked against its own `MANIFEST.txt` and filed in a folder named after it), and files `.jsonl` files such as the drive-speed history. A test runs `tools/platterpus-gather.sh` itself and ingests what it packs; each part's test fails with that part reverted, and a plain bundle files exactly as before.
+
 **The README no longer says `-X` leaves a skipped data track in the CUE sheet**: since `.36` the sheet leaves it out (`src/cue_writer.c:172-178`), and two README sentences still said it named a `.bin` that was never written. The option table gains `--stop-disc-at-exit`, `.38`'s, which it lacked though it follows the tip. Both found by the helper session that wrote US-69's changes.
 
 **The Changelog and README now speak to users** (US-69, closed): each released section from `.23` to `.37` opens with a few lines on what a person running cyanrip would notice, each checked against that release's commit; the headings of `.32`, `.34`, `.35` and `.37` give the date each reached stable, from `docs/release-ledger.tsv`; the README's option table gives each letter's long name, from the built binary's `--help`; and its quick start says where a rip's files go, checked by ripping `tests/fixtures/cdda.nrg`.

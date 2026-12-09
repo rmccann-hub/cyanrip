@@ -131,7 +131,8 @@ PROGRAMS = {
             "copyright file",
     "bash": "runs the Windows build script's functions, and CI's "
             "static-analysis step as Actions does, their builds stubbed, to "
-            "check where each stops",
+            "check where each stops; and, on Linux, the owner's gather "
+            "script, to file the send file it packs",
     "xargs": "asked its version: that check needs GNU xargs, which the "
              "script runs, as MSYS2 has",
     "sh": "runs the session-start hook on scratch repositories, as Claude "
