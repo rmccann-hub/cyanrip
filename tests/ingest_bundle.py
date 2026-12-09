@@ -629,6 +629,166 @@ def test_a_send_files_sha256sums_is_checked():
           f"a list with no hash in it is not a check: {out[:900]}")
 
 
+SESSION = "sessions/platterpustestsession20261205t153638z"
+INNER = f"{SESSION}/platterpusbundle20261205t153638z.tar.gz"
+RIPB = "rip-bundles/aef30093-platterpusbundle20261205t160000z.tar.gz"
+
+
+def block(out, section, heading):
+    """The lines a section prints under one archive's heading, up to the
+    next heading or the next section."""
+    lines = out.splitlines()
+    try:
+        s = next(i for i, l in enumerate(lines) if l.startswith(section))
+        h = lines.index(heading, s)
+    except (StopIteration, ValueError):
+        return []
+    rest = lines[h + 1:]
+    end = next((i for i, l in enumerate(rest)
+                if l.startswith("  -- ") or l.startswith("=" * 68)), len(rest))
+    return rest[:end]
+
+
+def test_a_bundle_inside_a_send_file_is_opened_and_filed():
+    """US-60: a send file holds each test's bundle as an archive of its own,
+    and the ingest named each by its hash and filed nothing in it, so every
+    send file was taken apart by hand.
+
+    Each archive inside is now read as a bundle: its MANIFEST.txt checked,
+    its verdict, start and endings reported under its own name, apart from
+    the other's, and its files filed under the archive's name, as a folder.
+    One bundle here passes and one fails, so a failure that reached the
+    filing only through an archive inside must still exit non-zero."""
+    passing = {
+        "album/x/x.log": BANNER19 + b"Rip completed:  yes (14 of 14 tracks)\n",
+        "session/run/report.json": json.dumps(
+            {"ok": True, "started_at": "2026-12-05T15:36:38+00:00"}).encode(),
+        "session/transcript.txt": b"[  ok  ] L1  log hello\n",
+        "session/artifacts/x.png": b"\x89PNG\r\n\x1a\n" + b"\0" * 40,
+    }
+    passing["MANIFEST.txt"] = manifest_for(passing)
+    failing = {"session/run/report.json": json.dumps({"ok": False}).encode(),
+               "session/transcript.txt": b"log\n[ FAIL ] L9  wait-for-rip 30\n"}
+    files = {"app/log.txt": b"2026-12-05 16:04:27 SEND THIS ONE FILE\n",
+             "app/zeros.bin": b"\0" * 2048,
+             INNER: make(passing).read_bytes(),
+             RIPB: make(failing).read_bytes()}
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    rc, out = run(send_file(files), "--into", str(into))
+    check(rc == 1, f"a failing run inside the send file must exit 1: {rc} {out[-900:]}")
+    lines = out.splitlines()
+    inner = f"  -- {SEND}/{INNER}: an archive inside it, opened, 5 member(s) --"
+    ripb = f"  -- {SEND}/{RIPB}: an archive inside it, opened, 2 member(s) --"
+    outer = "  -- the delivered archive's own members --"
+    check(lines.count(inner) == 4 and lines.count(ripb) == 4
+          and lines.count(outer) == 4,
+          f"each archive must head each of the four sections: {out[:1500]}")
+    check("  4 of 4 member(s) the MANIFEST hashes match it byte for byte."
+          in block(out, "INTEGRITY", inner),
+          f"the bundle's own MANIFEST must be checked: {out[:1500]}")
+    check("  4 of 4 member(s) the SHA256SUMS hashes match it byte for byte."
+          in block(out, "INTEGRITY", outer),
+          f"and the send file's list, the bundles' bytes included: {out[:1500]}")
+    failed = block(out, "RUN VERDICT", ripb)
+    check("  session/transcript.txt: 1 [ FAIL ] line(s)" in failed
+          and "  ***  THE BUNDLE SAYS THE RUN DID NOT PASS.  ***" in failed,
+          f"the failing bundle's verdict must be read under its name: {failed}")
+    passed = block(out, "RUN VERDICT", inner)
+    check("  session/run/report.json: ok = True" in passed
+          and not any("DID NOT PASS" in l for l in passed),
+          f"and the passing one's under its own: {passed}")
+    check("  run start: 2026-12-05T15:36:38+00:00 (started_at in "
+          "session/run/report.json)" in block(out, "PAIR", inner)
+          and any(l.startswith("  run start: unknown")
+                  for l in block(out, "PAIR", ripb)),
+          f"each bundle's start must be its own: {out[-1500:]}")
+    check(any(l.startswith("  UNSIGNED:  album/x/x.log")
+              for l in block(out, "ENDINGS", inner)),
+          f"the bundle's logs must be read for their endings: {out[-900:]}")
+
+    base = into / SEND / INNER
+    for name in ("album/x/x.log", "session/run/report.json",
+                 "session/transcript.txt", "MANIFEST.txt"):
+        check((base / name).is_file() and (base / name).read_bytes() == passing[name],
+              f"{INNER}/{name} must be filed byte-exact under the archive's name")
+    check(not (base / "session/artifacts/x.png").exists(),
+          "a picture inside is not filed")
+    sums = (into / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    for name, data in passing.items():
+        h = hashlib.sha256(data).hexdigest()
+        check(f"{h}  {SEND}/{INNER}/{name}" in sums
+              or f"{h}  (not filed) {SEND}/{INNER}/{name}" in sums,
+              f"{name} inside the bundle must be in one list, with its hash: {sums}")
+    # To tarfile 2 KiB of zeros is an empty archive; it is no bundle.
+    z = sums.index(f"{hashlib.sha256(files['app/zeros.bin']).hexdigest()}  "
+                   f"(not filed) {SEND}/app/zeros.bin") if any(
+        l.endswith(f"(not filed) {SEND}/app/zeros.bin") for l in sums) else None
+    check(z is not None and not sums[z + 1].startswith("#   an archive")
+          and f"  -- {SEND}/app/zeros.bin" not in out,
+          f"a zero-filled member is named, not opened: {sums}")
+    at = sums.index(f"{hashlib.sha256(files[INNER]).hexdigest()}  (not filed) "
+                    f"{SEND}/{INNER}") if any(
+        l.endswith(f"(not filed) {SEND}/{INNER}") for l in sums) else None
+    check(at is not None and sums[at + 1] == f"#   an archive, opened: each of "
+          f"its 5 member(s) is filed or named under {SEND}/{INNER}/",
+          f"the bundle itself is named by its hash, and said to be opened: {sums}")
+
+
+def test_an_opened_archives_names_stay_in_its_folder():
+    """An opened archive's names are the inner archive's, so each must land
+    under the folder that archive is filed as: one that climbs out, even to
+    a place under --into, or is absolute, stops the tool with 3 before the
+    first write. A link inside is never written. And a member of the send
+    file that lands where an opened archive's member would is refused, as
+    one would replace the other."""
+    top = pathlib.Path(tempfile.mkdtemp())
+    for n, bad in enumerate(("../escaped.txt", "../../../app/log.txt",
+                             str(top / "abs.txt"))):
+        into = top / f"staging{n}"
+        inner = make({"session/transcript.txt": b"ok\n", bad: b"outside\n"})
+        rc, out = run(send_file({"app/log.txt": b"a\n",
+                                 INNER: inner.read_bytes()}), "--into", str(into))
+        check(rc == 3, f"{bad!r} inside must stop the tool with 3: {rc} {out[-600:]}")
+        check(f"  {bad!r}, inside {SEND}/{INNER}" in out.splitlines(),
+              f"{bad!r} must be named with its archive: {out[-600:]}")
+        check("Nothing is filed." in out, f"it must say so: {out[-600:]}")
+        check(not into.exists() or not any(into.iterdir()),
+              f"{bad!r}: nothing may be filed under --into")
+        check(not any(top.glob("*.txt")), f"{bad!r}: nothing beside --into")
+
+    d = pathlib.Path(tempfile.mkdtemp())
+    p = d / "linked.tar.gz"
+    with tarfile.open(p, "w:gz") as tf:
+        body = b"ok\n"
+        info = tarfile.TarInfo("session/transcript.txt")
+        info.size = len(body)
+        tf.addfile(info, io.BytesIO(body))
+        for kind, name in ((tarfile.SYMTYPE, "session/link.txt"),
+                           (tarfile.LNKTYPE, "session/hard.txt")):
+            info = tarfile.TarInfo(name)
+            info.type, info.linkname = kind, "../../../../../../../etc/passwd"
+            tf.addfile(info)
+    into = d / "staging"
+    rc, out = run(send_file({INNER: p.read_bytes()}), "--into", str(into))
+    base = into / SEND / INNER / "session"
+    check(rc == 0 and (base / "transcript.txt").read_bytes() == b"ok\n",
+          f"a bundle holding links still files its files: {rc} {out[-600:]}")
+    for name in ("link.txt", "hard.txt"):
+        check(not (base / name).exists() and not (base / name).is_symlink(),
+              f"a link inside an opened archive must never be written: {name}")
+
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    inner = make({"session/transcript.txt": b"the bundle's\n"})
+    rc, out = run(send_file({INNER: inner.read_bytes(),
+                             f"{INNER}/session/transcript.txt": b"a planted one\n"}),
+                  "--into", str(into))
+    check(rc == 3 and "would be filed on one path" in out
+          and f"  '{SEND}/{INNER}/session/transcript.txt'" in out.splitlines(),
+          f"two members on one path must stop the tool with 3: {rc} {out[-600:]}")
+    check(not into.exists() or not any(into.iterdir()),
+          "and nothing may be filed")
+
+
 for name, fn in sorted(globals().items()):
     if name.startswith("test_") and callable(fn):
         fn()
