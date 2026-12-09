@@ -412,9 +412,11 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
  * its reason, or that the open succeeded, in which case the refusal was
  * libcdio's and any lines above are its own. Where the reason is a
  * permission and the path's group is not one of this process's groups, it
- * names the group. Nothing is read or sent to a drive. Returns 1 when the
- * open succeeded, else 0. */
-static int crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
+ * names the group. Nothing is read or sent to a drive. After an open that
+ * succeeded, a .toc's next step follows (crip_toc_folder_hint()). */
+static void crip_toc_folder_hint(cyanrip_ctx *ctx, const char *path);
+
+static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
 {
 #ifdef O_NONBLOCK
     const int flags = O_RDONLY | O_NONBLOCK;
@@ -428,15 +430,16 @@ static int crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
         close(fd);
         cyanrip_log(ctx, 0, "open(2) of %s: succeeded, so the refusal is libcdio's "
                     "(any lines above are its own)\n", path);
-        return 1;
+        crip_toc_folder_hint(ctx, path);
+        return;
     }
     cyanrip_log(ctx, 0, "open(2) of %s: %s\n", path, strerror(err));
 #ifndef _WIN32
     struct stat st;
     if ((err != EACCES && err != EPERM) || stat(path, &st))
-        return 0;
+        return;
     if (st.st_gid == getegid())
-        return 0;
+        return;
     int n = getgroups(0, NULL);
     gid_t *groups = n > 0 ? calloc(n, sizeof(*groups)) : NULL;
     if (groups)
@@ -444,7 +447,7 @@ static int crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
     for (int i = 0; groups && i < n; i++) {
         if (groups[i] == st.st_gid) {
             free(groups);
-            return 0;
+            return;
         }
     }
     free(groups);
@@ -456,7 +459,6 @@ static int crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
         cyanrip_log(ctx, 0, "%s belongs to group %u, and this user is not in it.\n",
                     path, (unsigned)st.st_gid);
 #endif
-    return 0;
 }
 
 /* F24'S SECOND STEP, OUR ROUND 44 LAP 3 S33: A RIP NEVER OVERWRITES A FILE
@@ -940,8 +942,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
     if (!ctx->cdio) {
         cyanrip_log(ctx, 0, "Unable to open device: %s\n", ctx->settings.dev_path);
-        if (crip_explain_open_failure(ctx, ctx->settings.dev_path))
-            crip_toc_folder_hint(ctx, ctx->settings.dev_path);
+        crip_explain_open_failure(ctx, ctx->settings.dev_path);
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }
