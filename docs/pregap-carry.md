@@ -248,7 +248,7 @@ the raw-binary recovery path and its stickiness, and the rejection cases
 (all-zero, corrupted payload, corrupted CRC).
 
 The CRC-16/GSM test vector was **computed independently of this code**, so the
-test pins the polynomial rather than agreeing with itself. Removing the fixup
+test holds the polynomial rather than agreeing with itself. Removing the fixup
 fails 9 of its checks.
 
 It `#include`s `pregap.c` rather than linking it, because the functions under

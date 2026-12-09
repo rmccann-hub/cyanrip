@@ -1,9 +1,9 @@
-# Round 45's Full run: everything it can test, and what no run can
+# Round 45's Full acceptance run: everything it can test, and what no run can
 
 **A request, not a lap.** Our owner, 2026-12-05: *"make the full acceptance run
 test for everything it can. if there are other things you need then spell them
 out and why the full acceptance run will not do it"*. The rig and its scripts
-are Platterpus's (`OWNERSHIP.md` §3), so this names what their Full run already
+are Platterpus's (`OWNERSHIP.md` §3), so this names what their Full acceptance run already
 tests, what it could test and does not yet, what waits on a cyanrip build, and
 what no run can do. Our round 45 opening lap asks for section 2 and carries
 section 3; under our owner's rule of 2026-12-05 that lap carries all of it at
@@ -11,14 +11,14 @@ once.
 
 **Read at** `platterpus@c051cb1bddab32d5bbf48190af6056eba7aaa661`, their
 `main`, which is newer than their release 0.7.133 (`v0.7.133` at
-`ca2576751976e3c6e1a77ccfa12d6c14c5341fc0`). The new Full run is on `main` only,
+`ca2576751976e3c6e1a77ccfa12d6c14c5341fc0`). The new Full acceptance run is on `main` only,
 so it reaches the rig with their next release. Line numbers below are in
 `src/platterpus/rig_scripts/fullacceptance.txt` at that commit.
 
-## 1. Already in their new Full run
+## 1. Already in their new Full acceptance run
 
 Their owner's word of 2026-12-04, *"Everything, one run"* (their R260), and our
-`run-additions-round-44.md` (their R265) are built. A Full run is 14 to 23 hours
+`run-additions-round-44.md` (their R265) are built. A Full acceptance run is 14 to 23 hours
 plus disc swaps (lines 9 to 37), and everything before the first swap runs
 unattended:
 
@@ -99,10 +99,10 @@ laps and released before the run:
 
 ## 5. Order
 
-1. Round 44 closes on the runs it named: Drive cap on the damaged disc and
+1. Round 44 closes on the runs it named: Read-speed cap on the damaged disc and
    Drive speed, on `.37` through 0.7.133, which need nothing new.
 2. Round 45 opens: our lap asks for section 2 and proposes section 3.
 3. `.38` is built and published on beta; Platterpus releases the version that
-   reads it, with this Full run.
+   reads it, with this Full acceptance run.
 4. Our owner runs it once, overnight, swapping discs when asked, then the
    restarts only if wanted, and sends the one file.

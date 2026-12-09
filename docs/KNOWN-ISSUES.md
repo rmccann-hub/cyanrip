@@ -31,7 +31,7 @@ message, fixed in `.37`, moved to `docs/history/KNOWN-ISSUES-2026-12-03.md`. The
 table gains a row with every run on a drive, and
 `cache_table_matches_the_transcripts` reads it from this file.
 
-**Rules for this file.** An item leaves only when it is fixed and a test pins
+**Rules for this file.** An item leaves only when it is fixed and a test holds
 it, or when it is shown never to have been real, and it leaves to a dated file
 under `docs/history/`. An item that turns out to be
 someone else's is moved, not deleted, with a note saying where. Nothing here may
@@ -202,7 +202,7 @@ or 95 frames (undecided)` in 18 of the 19 `.29` logs of 2026-11-04
 and in 28 of the 29 rip logs of 2026-11-17, `.32` and `.34`, which give 95 in
 the other 1 (`docs/rig-2026-11-17-fb28088/`), and in 1 of the 2 rips of the overread
 probe that evening, `.34`, which gives 95 in the other, read from its transcript
-(`docs/rig-2026-11-17b-overreadprobe/`). No log since `.29` has said 94, nor any of the 140 logs of round 44's Full run,
+(`docs/rig-2026-11-17b-overreadprobe/`). No log since `.29` has said 94, nor any of the 140 logs of round 44's Full acceptance run,
 2026-12-04, on `.37` and `.35`: undecided in 133, 95 in 7 (`docs/rig-2026-12-04-a815ed3/`).
 What would settle it is a raw read on a second drive. HW-6, the row that
 asked for one, left `docs/OPEN-ITEMS.md` on 2026-12-02 as not reachable on a
@@ -505,7 +505,7 @@ survivors cannot be placed in sequence and the fourth cannot be named from a
 passing run's list either. The instrument answered *how many completed* and not
 *which one is next* — **a cheap fix, and the next one to make**: record the call
 index alongside the duration. Recorded here rather than done now because round
-21 is closing and this is not a regression in the pin under review; R3 defaults
+21 is closing and this is not a regression in the build under test; R3 defaults
 it to round 22.
 
 **The pattern is worth naming because it has now happened twice in one day.**
@@ -756,10 +756,10 @@ first on `2cce60d` and the first taken inside a full acceptance session; it
 changes nothing, which is the point — **ten runs, three builds, four calibration
 clusters, one answer.** The eleventh, 2026-09-24 on `df91ae7`, round 26's real
 test, calibrated `miss_cost` at 382.7 ms, higher than any row above, and ended
-the same way. The twelfth, 2026-09-26 on `221a1df`, round 27's Full run,
+the same way. The twelfth, 2026-09-26 on `221a1df`, round 27's Full acceptance run,
 read 362.8 ms and 62.2 ms, the same two figures as 2026-09-17 to the tenth of a
 millisecond, and ended the same way again. The thirteenth, 2026-09-28 on
-`e0471f4`, round 28's Full run, read 362.7 ms and 81.3 ms, a cached read at
+`e0471f4`, round 28's Full acceptance run, read 362.7 ms and 81.3 ms, a cached read at
 90% of its threshold, and ended the same way. The fourteenth, 2026-09-28b, is
 the same build on the same day through Platterpus 0.6.62: 362.6 ms and 62.4 ms,
 a margin of 69%, and the same end. **Two runs of one build on one day
@@ -886,7 +886,7 @@ this file once it is byte-identical in both.
 
 ### A superseded track's read time: carried since `.27`, and a superseded track's log is filed
 
-**Closed 2026-11-25 (US-5): one is filed, from a drive, on `.35`.** Round 42's first Full run, repeat rip 1 (`docs/rig-2026-11-23-1280aa4/`, evidence `fa045e5`): Platterpus's securing pass replaced track 3. Their record says `replaced: true`, `kept_read: securing_pass`. The replacing read's own `Kept read began:    2026-11-24T03:07:14Z` is in the securing pass's log, filed beside it (`.platterpus-securing-pass.txt:115`), and their record embeds that log. The first pass had read track 3 at `02:47:25Z`. The record of the history below stands.
+**Closed 2026-11-25 (US-5): one is filed, from a drive, on `.35`.** Round 42's first Full acceptance run, repeat rip 1 (`docs/rig-2026-11-23-1280aa4/`, evidence `fa045e5`): Platterpus's securing pass replaced track 3. Their record says `replaced: true`, `kept_read: securing_pass`. The replacing read's own `Kept read began:    2026-11-24T03:07:14Z` is in the securing pass's log, filed beside it (`.platterpus-securing-pass.txt:115`), and their record embeds that log. The first pass had read track 3 at `02:47:25Z`. The record of the history below stands.
 
 Our album log gives each track a `creation_time` describing the **first pass**.
 Platterpus's addendum supersedes that track and carries **no timestamp at all**.
