@@ -191,6 +191,7 @@ This table follows the tip of `platterpus-fork`, which can be ahead of the relea
 | -O, --overread | Overread into lead-in/lead-out areas, if unsupported by drive may freeze ripping            |
 | --stall-secs `int`   | Seconds a frame read must stall before liveness is reported (default 10, 0 disables)        |
 | --cache-probe        | Measure the drive's readback cache (off by default, costs seconds; with `-I`, measure without ripping). Builds before `.20` reported a figure about fifteen times too large, see `docs/KNOWN-ISSUES.md` |
+| --measure-accurate-stream | Read one span of the longest audio track five times, each read starting a sector earlier, and compare each re-read with the first byte for byte at every shift up to 1176 samples. `Accurate stream measured:` says how many lined up, any shift, and any re-read too fast to be anything but the drive's cache. Off by default; it has run on no drive yet (fork, `.38`) |
 | -H, --hdcd | Enable HDCD decoding, read below for details                                                |
 | -E, --force-deemphasis | Force CD deemphasis, for CDs mastered with preemphasis without actually signalling it       |
 | -W, --no-deemphasis | Disable automatic CD deemphasis. Read [below](#deemphasis) for details.                     |
