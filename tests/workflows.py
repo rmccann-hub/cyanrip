@@ -233,20 +233,44 @@ if got_conc != want_conc:
 # The daily schedule runs the mingw job alone, to keep the Windows libraries'
 # cache in platterpus-fork's scope where every pull request reads it. A job
 # runs on a schedule unless its condition rules that out; a whole suite a day
-# would be a cost nobody chose.
+# would be a cost nobody chose. The one exception is the macos job, which
+# since our owner's word of 2026-12-09 runs off the pull-request path and on
+# one weekly schedule, which its condition names (`github.event.schedule ==
+# '<cron>'`); that cron must be in the list, and no other job may name one.
 if not re.search(r"^  schedule:\n(?:\s+#.*\n)*\s+- cron: '[^']+'$", ci, re.M):
     fail("ci.yml: no daily schedule, so the Windows libraries' cache lives "
          "only where a pull request saved it, which no other one reads")
-on_schedule = []
+crons = re.findall(r"^\s+- cron: '([^']+)'$", ci, re.M)
+on_schedule, on_one_cron = [], {}
 for job, body in jobs(ci.splitlines()).items():
     cond = re.search(r"^    if:\s*(.+)$", "\n".join(body), re.M)
     cond = cond.group(1) if cond else ""
-    if not re.search(r"github\.event_name (!= 'schedule'|== 'release'|"
-                     r"== 'push')", cond):
+    # Checked first: a condition naming one cron also says != 'schedule',
+    # which the pattern below would read as never on a schedule.
+    named = re.findall(r"github\.event\.schedule == '([^']+)'", cond)
+    if named:
+        on_one_cron[job] = named
+    elif not re.search(r"github\.event_name (!= 'schedule'|== 'release'|"
+                       r"== 'push')", cond):
         on_schedule.append(job)
 if on_schedule != ["mingw"]:
-    fail(f"ci.yml: the jobs a schedule runs are {on_schedule}; it is for the "
-         "mingw job's cache alone")
+    fail(f"ci.yml: the jobs every schedule runs are {on_schedule}; it is for "
+         "the mingw job's cache alone")
+if list(on_one_cron) != ["macos"] or len(on_one_cron["macos"]) != 1 \
+        or on_one_cron["macos"][0] not in crons \
+        or on_one_cron["macos"][0] == (crons[0] if crons else None):
+    fail(f"ci.yml: the jobs that name one schedule are {on_one_cron}, against "
+         f"the crons {crons}; only macos may, naming one weekly cron that is "
+         "in the list and is not the daily one")
+# And off the pull-request path, which is why it may name a schedule at all:
+# a release is published only after it passed (the handshake README's
+# *Cutting a release*), so it holds no merge.
+mac_cond = re.search(r"^    if:\s*(.+)$",
+                     "\n".join(jobs(ci.splitlines()).get("macos", [])), re.M)
+if not mac_cond or "github.event_name != 'pull_request'" not in mac_cond.group(1):
+    fail("ci.yml: the macos job runs on a pull request; since our owner's word "
+         "of 2026-12-09 it runs on a push, by hand and weekly, and a release "
+         "needs it once")
 
 tag = (WF / "tag-release.yml").read_text(encoding="utf-8") \
     if (WF / "tag-release.yml").exists() else ""

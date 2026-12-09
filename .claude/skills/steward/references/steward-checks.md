@@ -8,12 +8,14 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
 
 ## Rules
 
-1. **Green is eleven jobs passed at the head commit:** `evidence`, `fedora`, `fuzz`, `lint`,
+1. **Green is ten jobs passed at the head commit:** `evidence`, `fedora`, `fuzz`, `lint`,
    `linux (default)`, `linux (released)`, `linux (sanitizers)`, `linux (released+sanitizers)`,
-   `linux (thread)`, `macos` and `mingw`, with `mingw-nightly` and `mingw-release` skipped, as
-   they are on every pull request (fact `steward-ci-jobs`). Anything else is not green: a job
-   queued, in progress, cancelled, failed or missing. The one exception is `macos` cancelled for
-   want of a runner, under the owner's standing word (`steward-failures`).
+   `linux (thread)` and `mingw`, with `mingw-nightly` and `mingw-release` skipped, as they are
+   on every pull request (fact `steward-ci-jobs`). Anything else is not green: a job queued, in
+   progress, cancelled, failed or missing. `macos` does not run on a pull request since the
+   owner's word of 2026-12-09 (fact `steward-macos-off-pr`): it runs on each push to
+   `platterpus-fork`, weekly and by hand, and is required once, before a release is published
+   (the handshake README's *Cutting a release*).
 2. **Read the check runs of the head commit, filtered to the latest attempt,** not the pull
    request's summary line and not a webhook alone:
 
@@ -62,8 +64,9 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
   lag a push. Read each job at the head, by name.
 - **Calling a superseded run red.** Its cancellation came from the concurrency group, not a
   failure. Look at the head commit's runs instead.
-- **Waiting on a queued `macos` job as though it were running.** It waits for a runner and can
-  be cancelled without starting (`steward-failures`).
+- **Waiting on `macos` for a pull request.** It no longer runs there; a pull request that
+  shows one is on an old commit or an old copy of `ci.yml`. On a push to `platterpus-fork` it
+  waits for a runner and can be cancelled without starting (`steward-failures`).
 - **Counting a test the run skipped.** A green row with the new test skipped proves nothing
   about it; say so in the pull request.
 - **Reading `git branch -r` for what the remote holds.** It is a cache. `git ls-remote` asks
@@ -120,6 +123,7 @@ Versions, dates and defaults, each named elsewhere in this module by its ID. Che
 | `steward-pr-concurrency` | A pull request's run is cancelled when a newer commit is pushed to it; other runs are never cancelled | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" | 2026-11-03 | 2027-02-03 |
 | `steward-rulesets` | Three rulesets. Two, on the default branch with `master` and on `evidence`, block deletion and non-fast-forward pushes. The third, `platterpus-fork merges`, set by the owner on 2026-12-02 on the default branch alone, requires a pull request with no approval, merge commits only, and ten status checks: every job but `macos` | [rulesets](https://api.github.com/repos/rmccann-hub/cyanrip/rulesets) | "platterpus-fork merges" | 2026-12-02 | 2027-03-02 |
 | `steward-macos-runner` | The macOS job runs on the `macos-26` label | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "runs-on: macos-26" | 2026-11-03 | 2027-02-03 |
+| `steward-macos-off-pr` | The macOS job runs on a push to `platterpus-fork`, by hand, or on the weekly schedule, and not on a pull request | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "github.event_name == 'push' || github.event_name == 'workflow_dispatch'" | 2026-12-09 | 2027-03-09 |
 
 ## Sources
 
