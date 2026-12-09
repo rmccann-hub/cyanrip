@@ -703,6 +703,123 @@ def test_gate_implements_13_once_both_trees_hold_it():
           "the gate reads a lap declaring 14, which no shared file defines")
 
 
+def test_a_round_46_lap_declaring_13_is_read_and_14_refused():
+    """A lap declaring 13, with the seam-rules and ownership versions v13
+    names, is read by the gate and by seam-check; one declaring 14 is refused.
+
+    v13 governs from round 46 (our round 45 lap 5 S8, accepted in Platterpus's
+    lap 6 S5) and names `seam-rules.md` v11 and `OWNERSHIP.md` v5 (§21). The
+    test above reads one header line; this reads whole laps, as a round's
+    files are read. The fixtures are round 45's two newest sent laps, our lap
+    7 and their lap 8, whose shared hashes are already v13's three files,
+    renumbered as round 46's laps 1 and 2 and declaring HANDSHAKE-PROTOCOL 13,
+    SEAM-RULES-VERSION 11 and OWNERSHIP-VERSION 5. The gate loads both with
+    load_rounds() (C15 for ours, C43 for theirs), and seam-check grades ours
+    on its protocol, its two version fields and the four shared hashes. Then
+    each lap again declaring 14, the same bytes with one number moved, so the
+    version is what refuses.
+    """
+    import shutil
+    sc_path = HERE.parent / "tools" / "seam-check.py"
+    spec = importlib.util.spec_from_file_location("seam_check_v13", sc_path)
+    sc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sc)
+    hs = HERE.parent / "docs" / "handshake"
+    ours, theirs = "round-46-lap-01.md", "inbound/round-46-lap-02.md"
+    sources = ((ours, "round-45-lap-07.md", 7, 1),
+               (theirs, "inbound/round-45-lap-08.md", 8, 2))
+
+    def declaring(src, lap_from, lap_to, protocol):
+        text = (hs / src).read_text(encoding="utf-8")
+        for old, new in (("HANDSHAKE-PROTOCOL: 12\n",
+                          f"HANDSHAKE-PROTOCOL: {protocol}\n"),
+                         ("HANDSHAKE-ROUND: 45\n", "HANDSHAKE-ROUND: 46\n"),
+                         (f"HANDSHAKE-LAP: {lap_from}\n",
+                          f"HANDSHAKE-LAP: {lap_to}\n"),
+                         ("SEAM-RULES-VERSION: 10\n", "SEAM-RULES-VERSION: 11\n"),
+                         ("OWNERSHIP-VERSION: 4\n", "OWNERSHIP-VERSION: 5\n")):
+            check(text.count(old) == 1,
+                  f"{src} holds {old!r} {text.count(old)} time(s), not once, "
+                  f"so the fixture is not the lap this test says it is")
+            text = text.replace(old, new)
+        return text
+
+    def round_46(protocols):
+        """Round 46 as the gate reads it, and seam-check's rows for our lap,
+        with our lap and theirs declaring `protocols`. The gate's answers are
+        taken while the files exist, since `why` and `closed` read them."""
+        d = pathlib.Path(tempfile.mkdtemp())
+        try:
+            (d / "inbound").mkdir()
+            for (dst, src, lap_from, lap_to), p in zip(sources, protocols):
+                (d / dst).write_text(declaring(src, lap_from, lap_to, p),
+                                     encoding="utf-8")
+            got = [lp for lp in rg.load_rounds(d) if lp.number == 46]
+            lp = None if len(got) != 1 else {
+                "protocol": str(got[0].protocol),
+                "protocol_ok": got[0].protocol_ok,
+                "version_refused": list(got[0].version_refused),
+                "why": got[0].why, "closed": got[0].closed}
+            sc.FINDINGS.clear()
+            sc.check_lap(d / ours)
+            rows = {cat: (lv, m) for lv, cat, m, _f, _a in sc.FINDINGS
+                    if cat in ("wire/protocol", "wire/versions")
+                    or cat.startswith("shared/")}
+            return lp, rows
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    v13 = declaring("round-45-lap-07.md", 7, 1, 13)
+    check(re.search(r"(?m)^HANDSHAKE-PROTOCOL: 13$", v13)
+          and re.search(r"(?m)^SEAM-RULES-VERSION: 11$", v13)
+          and re.search(r"(?m)^OWNERSHIP-VERSION: 5$", v13),
+          "the fixture does not declare 13, 11 and 5 at column 0")
+    # The two version fields are this tree's own versions, read from
+    # seam-rules.md and OWNERSHIP.md, so a hash this lap quotes is graded as
+    # the same version's copy; round 45's 10 and 4 are a version step.
+    for label in ("seam-rules", "ownership"):
+        check(not sc._version_differs(v13, label),
+              f"seam-check reads the fixture's {label} version as differing "
+              f"from this tree's, which v13 names")
+        check(sc._version_differs(
+                  (hs / "round-45-lap-07.md").read_text(encoding="utf-8"), label),
+              f"the control: round 45 lap 7's {label} version reads as this "
+              f"tree's, so the check above proves nothing")
+
+    lp, rows = round_46((13, 13))
+    check(lp is not None, "the gate did not load round 46 as one round")
+    if lp is not None:
+        check(lp["protocol"] == "13" and lp["protocol_ok"]
+              and not lp["version_refused"]
+              and "refusing rather than guessing" not in lp["why"],
+              f"the gate refuses round 46 declaring 13: {lp['why']}")
+    want = ("wire/protocol", "wire/versions", f"shared/protocol(v{sc._spec_version()})",
+            "shared/seam-rules", "shared/seam-commands", "shared/ownership")
+    check(sc._spec_version() == 13,
+          f"this tree's PROTOCOL.md is v{sc._spec_version()}, not v13")
+    for cat in want:
+        check(rows.get(cat, ("absent",))[0] == "OK",
+              f"seam-check does not read our round 46 lap declaring 13, 11 and "
+              f"5 as OK on {cat}: {rows.get(cat)}")
+    check(rows.get("wire/protocol", (None, ""))[1] == "protocol 13",
+          f"seam-check read another version: {rows.get('wire/protocol')}")
+
+    for protocols, refused in (((14, 13), ours), ((13, 14), theirs)):
+        lp, rows = round_46(protocols)
+        check(lp is not None and not lp["closed"]
+              and any(r.startswith(f"{refused}: declares HANDSHAKE-PROTOCOL: 14, "
+                                   f"this gate implements 13")
+                      for r in lp["version_refused"]),
+              f"the gate reads round 46 with {refused} declaring 14: "
+              f"{lp['version_refused'] if lp else None}")
+        if refused == ours:
+            check(rows.get("wire/protocol", ("absent", ""))[0] != "OK"
+                  and "declares protocol 14; this checker implements 13"
+                  in rows.get("wire/protocol", ("", ""))[1],
+                  f"seam-check reads our lap declaring 14 as OK: "
+                  f"{rows.get('wire/protocol')}")
+
+
 
 
 def test_v2_wire_header_required_from_round_8():
