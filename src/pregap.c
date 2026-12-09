@@ -437,6 +437,13 @@ static lsn_t subq_frame_lsn(const subq_t *subq, lsn_t near)
  * steering the reads. */
 #define SUBQ_MAX_SHIFT CDIO_CD_FRAMES_PER_SEC
 
+/* How often a sector whose frame fails its CRC, or answers for another
+ * sector, is read again: first, and on the pass the search makes when skipping
+ * such sectors left its bounds apart. UltraFuzzy's numbers; the comment where
+ * pregap_search_subq() starts its search gives his reasons. */
+#define SUBQ_RETRY_MAX 5
+#define SUBQ_HARDER_RETRY_MAX 200
+
 struct pregap_search {
     subq_read_fn read;
     void *opaque;
@@ -570,6 +577,50 @@ static driver_return_code_t pregap_observe(struct pregap_search *s, lsn_t want,
     return 0;
 }
 
+/* Loop over sectors from left bound to right bound attempting to contract
+ * bounds until they meet. Skip over sectors with repeated bad CRCs and
+ * attempt to find a good sector that allows us to contract the bounds and
+ * rule out those bad sectors as the pregap start. Returns a driver error, or
+ * 0 with the bounds as far as the frames moved them. */
+static driver_return_code_t pregap_walk(struct pregap_search *s)
+{
+    driver_return_code_t ret;
+    int moved;
+    enum pregap_observation seen;
+    lsn_t lsn = s->left_bound;
+    int elsewhere = 0;
+
+    while (s->left_bound + 1 != s->right_bound) {
+        lsn += 1;
+        if (lsn >= s->right_bound) {
+            // Skipping over sectors with bad CRCs failed.
+            // If we've already been here, give up.
+            if (s->retry_max == SUBQ_HARDER_RETRY_MAX)
+                break;
+            // Getting here means we skipped over bad sectors that it turns must
+            // be read in order to decide where the pregap starts. TRY HARDER.
+            s->retry_max = SUBQ_HARDER_RETRY_MAX;
+            lsn = s->left_bound;
+            continue;
+        }
+        if ((ret = pregap_observe(s, lsn, &moved, &seen)))
+            return ret;
+        if (moved) {
+            // A bound moved: carry on from the previous track's last known sector.
+            lsn = s->left_bound;
+            elsewhere = 0;
+        } else if (seen == PREGAP_OBS_ELSEWHERE && elsewhere++ < s->retry_max) {
+            // Another sector's frame said nothing new: ask for this one again,
+            // as often as a frame that fails its CRC would be.
+            lsn -= 1;
+        } else {
+            elsewhere = 0;
+        }
+    }
+
+    return 0;
+}
+
 /* The search proper: from the TOC's start of the previous track and of this
  * one, find the first sector whose Q frame names this track. */
 static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
@@ -608,9 +659,9 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
         // will only be used for bad sectors that cannot be ruled out as possibly
         // containing the start of a pregap. This should be rare and when it does
         // happen these sectors must be read for pregap finding to succeed.
-        .retry_max = 5,
+        .retry_max = SUBQ_RETRY_MAX,
     };
-    const int harder_retry_max = 200;
+    const int harder_retry_max = SUBQ_HARDER_RETRY_MAX;
     driver_return_code_t ret;
     int moved;
     enum pregap_observation seen;
@@ -655,40 +706,9 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
         }
     }
 
-    // Loop over sectors from left bound to right bound attempting to contract
-    // bounds until they meet. Skip over sectors with repeated bad CRCs and
-    // attempt to find a good sector that allows us to contract the bounds and
-    // rule out those bad sectors as the pregap start.
-    lsn = s.left_bound;
-    int elsewhere = 0;
-    while (s.left_bound + 1 != s.right_bound) {
-        lsn += 1;
-        if (lsn >= s.right_bound) {
-            // Skipping over sectors with bad CRCs failed.
-            // If we've already been here, give up.
-            if (s.retry_max == harder_retry_max)
-                break;
-            // Getting here means we skipped over bad sectors that it turns must
-            // be read in order to decide where the pregap starts. TRY HARDER.
-            s.retry_max = harder_retry_max;
-            lsn = s.left_bound;
-            continue;
-        }
-        if ((ret = pregap_observe(&s, lsn, &moved, &seen))) {
-            SET_SOURCE(CYANRIP_PREGAP_SRC_ERR_READ);
-            DONE(CDIO_INVALID_LSN);
-        }
-        if (moved) {
-            // A bound moved: carry on from the previous track's last known sector.
-            lsn = s.left_bound;
-            elsewhere = 0;
-        } else if (seen == PREGAP_OBS_ELSEWHERE && elsewhere++ < s.retry_max) {
-            // Another sector's frame said nothing new: ask for this one again,
-            // as often as a frame that fails its CRC would be.
-            lsn -= 1;
-        } else {
-            elsewhere = 0;
-        }
+    if ((ret = pregap_walk(&s))) {
+        SET_SOURCE(CYANRIP_PREGAP_SRC_ERR_READ);
+        DONE(CDIO_INVALID_LSN);
     }
 
     // Bounds failed to converge (repeated CRC mismatches even at harder_retry_max):
