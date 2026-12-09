@@ -321,23 +321,25 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 ### The protocol
 
 **Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
-gates implementing it and both sides' laps declaring it; our gate
-(`PROTOCOL_VERSION` in `tools/release-gate.py`) still reads earlier rounds'
-laps. **v13 is landed in our tree** (`0d31782c`): `PROTOCOL.md` v13,
-`seam-rules.md` v11 and `OWNERSHIP.md` v5, as both sides accepted them by
-hash (your lap 6 S5), and lands in yours when you file our lap 7. Until then
-`tools/seam-sync-check.py --fetch` reads those three as differing between the
-trees, as it should. Round 45 closes under v12; v13 governs from round 46. Our evidence
-manifest has HR-2.2's six fields from `f2cab437`.
+gates implementing it and both sides' laps declaring it. **v13 is landed in
+both trees**: ours at `0d31782c`, yours at `254439e1` (your lap 8 S2), and
+`tools/seam-sync-check.py --fetch` reads all four shared documents
+byte-identical at your `3325c20e`. Our gate (`PROTOCOL_VERSION` in
+`tools/release-gate.py`) implements 13 from 2026-12-09 and still reads
+earlier rounds' laps; yours is at 12 (`platterpus@3325c20e:scripts/handshake.py:1607`),
+so neither side declares 13 yet. Round 45 closes under v12; v13 governs from
+round 46. Our evidence manifest has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 
 Their newest release is 0.7.134, tag `v0.7.134` at `4faaa0e1`, tagged
 2026-12-07 at 18:37Z, which ran the 2026-12-08 Full acceptance run of `.37`
-(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 4,
-released 2026-12-08 and on their `main` from `2c21a423`, filed here at
-`9426bc06`. Their 0.7.135, not yet released, carries the Full acceptance
-run's additions and reads `.38`'s wordings (their lap 4 S18). Their
+(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 8,
+released 2026-12-09 at `3dadbe2c` and on their `main` from `3325c20e`, filed
+here at `ff8970c4`. Their 0.7.135, not yet released, carries the Full acceptance
+run's additions and reads `.38`'s wordings (their lap 4 S18); on their `main`
+at `3325c20e` the build it names as under test is still `.37`
+(`src/platterpus/deps/fork_source.py:1278`) and their R313 is open. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
