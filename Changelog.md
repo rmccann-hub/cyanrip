@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The owner's guide catches up with round 44's close and Platterpus's 0.7.134**: it listed two tests round 44 still needed, two days after round 44 closed with both carried to round 45's Full acceptance run, and said Platterpus's next release would fold them into a Full acceptance run of 14 to 23 hours, where their 0.7.134, released 2026-12-07, does, and its help says about 16 to 25 hours, 17 to 27 while a newer cyanrip build is tested.
+
 **The README says what cyanrip does in four more places**: cover embedding works in `flac`, `mp3`, `alac_mp4`, `aac_mp4` and `opus_mp4`, as its own format table marks, where the feature list said mp3, flac, aac and opus, and `aac` and `opus` embed nothing; `Preemphasis:` has six statuses since `.36`, where the README listed `.35`'s three; `--lock-tray`'s row says `.38` opens a Linux drive for writing and what `Tray lock:` says when that fails (HW-26); and two typos inherited from upstream's text, *deeemphasis* and *reffered*, are spelled right.
 
 **Three rows of `docs/eac-parity.md` put right**: row 23 said no recordable disc had been read on a drive, though round 44's census read a burned CD-R as `yes, CD-R` on 2026-12-04; row 21 said the cue writes track 9's earlier bound without saying it is undecided, though `.36` writes `REM PREGAP_UNDECIDED` beside it, and tracked it in HW-6 and R43-1, which left the open list on 2026-12-02 and 2026-11-30; and row 10 tracked the read positions in a `STATUS.md` line that does not exist, where they are the record's `error_positions`.
