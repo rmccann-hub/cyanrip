@@ -28,6 +28,7 @@ round because a matcher found GO somewhere in it. Their gate closed a round off
 a file that said HOLD in its first paragraph.
 """
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -742,6 +743,22 @@ def test_a_round_46_lap_declaring_13_is_read_and_14_refused():
                   f"{src} holds {old!r} {text.count(old)} time(s), not once, "
                   f"so the fixture is not the lap this test says it is")
             text = text.replace(old, new)
+        # seam-commands.md declares no version, and a build that adds a flag
+        # adds its row with the other side's cell open, so this tree's copy
+        # moves between laps with no version step (the rebuilt .38's §1b
+        # row). A lap quotes the hash its own tree held; the fixture is a lap
+        # written at this tree, so it quotes this tree's. Only that one hash:
+        # the three versioned files' hashes stay the sent laps', which this
+        # test grades.
+        quoted = re.findall(r"(?m)^HANDSHAKE-SHARED-HASHES:.*?"
+                            r"\bseam-commands=([0-9a-f]{64})\b", text)
+        check(len(quoted) == 1,
+              f"{src} quotes {len(quoted)} seam-commands hash(es), not one")
+        if len(quoted) == 1:
+            here = hashlib.sha256((HERE.parent / "docs" / "seam-commands.md")
+                                  .read_bytes()).hexdigest()
+            text = text.replace(f"seam-commands={quoted[0]}",
+                                f"seam-commands={here}")
         return text
 
     def round_46(protocols):
