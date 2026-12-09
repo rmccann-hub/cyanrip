@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The README no longer says `-X` leaves a skipped data track in the CUE sheet**: since `.36` the sheet leaves it out (`src/cue_writer.c:172-178`), and two README sentences still said it named a `.bin` that was never written. The option table gains `--stop-disc-at-exit`, `.38`'s, which it lacked though it follows the tip. Both found by the helper session that wrote US-69's changes.
+
 **The Changelog and README now speak to users** (US-69, closed): each released section from `.23` to `.37` opens with a few lines on what a person running cyanrip would notice, each checked against that release's commit; the headings of `.32`, `.34`, `.35` and `.37` give the date each reached stable, from `docs/release-ledger.tsv`; the README's option table gives each letter's long name, from the built binary's `--help`; and its quick start says where a rip's files go, checked by ripping `tests/fixtures/cdda.nrg`.
 
 **The handshake README's round table runs oldest first** (US-70, closed): rounds 5 to 45 in order, every row byte for byte as it was; it ran 5 to 28, then 37 to 44, then 36 down to 29.
