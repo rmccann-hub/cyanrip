@@ -15,7 +15,8 @@ in its **Avoid** column in our living documents. It does not read:
   laps (`docs/handshake/round-*` and `docs/handshake/inbound/`), the proposals a
   round decided (`docs/handshake/PROPOSAL-*` and `PROTOCOL-v*-PROPOSAL-*`),
   round 44's request for its run, `docs/history/`, the filed run
-  READMEs (`docs/rig-*/`), the reports to upstream (`docs/upstream/`), and the
+  folders and outside reviews, which `tools/evidence.py` names, the reports
+  to upstream (`docs/upstream/`), and the
   Changelog's released sections;
 - **the four shared documents** and v13's drafts of them, which change only in
   a version both sides ship;

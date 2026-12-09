@@ -34,6 +34,8 @@ import sys
 
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else \
     pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools"))
+import evidence  # noqa: E402
 GLOSSARY = "docs/TERMS.md"
 HEADING = "# Terms both projects use"
 
@@ -54,7 +56,7 @@ HELD = {
 # Records: files that keep what was written when it was written.
 RECORD_PREFIXES = ("docs/handshake/inbound/", "docs/handshake/PROPOSAL-",
                    "docs/handshake/PROTOCOL-v", "docs/handshake/run-additions-round-44",
-                   "docs/history/", "docs/rig-", "docs/upstream/", "tests/")
+                   "docs/history/", "docs/upstream/", "tests/")
 LAP = re.compile(r"^docs/handshake/round-\d+-lap-\d+\.md$")
 # A released section of the Changelog opens with its version's header line.
 RELEASED = re.compile(r"^\S.*\+platterpus\.\d+ — \d{4}-\d{2}-\d{2}")
@@ -93,8 +95,11 @@ def glossary():
 
 
 def is_record(path):
+    """A filed run folder is a record too; tools/evidence.py is the one place
+    that knows which paths are run evidence (HR-2), so it is asked."""
     return bool(LAP.match(path)) or path.startswith(RECORD_PREFIXES) or \
-        path == "docs/evidence-manifest.tsv"
+        path == "docs/evidence-manifest.tsv" or \
+        evidence.run_folder(path) is not None
 
 
 def held(path):
@@ -173,7 +178,7 @@ def main():
                 for m in pattern.finditer(text):
                     offences.append(f"{path}:{n}: {m.group(0)!r} (say {term!r}, "
                                     f"not {avoid!r})")
-    # 29 living files on 2026-12-09, when this was written; a sweep that read
+    # 28 living files on 2026-12-09, when this was written; a sweep that read
     # far fewer lost its file list, not its offences.
     if read < 25:
         failures.append(f"read only {read} files; the sweep found too few")
