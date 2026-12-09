@@ -10254,6 +10254,112 @@ def sc_open_and_offset_hints():
              f"gate then {hint!r} at 64")
 
 
+TOC_HINT = re.compile(r"libcdio opens the files a \.toc names relative to the "
+                      r"current folder, not the \.toc's own: change to (.+), "
+                      r"then run cyanrip again with -d (.+)\.")
+
+
+def sc_toc_folder_hint():
+    """A .TOC OPENED FROM ANOTHER FOLDER NAMES THE NEXT STEP (US-62, FINDING 13).
+
+    libcdio's cdrdao driver opens the files a .toc names relative to the
+    current folder (docs/KNOWN-ISSUES.md), so a .toc named from another
+    folder is refused, and the refusal gave no hint. After the refusal and
+    its F1 cause, both unchanged and in their order, a .toc that open(2)
+    opens, outside the current folder, gets the next step on the next line,
+    as the drive's set-up refusals of sc_refusal_next_steps() do. Held:
+      * from another folder, by an absolute path and by a relative one: the
+        three lines whole and in order, exit 74; and the step, followed as
+        written, rips -I from the folder it names at exit 0;
+      * from its own folder, a .toc that opens: no step;
+      * from its own folder, a .toc whose file is missing, named both bare
+        and by its absolute path: refused, and no step, the folders being
+        compared as folders and not as text;
+      * from another folder, a file that is not a .toc, and a .toc that
+        does not exist: no step, since neither is the case it names.
+    """
+    away = WORK / "toc_elsewhere"
+    away.mkdir(exist_ok=True)
+    toc = (WORK / "cdtext.toc").read_text(encoding="utf-8")
+    if toc.count('"cdtext.bin"') < 1:
+        fail("toc_folder_hint: cdtext.toc no longer names cdtext.bin, so "
+             "gone.toc names nothing missing")
+        return
+    (WORK / "gone.toc").write_text(toc.replace('"cdtext.bin"', '"gone.bin"'),
+                                   encoding="utf-8")
+    (WORK / "toc_hint_plain.txt").write_text("not a disc image\n", encoding="utf-8")
+    base = ("-I", "-N", "-A", "-U", "-s", "0")
+
+    def lines_of(path, cwd):
+        ec, out = crip("-d", path, *base, cwd=cwd)
+        return ec, out.splitlines()
+
+    def refused(ec, lines, path):
+        """The refusal's index, once it is the run's with F1's cause after it"""
+        at = [i for i, ln in enumerate(lines) if ln == f"Unable to open device: {path}"]
+        cause = (f"open(2) of {path}: succeeded, so the refusal is libcdio's "
+                 f"(any lines above are its own)")
+        if ec != 74 or len(at) != 1 or lines[at[0] + 1:at[0] + 2] != [cause]:
+            fail(f"toc_folder_hint: {path} exits {ec} with "
+                 f"{lines[at[0]:at[0] + 2] if at else lines[-3:]!r}, want the "
+                 f"refusal then {cause!r} at 74")
+            return None
+        return at[0]
+
+    for n, (path, folder) in enumerate(((WORK / "cdtext.toc", str(WORK)),
+                                        (Path("..") / "cdtext.toc", ".."))):
+        ec, lines = lines_of(path, away)
+        if n == 0 and ec == 0:
+            unprobed("toc_folder_hint: the libcdio running opened a .toc from "
+                     "another folder, so the step for when it cannot is not "
+                     "reached")
+            return
+        at = refused(ec, lines, path)
+        if at is None:
+            continue
+        step = (f"libcdio opens the files a .toc names relative to the current "
+                f"folder, not the .toc's own: change to {folder}, then run "
+                f"cyanrip again with -d cdtext.toc.")
+        if lines[at + 2:at + 3] != [step]:
+            fail(f"toc_folder_hint: {path} from another folder: after the "
+                 f"refusal and its cause {lines[at + 2:at + 3]!r}, want {step!r}")
+            continue
+        # The step as written: its folder, from where the run was, and its -d
+        m = TOC_HINT.fullmatch(lines[at + 2])
+        ec2, out2 = crip("-d", m.group(2), *base, cwd=away / m.group(1))
+        if ec2 != 0:
+            fail(f"toc_folder_hint: the step from {path}, followed, exits {ec2}: "
+                 f"{out2.splitlines()[-3:]!r}")
+        else:
+            note(f"toc_folder_hint: {path} from another folder names its step, "
+                 f"and the step rips -I at exit 0")
+
+    # (path, folder run from, why no step, the open(2) line wanted or None
+    # for a run that opens the image)
+    missing = WORK / "no_such.toc"
+    for path, cwd, why, cause in (
+            (Path("cdtext.toc"), WORK, "a .toc that opens, from its own folder",
+             None),
+            (Path("gone.toc"), WORK, "a .toc missing its file, from its own folder",
+             "succeeded"),
+            (WORK / "gone.toc", WORK, "the same by its absolute path", "succeeded"),
+            (WORK / "toc_hint_plain.txt", away, "a file that is not a .toc",
+             "succeeded"),
+            (missing, away, "a .toc that does not exist",
+             f"open(2) of {missing}: {os.strerror(errno.ENOENT)}")):
+        ec, lines = lines_of(path, cwd)
+        steps = [ln for ln in lines if TOC_HINT.fullmatch(ln)]
+        if steps:
+            fail(f"toc_folder_hint: {why} ({path}) printed {steps!r}")
+        elif cause is None:
+            if ec != 0:
+                fail(f"toc_folder_hint: {why} exits {ec}, so no open was tested")
+        elif cause == "succeeded":
+            refused(ec, lines, path)
+        elif ec != 74 or cause not in lines:
+            fail(f"toc_folder_hint: {why} exits {ec} without {cause!r}")
+
+
 def sc_read_c2():
     """--READ-C2 READS EACH SECTOR WITH ITS C2 POINTERS, AND THE AUDIO IS UNCHANGED.
 

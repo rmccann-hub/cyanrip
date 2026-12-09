@@ -412,8 +412,9 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
  * its reason, or that the open succeeded, in which case the refusal was
  * libcdio's and any lines above are its own. Where the reason is a
  * permission and the path's group is not one of this process's groups, it
- * names the group. Nothing is read or sent to a drive. */
-static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
+ * names the group. Nothing is read or sent to a drive. Returns 1 when the
+ * open succeeded, else 0. */
+static int crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
 {
 #ifdef O_NONBLOCK
     const int flags = O_RDONLY | O_NONBLOCK;
@@ -427,15 +428,15 @@ static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
         close(fd);
         cyanrip_log(ctx, 0, "open(2) of %s: succeeded, so the refusal is libcdio's "
                     "(any lines above are its own)\n", path);
-        return;
+        return 1;
     }
     cyanrip_log(ctx, 0, "open(2) of %s: %s\n", path, strerror(err));
 #ifndef _WIN32
     struct stat st;
     if ((err != EACCES && err != EPERM) || stat(path, &st))
-        return;
+        return 0;
     if (st.st_gid == getegid())
-        return;
+        return 0;
     int n = getgroups(0, NULL);
     gid_t *groups = n > 0 ? calloc(n, sizeof(*groups)) : NULL;
     if (groups)
@@ -443,7 +444,7 @@ static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
     for (int i = 0; groups && i < n; i++) {
         if (groups[i] == st.st_gid) {
             free(groups);
-            return;
+            return 0;
         }
     }
     free(groups);
@@ -455,6 +456,7 @@ static void crip_explain_open_failure(cyanrip_ctx *ctx, const char *path)
         cyanrip_log(ctx, 0, "%s belongs to group %u, and this user is not in it.\n",
                     path, (unsigned)st.st_gid);
 #endif
+    return 0;
 }
 
 /* F24'S SECOND STEP, OUR ROUND 44 LAP 3 S33: A RIP NEVER OVERWRITES A FILE
@@ -611,6 +613,41 @@ static CdIo_t *cyanrip_open_dev(const char *dev_path)
         return cdio_open_cdrdao(dev_path);
 
     return cdio_open(dev_path, DRIVER_UNKNOWN);
+}
+
+/* US-62'S LAST PART, FINDING 13 OF THE DOCS AUDIT OF 2026-12-05: A .TOC
+ * OPENED FROM ANOTHER FOLDER.
+ *
+ * libcdio's cdrdao driver joins each file a .toc names to the .toc's folder
+ * and then opens the name as written (lib/driver/image/cdrdao.c gives
+ * cdio_stdio_new() psz_field, not psz_filename), so a relative name is found
+ * from the current folder; docs/KNOWN-ISSUES.md has it. Read in libcdio
+ * 2.1.0, 2.2.0, 2.3.0 and 2.4.0; libcdio's master after 2.4.0 opens the
+ * joined name, so the line is printed only where the libcdio running is
+ * 2.4.0 or older. Called after a refusal of a path open(2) opened, it names
+ * the next step when the path is a .toc outside the current folder: run from
+ * the .toc's folder. The folders are compared by device and inode, which
+ * have no meaning in Windows' stat(), so not on Windows. */
+static void crip_toc_folder_hint(cyanrip_ctx *ctx, const char *path)
+{
+#ifndef _WIN32
+    if (!cyanrip_ends_with(path, ".toc") || libcdio_version_num > 20400)
+        return;
+    const char *slash = strrchr(path, '/');
+    if (!slash)
+        return; /* named from the current folder */
+    char *dir = slash == path ? av_strdup("/") : av_strndup(path, slash - path);
+    struct stat in, here;
+    if (dir && !stat(dir, &in) && !stat(".", &here) &&
+        (in.st_dev != here.st_dev || in.st_ino != here.st_ino))
+        cyanrip_log(ctx, 0, "libcdio opens the files a .toc names relative to the "
+                    "current folder, not the .toc's own: change to %s, then run "
+                    "cyanrip again with -d %s.\n", dir, slash + 1);
+    av_free(dir);
+#else
+    (void)ctx;
+    (void)path;
+#endif
 }
 
 /* WITH PARANOIA DISABLED (-P 0), A READ THAT FAILS OUTRIGHT NEVER RETURNED.
@@ -903,7 +940,8 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         ctx->cdio = cyanrip_open_dev(ctx->settings.dev_path);
     if (!ctx->cdio) {
         cyanrip_log(ctx, 0, "Unable to open device: %s\n", ctx->settings.dev_path);
-        crip_explain_open_failure(ctx, ctx->settings.dev_path);
+        if (crip_explain_open_failure(ctx, ctx->settings.dev_path))
+            crip_toc_folder_hint(ctx, ctx->settings.dev_path);
         cyanrip_ctx_end(&ctx);
         return AVERROR(EINVAL);
     }

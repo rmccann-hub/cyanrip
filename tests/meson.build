@@ -1169,6 +1169,7 @@ rip_scenarios = [
     'drive_state_at_exit',
     'refusal_next_steps',
     'open_and_offset_hints',
+    'toc_folder_hint',
     'output_folders',
     'naming_scheme_warning',
     'no_progress',
