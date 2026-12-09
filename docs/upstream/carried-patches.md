@@ -104,15 +104,16 @@ commit of ours added it; ours touch it only later (`81eedbf8`, `ed50558d`).
 ## 2. Fixes upstream could take
 
 The reports are in `docs/upstream/defect-reports.md`; report 8 is
-`docs/history/upstream-cachemodel-report.md`. Reports 1 to 38 are rendered for upstream's
+`docs/history/upstream-cachemodel-report.md`. Reports 1 to 39 are rendered for upstream's
 tracker in `docs/upstream/issues-to-file.md`. The operator says 1 to 23 were filed on
-2026-10-16 as upstream issue 167; that is relayed, not read. Reports 24 to 38 are
+2026-10-16 as upstream issue 167; that is relayed, not read. Reports 24 to 39 are
 drafted and not filed (OW-8). Reports 1 to 28 had a check row in
 `docs/SETTLED.md`'s upstream section when this list was made, and all of that
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs
 the same day, each run against upstream's tree and ours, 32 its own
 the same day, 33 its own on 2026-11-17, and 34 and 35 theirs on 2026-11-26;
-36 to 38, drafted on 2026-12-02, have none yet.
+36 to 38, drafted on 2026-12-02, and 39, drafted on 2026-12-09, have none
+yet.
 
 **Retire when** a report's check fails against a synced `origin/master`: upstream
 has changed that code. At that sync, read upstream's fix, keep one, and delete
@@ -152,6 +153,7 @@ the row.
 | 28 | A path over 1,003 bytes is cut there, extension and all | `cfd738e` |
 | 34 | A cover is saved under its codec's name when the extension list lacks it, which no muxer takes, so the rip stops before its first track (`src/coverart.c:296-297` at `648b1dd`) | `7eb7f28d` (JPEG XL) and `21513c49` (Targa, JPEG 2000, Sun Raster and JPEG-LS, `.36`) |
 | 36 | A metadata key reaches the CUE sheet as typed, so an `-a` key can break its `REM` line or start a line of its own (`src/cue_writer.c:98-102` at `648b1dd`) | `52ebaff` |
+| 39 | A cover fetched by URL leaks that URL, which LeakSanitizer reports at exit (`src/coverart.c:246` at `648b1dd`) | `f0bcf346` |
 | | **What the log says** | |
 | 27 | A value the log echoes can start a line of its own | `46cec2a` |
 | 29 | `C2 errors: %s by drive` is printed from libcdio's capability bit (`src/cyanrip_log.c:275` at `648b1dd`) | `372706fe` |

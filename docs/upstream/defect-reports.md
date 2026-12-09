@@ -5,14 +5,14 @@ operator, combined in the order of importance `issues-to-file.md` suggests.
 That is the operator's word: this file's author could not open it, since this session's proxy answers HTTP 403 for upstream's tracker and refuses to attach upstream beside the fork, so the link is relayed, not read. A reply that asks for a pull request, or for any report as
 an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
-file does is make each one a copy-and-paste. **Reports 24 to 38, drafted
-from 2026-10-19 to 2026-12-02, are not filed yet.** All thirty-eight are
+file does is make each one a copy-and-paste. **Reports 24 to 39, drafted
+from 2026-10-19 to 2026-12-09, are not filed yet.** All thirty-nine are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
-its own file, `docs/history/upstream-cachemodel-report.md`. There are thirty-eight:
-thirty-seven here, and that one. The thirteenth found, report 13, was found the
+its own file, `docs/history/upstream-cachemodel-report.md`. There are thirty-nine:
+thirty-eight here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -44,6 +44,12 @@ Reports 34 and 35 were drafted on 2026-11-26 for defects the fork fixed on
 which the fork's mirror of upstream's `master` still held that day (`git
 ls-remote` of the fork; upstream itself was not asked). Drafting 34 found four
 more covers that fail the same way, which the fork's fix does not reach.
+Reports 36 to 38 were drafted on 2026-12-02 for defects the fork fixed on
+2026-11-30, each run on a build of `648b1dd`. Report 39 was drafted on
+2026-12-09 for a leak the fork fixed that day (`f0bcf346`), and run on a
+build of `648b1dd` with and without AddressSanitizer; `git ls-remote` of
+upstream itself, through this session's proxy, gave `648b1dd` for `master`
+that day.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
 https://github.com/cyanreg/cyanrip refs/heads/master` returned
@@ -2165,3 +2171,114 @@ Applied to `648b1dd` by hand and run the same way, memcheck reports `0
 errors from 0 contexts`, exit 0, for each of the three entries. Each search
 finds the same offset as before, and +2941 is still found at radius 12, after
 `Was not able to find drive offset with a radius of 6 frames`.
+
+## 39. A cover fetched by URL leaks that URL, which LeakSanitizer reports at exit
+
+**Where:** `src/coverart.c:246` at `648b1dd`, in `fetch_image()`:
+
+```c
+    art->source_url = av_strdup(final_url);
+```
+
+`final_url` is the URL the transfer ended at, from `CURLINFO_EFFECTIVE_URL`
+(`:216-217`). For a cover `-C` names by URL, `art->source_url` already holds
+a string of the art's own: `main()` copies each `-C` value into it, at
+`src/cyanrip_main.c:2018` for an album cover and `:2186` for a track's,
+
+```c
+        ctx->cover_arts[i].source_url = av_strdup(cover_arts[i].source_url);
+```
+
+and `crip_fill_coverart()` (`coverart.c:394`) and
+`crip_fill_track_coverart()` (`:426`) pass that string to `fetch_image()`
+as `own_url`. Line 246 writes the new copy over it without freeing it, and
+`crip_free_art()` (`coverart.c:120`) frees only the new one. The line is
+upstream's `3bfdd7d3` (2020-11-01).
+
+**What happens:** each cover named by a URL loses one allocation, the URL's
+length plus one byte, held until the process exits.
+
+- **Under LeakSanitizer**, which an AddressSanitizer build runs at exit by
+  default on Linux, the rip ends with `Direct leak of 33 byte(s) in 1
+  object(s)`, allocated at `cyanrip_main.c:2018`, and exits 1 where it would
+  exit 0. The 33 bytes are `http://127.0.0.1:38080/front.png` and its
+  terminating NUL.
+- **One allocation per cover.** With `Front`, `Back` and track 1's cover each
+  named by URL, it reports `95 byte(s) leaked in 3 allocation(s)`: 65 bytes in
+  2 from `:2018` and 30 in 1 from `:2186`.
+- **A build without a sanitizer shows nothing.** The same rip exits 0.
+- **What the rip writes is the same.** In both builds the saved cover is the
+  bytes the server sent, and the tracks' audio is the same.
+
+A cover fetched from the Cover Art Archive loses nothing, read from the code
+and not run: its art is the next unused entry of `ctx->cover_arts`
+(`coverart.c:366`), whose `source_url` is still null in a context
+`av_mallocz()` made.
+
+**How to reproduce:** on a build of `648b1dd` with AddressSanitizer (`meson
+setup build-asan -Db_sanitize=address -Db_lundef=false`), with GCC 13.3.0 on
+x86-64, against FFmpeg 6.1.1, libcdio 2.1.0 and libcurl 8.5.0, and the
+two-track image from item 29. Serve an image over HTTP on the loopback: here
+Python's `http.server`, on port 38080, answered every `GET` with an 8x8 PNG.
+Then:
+
+```
+cyanrip -d disc.cue -N -A -U -B -s 0 -o flac -D out -F '{track}' -L log -C Front=http://127.0.0.1:38080/front.png
+```
+
+It asks the server once, rips both tracks with `Ripping errors: 0`, saves
+`out/Front.png` byte for byte as served, and exits 1. Its output ends,
+trimmed:
+
+```
+==23836==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 33 byte(s) in 1 object(s) allocated from:
+    #0 0x7f3ca18fc778 in realloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:85
+    #1 0x7f3c9de60056 in av_strdup (/lib/x86_64-linux-gnu/libavutil.so.58+0x60056)
+    #2 0x56293d934d77 in main ../src/src/cyanrip_main.c:2018
+    ...
+
+SUMMARY: AddressSanitizer: 33 byte(s) leaked in 1 allocation(s).
+```
+
+Frame `#2` needs `ASAN_OPTIONS=fast_unwind_on_malloc=0`; with ASan's
+defaults the trace stops at `av_strdup`, and the rest is the same. Adding
+`-C Back=http://127.0.0.1:38080/back.png -C 1=http://127.0.0.1:38080/t1.png`
+gives the three allocations above. The same command on a build of `648b1dd`
+without the sanitizer exits 0 and prints no report. Each run set
+`no_proxy='*'`, so libcurl asked the loopback server directly. Run on disc
+images only, on 2026-12-09, and not on a drive; the cover's fetch does not
+read the drive, which is read from the code.
+
+**What the fork did:** `f0bcf346` ("Free a fetched cover's URL before
+replacing it", 2026-12-09) frees the old URL first. The fork's test of it,
+added in `0d4d960b`, rips with `-C` naming a URL on a loopback server of its
+own and checks for one request, exit 0 and the served bytes. In the fork's
+AddressSanitizer build, without the free, the rip it runs reports `Direct
+leak of 33 byte(s)` and ends by SIGABRT; with the free it exits 0. Found by the fork's sanitizer sweep of its tests,
+when a test of the fork's User-Agent became the first to fetch a cover by
+URL: every cover its tests had used was a file. Not yet in a published
+release of the fork.
+
+In upstream's code the change is one line, added before `:246`:
+
+```c
+    av_free(art->source_url);
+    art->source_url = av_strdup(final_url);
+```
+
+A Cover Art Archive fetch's art has no URL, so there the free is of a null
+pointer and does nothing. `own_url` points to the string freed and is not
+read after `:246`, and neither caller reads its own copy of the pointer
+after the call (`:387-404`, `:417-436`).
+
+Applied to `648b1dd` by hand and run the same way under AddressSanitizer:
+
+- The command above exits 0 with no LeakSanitizer report, after one request,
+  and saves the same `Front.png`.
+- With the three covers by URL, it exits 0 with no report, where unpatched
+  `648b1dd` reports 95 bytes in 3 allocations.
+- In both, each track's decoded audio, each saved cover and the CUE sheet
+  are byte-identical to the unpatched build's. The logs differ only in the
+  output folder's name, the times, and the `Log FUN512:` checksum over them.
