@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`docs/KNOWN-ISSUES.md` agrees with the open list about four entries whose rows closed**: it said each defect it keeps is a row of `docs/OPEN-ITEMS.md`, and four are not. Track 9's pregap (HW-6), the suite timeouts (US-4) and a derived contract's meaning (US-6) left that list on 2026-12-02, and `-H`'s 6.02 dB (US-3) on 2026-11-16, each closed as decided or as not reachable here with its behaviour unchanged. None is fixed and held by a test, which this file asks before an entry moves to `docs/history/`, so each stays, saying where and when its row closed, and the file's opening names the four. Nothing reopens.
+
 **The cache probe's section no longer counts its agreeing runs** (`docs/KNOWN-ISSUES.md`): its heading said `.20`'s probe agreed with `cd-paranoia -A` eighteen times, 2026-10-06 to 2026-11-17, while its table holds twenty-five such rows through 2026-12-08. Dumbass sessions, ours, added seven rows under a section whose whole subject is a tally nobody recounts, and recounted nothing; it now says every filed probe since agrees, one table row each.
 
 **Three rows of `docs/OPEN-ITEMS.md` put right** (the docs audit of 2026-12-09): the review paragraph said the audit of 2026-12-05 left US-60 to US-70 with only US-68 closed, while all but US-62 have closed; US-57 cited two source lines that had since moved 134 and 156 lines, now anchored at `c755dfe8`; and US-59 said Platterpus's in-app help still gives the Full acceptance run four to six hours, where their 0.7.134 says 16 to 25.

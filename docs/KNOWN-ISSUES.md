@@ -1,9 +1,13 @@
 # Known issues — cyanrip fork
 
 **What this is.** Every defect and gap in *our own* code and tools that we know
-about and have not closed, with the evidence for each and an honest status.
+about and have not fixed, with the evidence for each and an honest status.
 **The one list of every open item, of every kind, is `docs/OPEN-ITEMS.md`**, and
-each defect here is a row there; this file keeps what the row points to. Assembled
+each defect here is a row there but four, whose rows closed as decided or as not
+reachable on this rig while the behaviour stayed: track 9's pregap (HW-6),
+`-H`'s 6.02 dB (US-3), the suite timeouts (US-4) and a contract's meaning
+(US-6). Each says where and when its row closed, and stays here as the record
+of what is not fixed. This file keeps what a row points to. Assembled
 2026-08-13 by deriving from the tree — `grep` for `TODO`/`FIXME`, the handshake
 laps' disposition tables, and the hardware list in `CLAUDE.md` — rather than from
 memory.
@@ -286,9 +290,17 @@ compensating means encoding or reading twice, for an option Platterpus never
 sends in a rip (`docs/seam-commands.md`, `-H`). The README says so from
 2026-11-16, and `--help` from `.33`, announced in round 41's lap 1: `Enable HDCD
 decoding; a disc without HDCD comes out 6.02 dB quieter`. This entry
-stays as the record of the behaviour; it is documented, not fixed.
+stays as the record of the behaviour; it is documented, not fixed. Its row,
+US-3, left `docs/OPEN-ITEMS.md` on 2026-11-16 (`3718f12e`), when `--help`
+said so for `.33`.
 
 ### `Lap commit list names its range` timed out in full parallel suites, the mechanism not established, and the call that hangs is now named
+
+**Its row closed; the mechanism was never established.** US-4 left
+`docs/OPEN-ITEMS.md` on 2026-12-02 (`08894d8a`), closed as decided on the
+reading that no suite had timed out since 2026-09-30 (`Changelog.md`, `.37`,
+*`docs/OPEN-ITEMS.md` reviewed whole*). An occurrence after that date is
+recorded here, as every one before it was.
 
 **THE HEADING USED TO PIN A COUNT — "FOUR times", then "FIVE" — and every
 occurrence falsified it.** That is the number-incremented-rather-than-derived
@@ -834,7 +846,10 @@ here mentions it. Protocol v6 deferred the marker to v7, v7 deferred it to v8
 v8 plus HR-2 and its clarifications, HR-2.1. Our round 32 lap 1 S29 asked for a draft for v9 and
 Platterpus's lap 2 S22 said v9 would carry it, but v9 does not. No proposal is
 open: nothing in this repository drafts the marker, and no `STATUS.md` line
-tracks it.
+tracks it. Its row, US-6, left `docs/OPEN-ITEMS.md` on 2026-12-02
+(`08894d8a`), closed as decided: a derived contract records a surface's shape
+and `docs/seam-commands.md` its meaning. The hazard above stands, and this
+entry is its record.
 
 ---
 
