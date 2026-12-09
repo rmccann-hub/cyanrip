@@ -161,69 +161,69 @@ flatpak run com.github.cyanreg.cyanrip
 
 CLI
 ---
-This table follows the tip of `platterpus-fork`, which can be ahead of the release you run: an option marked with a fork release (`.37`) is not in an older build, and `cyanrip --version` says which you have. It is written by hand, and carries the detail `--help` leaves out; the authoritative list is P1 of `PROVIDER-CONTRACT.md`, derived from the binary's own `--help`. Since `.37` a value may also follow `--name=` (`--offset=6`), single-letter switches may be grouped (`-NAU` is `-N -A -U`, though a letter that takes a value may not be grouped), and `--` ends the options; cyanrip takes no file arguments, so any argument after `--`, or any not starting with `-`, is refused, as is an unknown option, which names the nearest one where only one is within two letters. Arguments are optional, except `-s` on a drive: without `-s`, `-I` or `-f`, a rip there stops at `Offset is unset!` (`-s 0` rips with none), and a disc image needs no offset. By default cyanrip will rip all tracks from the default CD drive, output to flac only, enables all cd-paranoia error checking, performs a MusicBrainz lookup, and downloads and embeds the cover art if one is found.
+This table follows the tip of `platterpus-fork`, which can be ahead of the release you run: an option marked with a fork release (`.37`) is not in an older build, and `cyanrip --version` says which you have. It is written by hand, and carries the detail `--help` leaves out; the authoritative list is P1 of `PROVIDER-CONTRACT.md`, derived from the binary's own `--help`. Each row gives an option's letter, where it has one, and its long name, which work alike: `-s 6` is `--offset 6`. Since `.37` a value may also follow `--name=` (`--offset=6`), single-letter switches may be grouped (`-NAU` is `-N -A -U`, though a letter that takes a value may not be grouped), and `--` ends the options; cyanrip takes no file arguments, so any argument after `--`, or any not starting with `-`, is refused, as is an unknown option, which names the nearest one where only one is within two letters. Arguments are optional, except `-s` on a drive: without `-s`, `-I` or `-f`, a rip there stops at `Offset is unset!` (`-s 0` rips with none), and a disc image needs no offset. By default cyanrip will rip all tracks from the default CD drive, output to flac only, enables all cd-paranoia error checking, performs a MusicBrainz lookup, and downloads and embeds the cover art if one is found.
 
 | Argument             | Description                                                                                 |
 |----------------------|---------------------------------------------------------------------------------------------|
 |                      | **Ripping options**                                                                         |
-| -d `string`          | The path or name for a specific device, otherwise uses the default device. It may also name a disc image's `.cue`, `.toc` or `.nrg` file, which needs no offset; run cyanrip from a `.toc` image's own folder, since libcdio looks for its data file from the current one (`docs/KNOWN-ISSUES.md`) |
-| -s `int`             | Specifies the CD drive offset in samples (same as EAC, default is 0)                        |
-| -r `int`             | How many times to retry a frame/ripping if it fails (default 10). The per-frame limit is rounded up to a multiple of 5, minimum 5, because libcdio-paranoia only checks it there |
-| -Z `int`             | Rips tracks until their checksums match `<int>` number of times. For very damaged CDs. Refused when `-r` is too small to ever allow it (fork, `.19`) |
+| -d, --device `string` | The path or name for a specific device, otherwise uses the default device. It may also name a disc image's `.cue`, `.toc` or `.nrg` file, which needs no offset; run cyanrip from a `.toc` image's own folder, since libcdio looks for its data file from the current one (`docs/KNOWN-ISSUES.md`) |
+| -s, --offset `int` | Specifies the CD drive offset in samples (same as EAC, default is 0)                        |
+| -r, --retries `int` | How many times to retry a frame/ripping if it fails (default 10). The per-frame limit is rounded up to a multiple of 5, minimum 5, because libcdio-paranoia only checks it there |
+| -Z, --repeat-rips `int` | Rips tracks until their checksums match `<int>` number of times. For very damaged CDs. Refused when `-r` is too small to ever allow it (fork, `.19`) |
 | --prefer-accuraterip-match | At the `-Z` repeat limit, keep the read AccurateRip matches at the highest confidence over the read made most often; with no match the rule is unchanged (fork) |
 | --reread-time-limit `s` | Under `-Z`, once a track's reads have taken `s` seconds, start no further read of it: checked between whole-track reads, so the first read always runs and none is stopped mid-read; the track keeps the read the repeat limit would, and its log names the time limit. Refused without `-Z` (fork) |
 | --reread-until-accuraterip `n` | Under `-Z`, an agreement on a read AccurateRip does not match, on a track it holds at confidence `n` or more, does not end the track: reading goes on until a read AccurateRip matches at `n` or more, which is kept, or until `-r` or `--reread-time-limit`, where `--prefer-accuraterip-match`'s keep rule applies. A match at frame 450 alone is no match. The `Done;` line names the agreement overruled, and so does the track's `Secure re-read:` row when a read AccurateRip matches ends the track. Refused without `-Z` (fork) |
 | --keep-every-read `dir` | Under `-Z`, save every distinct read of each track, the kept one too, as `dir/NN-CRC.wav`, the bytes its EAC CRC32 covers; the folder is made if it is not there. Each read not kept has an `Other read:` line in its track block and every read is in the `--diagnostics` record either way. Refused without `-Z` (fork) |
 | --read-vendor-settings | Send the drive one read-only vendor settings query, only where a row of cyanrip's table names the drive's INQUIRY vendor (so far Pioneer's settings block, READ BUFFER buffer `F4h`), and keep its reply whole in the `--diagnostics` record with PureRead's support and mode read from it. Any other drive is sent nothing more. Refused without `--diagnostics` (fork) |
-| -S `int`             | Sets the drive speed if possible (default is unset, usually maximum)                        |
-| -p `number=string`   | Specifies what to do with the pregap, syntax is described below                             |
-| -P `int`             | Sets the [paranoia level](#paranoia-level), default is max, 0 disables checking completely  |
-| -O                   | Overread into lead-in/lead-out areas, if unsupported by drive may freeze ripping            |
+| -S, --speed `int` | Sets the drive speed if possible (default is unset, usually maximum)                        |
+| -p, --pregap `number=string` | Specifies what to do with the pregap, syntax is described below                             |
+| -P, --paranoia `int` | Sets the [paranoia level](#paranoia-level), default is max, 0 disables checking completely  |
+| -O, --overread | Overread into lead-in/lead-out areas, if unsupported by drive may freeze ripping            |
 | --stall-secs `int`   | Seconds a frame read must stall before liveness is reported (default 10, 0 disables)        |
 | --cache-probe        | Measure the drive's readback cache (off by default, costs seconds; with `-I`, measure without ripping). Builds before `.20` reported a figure about fifteen times too large, see `docs/KNOWN-ISSUES.md` |
-| -H                   | Enable HDCD decoding, read below for details                                                |
-| -E                   | Force CD deemphasis, for CDs mastered with preemphasis without actually signalling it       |
-| -W                   | Disable automatic CD deemphasis. Read [below](#deemphasis) for details.                     |
-| -K                   | Disable ReplayGain tag generation. Read [replaygain](#replaygain) for details.              |
-| -X                   | Skip data tracks rather than ripping them, read [below](#data-tracks) for details           |
+| -H, --hdcd | Enable HDCD decoding, read below for details                                                |
+| -E, --force-deemphasis | Force CD deemphasis, for CDs mastered with preemphasis without actually signalling it       |
+| -W, --no-deemphasis | Disable automatic CD deemphasis. Read [below](#deemphasis) for details.                     |
+| -K, --no-replaygain | Disable ReplayGain tag generation. Read [replaygain](#replaygain) for details.              |
+| -X, --no-data-tracks | Skip data tracks rather than ripping them, read [below](#data-tracks) for details           |
 | --read-c2            | Read each sector with its C2 error pointers: READ CD with byte 9 = `12h`, as round 42's probe sent it. The audio is the same command's, as the read without the flag returns it; each read whose pointers flag a byte goes into the `--diagnostics` record, which the flag needs, with each flagged byte's offset, and a read the drive refuses in that form is read again without it and counted. A pointer is the drive's claim, not a byte known to be wrong. Not on a disc image, which has no C2 decoder. On a Pioneer BDR-209D, 2026-12-05, it recorded flagged bytes on two tracks of a pressed disc, and the drive refused none (`docs/OPEN-ITEMS.md` HW-1) (fork, `.37`) |
 | --no-progress        | Draw no progress line while reading; every other line, blank ones included, is printed as before. The log never had the progress line (fork, `.37`) |
 | --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says whether the tray is held (`Tray lock:`). **On the one drive tested, a Pioneer BDR-209D under Linux, it has not held**: every rip that asked printed `Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data` and went on (`docs/OPEN-ITEMS.md` HW-26, for `.38`). A disc image has no tray (fork, `.37`) |
 |                      | **Output options**                                                                          |
-| -o `list`            | Comma separated list of output formats (encodings). Use "help" to list all. Default is flac |
-| -b `int`             | Bitrate in kbps for lossy formats, 256 by default                                           |
+| -o, --outputs `list` | Comma separated list of output formats (encodings). Use "help" to list all. Default is flac |
+| -b, --bitrate `int` | Bitrate in kbps for lossy formats, 256 by default                                           |
 | --encoder-option `k=v` | Pass an option to every output's encoder, as FFmpeg names it, e.g. `compression_level=0`; repeatable, the last of a key wins, and one an encoder refuses ends the run in its words before anything is read (fork) |
-| -D `string`          | Directory naming scheme, see [below](#naming-scheme)                                        |
-| -F `string`          | File naming scheme, see [below](#naming-scheme)                                             |
-| -L `string`          | Log naming scheme, see [below](#naming-scheme)                                              |
-| -M `string`          | CUE file naming scheme, see [below](#naming-scheme)                                         |
-| -l `list`            | Comma separated list of track numbers to rip, (default is it rips all)                      |
-| -T `string`          | Filename sanitation, default is unicode, see [below](#filename-sanitation)                  |
+| -D, --folder-scheme `string` | Directory naming scheme, see [below](#naming-scheme)                                        |
+| -F, --track-scheme `string` | File naming scheme, see [below](#naming-scheme)                                             |
+| -L, --log-scheme `string` | Log naming scheme, see [below](#naming-scheme)                                              |
+| -M, --cue-scheme `string` | CUE file naming scheme, see [below](#naming-scheme)                                         |
+| -l, --tracks `list` | Comma separated list of track numbers to rip, (default is it rips all)                      |
+| -T, --sanitize `string` | Filename sanitation, default is unicode, see [below](#filename-sanitation)                  |
 | --overwrite-existing | Overwrite a file this rip would write that is already there. Without it, since `.37`, a rip refuses at exit 64, naming the file: the log and the CUE sheet before anything is read, each track and cover art before any track is read, and a name that takes what its track's read returns, such as the disc's ISRC, when its file is opened (fork) |
 |                      | **Metadata options**                                                                        |
-| -I                   | Only print CD metadata and information, will not rip or eject the CD                        |
-| -a `string`          | Album metadata, syntax is described below                                                   |
-| -t `number=string`   | Track metadata, syntax is described below                                                   |
+| -I, --info | Only print CD metadata and information, will not rip or eject the CD                        |
+| -a, --album-meta `string` | Album metadata, syntax is described below                                                   |
+| -t, --track-meta `number=string` | Track metadata, syntax is described below                                                   |
 | --prefer-disc-isrc   | Accepted and ignored: since `.35` a track's ISRC read from the disc is used over one given with `-t` or CD-TEXT, where it is a valid ISO 3901 code; one that is not is written to no file (fork) |
-| -R `int` or `string` | Sets the MusicBrainz release to use, as an index from 1 or an ID, read [below](#metadata)   |
-| -c `int/int`         | Tag multi-disc albums as such, syntax is `disc/totaldiscs`, read below                      |
-| -C `path` or `url`   | Sets cover image to embed into each track, syntax is described below                        |
-| -N                   | Disables MusicBrainz lookup and ignores lack of manual metadata to continue                 |
-| -A                   | Disables AccurateRip database query and comparison                                          |
-| -B                   | Disables AcoustID fingerprinting, read [below](#acoustid) for details                       |
+| -R, --release `int` or `string` | Sets the MusicBrainz release to use, as an index from 1 or an ID, read [below](#metadata)   |
+| -c, --disc `int/int` | Tag multi-disc albums as such, syntax is `disc/totaldiscs`, read below                      |
+| -C, --cover `path` or `url` | Sets cover image to embed into each track, syntax is described below                        |
+| -N, --no-musicbrainz | Disables MusicBrainz lookup and ignores lack of manual metadata to continue                 |
+| -A, --no-accurip | Disables AccurateRip database query and comparison                                          |
+| -B, --no-acoustid | Disables AcoustID fingerprinting, read [below](#acoustid) for details                       |
 | --acoustid-key `str` | AcoustID user API key, to submit fingerprints of verified rips, read [below](#acoustid)     |
-| -U                   | Disables Cover art DB database query and retrieval                                          |
-| -m                   | Lookup cover art with max size: 250, 500, 1200, -1 (no limit, default)                      |
-| -G                   | Disables embedding of cover art images                                                      |
-| -J                   | Write only the CUE sheet, into the output folder, and print it; rip nothing. Incompatible with -I |
+| -U, --no-coverart-db | Disables Cover art DB database query and retrieval                                          |
+| -m, --cover-size | Lookup cover art with max size: 250, 500, 1200, -1 (no limit, default)                      |
+| -G, --no-coverart-embed | Disables embedding of cover art images                                                      |
+| -J, --cue-only | Write only the CUE sheet, into the output folder, and print it; rip nothing. Incompatible with -I |
 |                      | **Misc. options**                                                                           |
-| -Q                   | Eject CD tray if ripping has been successfully completed                                    |
-| -Y `file`            | Verify that a rip log's checksum matches its contents                                       |
+| -Q, --eject | Eject CD tray if ripping has been successfully completed                                    |
+| -Y, --verify-log `file` | Verify that a rip log's checksum matches its contents                                       |
 | --consumer `string`  | Identify the calling program in the log, recorded verbatim and not verified (fork) |
 | --diagnostics `path` | Write a machine-readable JSON record, even for a run that opens no log (fork) |
-| -v, -V               | Print version (`--version` also works; `-V` is a fork-only alias, see below)                 |
-| -h                   | Print usage (this)                                                                          |
-| -f                   | Find drive offset (requires a disc with an AccurateRip entry)                               |
+| -v, -V, --version | Print version (`-V` is a fork-only alias, see below)                                    |
+| -h, --help | Print usage (this)                                                                          |
+| -f, --find-offset | Find drive offset (requires a disc with an AccurateRip entry)                               |
 
 
 Metadata
