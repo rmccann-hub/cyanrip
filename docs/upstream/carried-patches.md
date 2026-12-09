@@ -55,7 +55,8 @@ moves"*. Its head is now `ca3ab44`, committed 2026-11-10. It is 20 commits on
 CDs"*) and 19 by a second contributor. Three subjects match work we did on our
 own: placing the pregap by its Q frame's absolute time (`e9d3b41`; ours
 `316682e8`), reporting the search in the log (`17e02e8`; ours `8726bd3a`), and
-reading raw P-W where the drive can (`2a5c437`; open here as US-12). Its
+reading raw P-W where the drive can (`2a5c437`; here US-12, closed on
+2026-12-02, whose second pregap method US-72 re-examines). Its
 `src/meson.build` requires libcdio `>= 2.3.0` on macOS and `>= 2.0` elsewhere.
 It reads through `cdio_read_audio_sectors_sub()` where libcdio has it, and its
 macOS reader still calls `cdio_get_device_fd()`. We recorded that function as
@@ -103,14 +104,15 @@ commit of ours added it; ours touch it only later (`81eedbf8`, `ed50558d`).
 ## 2. Fixes upstream could take
 
 The reports are in `docs/upstream/defect-reports.md`; report 8 is
-`docs/history/upstream-cachemodel-report.md`. Reports 1 to 35 are rendered for upstream's
+`docs/history/upstream-cachemodel-report.md`. Reports 1 to 38 are rendered for upstream's
 tracker in `docs/upstream/issues-to-file.md`. The operator says 1 to 23 were filed on
 2026-10-16 as upstream issue 167; that is relayed, not read. Reports 24 to 38 are
 drafted and not filed (OW-8). Reports 1 to 28 had a check row in
 `docs/SETTLED.md`'s upstream section when this list was made, and all of that
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs
 the same day, each run against upstream's tree and ours, 32 its own
-the same day, 33 its own on 2026-11-17, and 34 and 35 theirs on 2026-11-26.
+the same day, 33 its own on 2026-11-17, and 34 and 35 theirs on 2026-11-26;
+36 to 38, drafted on 2026-12-02, have none yet.
 
 **Retire when** a report's check fails against a synced `origin/master`: upstream
 has changed that code. At that sync, read upstream's fix, keep one, and delete
@@ -141,17 +143,20 @@ the row.
 | 18 | The footer can count a one-frame match the track's lines never printed | `8ab9a8d` |
 | 26 | The tally divides by a count that includes data tracks | `779549a` |
 | 35 | `-f` never tests an offset of 0, and asks for each track by its position, so on a disc numbered from 3 it reads sector -44857 until killed (`src/cyanrip_main.c:513`, `:529`, `:557-558` at `648b1dd`) | `8610f3c1` |
+| 38 | `-f`'s scan reads up to 2,348 bytes past the end of its buffer (`src/cyanrip_main.c:524`, `:532-535` at `648b1dd`) | `80981d3` |
 | | **Arguments, names and paths** | |
 | 6 | A bare apostrophe in `-a` or `-t` swallows every later field | `c59dea3` |
 | 7 | An invalid UTF-8 byte truncates a name, and can make `-D` absolute | `c3482b0` |
 | 24 | An argument that is only its separator crashes with no message | `58f5151` |
 | 25 | A number past `INT_MAX` wraps and is used | `716a99b` |
 | 28 | A path over 1,003 bytes is cut there, extension and all | `cfd738e` |
-| 34 | A cover is saved under its codec's name when the extension list lacks it, which no muxer takes, so the rip stops before its first track (`src/coverart.c:296-297` at `648b1dd`) | `7eb7f28d` for JPEG XL only; Targa, JPEG 2000, Sun Raster and JPEG-LS still fail here |
+| 34 | A cover is saved under its codec's name when the extension list lacks it, which no muxer takes, so the rip stops before its first track (`src/coverart.c:296-297` at `648b1dd`) | `7eb7f28d` (JPEG XL) and `21513c49` (Targa, JPEG 2000, Sun Raster and JPEG-LS, `.36`) |
+| 36 | A metadata key reaches the CUE sheet as typed, so an `-a` key can break its `REM` line or start a line of its own (`src/cue_writer.c:98-102` at `648b1dd`) | `52ebaff` |
 | | **What the log says** | |
 | 27 | A value the log echoes can start a line of its own | `46cec2a` |
 | 29 | `C2 errors: %s by drive` is printed from libcdio's capability bit (`src/cyanrip_log.c:275` at `648b1dd`) | `372706fe` |
 | 31 | `Embedded cover art:` names what was asked for, not what was written (`src/cyanrip_log.c:230-233` at `648b1dd`) | `443cbeb9` |
+| 37 | `Appended:` and `Prepended:` count frames and call them silence, so 667 samples of silence are logged as `2 frames of silence` (`src/cyanrip_log.c:51-52`, `:65-66` at `648b1dd`) | `b7d0929` |
 | | **Platforms, and `-Y`** | |
 | 19 | A disc image is taken for a drive with libcdio 2.3.0 or later | `faec396` |
 | 20 | `-Y` on a directory overflows a signed length | `72975de` |
@@ -233,15 +238,16 @@ party to, which is why none of it is offered (inferred from the design;
   strings we print that upstream does not, and 23 of upstream's that we reworded
   or did not take. Each sync record gives reasons for the ones it examined; the
   rc2 one lists eight. A line Platterpus parses moves only by a round. The log
-  changes that fix a defect are in §2 (reports 27, 29 and 31).
+  changes that fix a defect are in §2 (reports 27, 29, 31 and 37).
 - **Run evidence and CI.** The `evidence` branch, `docs/evidence-manifest.tsv`
   and `tools/evidence.py`; and `.github/workflows/ci.yml`, with upstream's
   `main.yml` kept deleted at each sync (`docs/upstream/sync-2026-11-03-ci.md`).
-- **The CLI.** Fourteen options are ours and long-only: `--cache-probe`,
+- **The CLI.** Sixteen options are ours and long-only: `--cache-probe`,
   `--consumer`, `--diagnostics`, `--encoder-option`, `--keep-every-read`,
   `--lock-tray`, `--no-progress`, `--overwrite-existing`,
-  `--prefer-accuraterip-match`, `--prefer-disc-isrc`, `--read-vendor-settings`,
-  `--reread-time-limit`, `--reread-until-accuraterip` and `--stall-secs`
+  `--prefer-accuraterip-match`, `--prefer-disc-isrc`, `--read-c2`,
+  `--read-vendor-settings`, `--reread-time-limit`,
+  `--reread-until-accuraterip`, `--stall-secs` and `--stop-disc-at-exit`
   (`tests/option_letters.py` lists them from the binary).
   Upstream's `-k` is refused here: `--acoustid-key` became long-only at the rc3
   merge `56c1a56`, and the letter was retired by `dc0f79f9`
