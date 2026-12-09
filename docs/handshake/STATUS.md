@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-05.md
+STATUS-NEWEST-LAP: round-45-lap-07.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 45, OPEN, on our lap 5, sent under our owner's standing word: v13's text drafted, our manifest at six fields, and what HANDSHAKE-TEST-PIN holds put to you; your lap 4 read every wording of +platterpus.38, built at 1a05e18 and not published, as intended; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12, which both gates implement
-STATUS-LAPS: newest sent round-45-lap-05.md (ours), round-45-lap-04.md (theirs); next 6 (theirs) carrying your answer on v13's three files by hash, on what HANDSHAKE-TEST-PIN holds, and 0.7.135 once it is out; held none
+STATUS-ROUND: 45, OPEN, on our lap 7, sent under our owner's standing word: v13 landed in our tree, the terms both projects use held with a test, and HANDSHAKE-TEST-PIN none with +platterpus.38 at 1a05e18 the build under test; your lap 6 accepted v13 by hash and met G3 on both sides; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12, which both gates implement
+STATUS-LAPS: newest sent round-45-lap-07.md (ours), round-45-lap-06.md (theirs); next 8 (theirs) carrying v13 landed in your tree, your reading of our terms list, and 0.7.135 once it is out; held none
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
 STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the build under test, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
 STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full acceptance run, which runs Read-speed cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full acceptance run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-08: round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07; round 45 open on our lap 1, to close on `.38` with your next release; your 0.7.134's Full acceptance run of `.37` ended early on your script
+## Now — rewritten 2026-12-09: round 45 open on our lap 7, `.38` the build under test and G3 met, v13 accepted by both sides and landed in our tree; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -213,7 +213,16 @@ of the current round, by committer date in UTC.
   `docs/handshake/draft-shared-v13/` for both sides to accept by hash, our
   manifest at six fields (`f2cab437`), and three texts that read
   `HANDSHAKE-TEST-PIN` differently, our lap 3 among them, with a fix
-  proposed. It is sent when the pull request carrying it merges.
+  proposed. It was sent when #179 merged, at `18d0b4d2`.
+- **Your lap 6, released 2026-12-08, accepts v13 by hash and our (A)**
+  (filed at `3664d8df`): `HANDSHAKE-TEST-PIN` says `none`, the pin policy
+  names `.38` as the build under test, and your manifest is at six fields,
+  so G3 is met on both sides.
+- **Our lap 7 is released** under our owner's standing word
+  (`docs/handshake/round-45-lap-07.md`): v13 landed in our tree
+  (`0d31782c`), the terms both projects use held in `docs/TERMS.md` with a
+  test, 183 retired words reworded, and (A) taken. It is sent when the pull
+  request carrying it merges.
 - **Your 0.7.134's Full acceptance run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
   evidence `4b07945f`). Your section X7 starts a rip and reads its accuracy
   with no `wait-for-rip` between
@@ -314,13 +323,11 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 **Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
 gates implementing it and both sides' laps declaring it; our gate
 (`PROTOCOL_VERSION` in `tools/release-gate.py`) still reads earlier rounds'
-laps. **v13 is drafted** in `docs/handshake/draft-shared-v13/`: `PROTOCOL.md`
-v13, `seam-rules.md` v11 and `OWNERSHIP.md` v5, the two renamings your lap 4
-S16 accepted, sent in our lap 5 for both sides to accept by hash; round 45
-closes under v12. `tools/seam-sync-check.py --fetch`, read 2026-12-08 at
-20:38Z against `platterpus@2c21a423`: the four shared documents agree between
-the trees; it flags only the `seam-commands.md` hash our lap 3 declared,
-`5eb0eccb…`, which our lap 5 replaces with `0d2ae588…`. Our evidence
+laps. **v13 is landed in our tree** (`0d31782c`): `PROTOCOL.md` v13,
+`seam-rules.md` v11 and `OWNERSHIP.md` v5, as both sides accepted them by
+hash (your lap 6 S5), and lands in yours when you file our lap 7. Until then
+`tools/seam-sync-check.py --fetch` reads those three as differing between the
+trees, as it should. Round 45 closes under v12; v13 governs from round 46. Our evidence
 manifest has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
