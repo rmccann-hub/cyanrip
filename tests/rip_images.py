@@ -2110,6 +2110,70 @@ def sc_art():
                 fail(f"art: {f}.flac picture type {ptype!r}")
 
 
+def rip_with_url_cover(name):
+    """Rip basic.cue with -C naming its front cover by an http:// URL on a
+    loopback server of this file's own, which answers every GET with
+    tests/fixtures/art.png as image/png and keeps each request's User-Agent
+    headers. Returns (exit, output, the headers per request, out folder).
+    No proxy is used for the loopback, whatever the environment sets."""
+    import http.server
+    import threading
+    art = (FIX / "art.png").read_bytes()
+    heard = []
+
+    class Cover(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            heard.append(self.headers.get_all("User-Agent") or [])
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(art)))
+            self.end_headers()
+            self.wfile.write(art)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Cover)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    out = WORK / f"out_{name}"
+    shutil.rmtree(out, ignore_errors=True)
+    try:
+        ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                       "-C", f"Front=http://127.0.0.1:{server.server_address[1]}/front.png",
+                       "-o", "flac", "-D", out, "-F", "{track}", "-L", "log",
+                       env=dict(os.environ, no_proxy="*", NO_PROXY="*"))
+    finally:
+        server.shutdown()
+        server.server_close()
+    if ec != 0:
+        # A sanitizer's report is in it, for the Sanitizer sweep to find
+        print(log)
+    return ec, log, heard, out
+
+
+def sc_cover_url_fetched():
+    """A COVER -C NAMES BY URL IS FETCHED, SAVED, AND ITS URL FREED.
+
+    No scenario had fetched one: sc_art's cover is a file. fetch_image()
+    put the URL libcurl ended at in the art's source_url over the one the
+    art was fetched by, main()'s copy of -C's, without freeing it, so every
+    such rip leaked that URL at exit: 33 bytes when measured, which LeakSanitizer
+    reports and the Sanitizer sweep's build aborts on (exit -6). Upstream's
+    coverart.c has the same line. Only a sanitizer build sees the leak; in
+    any build the rip exits 0, asks once, and saves the server's bytes.
+    """
+    ec, log, heard, out = rip_with_url_cover("cover_url")
+    saved = (out / "Front.png").read_bytes() if (out / "Front.png").exists() else None
+    if len(heard) != 1:
+        fail(f"cover_url_fetched: the server was asked {len(heard)} times, want 1")
+    if ec != 0 or saved != (FIX / "art.png").read_bytes():
+        fail(f"cover_url_fetched: exit {ec}; Front.png "
+             f"{'missing' if saved is None else f'is {len(saved)} bytes'}, "
+             f"want the served {len((FIX / 'art.png').read_bytes())} at exit 0")
+    else:
+        note("cover_url_fetched: one fetch, the served bytes saved, exit 0")
+
+
 def art_hashes(path):
     """A cover's packet hash, extradata size and extradata hash, in that
     order: what a copy of it must keep."""
@@ -13049,7 +13113,7 @@ def sc_user_agent_names_this_fork():
 
       * the Cover Art Archive's, on the wire. One function fetches the
         Archive's covers and -C's URLs (coverart.c, fetch_image()), so -C
-        names a URL on a loopback server of this scenario's own, which keeps
+        names a URL on rip_with_url_cover()'s loopback server, which keeps
         each User-Agent header libcurl sent and serves the fixture's cover;
       * AccurateRip's, as libcurl is given it, by tests/fakear.c, which
         answers the lookup and writes each beside the URL it went with;
@@ -13091,35 +13155,7 @@ def sc_user_agent_names_this_fork():
              "call is held to PROJECT_USER_AGENT in the source only")
 
     # The Cover Art Archive's fetch, on the wire
-    import http.server
-    import threading
-    art = (FIX / "art.png").read_bytes()
-    heard = []
-
-    class Cover(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            heard.append(self.headers.get_all("User-Agent") or [])
-            self.send_response(200)
-            self.send_header("Content-Type", "image/png")
-            self.send_header("Content-Length", str(len(art)))
-            self.end_headers()
-            self.wfile.write(art)
-
-        def log_message(self, *args):
-            pass
-
-    server = http.server.HTTPServer(("127.0.0.1", 0), Cover)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    out = WORK / "out_user_agent_cover"
-    try:
-        # No proxy for the loopback, whatever this environment sets
-        ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                       "-C", f"Front=http://127.0.0.1:{server.server_address[1]}/front.png",
-                       "-o", "flac", "-D", out, "-F", "{track}", "-L", "log",
-                       env=dict(os.environ, no_proxy="*", NO_PROXY="*"))
-    finally:
-        server.shutdown()
-        server.server_close()
+    ec, _, heard, out = rip_with_url_cover("user_agent_cover")
     if heard != [[want]]:
         fail(f"user_agent_names_this_fork: the cover's fetch sent User-Agent "
              f"{heard!r}, want [[{want!r}]] (exit {ec})")

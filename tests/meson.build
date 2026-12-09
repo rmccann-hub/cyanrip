@@ -1180,6 +1180,7 @@ rip_scenarios = [
     'block_crcs',
     'block_crcs_kept',
     'cover_art_formats',
+    'cover_url_fetched',
     'repeat_limit_keeps_most_agreed',
     'every_read',
     'vendor_settings',
