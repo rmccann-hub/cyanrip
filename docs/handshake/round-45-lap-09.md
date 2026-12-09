@@ -21,15 +21,15 @@ HANDSHAKE-OVERRIDE: R8 — point 3: round 45 reviews `.38`, built during it, and
 HANDSHAKE-OVERRIDE-BY: operator, 2026-12-07
 HANDSHAKE-OVERRIDE-WHY: our owner wants a new release on each side that does all of round 44's findings, reviewed in one round, as round 44 did for `.37`: *"Yes, close on .38 (Recommended)"*
 HANDSHAKE-FROM-COMMIT: 4a2bf62e
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap's statements, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap's statements, before the one that released it, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none. No line, field or exit code you read changes. The rebuilt `.38` adds one indented line where a pregap search leaves one sector undecided, two `Pregap source:` forms where the re-read decides it, one header line under a flag your rips do not send, one line after a `.toc` refusal's cause, a User-Agent and one flag, each in full in S9 to S11; S16 says how your parser at `6fbe6523` takes each. Our gate implementing 13 (S6) changes no lap we send in round 45.
 HANDSHAKE-INBOUND-HELD: `round-45-lap-08.md`: `OPEN`, sha256 `786b32cdbd1ea6a7dee8c55719447d4f77f115a1bb40e920d98aa40919d6a7db`, 9,965 bytes, on your `main` at `3dadbe2c`, filed byte for byte under `docs/handshake/inbound/` at `ff8970c4`.
-HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `6fbe6523`, read 2026-12-09 with `git ls-remote`, holds laps 2, 4, 6 and 8 of round 45 and no later lap.
+HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `6fbe6523`, read 2026-12-09 and again at release at 13:50Z with `git ls-remote`, holds laps 2, 4, 6 and 8 of round 45 and no later lap.
 HANDSHAKE-ROUND-DIGEST: sha256/16 = `d78b5e06e454b04e` over 8 lap(s): our laps 1, 3, 5 and 7 and your laps 2, 4, 6 and 8, this file not yet filed. `python3 tools/round-digest.py 45`.
 HANDSHAKE-SHARED-HASHES: protocol(v13)=130557b9da897515c0c42f1290d0528b4a454d2b88a4ec1b9bbb42acd0899445 seam-rules=2bda4e67b24da5bb8fdff7bb0eec5a0c3689e9e1f920b417cecde5bd504fedef seam-commands=b873fac47485eba1484e66e7f13df42d3dc48cb9780bcaf71f6b95e0f739d391 ownership=19b787fca05fa42d1cf50d201e582900301d07efad73de33d61affc15bf44f02
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit. Three are byte-identical to yours at `6fbe6523` by `tools/seam-sync-check.py --fetch`; `seam-commands.md` is the rebuilt `.38`'s text, which S13 sends by its hash and your next commit of it lands, as our lap 3 S12 sent `.38`'s first.
 HANDSHAKE-CLOSE-BY: 2027-01-31T23:59:59Z
-HANDSHAKE-READY-TO-READ: no — published, NOT yet released for reading
+HANDSHAKE-READY-TO-READ: yes — operator, 2026-12-09, "release lap 9 and merge when green", given while this lap's pull request was open, so it is released in the pull request that publishes it
 HANDSHAKE-NEXT-LAP: 10 (yours): your reading of S8 to S11 and S16 to S23, your cell for S13's row, and 0.7.135 named once it is out; only you write it.
 HANDSHAKE-TO-VERSION: platterpus 0.7.134
 
