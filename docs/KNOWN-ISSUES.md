@@ -538,8 +538,8 @@ layer down.
 
 ### The cache probe's calibration was wrong (fixed for `.20`)
 
-**FIXED for `.20`, 2026-10-05, released on beta 2026-10-06, and MEASURED
-EIGHTEEN TIMES, IN AGREEMENT, 2026-10-06 to 2026-11-17** (`394ab17`).
+**FIXED for `.20`, 2026-10-05, released on beta 2026-10-06, and MEASURED IN
+AGREEMENT ON EVERY FILED PROBE SINCE, ONE TABLE ROW EACH** (`394ab17`).
 The probe now asks `cd-paranoia -A`'s question: a re-read is a hit when it is
 faster than `MIN_SEEK_MS`, 6 ms (libcdio-paranoia `src/cachetest.c:41`, read at
 `384f4da`), on its reasoning that no seek on a CD costs under ~10 ms. By that
@@ -555,7 +555,7 @@ revert-proved. **What was not established was that it agrees with cd-paranoia on
 a drive**: the first `-x` run on `.20`, beside section P's `cd-paranoia -A`, is
 that measurement, and the doubling search can still only bracket the size
 between two powers of two, so agreement means 137 to 140 falling inside the
-bracket. **It did, eighteen times**: the 2026-10-06 run on `.20` printed `128 to
+bracket. **It did, every time**: the 2026-10-06 run on `.20` printed `128 to
 255 sectors`, with a 1.7 ms re-read after 128 sectors and three re-reads of at
 least 32.6 ms after 256, and `cd-paranoia -A`, run straight after it, reported
 137 (`docs/rig-2026-10-06-5704062/`); the 2026-10-07 run on `.21` printed the
@@ -573,11 +573,15 @@ beside 144, and the 2026-11-04, 2026-11-10, 2026-11-11, 2026-11-14 and
 2026-11-17 runs on `.29` to `.32` and `.34` the same beside 140 each
 (`docs/rig-2026-11-03-3f288fb/`, `docs/rig-2026-11-04-8d2ca72/`,
 `docs/rig-2026-11-10-5cc1c6b/`, `docs/rig-2026-11-11-e531a33/`,
-`docs/rig-2026-11-14-edb73dd/` and `docs/rig-2026-11-17-fb28088/`, the table's
-last row). Eighteen runs on one drive, and the search can say no more than a
-power of two. This said "twelve" and named 2026-10-29 the last row from
-2026-11-03 to 2026-11-16, while those five went in under it. Everything below is the record of
-the defect, kept because the table is checked against the transcripts.
+`docs/rig-2026-11-14-edb73dd/` and `docs/rig-2026-11-17-fb28088/`), and every
+row of the table after those the same bracket beside 137, 140 or 144. One
+drive, and the search can say no more than a power of two. This said
+"eighteen" and named 2026-11-17 the table's last row from 2026-11-25 to
+2026-12-09, while the seven rows of 2026-11-23 to 2026-12-08 went in under it,
+so it keeps no count now; before that it said "twelve" and named 2026-10-29
+the last row from 2026-11-03 to 2026-11-16, while five went in under it.
+Everything below is the record of the defect, kept because the table is
+checked against the transcripts.
 
 **The seventeenth session, 2026-10-05 on `.19`, bracketed 128 to 255, and that
 is the defect, not a fix.** Its calibration read was 304.2 ms, so `.19`'s
