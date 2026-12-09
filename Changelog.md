@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The handshake README's round table runs oldest first** (US-70, closed): rounds 5 to 45 in order, every row byte for byte as it was; it ran 5 to 28, then 37 to 44, then 36 down to 29.
+
 **`docs/KNOWN-ISSUES.md` no longer keeps closed items under *Open*** (US-64, closed): the encoder failure counted twice, the six drive answers, the shared documents' three gaps and a superseded track's read time move word for word to `docs/history/KNOWN-ISSUES-2026-12-05.md`, whose header gives each one's fix, release and test, and says where R41-3, US-41, R41-5, US-5 and HW-18 left the open list. A pointer stays where each was.
 
 **`docs/handshake/draft-shared-v13/` is removed**, as our lap 5 said it would be once both trees held v13: Platterpus's round 45 lap 8 S2 landed the three files in their tree at `254439e1`, byte for byte, and `tools/seam-sync-check.py --fetch` reads all four shared documents identical at their `3325c20e`. Its `CHANGES.md` stays in git history at `9b213734`. The terms test drops its hold on the folder.
