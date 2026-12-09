@@ -20,9 +20,11 @@
 
 US-66, from the docs audit of 2026-12-05, finding 21: tools/evidence.py's
 --help listed its subcommands' names and described none of them, nor any
-option. Each tool here builds its command line in a parser() this test
-walks for an argument with no description, and is then asked for --help as
-a user asks, which must exit 0 and print each subcommand with its words.
+option, and tools/check-settled.py read no option but --timing-from, so its
+--help ran every row of docs/SETTLED.md, about a minute. Each tool here
+builds its command line in a parser() this test walks for an argument with
+no description, and is then asked for --help as a user asks, which must
+exit 0 at once, print each subcommand with its words, and run nothing.
 """
 
 import argparse
@@ -34,6 +36,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EVIDENCE = ROOT / "tools" / "evidence.py"
+SETTLED = ROOT / "tools" / "check-settled.py"
 fails = 0
 
 
@@ -77,9 +80,15 @@ def undescribed(ap, prefix):
     return missing
 
 
-def ask(tool, *args):
-    r = subprocess.run([sys.executable, str(tool), *args], capture_output=True,
-                       text=True, encoding="utf-8", timeout=120)
+def ask(tool, *args, timeout=60):
+    """(exit status, stdout, stderr); the status is None if it ran past
+    timeout, as check-settled's --help did, running every row."""
+    try:
+        r = subprocess.run([sys.executable, str(tool), *args],
+                           capture_output=True, text=True, encoding="utf-8",
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None, "", f"still running after {timeout} s"
     return r.returncode, r.stdout, r.stderr
 
 
@@ -120,6 +129,25 @@ usage = flat(out.split("\n\n")[0])
 check(rc == 0 and "--push URL" in usage and "[--push URL]" not in usage
       and "nothing is filed" in flat(out),
       f"file --help shows --push as required and says why: {usage}")
+
+# --- tools/check-settled.py. A run prints the count line and TIMING:, so
+# either in the output means --help ran rows.
+RAN = ("runnable check(s)", "TIMING:")
+cs = load("check_settled_help", SETTLED)
+rc, out, err = ask(SETTLED, "--help")
+check(rc == 0 and out.startswith("usage: check-settled.py")
+      and "--timing-from TESTLOG" in out and not any(r in out for r in RAN),
+      f"check-settled.py --help prints its usage and exits 0, running no "
+      f"row: exit {rc}, {len(out.splitlines())} line(s) {err.strip()}")
+rc, out, err = ask(SETTLED, "--no-such-option")
+check(rc == 2 and "unrecognized arguments: --no-such-option" in err
+      and not any(r in out for r in RAN),
+      f"an option it does not know is refused, exit 2, running no row: "
+      f"exit {rc} {err.strip()[-60:]}")
+ap = cs.parser() if hasattr(cs, "parser") else None
+check(ap is not None and not undescribed(ap, "check-settled.py"),
+      f"its parser describes every option: undescribed "
+      f"{undescribed(ap, 'check-settled.py') if ap else 'all, no parser()'}")
 
 if fails:
     print(f"{fails} check(s) failed")

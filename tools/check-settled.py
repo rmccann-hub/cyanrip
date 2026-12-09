@@ -38,6 +38,7 @@ can re-run them; they are the rows to distrust first and the count is printed so
 their number is visible rather than implied.
 """
 
+import argparse
 import json
 import os
 import pathlib
@@ -474,7 +475,33 @@ def timing_from(testlog):
     return 0
 
 
+def parser():
+    """The command line. Until US-66 there was none: anything but exactly
+    `--timing-from FILE` was ignored, so --help, or a misspelt option, ran
+    every row, about a minute (the docs audit of 2026-12-05, finding 21)."""
+    ap = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"""\
+With no option it runs every row's check command, each stopped after
+{ROW_TIMEOUT} s, and names each row it did not pass, and why: STALE (its
+check failed), UNPROBED (exit 77, or it reads run evidence this clone has
+not fetched, a failure with {evidence.REQUIRED_ENV}=1), MALFORMED and
+UNTAGGED. Under meson, a row whose check is a meson test of the same run
+is DELEGATED to that test. Then it prints where the time went, and counts.
+
+exit status: 0 no row stale, malformed or untagged; 1 otherwise, or when
+the table looks reformatted (too few runnable rows, or a kind of row gone);
+143 when killed by SIGTERM, after naming the row it was running.""")
+    ap.add_argument("--timing-from", metavar="TESTLOG",
+                    help="run no row: print where a finished meson run of "
+                         "'Settled facts' spent its time, read from that "
+                         "run's testlog.json; exits 0 whatever it finds")
+    return ap
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--timing-from":
-        sys.exit(timing_from(sys.argv[2]))
+    args = parser().parse_args()
+    if args.timing_from is not None:
+        sys.exit(timing_from(args.timing_from))
     sys.exit(main())
