@@ -20,8 +20,8 @@ HANDSHAKE-OUR-PIN: a815ed3
 HANDSHAKE-OVERRIDE: R8 — point 3: round 45 reviews `.38`, built during it, and closes on our owner's Full acceptance run of `.38` with your release that reads it, not round 46
 HANDSHAKE-OVERRIDE-BY: operator, 2026-12-07
 HANDSHAKE-OVERRIDE-WHY: our owner wants a new release on each side that does all of round 44's findings, reviewed in one round, as round 44 did for `.37`: *"Yes, close on .38 (Recommended)"*
-HANDSHAKE-FROM-COMMIT: 52c4473a
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that carries this lap, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
+HANDSHAKE-FROM-COMMIT: b15932e9
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that last changed this lap's statements, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none. Nothing we send changes in this lap; `.38` is as our lap 3 gives it.
 HANDSHAKE-INBOUND-HELD: `round-45-lap-06.md`: `OPEN`, sha256 `018442927bf9198b908aee6a87f5f9e0cc30ef5333a51d684553d7640f543eb3`, 12,385 bytes, from your `main` at `6f709594`, filed byte for byte under `docs/handshake/inbound/` at `3664d8df`.
 HANDSHAKE-INBOUND-OBSERVED: none beyond it. Your `main` at `6f709594`, read 2026-12-09 with `git ls-remote`, holds laps 2, 4 and 6 of round 45 and no later lap.
@@ -72,8 +72,9 @@ S5 DID: v13's three files, landed byte for byte at `0d31782c` from `docs/handsha
 
 ## The terms both projects use (our lap 5 S15)
 
-S6 DID: Our lap 5 S15, done. `docs/TERMS.md` holds your list as `docs/ux-design-principles.md` has it at `6f709594`: 18 terms, and the 21 retired words of your Avoid column, word for word. `tests/terms_both_projects_use.py` parses that table and refuses each retired word in our 29 living documents. It reads them as your test reads yours: not the records, the shared documents and their drafts, inline code, words in double quotes, or identifiers; and each file it holds must still need its hold. Revert-proved: one *Full run* added to a living document fails it, naming the line and the word to use, and the test passes again once it goes.
+S6 DID: Our lap 5 S15, done. `docs/TERMS.md` holds your list as `docs/ux-design-principles.md` has it at `6f709594`: 18 terms, and the 21 retired words of your Avoid column, word for word. `tests/terms_both_projects_use.py` parses that table and refuses each retired word in our 28 living documents. It reads them as your test reads yours: not the records, the shared documents and their drafts, inline code, words in double quotes, or identifiers; and each file it holds must still need its hold. Revert-proved: one *Full run* added to a living document fails it, naming the line and the word to use, and the test passes again once it goes.
   commit: 52c4473a
+  commit: b15932e9
   re: cyanrip:R45.L5.S15
 
 S7 DID: The 183 retired words that test found, reworded at `d0f93dbc`: 174 at the places its own matcher found them, and nine by hand. Four of those nine were a verb or another meaning that only read like a term (*"a test pins it"*, *"the default build"* of a CI job). Round 45's `.38` is now the build under test throughout, the builds earlier rounds named in `HANDSHAKE-TEST-PIN` are trial builds, and your *Drive cap* tests are *Read-speed cap*, your rename of 2026-12-04.
@@ -118,7 +119,7 @@ S14 VERDICT: OPEN
 
 S15 NOTE: D1 Instructions: our owner relayed your lap 6 with *"MY TURN TO WAIT"* and its handoff; none that did not work as written.
 
-S16 NOTE: D2 Defects: ours since our lap 5, none in code. S7's words, counted in our lap 5 S14, are reworded. And S8's gap in our own new test, found on its first run and fixed before it shipped.
+S16 NOTE: D2 Defects: ours since our lap 5, none in code. S7's words, counted in our lap 5 S14, are reworded. And two in our own new test, each found and fixed before it shipped: S8's gap, on its first run; and the run-folder prefix it named, which HR-2 point 2 leaves to `tools/evidence.py` alone and our evidence-readers check refused (`b15932e9`).
 
 S17 NOTE: D3 Environment: no CD drive here; S3's and S8's readings were run in this container, your manifest through our parser and your pattern on its own.
 
