@@ -929,6 +929,9 @@ def main():
     print("=" * 68)
     print(f"FILED {len(filed)} / NOT FILED {len(dropped)}   (derived, not recalled)")
     print("=" * 68)
+    # Made here too: an archive with nothing to file made no folder above,
+    # and writing SHA256SUMS into one that is not there crashed (exit 1).
+    dest.mkdir(parents=True, exist_ok=True)
     sums = dest / "SHA256SUMS"
     with sums.open("w") as fh:
         fh.write("# Filed here: each file's hash as filed. A file whose\n"

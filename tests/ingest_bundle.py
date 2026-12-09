@@ -122,6 +122,22 @@ def test_a_clean_transcript_names_what_it_read():
           f"a clean transcript must name how many lines it read: {out[:300]}")
 
 
+def test_an_archive_with_nothing_to_file_still_writes_its_sums():
+    """Nothing filed is still a filing: SHA256SUMS names what was not filed.
+
+    The folder --into names was made only when a file was filed, so an
+    archive holding nothing fileable crashed writing SHA256SUMS (exit 1)."""
+    a = make({"extra/blob.bin": b"\0" * 32})
+    d = pathlib.Path(tempfile.mkdtemp()) / "not" / "there"
+    rc, out = run(a, "--into", str(d))
+    check("Traceback" not in out, f"it must not crash: {out[-300:]}")
+    sums = d / "SHA256SUMS"
+    check(sums.exists(), "SHA256SUMS must be written though nothing was filed")
+    if sums.exists():
+        check("(not filed) extra/blob.bin" in sums.read_text(encoding="utf-8"),
+              "the member must be named as not filed")
+
+
 def test_the_not_filed_list_is_derived_not_written():
     """Every archive member is either filed or named in SHA256SUMS. No third state."""
     files = {
