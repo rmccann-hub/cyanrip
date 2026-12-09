@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`docs/TERMS.md` no longer exempts v13's drafts**, which `d00e2ba9` removed on 2026-12-09 when the terms test dropped its hold on them; the terms test's description said the same and is corrected, and `docs/README.md` names v13's among the drafts removed when they landed.
+
 **The handshake README's data register says what the record gives**: four rows read *proposed* as they stood at round 30 lap 9, though the `--diagnostics` record has carried each, whole or in part, for weeks: per-track paranoia counts and each skip's position from `/10` (`paranoia_all_reads`, `error_positions`), the drive's declared read speed from `/14` (`read_performance`), and each `-Z` read's checksum from `/13` (`reads`). Each `-Z` read's time is not given, and stays proposed.
 
 **The handshake README's round table and three paragraphs put right**: row 45 said round 45 is on our lap 1, with lap 8's and lap 9's text spilled into its record column; it says our lap 9, held, and the column lists the two files. A paragraph still narrated round 35's laps in the present tense, a round closed since 2026-10-20; rows 30 to 35 hold that history, and it keeps only the two facts they lack. Another described a `proposed/` folder gone since v10 landed on 2026-11-17; drafts live in `draft-shared-vN/` now. And the table of Platterpus's paths gave their laps' names as they were at `abd2eb8`, `round17lap02FROMplatterpusTOcyanrip.md`, where their outbound folder at `3325c20e` holds `round-NN-lap-LL.md` and no such name.

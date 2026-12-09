@@ -18,8 +18,8 @@ in its **Avoid** column in our living documents. It does not read:
   folders and outside reviews, which `tools/evidence.py` names, the reports
   to upstream (`docs/upstream/`), and the
   Changelog's released sections;
-- **the four shared documents** and v13's drafts of them, which change only in
-  a version both sides ship;
+- **the four shared documents**, which change only in a version both sides
+  ship;
 - **quotes**: inline code (a flag, a field such as `HANDSHAKE-TEST-PIN`, a
   file name or a line a build prints) and words in double quotes, someone's
   words as they said them;
