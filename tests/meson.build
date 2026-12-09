@@ -633,6 +633,12 @@ test('Terms both projects use', python,
 ## two change together (our owner's word of 2026-12-05, US-58).
 test('Owner guide matches the gather script', python,
      args: [ files('owner_guide.py') ])
+## And the script itself, run on a home folder the test builds, with HOME and
+## TMPDIR inside it: a session of each kind, a Disc census among them, then a
+## second run after its mark (US-67). Skipped without Bash 4.4 and GNU
+## coreutils and findutils, as on CI's macOS.
+test('Gather script packs one send file', python,
+     args: [ files('platterpus_gather.py') ])
 
 ## And the table the probe publishes, in the shared docs/seam-commands.md §7,
 ## bounded by its generated-block delimiters so the check never reads prose the

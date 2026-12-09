@@ -134,8 +134,9 @@ PROGRAMS = {
     "bash": "runs the Windows build script's functions, and CI's "
             "static-analysis step as Actions does, their builds stubbed, to "
             "check where each stops; runs the gather script, which needs "
-            "Bash 4.4 or later for `mapfile -d`; and, on Linux, runs it to "
-            "file the send file it packs",
+            "Bash 4.4 or later for `mapfile -d`, as our owner does, on a home "
+            "folder built by its test, and, on Linux, to file the send file "
+            "it packs",
     "xargs": "asked its version: that check needs GNU xargs, which the "
              "script runs, as MSYS2 has",
     "sh": "runs the session-start hook on scratch repositories, as Claude "
@@ -160,10 +161,12 @@ PROGRAMS = {
           "files, the app's log and the drive-speed history, moving nothing; "
           "`--parents` needs GNU cp",
     "date": "the gather script: the send file's time, and a first run's "
-            "look back of 24 hours, which needs GNU date's `-d`",
+            "look back of 24 hours, which needs GNU date's `-d`, so its test "
+            "asks date whether it is GNU's",
     "find": "the gather script: finds each session's test bundle or text "
             "files and the bundles the app saved since it last ran; "
-            "`-printf` needs GNU find",
+            "`-printf` needs GNU find, so its test asks find whether it is "
+            "GNU's",
     "mkdir": "the gather script: makes `~/platterpus-send` and the "
              "folders of the send file",
     "mktemp": "the gather script: the temporary folder it packs in",
