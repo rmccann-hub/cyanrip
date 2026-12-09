@@ -50,13 +50,19 @@ naming_test = executable('naming_test',
 test('Naming schemes', naming_test)
 
 ## Includes pregap.c rather than linking it: the Q sub-channel helpers are
-## static, and this is the one pregap path no disc image can reach.
+## static, and this is the one pregap path no disc image can reach. The two
+## files are byte-for-byte copies of the rig's reads of the reference disc's
+## LSN 145560 to 145575 on 2026-11-09, raw P-W and formatted Q, which hold the
+## raw P-W decoding against the drive's own formatted Q
+## (tests/fixtures/evidence/SOURCES.tsv names each copy's source and SHA-256).
 subq_test = executable('subq_test',
     sources: [ 'subq.c' ],
     include_directories: [ '../src' ],
     dependencies: unit_test_deps + [ dependency('libcdio_paranoia') ],
 )
-test('Q sub-channel decoding', subq_test)
+test('Q sub-channel decoding', subq_test,
+     args: [ files('fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/raw1.bin'),
+             files('fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/q1.bin') ])
 
 ## The read kept at the -Z repeat limit: the rule in spool.h, which a disc
 ## image reaches only through the shim and AccurateRip not at all.

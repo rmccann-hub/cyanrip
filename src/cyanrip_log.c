@@ -723,20 +723,24 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
      * as 95 or unknown where .25 and EAC read 94 (our round 36 lap 8 S5), and
      * these counts are what a drive run needs to tell the causes apart. The
      * stretch the search could not decide is printed when it ended without
-     * an answer. */
+     * an answer. Since `.38`, where formatted Q left one sector undecided,
+     * a raw P-W re-read of it follows, with what it came to
+     * (crip_pregap_rawpw_clause()). */
     if (t->pregap_stats.searched) {
         const struct cyanrip_pregap_stats *st = &t->pregap_stats;
         char undecided[64] = "";
+        char rawpw[192];
         if (t->pregap_source == CYANRIP_PREGAP_SRC_ERR_CRC ||
             t->pregap_source == CYANRIP_PREGAP_SRC_ERR_READ)
             snprintf(undecided, sizeof(undecided), "; LSN %i to %i undecided",
                      st->left + 1, st->right - 1);
+        crip_pregap_rawpw_clause(st, rawpw, sizeof(rawpw));
         cyanrip_log(ctx, 0, "    Pregap search: %i sectors asked; %i reads failed the CRC; "
                     "%i sectors gave no frame passing it; %i frames were another "
-                    "sector's; %i had no address; frames answer %+i sectors off%s%s\n",
+                    "sector's; %i had no address; frames answer %+i sectors off%s%s%s\n",
                     st->asked, st->crc_failed, st->no_frame, st->elsewhere,
                     st->no_address, st->shift,
-                    st->harder ? "; 200-retry pass ran" : "", undecided);
+                    st->harder ? "; 200-retry pass ran" : "", undecided, rawpw);
     }
 
     if (t->frames_before_disc_start) {

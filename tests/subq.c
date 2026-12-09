@@ -22,12 +22,14 @@
  * images resolve pregaps straight from the TOC, so the sub-channel search,
  * its CRC validation, and the raw-binary drive workaround are dead code under
  * tests/rip_images.py no matter how many fixtures it rips. Everything below
- * runs on synthetic sectors and needs neither a drive nor a disc.
+ * runs on synthetic sectors, or on copies of sectors a drive read and the rig
+ * filed, and needs neither a drive nor a disc.
  *
  * The functions under test are static, so this includes the translation unit
  * rather than linking it. Nothing here calls the I/O paths. */
 #include "pregap.c"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -239,7 +241,32 @@ struct fake_drive {
     lsn_t lowest_ask;
     lsn_t highest_ask;
     struct cyanrip_pregap_stats stats; /* what the search said it saw */
+    /* Its raw P-W reads, fake_read_pw(): every sector's own frame, wherever
+     * formatted Q answers, but pw_bad's failing its CRC on every read, and
+     * every read refused with pw_refuses. */
+    lsn_t pw_bad;
+    int pw_refuses;
+    int pw_reads;
+    /* With filed set, sectors filed_from to filed_from + 15 answer, in both
+     * forms, with the rig's reads of those sectors (test_filed_reads()), and
+     * pw_flip, when not negative, is one bit of filed_flip_lsn's raw P-W
+     * flipped, as a P-W byte index whose bit 6, Q's, is inverted. */
+    int filed;
+    lsn_t filed_from;
+    lsn_t filed_flip_lsn;
+    int pw_flip;
 };
+
+#define FILED_SECTORS 16
+#define FILED_FROM 145560
+/* The rig's reads of the reference disc's LSN 145560 to 145575, 2026-11-09,
+ * each one READ CD of the 16 sectors with the cache flushed before it: raw
+ * P-W (selection 001b), 2448 bytes a sector, and formatted Q (010b), 2368.
+ * The fixtures are byte-for-byte copies (tests/fixtures/evidence/SOURCES.tsv);
+ * the session filed three of each, and the three are byte-identical. */
+static uint8_t filed_pw[FILED_SECTORS * CYANRIP_CD_FRAMESIZE_RAW_AND_PW];
+static uint8_t filed_q[FILED_SECTORS * CYANRIP_CD_FRAMESIZE_RAW_AND_SUBQ];
+static int filed_loaded;
 
 static uint8_t to_bcd(int v)
 {
@@ -297,6 +324,13 @@ static driver_return_code_t fake_read(void *opaque, uint8_t *audio_subq_buf, lsn
     if (d->read_fails)
         return DRIVER_OP_ERROR;
 
+    if (d->filed && ask >= d->filed_from && ask < d->filed_from + FILED_SECTORS) {
+        memcpy(audio_subq_buf,
+               filed_q + (ask - d->filed_from) * CYANRIP_CD_FRAMESIZE_RAW_AND_SUBQ,
+               CYANRIP_CD_FRAMESIZE_RAW_AND_SUBQ);
+        return DRIVER_OP_SUCCESS;
+    }
+
     lsn_t at = ask;
     if (d->answer == FAKE_SHIFTED)
         at = ask + d->shift;
@@ -316,6 +350,44 @@ static driver_return_code_t fake_read(void *opaque, uint8_t *audio_subq_buf, lsn
     return DRIVER_OP_SUCCESS;
 }
 
+/* A Q frame spread over the 96 bytes of a raw P-W block, bit 6 of each byte,
+ * the first byte's the most significant bit of Q's first byte. The other
+ * seven bits of each byte, P and R to W, carry a pattern of their own, which
+ * the decoding must ignore. */
+static void pack_pw(const uint8_t *q, uint8_t *pw)
+{
+    for (int k = 0; k < 96; k++) {
+        const int bit = (q[k / 8] >> (7 - k % 8)) & 1;
+        pw[k] = (uint8_t)(((k * 37 + 11) & 0xBF) | (bit << 6));
+    }
+}
+
+static driver_return_code_t fake_read_pw(void *opaque, uint8_t *audio_pw_buf, lsn_t ask)
+{
+    struct fake_drive *d = opaque;
+
+    d->pw_reads++;
+    if (d->pw_refuses)
+        return DRIVER_OP_ERROR;
+
+    if (d->filed && ask >= d->filed_from && ask < d->filed_from + FILED_SECTORS) {
+        memcpy(audio_pw_buf,
+               filed_pw + (ask - d->filed_from) * CYANRIP_CD_FRAMESIZE_RAW_AND_PW,
+               CYANRIP_CD_FRAMESIZE_RAW_AND_PW);
+        if (ask == d->filed_flip_lsn && d->pw_flip >= 0)
+            audio_pw_buf[CDIO_CD_FRAMESIZE_RAW + d->pw_flip] ^= 0x40;
+        return DRIVER_OP_SUCCESS;
+    }
+
+    uint8_t q[16];
+    fake_frame(&d->disc, ask, q);
+    if (ask == d->pw_bad)
+        q[10] ^= 0x55;
+    memset(audio_pw_buf, 0, CDIO_CD_FRAMESIZE_RAW);
+    pack_pw(q, audio_pw_buf + CDIO_CD_FRAMESIZE_RAW);
+    return DRIVER_OP_SUCCESS;
+}
+
 /* Track 9 of the reference disc, whose pregap read 94 frames in 46 filed rips
  * and 95 in 5: track 8 starts at 145662 - 16905 = 128757. */
 static struct fake_drive fake_track9(void)
@@ -328,6 +400,10 @@ static struct fake_drive fake_track9(void)
         .bad_to = 0,
         .lowest_ask = 1 << 30,
         .highest_ask = -(1 << 30),
+        .pw_bad = CDIO_INVALID_LSN,
+        .filed_from = FILED_FROM,
+        .filed_flip_lsn = CDIO_INVALID_LSN,
+        .pw_flip = -1,
     };
     return d;
 }
@@ -593,6 +669,307 @@ static void test_search_stats(void)
           "failing drive: searched %i, asked %i", st.searched, st.asked);
 }
 
+static lsn_t fake_search_pw(struct fake_drive *d, enum cyanrip_pregap_source *src)
+{
+    return pregap_search_subq_then_pw(fake_read, fake_read_pw, d, d->disc.track,
+                                      d->disc.prev_start, d->disc.start, src, &d->stats);
+}
+
+/* The first search's part of the record, everything before the raw P-W
+ * fields, which the raw re-read must leave as the search wrote it */
+#define FIRST_SEARCH_STATS offsetof(struct cyanrip_pregap_stats, rawpw)
+
+/* Whether a raw Q frame passes its CRC, as the raw re-read checks it: never
+ * re-encoded to BCD, and on a copy */
+static int pw_frame_valid(const uint8_t *q)
+{
+    uint8_t copy[12];
+    int never = -1;
+    memcpy(copy, q, sizeof(copy));
+    return verify_subq_crc(copy, &never);
+}
+
+/* Raw P-W decoding on synthetic blocks: each bit of Q from bit 6 of its own
+ * byte, in order, and nothing from the other seven channels. */
+static void test_pw_decode(void)
+{
+    static const uint8_t zero[4] = { 0 };
+    uint8_t pw[96], q[16];
+
+    pack_pw(sector_bcd, pw);
+    subq_from_pw(pw, q);
+    CHECK(!memcmp(q, sector_bcd, 12) && !memcmp(q + 12, zero, 4),
+          "a packed Q frame decoded as %02X %02X %02X ... %02X %02X",
+          q[0], q[1], q[2], q[10], q[11]);
+
+    int wrong = 0;
+    for (int k = 0; k < 96; k++) {
+        uint8_t flipped[96], got[16];
+        memcpy(flipped, pw, sizeof(flipped));
+        flipped[k] ^= 0x40;
+        subq_from_pw(flipped, got);
+        for (int i = 0; i < 12; i++)
+            wrong += got[i] != (uint8_t)(sector_bcd[i] ^ (i == k / 8 ? 0x80 >> (k % 8) : 0));
+        memcpy(flipped, pw, sizeof(flipped));
+        flipped[k] ^= 0xBF;
+        subq_from_pw(flipped, got);
+        wrong += !!memcmp(got, sector_bcd, 12);
+    }
+    CHECK(!wrong, "%i bytes decoded wrong over the 96 bytes' bit 6 and other bits", wrong);
+
+    /* A raw frame is never re-encoded to BCD: a binary-encoded one fails
+     * and is left as it was, where formatted Q would be recovered */
+    uint8_t buf[12];
+    int never = -1;
+    memcpy(buf, sector_binary, sizeof(buf));
+    CHECK(verify_subq_crc(buf, &never) == 0 && never == -1 &&
+          !memcmp(buf, sector_binary, sizeof(buf)),
+          "a raw frame in binary passed or was rewritten (fixup flag %i)", never);
+    memcpy(buf, sector_bcd, sizeof(buf));
+    CHECK(verify_subq_crc(buf, &never) == 1 && never == -1,
+          "a raw frame passing its CRC was refused");
+}
+
+/* The rig's reads of the reference disc's LSN 145560 to 145575 (FILED_FROM).
+ * The drive's formatted Q is the oracle for the raw P-W decoding, the same
+ * channel rendered by the drive's firmware rather than by this code: for 15
+ * of the 16 sectors the two agree byte for byte and pass their CRC. The 16th
+ * is LSN 145567, as docs/KNOWN-ISSUES.md gives it: its raw Q,
+ * 01090000012000722267C872, fails its CRC, and its formatted Q is LSN
+ * 145566's frame, which passes. Of the 96 one-bit changes to that raw Q,
+ * exactly one passes the CRC, the absolute minute 72 to 32, and the frame it
+ * makes says track 9, index 00, at LSN 145567 itself. */
+static void test_filed_reads(void)
+{
+    static const uint8_t own_145567[12] = {
+        0x01, 0x09, 0x00, 0x00, 0x01, 0x20, 0x00, 0x72, 0x22, 0x67, 0xC8, 0x72,
+    };
+    const int i7 = 145567 - FILED_FROM;
+    int agree = 0, valid = 0;
+    uint8_t q[16];
+
+    if (!filed_loaded)
+        return;
+
+    for (int i = 0; i < FILED_SECTORS; i++) {
+        const uint8_t *fq = filed_q + i * CYANRIP_CD_FRAMESIZE_RAW_AND_SUBQ +
+                            CDIO_CD_FRAMESIZE_RAW;
+        subq_from_pw(filed_pw + i * CYANRIP_CD_FRAMESIZE_RAW_AND_PW +
+                     CDIO_CD_FRAMESIZE_RAW, q);
+        if (i == i7)
+            continue;
+        agree += !memcmp(q, fq, 12);
+        valid += pw_frame_valid(q) && subq_frame_valid(fq);
+    }
+    CHECK(agree == FILED_SECTORS - 1 && valid == FILED_SECTORS - 1,
+          "of the 15 sectors but 145567, raw Q is the drive's formatted Q in %i "
+          "and both pass their CRC in %i", agree, valid);
+
+    subq_from_pw(filed_pw + i7 * CYANRIP_CD_FRAMESIZE_RAW_AND_PW + CDIO_CD_FRAMESIZE_RAW, q);
+    CHECK(!memcmp(q, own_145567, 12) && !pw_frame_valid(q),
+          "LSN 145567's raw Q is not 01090000012000722267C872 failing its CRC");
+
+    const uint8_t *f6 = filed_q + (i7 - 1) * CYANRIP_CD_FRAMESIZE_RAW_AND_SUBQ +
+                        CDIO_CD_FRAMESIZE_RAW;
+    const uint8_t *f7 = filed_q + i7 * CYANRIP_CD_FRAMESIZE_RAW_AND_SUBQ +
+                        CDIO_CD_FRAMESIZE_RAW;
+    CHECK(!memcmp(f7, f6, 12) && subq_frame_valid(f7),
+          "LSN 145567's formatted Q is not LSN 145566's frame passing its CRC");
+
+    int passing = 0, at = -1;
+    for (int k = 0; k < 96; k++) {
+        uint8_t c[12];
+        memcpy(c, q, sizeof(c));
+        c[k / 8] ^= 0x80 >> (k % 8);
+        if (pw_frame_valid(c)) {
+            passing++;
+            at = k;
+        }
+    }
+    CHECK(passing == 1 && at == 7 * 8 + 1,
+          "%i one-bit changes to LSN 145567's raw Q pass its CRC, the last at bit %i",
+          passing, at);
+
+    uint8_t c[12];
+    subq_t sq;
+    memcpy(c, q, sizeof(c));
+    c[7] ^= 0x40;
+    decode_subq(&sq, c);
+    CHECK(sq.adr == 1 && sq.track_number == 9 && sq.index_number == 0 &&
+          subq_frame_lsn(&sq, 145567) == 145567,
+          "the frame a bit away says track %u index %u at LSN %i",
+          sq.track_number, sq.index_number, subq_frame_lsn(&sq, 145567));
+}
+
+/* The search on a drive that answers LSN 145560 to 145575 as the rig's reads
+ * did, and every other sector with its own frame. Formatted Q leaves LSN
+ * 145567 undecided, as the rig's searches have since `.27`, and raw P-W,
+ * failing its CRC on every read, leaves it undecided too: 207 reads, the
+ * walk's 1 and 5 retries and then its 1 and 200. That is what this expects of
+ * the BDR-209D, not what it was seen to do: no build that reads raw P-W has
+ * run on it, and the rig read 16 sectors a command where the search reads
+ * one. With the one bit the CRC points at flipped, the raw frame is track
+ * 9's at 145567, and the pregap is 95 frames. */
+static void test_search_filed(void)
+{
+    enum cyanrip_pregap_source src = CYANRIP_PREGAP_SRC_NONE;
+
+    if (!filed_loaded)
+        return;
+
+    struct fake_drive d = fake_track9();
+    d.filed = 1;
+    lsn_t got = fake_search(&d, &src);
+    const struct cyanrip_pregap_stats first = d.stats;
+    CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+          first.left == 145566 && first.right == 145568 && !d.pw_reads,
+          "formatted Q of the rig's reads: got %i, source %i, bounds %i-%i",
+          got, src, first.left, first.right);
+
+    d = fake_track9();
+    d.filed = 1;
+    got = fake_search_pw(&d, &src);
+    struct cyanrip_pregap_stats st = d.stats;
+    const int walk = 1 + SUBQ_RETRY_MAX + 1 + SUBQ_HARDER_RETRY_MAX;
+    CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+          st.rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED && st.rawpw_reads == walk &&
+          d.pw_reads == walk && st.rawpw_crc_failed == walk && !st.rawpw_elsewhere,
+          "raw P-W of the rig's reads: got %i, source %i, outcome %i, %i reads "
+          "(%i sent), %i failed, %i elsewhere", got, src, st.rawpw, st.rawpw_reads,
+          d.pw_reads, st.rawpw_crc_failed, st.rawpw_elsewhere);
+    CHECK(!memcmp(&st, &first, FIRST_SEARCH_STATS),
+          "the raw re-read changed the formatted-Q search's record");
+
+    d = fake_track9();
+    d.filed = 1;
+    d.filed_flip_lsn = 145567;
+    d.pw_flip = 7 * 8 + 1;
+    got = fake_search_pw(&d, &src);
+    st = d.stats;
+    CHECK(got == 145567 && d.disc.start - got == 95 &&
+          src == CYANRIP_PREGAP_SRC_SUBCHANNEL &&
+          st.rawpw == CYANRIP_PREGAP_RAWPW_DECIDED && st.rawpw_reads == 1 &&
+          !st.rawpw_crc_failed && !memcmp(&st, &first, FIRST_SEARCH_STATS),
+          "the raw frame a bit away: got %i, source %i, outcome %i, %i reads",
+          got, src, st.rawpw, st.rawpw_reads);
+}
+
+/* Formatted Q standing the frame before in for one sector, the rig's
+ * drive's answer at LSN 145567, with raw P-W reading every sector's own: the
+ * search leaves that sector undecided, and the raw re-read decides it, on
+ * either side of the boundary. Where its raw frame fails too, or the drive
+ * refuses raw P-W, it stays undecided, and the record says which. */
+static void test_search_pw(void)
+{
+    for (int side = -1; side <= 0; side++) {
+        enum cyanrip_pregap_source src = CYANRIP_PREGAP_SRC_NONE;
+        struct fake_drive base = fake_track9();
+        base.answer = FAKE_STUCK;
+        base.stale = base.disc.pregap + side;
+        base.shift = -1;
+
+        struct fake_drive d = base;
+        lsn_t got = fake_search(&d, &src);
+        const struct cyanrip_pregap_stats first = d.stats;
+        CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+              first.right - first.left == 2 && first.left + 1 == base.stale,
+              "pregap %+i answered by the frame before: got %i, source %i, "
+              "bounds %i-%i", side, got, src, first.left, first.right);
+
+        d = base;
+        got = fake_search_pw(&d, &src);
+        struct cyanrip_pregap_stats st = d.stats;
+        CHECK(got == base.disc.pregap && src == CYANRIP_PREGAP_SRC_SUBCHANNEL &&
+              st.rawpw == CYANRIP_PREGAP_RAWPW_DECIDED && st.rawpw_reads == 1 &&
+              d.pw_reads == 1 && !st.rawpw_crc_failed && !st.rawpw_elsewhere &&
+              !memcmp(&st, &first, FIRST_SEARCH_STATS),
+              "pregap %+i, raw P-W clean: got %i (pregap %i), source %i, "
+              "outcome %i, %i reads", side, got, base.disc.pregap, src, st.rawpw,
+              st.rawpw_reads);
+
+        d = base;
+        d.pw_bad = base.stale;
+        got = fake_search_pw(&d, &src);
+        st = d.stats;
+        const int walk = 1 + SUBQ_RETRY_MAX + 1 + SUBQ_HARDER_RETRY_MAX;
+        CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+              st.rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED && st.rawpw_reads == walk &&
+              st.rawpw_crc_failed == walk && !memcmp(&st, &first, FIRST_SEARCH_STATS),
+              "pregap %+i, raw frame failing: got %i, source %i, outcome %i, "
+              "%i reads, %i failed", side, got, src, st.rawpw, st.rawpw_reads,
+              st.rawpw_crc_failed);
+
+        /* A refused read is sent once more before the refusal ends the
+         * walk, as every read of the search is
+         * (read_audio_subq_sector_with_retries()) */
+        d = base;
+        d.pw_refuses = 1;
+        got = fake_search_pw(&d, &src);
+        st = d.stats;
+        CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+              st.rawpw == CYANRIP_PREGAP_RAWPW_REFUSED && st.rawpw_reads == 2 &&
+              d.pw_reads == 2 && !memcmp(&st, &first, FIRST_SEARCH_STATS),
+              "pregap %+i, raw P-W refused: got %i, source %i, outcome %i, %i reads",
+              side, got, src, st.rawpw, st.rawpw_reads);
+    }
+}
+
+/* No raw read is sent unless the search ended one sector undecided, and
+ * then the answer and the record are exactly the search's: drives decided,
+ * a wider stretch unknown, and unreadable. */
+static void test_search_pw_not_needed(void)
+{
+    struct fake_drive cases[16];
+    int n = 0;
+    static const int lengths[] = { 0, 1, 94, 95, 150, 300 };
+    for (size_t i = 0; i < sizeof(lengths)/sizeof(lengths[0]); i++) {
+        cases[n] = fake_track9();
+        cases[n].disc.pregap = cases[n].disc.start - lengths[i];
+        n++;
+    }
+    cases[n] = fake_track9();
+    cases[n].answer = FAKE_SHIFTED;
+    cases[n++].shift = -1;
+    cases[n] = fake_track9();
+    cases[n].answer = FAKE_FLAKY;
+    cases[n].shift = 1;
+    cases[n].every = 3;
+    cases[n++].phase = 1;
+    cases[n] = fake_track9();
+    cases[n].disc.mode3 = cases[n].disc.pregap;
+    n++;
+    cases[n] = fake_track9();
+    cases[n].bad_from = cases[n].disc.pregap - 2;
+    cases[n].bad_to = cases[n].disc.pregap + 2;
+    cases[n++].bad_reads = 10;
+    /* two sectors never passing their CRC: a stretch of two, unknown */
+    cases[n] = fake_track9();
+    cases[n].bad_from = cases[n].disc.pregap - 2;
+    cases[n].bad_to = cases[n].disc.pregap - 1;
+    cases[n++].bad_reads = -1;
+    cases[n] = fake_track9();
+    cases[n++].read_fails = 1;
+
+    int decided = 0, wider = 0, unreadable = 0;
+    for (int i = 0; i < n; i++) {
+        enum cyanrip_pregap_source s1 = CYANRIP_PREGAP_SRC_NONE, s2 = s1;
+        struct fake_drive a = cases[i], b = cases[i];
+        const lsn_t got1 = fake_search(&a, &s1);
+        const lsn_t got2 = fake_search_pw(&b, &s2);
+        decided += s1 == CYANRIP_PREGAP_SRC_SUBCHANNEL;
+        wider += s1 == CYANRIP_PREGAP_SRC_ERR_CRC && a.stats.right - a.stats.left > 2;
+        unreadable += s1 == CYANRIP_PREGAP_SRC_ERR_READ;
+        CHECK(!(s1 == CYANRIP_PREGAP_SRC_ERR_CRC && a.stats.right - a.stats.left == 2),
+              "case %i ended one sector undecided, which this test is not for", i);
+        CHECK(got1 == got2 && s1 == s2 && !memcmp(&a.stats, &b.stats, sizeof(a.stats)) &&
+              a.reads == b.reads && !b.pw_reads && !b.stats.rawpw,
+              "case %i: %i and %i, source %i and %i, %i and %i reads, %i raw P-W",
+              i, got1, got2, s1, s2, a.reads, b.reads, b.pw_reads);
+    }
+    CHECK(decided == n - 2 && wider == 1 && unreadable == 1,
+          "%i decided, %i wider, %i unreadable of %i", decided, wider, unreadable, n);
+}
+
 /* GBAAM7800003, the ISRC EAC's cue gives for track 1 of the reference disc,
  * as a mode-3 frame's bytes 1 to 8, worked by hand from cdrdao's encoder
  * (SubChannel::encodeIsrcCode(), dao/SubChannel.cc:160-186 at cdrdao
@@ -708,8 +1085,27 @@ static void test_isrc_scan(void)
     CHECK(strlen(reason) < 120, "reason of %zu characters", strlen(reason));
 }
 
-int main(void)
+/* A file of exactly size bytes */
+static int load_exact(const char *path, uint8_t *buf, size_t size)
 {
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return 0;
+    const size_t n = fread(buf, 1, size, f);
+    const int more = fgetc(f) != EOF;
+    fclose(f);
+    return n == size && !more;
+}
+
+int main(int argc, char **argv)
+{
+    /* tests/meson.build passes the rig's two reads, raw P-W then formatted Q */
+    filed_loaded = argc > 2 && load_exact(argv[1], filed_pw, sizeof(filed_pw)) &&
+                   load_exact(argv[2], filed_q, sizeof(filed_q));
+    CHECK(filed_loaded, "the rig's reads of 2026-11-09 did not load (%s, %s), so "
+          "nothing ran on them", argc > 1 ? argv[1] : "no raw P-W path",
+          argc > 2 ? argv[2] : "no formatted Q path");
+
     test_crc();
     test_bcd_conversion();
     test_verify_compliant_drive();
@@ -723,6 +1119,11 @@ int main(void)
     test_search_mode3();
     test_search_bad_frames();
     test_search_stats();
+    test_pw_decode();
+    test_filed_reads();
+    test_search_filed();
+    test_search_pw();
+    test_search_pw_not_needed();
     test_isrc_decode();
     test_isrc_scan();
 
