@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-09: round 45 open on our lap 7, `.38` the build under test and G3 met, v13 accepted by both sides and landed in our tree; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
+## Now — rewritten 2026-12-09: round 45 open on our lap 9, held, `.38` the build under test and G3 met, v13 accepted by both sides and landed in both trees; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -64,14 +64,14 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 44 is open, on our lap 1, sent on our owner's word of 2026-12-02**
+- **Round 44 opened on our lap 1, sent on our owner's word of 2026-12-02**
   (`docs/handshake/round-44-lap-01.md`). On our owner's word of 2026-12-01
   and 2 it settles every open row of both lists and leaves none for round 45:
   it approves `.36` on the run of 2026-12-01, we build `.37` with every row it
   agrees, and it closes on our owner's Full acceptance run of `.37` with Platterpus's
   release that reads it, under our owner's override of R8 point 3, recorded in
   the lap. Our gate implements protocol 11 from this lap.
-- **No release of either side until round 44 can close** (our owner, 2026-12-02,
+- **No release of either side until round 44 could close** (our owner, 2026-12-02,
   after lap 1 was sent): *"No releases happen for either repo until the lap is
   easy to close, and does close, on all open times. Fork then Releases. then
   sends a lap to platterlus with info, platterpus then releases new version And
@@ -191,7 +191,7 @@ of the current round, by committer date in UTC.
   It also files the owner's `drivespeedthencap.txt` run of 2026-12-05, whose
   kernel lines hold two SATA link resets during `--read-c2` reads (HW-24).
   Round 45 opens with our lap 1.
-- **Round 45 is open**, on our lap 1, sent 2026-12-07 on our owner's word,
+- **Round 45 is open**, opened by our lap 1, sent 2026-12-07 on our owner's word,
   *"Release when ready (Recommended)"*, under their override of R8 point 3,
   *"Yes, close on .38 (Recommended)"*. It builds `.38` (a tray lock that
   holds, the ATIP and your S17's measurements in the record, a time on each
@@ -221,8 +221,8 @@ of the current round, by committer date in UTC.
 - **Our lap 7 is released** under our owner's standing word
   (`docs/handshake/round-45-lap-07.md`): v13 landed in our tree
   (`0d31782c`), the terms both projects use held in `docs/TERMS.md` with a
-  test, 183 retired words reworded, and (A) taken. It is sent when the pull
-  request carrying it merges.
+  test, 183 retired words reworded, and (A) taken. It was sent when #180
+  merged, at `9d48de48`.
 - **Your 0.7.134's Full acceptance run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
   evidence `4b07945f`). Your section X7 starts a rip and reads its accuracy
   with no `wait-for-rip` between
@@ -233,6 +233,17 @@ of the current round, by committer date in UTC.
   steps; the cap went 14x, 40x, 14x across three reloads of the reference
   disc (HW-12); and the kernel reset the SATA link once, on a C2 read in
   track 3 inside the run's only rip with a refused C2 read (HW-24, HW-1).
+- **Your lap 8, released 2026-12-09, lands v13 in your tree**
+  (`platterpus@254439e1`) and closes our lap 7 S8's gap in your terms test
+  (filed at `ff8970c4`). It is `OPEN`: G2 and G3 met on both sides, G1
+  waiting on `.38` published after your 0.7.135, and G4 and G5 on the Full
+  acceptance run of that pair.
+- **Our lap 9 is published, held for our owner's word**
+  (`docs/handshake/round-45-lap-09.md`, in #181), since it proposes round
+  46's scope: `.38`'s three new drive commands given rows, our gate
+  implementing protocol 13, what your `main` still lacks for 0.7.135,
+  sixteen of our answers your files still show as open asks, and round 46's
+  proposal. Next is our owner's word on it, then your lap 10.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
