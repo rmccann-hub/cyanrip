@@ -25,6 +25,9 @@
  *
  *   CRIP_FAKEAR_URL   a file the request's URL is appended to, a line each,
  *                     so a test can read the disc IDs cyanrip asked for
+ *   CRIP_FAKEAR_UA    a file each User-Agent cyanrip gives libcurl is
+ *                     appended to, a line each, after the URL last given
+ *                     to any handle and a tab (US-71)
  *   CRIP_FAKEAR_BODY  a file served as the body, with Content-Type
  *                     application/octet-stream; without it, or if it cannot
  *                     be opened, the transfer fails as a 404 would
@@ -61,6 +64,8 @@
 static curl_write_callback write_fn;
 static void *write_data;
 static char *error_buffer;
+/* Copied, since a URL may be a buffer its caller reuses */
+static char last_url[4096];
 
 static int failing(const char *mode)
 {
@@ -95,10 +100,17 @@ CURLcode curl_easy_setopt(CURL *c, CURLoption opt, ...)
         write_fn = (curl_write_callback)arg;
     else if (opt == CURLOPT_WRITEDATA)
         write_data = arg;
-    else if (opt == CURLOPT_URL && arg && getenv("CRIP_FAKEAR_URL")) {
-        FILE *f = fopen(getenv("CRIP_FAKEAR_URL"), "a");
+    else if (opt == CURLOPT_URL && arg) {
+        snprintf(last_url, sizeof(last_url), "%s", (const char *)arg);
+        FILE *f = getenv("CRIP_FAKEAR_URL") ? fopen(getenv("CRIP_FAKEAR_URL"), "a") : NULL;
         if (f) {
             fprintf(f, "%s\n", (const char *)arg);
+            fclose(f);
+        }
+    } else if (opt == CURLOPT_USERAGENT && getenv("CRIP_FAKEAR_UA")) {
+        FILE *f = fopen(getenv("CRIP_FAKEAR_UA"), "a");
+        if (f) {
+            fprintf(f, "%s\t%s\n", last_url, arg ? (const char *)arg : "(null)");
             fclose(f);
         }
     }

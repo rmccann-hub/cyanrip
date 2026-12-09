@@ -328,9 +328,8 @@ int crip_fill_accurip(cyanrip_ctx *ctx)
 
     curl_easy_setopt(curl_ctx, CURLOPT_URL, request_url);
 
-    char user_agent[256] = { 0 };
-    snprintf(user_agent, sizeof(user_agent), "cyanrip/%s ( https://github.com/cyanreg/cyanrip )", PROJECT_VERSION_STRING);
-    curl_easy_setopt(curl_ctx, CURLOPT_USERAGENT, user_agent);
+    /* US-71: this fork's repository, from meson.build */
+    curl_easy_setopt(curl_ctx, CURLOPT_USERAGENT, PROJECT_USER_AGENT);
 
     curl_easy_setopt(curl_ctx, CURLOPT_WRITEFUNCTION, receive_data);
     curl_easy_setopt(curl_ctx, CURLOPT_WRITEDATA, &rctx);

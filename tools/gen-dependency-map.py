@@ -203,9 +203,9 @@ SERVICES = {
                          "when --acoustid-key gives a user key and only in a "
                          "build with libchromaprint"),
     "github.com": ("GitHub repositories, named and never fetched", False, "none",
-                   "this fork's, --help's address of the README (US-63); and "
-                   "upstream's, inside the User-Agent sent to the four "
-                   "services above (US-71)"),
+                   "this fork's, named twice: --help's address of the README "
+                   "(US-63), and meson.build's, inside the User-Agent sent to "
+                   "the four services above (US-71)"),
 }
 
 

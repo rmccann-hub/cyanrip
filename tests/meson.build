@@ -1215,6 +1215,7 @@ rip_scenarios = [
     'invalid_end_lsn_tears_down',
     'diagnostics_path_refused',
     'musicbrainz_exit_codes',
+    'user_agent_names_this_fork',
     'ripping_errors_name_their_cause',
     'encoder_failure_counted_once',
     'album_loudness_unknown',

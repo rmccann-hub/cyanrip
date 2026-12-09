@@ -13037,6 +13037,138 @@ def sc_musicbrainz_exit_codes():
                  f"{made}")
 
 
+def sc_user_agent_names_this_fork():
+    """EVERY SERVICE IS TOLD THIS FORK'S REPOSITORY IN THE USER-AGENT (US-71).
+
+    Upstream's code sent `cyanrip/<version> ( https://github.com/cyanreg/cyanrip )`
+    to AccurateRip, AcoustID, the Cover Art Archive and MusicBrainz:
+    upstream's address beside this fork's `+platterpus.N` version. Each now
+    sends meson.build's PROJECT_USER_AGENT. The version wanted is
+    meson.build's, and the address is written here, not read from the build.
+    Each is caught where it can be:
+
+      * the Cover Art Archive's, on the wire. One function fetches the
+        Archive's covers and -C's URLs (coverart.c, fetch_image()), so -C
+        names a URL on a loopback server of this scenario's own, which keeps
+        each User-Agent header libcurl sent and serves the fixture's cover;
+      * AccurateRip's, as libcurl is given it, by tests/fakear.c, which
+        answers the lookup and writes each beside the URL it went with;
+      * MusicBrainz's, as libmusicbrainz5 is given it, by tests/fakemb.c,
+        which answers the query `notfound`, and -a lets the rip go on;
+      * AcoustID's, in the source only, and UNPROBED at run time: a
+        submission needs a build with libchromaprint, which CI's builds do
+        not have, and a disc AccurateRip knows, with MusicBrainz's recording
+        IDs. So every CURLOPT_USERAGENT and mb5_query_new() in src/'s code
+        must take PROJECT_USER_AGENT, the name the three above were caught
+        sending through.
+    """
+    fork = "https://github.com/rmccann-hub/cyanrip"
+    m = re.search(r"^\s*version:\s*'([^']+)'",
+                  (ROOT / "meson.build").read_text(encoding="utf-8"), re.M)
+    if not m:
+        fail("user_agent_names_this_fork: no version in meson.build")
+        return
+    want = f"cyanrip/{m.group(1)} ( {fork} )"
+
+    # The source: every call that gives a service its User-Agent, in code,
+    # comments and literals emptied, so a literal argument reads as ""
+    sites = []
+    for path in sorted((ROOT / "src").glob("*.c")):
+        code = _strip_c_comments(path.read_text(encoding="utf-8", errors="replace"))
+        for c in re.finditer(r"\bCURLOPT_USERAGENT\s*,\s*([^)]*)\)"
+                             r"|\bmb5_query_new\s*\(\s*([^,)]*)", code):
+            sites.append((path.name, (c.group(1) or c.group(2)).strip()))
+    if len(sites) < 4 or "acoustid.c" not in {f for f, _ in sites}:
+        fail(f"user_agent_names_this_fork: found {sites} in src/, want at "
+             f"least the four services' calls, AcoustID's among them -- the "
+             f"scan is broken, not the code")
+    for f, arg in sites:
+        if arg != "PROJECT_USER_AGENT":
+            fail(f"user_agent_names_this_fork: src/{f} gives a User-Agent of "
+                 f"{arg!r}, not PROJECT_USER_AGENT")
+    unprobed("user_agent_names_this_fork: AcoustID's User-Agent at run time, "
+             "which needs libchromaprint and a disc AccurateRip knows; its "
+             "call is held to PROJECT_USER_AGENT in the source only")
+
+    # The Cover Art Archive's fetch, on the wire
+    import http.server
+    import threading
+    art = (FIX / "art.png").read_bytes()
+    heard = []
+
+    class Cover(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            heard.append(self.headers.get_all("User-Agent") or [])
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(art)))
+            self.end_headers()
+            self.wfile.write(art)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Cover)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    out = WORK / "out_user_agent_cover"
+    try:
+        # No proxy for the loopback, whatever this environment sets
+        ec, log = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                       "-C", f"Front=http://127.0.0.1:{server.server_address[1]}/front.png",
+                       "-o", "flac", "-D", out, "-F", "{track}", "-L", "log",
+                       env=dict(os.environ, no_proxy="*", NO_PROXY="*"))
+    finally:
+        server.shutdown()
+        server.server_close()
+    if heard != [[want]]:
+        fail(f"user_agent_names_this_fork: the cover's fetch sent User-Agent "
+             f"{heard!r}, want [[{want!r}]] (exit {ec})")
+    elif ec != 0 or not (out / "Front.png").exists():
+        fail(f"user_agent_names_this_fork: the rip with a fetched cover exited "
+             f"{ec}, saving {sorted(p.name for p in out.iterdir()) if out.exists() else []}")
+    else:
+        note(f"user_agent_names_this_fork: the cover's fetch sent {want!r}")
+
+    # AccurateRip's and MusicBrainz's, as their libraries are given them
+    if os.environ.get("CYANRIP_PRELOAD_SHIMS") == "0":
+        unprobed("user_agent_names_this_fork: AccurateRip's and MusicBrainz's "
+                 "User-Agent, caught by LD_PRELOAD shims, which this "
+                 "platform's loader does not honour")
+        return
+    ar, mb = (os.environ.get("CYANRIP_FAKEAR_SHIM"),
+              os.environ.get("CYANRIP_FAKEMB_SHIM"))
+    if not ar or not Path(ar).exists() or not mb or not Path(mb).exists():
+        fail(f"user_agent_names_this_fork: the shims were not built or not "
+             f"passed ({ar!r}, {mb!r})")
+        return
+    ar_out, mb_out = WORK / "user_agent.ar", WORK / "user_agent.mb"
+    out = WORK / "out_user_agent_lookups"
+    env = dict(os.environ, LD_PRELOAD=f"{ar}:{mb}", CRIP_FAKEAR_UA=str(ar_out),
+               CRIP_FAKEMB="notfound", CRIP_FAKEMB_UA=str(mb_out),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, log = crip("-d", WORK / "basic.cue", "-a", "album=Kept", "-U", "-s", "0",
+                   "-o", "flac", "-D", out, "-F", "{track}", "-L", "log", env=env)
+    sent = [ln.split("\t") for ln in
+            (ar_out.read_text(encoding="utf-8").splitlines() if ar_out.exists() else [])]
+    if (not sent or any(len(s) != 2 for s in sent)
+            or any(not s[0].startswith("https://www.accuraterip.com/") for s in sent)):
+        fail(f"user_agent_names_this_fork: the shim kept {sent!r}, want each "
+             f"User-Agent beside an AccurateRip URL (exit {ec})")
+    elif any(s[1] != want for s in sent):
+        fail(f"user_agent_names_this_fork: AccurateRip was sent "
+             f"{sorted({s[1] for s in sent})!r}, want {want!r}")
+    else:
+        note(f"user_agent_names_this_fork: {len(sent)} AccurateRip lookup(s) "
+             f"sent {want!r}")
+    given = mb_out.read_text(encoding="utf-8").splitlines() if mb_out.exists() else []
+    if given != [want]:
+        fail(f"user_agent_names_this_fork: MusicBrainz was given {given!r}, "
+             f"want [{want!r}] (exit {ec})")
+    else:
+        note(f"user_agent_names_this_fork: MusicBrainz was given {want!r}")
+
+
 def sc_ripping_errors_name_their_cause():
     """`Ripping errors:` names the part of its count each error belongs to.
 
