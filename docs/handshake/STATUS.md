@@ -1,14 +1,14 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-05.md
+STATUS-NEWEST-LAP: round-45-lap-07.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 45, OPEN, on our lap 5, sent under our owner's standing word: v13's text drafted, our manifest at six fields, and what HANDSHAKE-TEST-PIN holds put to you; your lap 4 read every wording of +platterpus.38, built at 1a05e18 and not published, as intended; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12, which both gates implement
-STATUS-LAPS: newest sent round-45-lap-05.md (ours), round-45-lap-04.md (theirs); next 6 (theirs) carrying your answer on v13's three files by hash, on what HANDSHAKE-TEST-PIN holds, and 0.7.135 once it is out; held none
+STATUS-ROUND: 45, OPEN, on our lap 7, sent under our owner's standing word: v13 landed in our tree, the terms both projects use held with a test, and HANDSHAKE-TEST-PIN none with +platterpus.38 at 1a05e18 the build under test; your lap 6 accepted v13 by hash and met G3 on both sides; it closes on one Full acceptance run of +platterpus.38 with your 0.7.135, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12, which both gates implement
+STATUS-LAPS: newest sent round-45-lap-07.md (ours), round-45-lap-06.md (theirs); next 8 (theirs) carrying v13 landed in your tree, your reading of our terms list, and 0.7.135 once it is out; held none
 STATUS-RELEASED: +platterpus.37 at a815ed3, 2026-12-03
-STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the test pin, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
-STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full run, which runs Drive cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full run, census, Drive cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
-STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-26, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
+STATUS-RELEASE-NEXT: +platterpus.38, built and not published, its commit named in our lap 3 as the build under test, published on beta after your 0.7.135 reads it: what round 45 agrees; +platterpus.37, the pin round 44 approved, is on beta from 2026-12-03 and on stable from 2026-12-07, on our owner's word; pins a815ed3, reviews +platterpus.38
+STATUS-RUN-NEXT: +platterpus.38 with your-next-release; waiting on round 45's builds, +platterpus.38 and your release that reads it, then its Full acceptance run, which runs Read-speed cap on the damaged disc, carried from round 44 on our owner's word of 2026-12-05 and not reached by +platterpus.37's Full acceptance run with your 0.7.134 of 2026-12-08 (docs/rig-2026-12-08-a815ed3/), which ran drivespeed.txt's steps and ended early at your section X7, a rip with no wait-for-rip after it; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
+STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-26, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's Full acceptance run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 38, drafted from 2026-10-19 to 2026-12-02, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
 **The block above is the proposal's D6, and it is checked, not trusted**
@@ -16,7 +16,7 @@ STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream'
 gate's own loader; the newest laps of each side, the next lap and our held lap
 against the same loader; the next release against `release-manifest.json`, one
 past its newest release, with the pin it would stand beside being one a closed
-round agreed, since v8 E8 makes it the consumer's approved pin and not our
+round agreed, since v8 E8 makes it the consumer's approved build and not our
 stable commit, and the release it reviews being published or the next; the
 run's provider build against a published release or the next one;
 and every `STATUS-OPEN` against the shape D6 gives it, each id once. It is
@@ -41,7 +41,7 @@ sees it because it is not named `round-NN-lap-LL.md`.
 The convention is Platterpus's, adopted verbatim: they sent us one on 2026-08-21
 for v0.6.21, explicitly outside the round mechanism, and it was the right shape.
 Rounds are the *formal* channel and they cost something — S-13 fixes a round's
-close conditions at lap 1, and an open round holds the consumer's approved pin
+close conditions at lap 1, and an open round holds the consumer's approved build
 (from v8 it no longer blocks a release). Between
 rounds each side still needs somewhere to say where it is.
 
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-08: round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07; round 45 open on our lap 1, to close on `.38` with your next release; your 0.7.134's Full run of `.37` ended early on your script
+## Now — rewritten 2026-12-09: round 45 open on our lap 7, `.38` the build under test and G3 met, v13 accepted by both sides and landed in our tree; it closes on `.38` with your 0.7.135; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -68,7 +68,7 @@ of the current round, by committer date in UTC.
   (`docs/handshake/round-44-lap-01.md`). On our owner's word of 2026-12-01
   and 2 it settles every open row of both lists and leaves none for round 45:
   it approves `.36` on the run of 2026-12-01, we build `.37` with every row it
-  agrees, and it closes on our owner's Full run of `.37` with Platterpus's
+  agrees, and it closes on our owner's Full acceptance run of `.37` with Platterpus's
   release that reads it, under our owner's override of R8 point 3, recorded in
   the lap. Our gate implements protocol 11 from this lap.
 - **No release of either side until round 44 can close** (our owner, 2026-12-02,
@@ -77,7 +77,7 @@ of the current round, by committer date in UTC.
   sends a lap to platterlus with info, platterpus then releases new version And
   round closes"*. So: every open row of round 44 settled in laps; then we
   release `.37` and our lap says what it carries; then Platterpus releases the
-  version that reads it; then **our owner's Full run of that released pair
+  version that reads it; then **our owner's Full acceptance run of that released pair
   closes the round** (our owner, asked again the same day: *"After both
   releases"*). **Corrected 2026-12-02:** this section first said the run was of
   the unreleased candidates, our owner's first answer to us, while Platterpus
@@ -127,8 +127,8 @@ of the current round, by committer date in UTC.
   right: dumbass us sent lap 5 with its `HANDSHAKE-INBOUND-OBSERVED` field
   name overwritten, and both gates refuse it; lap 7 carries the field. Its S7
   asks to move three rows of `seam-commands.md` to §1. Next is our owner's
-  census and Full run of `.37` with 0.7.133, then our lap 7.
-- **Our owner's Full run of `.37` with 0.7.133 is filed**, 2026-12-04 from
+  census and Full acceptance run of `.37` with 0.7.133, then our lap 7.
+- **Our owner's Full acceptance run of `.37` with 0.7.133 is filed**, 2026-12-04 from
   00:19:18Z (`docs/rig-2026-12-04-a815ed3/`, evidence `c5b374e5`): pass 672,
   fail 0, unreachable 1, so it passed. All 36 rip logs end `Ripping errors: 0`
   and verify, and both `expect-ctdb whole` steps passed, grading the files
@@ -136,7 +136,7 @@ of the current round, by committer date in UTC.
   `C96464AB` in 136 reads, and track 3 read `59D352DD` in 15 of 56 (HW-25).
   **`--lock-tray` held in no rip:** all 132 `.37` rips run with it print
   `not held: libcdio returned "driver operation not permitted"` (HW-26).
-  Next: the census, your Drive cap tests and `drivespeed.txt`, which G4 also
+  Next: the census, your Read-speed cap tests and `drivespeed.txt`, which G4 also
   names, then our lap 7.
 - **Our owner's Disc census is filed**, six discs, 2026-12-04 from 19:53:37Z
   (`docs/rig-2026-12-04b-census/`, evidence `af171c0a`), every one a `.37`
@@ -149,9 +149,9 @@ of the current round, by committer date in UTC.
   five discs and 14x on one, read between two at 40x (HW-12).
 - **Our lap 7 is sent**, on our owner's word of 2026-12-04, *"when done, and no
   questions, and ready, release lap 7"*, after they chose to release it
-  `OPEN` that day. It reads the Full run and the census, lands v12's
+  `OPEN` that day. It reads the Full acceptance run and the census, lands v12's
   `PROTOCOL.md` and the `seam-commands.md` your lap 6 S7 asks for, and is
-  `OPEN`: G4 waits on your Drive cap tests, the damaged disc's and
+  `OPEN`: G4 waits on your Read-speed cap tests, the damaged disc's and
   `drivespeed.txt`, and G5 on our owner's word for HW-26, whose fix, opening
   the drive for writing under `--lock-tray`, needs a build after `.37`. Next
   is your lap 8.
@@ -160,13 +160,13 @@ of the current round, by committer date in UTC.
   sha256 `af6f8e36…`). It files our lap 7 and lands v12's `PROTOCOL.md` and
   its `seam-commands.md` in the same commit (`platterpus@e3403068`), fills
   their cells, which we land byte for byte (`10fad76d…`), and confirms the
-  Full run's reading and the lock finding from their own copies. It relays
+  Full acceptance run's reading and the lock finding from their own copies. It relays
   our owner's words of 2026-12-05: HW-26 is carried to round 45, which meets
   G5 for it, and the three drive runs run now. It is `OPEN` on G4, and asks
   six things for round 45 (US-57), one a fair correction: our lap 7 cited
   evidence-branch files by 8-character commits. Next is our lap 9, after
   the three runs are filed.
-- **The Drive cap test is filed**, 2026-12-05 from 15:36:38Z
+- **The Read-speed cap test is filed**, 2026-12-05 from 15:36:38Z
   (`docs/rig-2026-12-05-drivecap/`, evidence `631ede1b`): 14x through every
   step, the first C2 pointers read on this drive, the lock refused again, and
   the console-close log signed about 2 s after the close, which closes PP-13.
@@ -178,9 +178,9 @@ of the current round, by committer date in UTC.
   reference disc in the drive, so a reset alone does not restore 40x here.
   Two runs are left, the damaged disc's and `drivespeed.txt`.
 - **Our lap 9 is sent**, `GO`, on our owner's word of 2026-12-05, *"Release
-  when ready (Recommended)"*. It reads the Drive cap test and the restart
-  censuses, records our owner's word carrying Drive cap on the damaged disc
-  and `drivespeed.txt` to round 45's Full run, *"Carry both to round 45
+  when ready (Recommended)"*. It reads the Read-speed cap test and the restart
+  censuses, records our owner's word carrying Read-speed cap on the damaged disc
+  and `drivespeed.txt` to round 45's Full acceptance run, *"Carry both to round 45
   (Recommended)"*, closes HW-20, answers your S19 and S22, and previews round
   45's releases on both sides. Round 44 closes on your lap 10's `GO`.
 - **Round 44 is closed**, `GO`/`GO`, on our lap 9 and Platterpus's lap 10,
@@ -201,7 +201,7 @@ of the current round, by committer date in UTC.
   schedule, the goal, every `.38` row, all ten run additions in your 0.7.135,
   and your gate at protocol 12 (filed at `47514d05`).
 - **Our lap 3 is released**, on our owner's word of 2026-12-08 (`docs/handshake/round-45-lap-03.md`):
-  `.38` built at `1a05e18` and not published, the round's test pin, every
+  `.38` built at `1a05e18` and not published, the round's trial build, every
   wording it adds or changes in full, `--stop-disc-at-exit` as your S11 asks,
   the 2026-12-08 run's three findings, the v13 list, and protocol 12 declared.
   It was sent when #178 merged, at `27cc933c`.
@@ -213,13 +213,22 @@ of the current round, by committer date in UTC.
   `docs/handshake/draft-shared-v13/` for both sides to accept by hash, our
   manifest at six fields (`f2cab437`), and three texts that read
   `HANDSHAKE-TEST-PIN` differently, our lap 3 among them, with a fix
-  proposed. It is sent when the pull request carrying it merges.
-- **Your 0.7.134's Full run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
+  proposed. It was sent when #179 merged, at `18d0b4d2`.
+- **Your lap 6, released 2026-12-08, accepts v13 by hash and our (A)**
+  (filed at `3664d8df`): `HANDSHAKE-TEST-PIN` says `none`, the pin policy
+  names `.38` as the build under test, and your manifest is at six fields,
+  so G3 is met on both sides.
+- **Our lap 7 is released** under our owner's standing word
+  (`docs/handshake/round-45-lap-07.md`): v13 landed in our tree
+  (`0d31782c`), the terms both projects use held in `docs/TERMS.md` with a
+  test, 183 retired words reworded, and (A) taken. It is sent when the pull
+  request carrying it merges.
+- **Your 0.7.134's Full acceptance run of `.37`, 2026-12-08, ended early** (`docs/rig-2026-12-08-a815ed3/`,
   evidence `4b07945f`). Your section X7 starts a rip and reads its accuracy
   with no `wait-for-rip` between
   (`platterpus@4faaa0e1:src/platterpus/rig_scripts/fullacceptance.txt:2657-2668`),
   so every later `cyanrip` step and the swap to the damaged disc were refused
-  while that rip read, and Z4 aborted the run: Drive cap on the damaged disc,
+  while that rip read, and Z4 aborted the run: Read-speed cap on the damaged disc,
   the census and the unknown disc did not run. It ran `drivespeed.txt`'s
   steps; the cap went 14x, 40x, 14x across three reloads of the reference
   disc (HW-12); and the kernel reset the SATA link once, on a C2 read in
@@ -231,7 +240,7 @@ of the current round, by committer date in UTC.
   to G4 met and no defect in `.35` that makes the pin unsafe. Their `FORK_PIN`
   moved to `1280aa4` in the commit that released it, `79ad1496`, and their
   0.7.130, tagged 2026-11-25, installs `.35` by default.
-- **What round 42 found.** Each Full run's section F rip verifies 13 tracks
+- **What round 42 found.** Each Full acceptance run's section F rip verifies 13 tracks
   from the read and track 5 by their labeled CTDB repair, as round 41's did,
   and the second run's repeat rip 4 verifies all 14 from `.35`'s own reads.
   `Disc MCN:` reads `none (libcdio returned none)` in all 56 `.35` logs. Their
@@ -248,7 +257,7 @@ of the current round, by committer date in UTC.
   (`docs/handshake/round-43-lap-01.md`), released by our owner's word of
   2026-11-26, *"Do all recommended. Fold all into this round and release when
   ready"*, once our owner's drive checks of that day were read into it. It reviews `.35` with their 0.7.130,
-  our owner's Full run on that pair being its run, and agrees everything `.36`
+  our owner's Full acceptance run on that pair being its run, and agrees everything `.36`
   will carry. We build `.36` during the round and publish it only after their
   release that reads its new wordings, so round 44 reviews it: our owner's
   schedule of 2026-11-25. The lap answers each of their audit's seventeen asks,
@@ -280,7 +289,7 @@ of the current round, by committer date in UTC.
   owner's word of 2026-11-30, *"yes publish .36 on beta"*. Ledger row 51 put it
   on beta under round 43.
 - **Round 43's runs are filed and read in that lap**, before it was sent:
-  our owner's two Full runs of `.35` through 0.7.130, on 2026-11-25 and 26
+  our owner's two Full acceptance runs of `.35` through 0.7.130, on 2026-11-25 and 26
   (`docs/rig-2026-11-25-1280aa4/`, `docs/rig-2026-11-26-1280aa4/`, evidence
   `6451c5c` and `ebedeac`). Neither passed: in each, all eight failures are
   Platterpus's album audit failing a `.35` binary their production target built
@@ -295,17 +304,17 @@ of the current round, by committer date in UTC.
 | | |
 |---|---|
 | newest | **`.37` with your 0.7.134, Full, the reference disc, 2026-12-08 from 01:12:04Z**: ended early at 10:33:10Z, pass 858, fail 17, error 6, blocked 334, so it did not pass. Every failure follows your section X7, which starts a rip with no `wait-for-rip` after it (L2661 to L2665): later `cyanrip` steps and the swap to the damaged disc were refused while it read, and Z4 aborted the run. All 40 rip logs end `Ripping errors: 0`, verify, and say `released build`. The cap moved within a run for the first time on file: 14x, then 40x after the second of three tray cycles with the reference disc in, then 14x (HW-12). One SATA link reset, at 09:30:59Z, on a C2 read at LBA 31396 in track 3, inside the run's only rip with a refused C2 read (HW-24, HW-1). None of 135 reads of track 5 was `C96464AB`; track 3 read `59D352DD` in 18 of 34 (HW-25). `--lock-tray` held in none of the 5 filed logs that asked (HW-26). The bundle carries 56 of its 176 rips' logs. The cache table's forty-second row (`docs/rig-2026-12-08-a815ed3/`, evidence `4b07945f`) |
-| the restart censuses | **`.37` with your 0.7.133, three Disc censuses after a suspend, a reboot and a power-off, the reference disc, 2026-12-05 from 16:10:14Z**: 14x at every probe, as through the Drive cap test before them, so 13 probes over an hour read 14x; a new boot ID after the reboot and after the power-off, and the Drive cap test's after the suspend; Pioneer's settings and the SATA link unchanged; every `-I` read answered, in 15 to 16 s (HW-12, HW-20, HW-24; `docs/rig-2026-12-05b-census-restarts/`, evidence `414197f1`) |
-| the Drive cap test | **`.37` with your 0.7.133, the Drive cap test, the reference disc, 2026-12-05 from 15:36:38Z**: 14x at all 23 reads of the cap, through idle time, `cd-paranoia -A`, tracks 3 and 5 alone, a stopped rip and three tray cycles, on the boot that drew 40x at the census's reload; the first C2 pointers read on this drive, 42 flagged bytes on track 3 and 12 on track 5, none refused (HW-1); the lock not held in either rip that asked (HW-26); and the console-close rip's log signed about 2 s after the close (PP-13, closed). `ok: False` only for the stopped rip and the steps after the close, as designed (`docs/rig-2026-12-05-drivecap/`, evidence `631ede1b`) |
+| the restart censuses | **`.37` with your 0.7.133, three Disc censuses after a suspend, a reboot and a power-off, the reference disc, 2026-12-05 from 16:10:14Z**: 14x at every probe, as through the Read-speed cap test before them, so 13 probes over an hour read 14x; a new boot ID after the reboot and after the power-off, and the Read-speed cap test's after the suspend; Pioneer's settings and the SATA link unchanged; every `-I` read answered, in 15 to 16 s (HW-12, HW-20, HW-24; `docs/rig-2026-12-05b-census-restarts/`, evidence `414197f1`) |
+| the Read-speed cap test | **`.37` with your 0.7.133, the Read-speed cap test, the reference disc, 2026-12-05 from 15:36:38Z**: 14x at all 23 reads of the cap, through idle time, `cd-paranoia -A`, tracks 3 and 5 alone, a stopped rip and three tray cycles, on the boot that drew 40x at the census's reload; the first C2 pointers read on this drive, 42 flagged bytes on track 3 and 12 on track 5, none refused (HW-1); the lock not held in either rip that asked (HW-26); and the console-close rip's log signed about 2 s after the close (PP-13, closed). `ok: False` only for the stopped rip and the steps after the close, as designed (`docs/rig-2026-12-05-drivecap/`, evidence `631ede1b`) |
 | the census | **`.37` with your 0.7.133, the Disc census, six discs, 2026-12-04 from 19:53:37Z**, one `-I` each: a burned CD-R prints `Recordable: yes, CD-R`, and a disc our owner believes burned prints `no, CD-ROM` while the drive's performance descriptor runs to 80 minutes, as on the CD-R (HW-5). None carries CD-TEXT, an MCN, pre-emphasis, a span before track 1, a data track or a non-ISO ISRC. The drive drew 40x on five and 14x on one, read between two at 40x (`docs/rig-2026-12-04b-census/`, evidence `af171c0a`) |
-| round 44's Full run | **`.37` beside `.35`, with your 0.7.133, Full, the reference disc, 2026-12-04 from 00:19:18Z**, round 44's run: pass 672, fail 0, unreachable 1, so it passed. All 36 rip logs end `Ripping errors: 0`, verify, and say `released build`, and so do your 104 chase logs; your album audit reached ok all 10 times, and both `expect-ctdb whole` steps passed on the files after your CTDB repair. The drive held 14x all run (146 reads of its cap). None of 136 reads of track 5 was `C96464AB`; track 3 read `59D352DD` in 15 of 56 (HW-25). `--lock-tray` held in none of the 132 rips that asked: each prints `not held: libcdio returned "driver operation not permitted", with no sense data` (HW-26). The cache table's forty-first row (`docs/rig-2026-12-04-a815ed3/`, evidence `c5b374e5`) |
+| round 44's Full acceptance run | **`.37` beside `.35`, with your 0.7.133, Full, the reference disc, 2026-12-04 from 00:19:18Z**, round 44's run: pass 672, fail 0, unreachable 1, so it passed. All 36 rip logs end `Ripping errors: 0`, verify, and say `released build`, and so do your 104 chase logs; your album audit reached ok all 10 times, and both `expect-ctdb whole` steps passed on the files after your CTDB repair. The drive held 14x all run (146 reads of its cap). None of 136 reads of track 5 was `C96464AB`; track 3 read `59D352DD` in 15 of 56 (HW-25). `--lock-tray` held in none of the 132 rips that asked: each prints `not held: libcdio returned "driver operation not permitted", with no sense data` (HW-26). The cache table's forty-first row (`docs/rig-2026-12-04-a815ed3/`, evidence `c5b374e5`) |
 | `.36` on the reference disc | **`.36` beside `.35`, with Platterpus 0.7.132, Full, the reference disc, 2026-12-01 from 09:27:52Z**, before round 44's opening lap: pass 656, fail 2, unreachable 1, so it did not pass. Both failures are your `expect-ctdb whole` on track 5's CTDB minority entry, as in round 42's runs. All 36 rip logs end `Ripping errors: 0`, verify, and say `released build`, and your album audit reached ok all 10 times. `Drive speed:` reads `5.7x to 14.0x`, the drive's 14x state, which moves between sessions (HW-12). None of 106 reads of track 5 was `C96464AB`, and track 3 kept `59D352DD`, which AccurateRip matches, 8 times: in every filed run the two tracks follow that state (HW-25) (`docs/rig-2026-12-01-ed95bf2/`, evidence `0237474`) |
 | the damaged disc on `.36` | **`.36` with Platterpus 0.7.132, Full, the damaged disc again, 2026-11-30 from 23:16:46Z**, the first run of `.36`, outside round 43's laps and before round 44's: the album pass read all 18 tracks, `Ripping errors: 2160` (all paranoia skips), 10 of 18 verified and 7 on one frame only; `Drive speed:` and the sub-code read on every track ran on a drive for the first time; your six-hour wait ran out on your securing pass, whose log now ends signed and whose record you collected after it exited (`docs/rig-2026-11-30-ed95bf2/`, evidence `6355850`) |
 | the damaged disc on `.35` | **`.35` with Platterpus 0.7.130, Full, the damaged disc of 2026-10-21, 2026-11-29 from 02:13:25Z**, outside round 43's laps: the rip read all 18 tracks, `Ripping errors: 2748` (all paranoia skips), 11 of 18 verified and 7 on one frame only; your six-hour wait ran out on your securing pass, so the run did not pass (pass 159, fail 1, blocked 511), and its log and record were collected before the ripper exited (`docs/rig-2026-11-29-1280aa4/`, evidence `77ec2f8`) |
 | second of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, a second time, 2026-11-26 from 00:58:46Z**, 17 rips: the first run's verdict step for step, pass 531, fail 8, unreachable 128, every failure your `expect-album-audit` on `-- NOT a released build` (R43-13). All 17 logs verify and end `Ripping errors: 0`. Track 3 differs: no read of 158, 112 of them your re-reads of it alone, is matched by AccurateRip v1 or v2, so your CTDB repair rewrote it in all seven whole-disc rips; `--reread-until-accuraterip` kept track 5's `C96464AB` in all 7 of its loops. Filed at `ebedeac` (`docs/rig-2026-11-26-1280aa4/`) |
-| first of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, 2026-11-25 from 20:24:17Z**, round 43's run, 17 rips: pass 531, fail 8, unreachable 128, so it did not pass. Every failure is your `expect-album-audit` on `-- NOT a released build`: the binary on the rig was built without `-Ddeclare_released=true`, which your production target withholds (R43-13), where round 42's 42 `.35` logs say `released build`. 127 of the 128 unreachable steps are the A/B sections, skipped because your pin and build under review are both `1280aa4`, and the 128th is the offset refusal this drive cannot reach. All 17 logs verify and end `Ripping errors: 0` and `Read stalls:    none`; section F verifies 13 tracks from reads and track 3 by your labeled CTDB repair; repeat rips 2 and 3 verify all 14 from the drive's reads; `--reread-until-accuraterip` kept `C96464AB` for track 5 in 5 of 8 repeat loops; track 9's pregap is undecided in 4 of 24 `Gaps:` lists. Filed on our evidence branch at `6451c5c` (`docs/rig-2026-11-25-1280aa4/`) |
+| first of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, 2026-11-25 from 20:24:17Z**, round 43's run, 17 rips: pass 531, fail 8, unreachable 128, so it did not pass. Every failure is your `expect-album-audit` on `-- NOT a released build`: the binary on the rig was built without `-Ddeclare_released=true`, which your production target withholds (R43-13), where round 42's 42 `.35` logs say `released build`. 127 of the 128 unreachable steps are the A/B sections, skipped because your pin and build under test are both `1280aa4`, and the 128th is the offset refusal this drive cannot reach. All 17 logs verify and end `Ripping errors: 0` and `Read stalls:    none`; section F verifies 13 tracks from reads and track 3 by your labeled CTDB repair; repeat rips 2 and 3 verify all 14 from the drive's reads; `--reread-until-accuraterip` kept `C96464AB` for track 5 in 5 of 8 repeat loops; track 9's pregap is undecided in 4 of 24 `Gaps:` lists. Filed on our evidence branch at `6451c5c` (`docs/rig-2026-11-25-1280aa4/`) |
 | before | **`.35` with Platterpus 0.7.129, Full, the reference disc, twice: 2026-11-23 from 23:49:48Z and 2026-11-24 from 09:38:25Z**, round 42's runs, each with 29 rips; the first pass 647, fail 2, unreachable 1, and the second pass 650, fail 1, unreachable 1, every failure your `expect-ctdb whole` on track 5's minority CTDB match. All 68 logs verify and end `Ripping errors: 0`; all 56 `.35` logs print `Disc MCN:       none (libcdio returned none)`. Each run's section F rip verifies 13 tracks from the read and track 5 by your labeled CTDB repair, as round 41's did, and the second run's repeat rip 4 verifies all 14 from the drive's reads, its securing pass keeping `C96464AB` for track 5 over three reads of `E0036697`. Filed on our evidence branch at `fa045e5` (`docs/rig-2026-11-23-1280aa4/`, from the session and rip folders, the bundle being pruned) and `c55c217` (`docs/rig-2026-11-24-1280aa4/`, from the bundle and rip folders) |
-| next | **Round 45's Full run, `.38` with your release that reads it**, once your section X7 waits for its rip: Drive cap on the damaged disc, carried from round 44, and the additions in `docs/handshake/full-run-round-45.md` |
+| next | **Round 45's Full acceptance run, `.38` with your release that reads it**, once your section X7 waits for its rip: Read-speed cap on the damaged disc, carried from round 44, and the additions in `docs/handshake/full-run-round-45.md` |
 
 Every earlier run is a `docs/rig-*` folder with its own README.
 
@@ -314,19 +323,17 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 **Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
 gates implementing it and both sides' laps declaring it; our gate
 (`PROTOCOL_VERSION` in `tools/release-gate.py`) still reads earlier rounds'
-laps. **v13 is drafted** in `docs/handshake/draft-shared-v13/`: `PROTOCOL.md`
-v13, `seam-rules.md` v11 and `OWNERSHIP.md` v5, the two renamings your lap 4
-S16 accepted, sent in our lap 5 for both sides to accept by hash; round 45
-closes under v12. `tools/seam-sync-check.py --fetch`, read 2026-12-08 at
-20:38Z against `platterpus@2c21a423`: the four shared documents agree between
-the trees; it flags only the `seam-commands.md` hash our lap 3 declared,
-`5eb0eccb…`, which our lap 5 replaces with `0d2ae588…`. Our evidence
+laps. **v13 is landed in our tree** (`0d31782c`): `PROTOCOL.md` v13,
+`seam-rules.md` v11 and `OWNERSHIP.md` v5, as both sides accepted them by
+hash (your lap 6 S5), and lands in yours when you file our lap 7. Until then
+`tools/seam-sync-check.py --fetch` reads those three as differing between the
+trees, as it should. Round 45 closes under v12; v13 governs from round 46. Our evidence
 manifest has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 
 Their newest release is 0.7.134, tag `v0.7.134` at `4faaa0e1`, tagged
-2026-12-07 at 18:37Z, which ran the 2026-12-08 Full run of `.37`
+2026-12-07 at 18:37Z, which ran the 2026-12-08 Full acceptance run of `.37`
 (`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 4,
 released 2026-12-08 and on their `main` from `2c21a423`, filed here at
 `9426bc06`. Their 0.7.135, not yet released, carries the Full acceptance
@@ -376,7 +383,7 @@ evidence.
 
 **This is round 16's Run A, which settled that round's three clauses. It is not
 the real test any more.** That is Platterpus's Full acceptance run, which
-installs the build under review through their app. Run A's preflight accepts
+installs the build under test through their app. Run A's preflight accepts
 only round 16's two builds (`tools/rig-round16.sh:103-126`) and exits 1 on any
 other, so on `.16` it stops before the drive unless `ALLOW_ANY_BUILD=1`. **It
 installs nothing and restores nothing**, and neither does any other tool here:

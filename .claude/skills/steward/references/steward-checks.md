@@ -42,7 +42,7 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
    is not the pull request's; read that commit's check runs the same way before blaming the
    diff.
 7. **Know what each job checks,** so a red one is read in the right place:
-   - `linux (…)`: the full suite on Ubuntu 24.04 under five option sets, the default build,
+   - `linux (…)`: the full suite on Ubuntu 24.04 under five option sets, default options,
      `-Ddeclare_released=true`, ASan with UBSan, both together, and TSan; the `default` row
      also runs GCC's analyzer and installs valgrind for the suite's memcheck rip, and the
      `released` row builds with the oldest Meson `meson.build` allows and installs ruff for the

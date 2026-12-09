@@ -619,6 +619,10 @@ test('CLAUDE.md within its cap', python,
 ## S10): no living text of ours calls a read one; the records keep their words.
 test('Burn means writing a disc', python,
      args: [ files('burn_means_writing.py') ])
+## One name per thing (Platterpus's round 44 lap 8 S16, our round 45 lap 5 S15):
+## no living document of ours uses a word docs/TERMS.md retires.
+test('Terms both projects use', python,
+     args: [ files('terms_both_projects_use.py') ])
 ## The owner's guide checks the gather script by the hash it quotes, so the
 ## two change together (our owner's word of 2026-12-05, US-58).
 test('Owner guide matches the gather script', python,

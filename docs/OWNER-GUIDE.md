@@ -65,16 +65,16 @@ writes nothing.
 
 | Test | Disc | Time | By hand |
 |---|---|---|---|
-| Drive cap, damaged disc | the damaged disc | 30 minutes to 2 hours | Nothing: it stops its own track 18 rip 60 seconds in |
+| Read-speed cap, damaged disc | the damaged disc | 30 minutes to 2 hours | Nothing: it stops its own track 18 rip 60 seconds in |
 | Drive speed | the reference disc | 40 to 60 minutes | Nothing |
 
 The app states its own estimate when a test starts. Platterpus's `main`, for
-their next release, calls the drive cap the *read-speed cap*.
+their next release, calls the read-speed cap the *read-speed cap*.
 
-## The Full run, from round 45
+## The Full acceptance run, from round 45
 
 Platterpus's `main`, for their next release, folds every test above into one
-Full run: about 14
+Full acceptance run: about 14
 to 23 hours, unattended until it asks for the damaged disc and then for each
 other disc you have (`docs/handshake/full-run-round-45.md`). Start it first
 thing in the day, after the drive has sat idle overnight, and leave it. When it

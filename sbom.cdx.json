@@ -1092,6 +1092,10 @@
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/terms_both_projects_use.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/upstream_issues.py"
         },
         {
@@ -1480,5 +1484,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:0ace73cb-c384-5393-93a6-c11788c07487"
+  "serialNumber": "urn:uuid:01e96e4d-9373-5737-8b23-280ad8f383f4"
 }
