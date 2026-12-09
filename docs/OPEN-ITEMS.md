@@ -22,7 +22,7 @@ who owns it, and the next step.
   documentation, procedures, readme, anything, get this done and on a list to
   keep updated"*). Each full review reads the README, `--help`, the man page,
   `docs/OWNER-GUIDE.md` and the procedures for them; the first, an audit of
-  2026-12-05, fixed what needed no code and no round, and left US-60 to US-70, all of which have closed but US-62: US-68 on 2026-12-07, US-61, US-63 and US-65 on 2026-12-08, and the other six on 2026-12-09.
+  2026-12-05, fixed what needed no code and no round, and left US-60 to US-70, all of which have closed: US-68 on 2026-12-07, US-61, US-63 and US-65 on 2026-12-08, and the other seven on 2026-12-09, US-62's last part in the rebuilt `.38`.
 - **Ids are stable.** `R41-n` was proposed for round 41's opening lap and `R43-n` for round 43's, `US-n` is
   ours, `PP-n` Platterpus's, `OW-n` the owner's, `HW-n` needs a drive, `UP-n` is
   upstream's. A source like `cyanrip:R38.L3.S17` is a lap statement: round 38,
