@@ -50,7 +50,7 @@ Features
  * [Multi-disc album ripping](#multi-disc-albums)
  * [ReplayGain v2 tagging](#replaygain)
  * Able to encode to multiple formats in parallel
- * [Cover image embedding](#cover-art-embedding) in mp3, flac, aac and opus
+ * [Cover image embedding](#cover-art-embedding) in `flac`, `mp3`, `alac_mp4`, `aac_mp4` and `opus_mp4`
  * Automatic [cover art image downloading](#cover-art-downloading)
  * Reads and reports CD-TEXT, disc level and per track (fork addition)
  * Provides and automatically verifies EAC CRC32, AccurateRip V1 and V2 checksums
@@ -199,7 +199,7 @@ This table follows the tip of `platterpus-fork`, which can be ahead of the relea
 | -X, --no-data-tracks | Skip data tracks rather than ripping them, read [below](#data-tracks) for details           |
 | --read-c2            | Read each sector with its C2 error pointers: READ CD with byte 9 = `12h`, as round 42's probe sent it. The audio is the same command's, as the read without the flag returns it; each read whose pointers flag a byte goes into the `--diagnostics` record, which the flag needs, with each flagged byte's offset, and a read the drive refuses in that form is read again without it and counted. A pointer is the drive's claim, not a byte known to be wrong. Not on a disc image, which has no C2 decoder. On a Pioneer BDR-209D, 2026-12-05, it recorded flagged bytes on two tracks of a pressed disc, and the drive refused none (`docs/OPEN-ITEMS.md` HW-1) (fork, `.37`) |
 | --no-progress        | Draw no progress line while reading; every other line, blank ones included, is printed as before. The log never had the progress line (fork, `.37`) |
-| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says whether the tray is held (`Tray lock:`). **On the one drive tested, a Pioneer BDR-209D under Linux, it has not held**: every rip that asked printed `Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data` and went on (`docs/OPEN-ITEMS.md` HW-26, for `.38`). A disc image has no tray (fork, `.37`) |
+| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says whether the tray is held (`Tray lock:`). **On the one drive tested, a Pioneer BDR-209D under Linux, it has not held**: every rip that asked printed `Tray lock:      not held: libcdio returned "driver operation not permitted", with no sense data` and went on (`docs/OPEN-ITEMS.md` HW-26). From `.38`, on Linux, the flag opens the drive for writing, which Linux needs before it passes the command from a process without `CAP_SYS_RAWIO`; where that open fails, the drive opens read-only as without the flag, nothing is sent, and `Tray lock:` says `not held: opening the drive for writing failed (<reason>), so the lock was not sent`. No filed run has tried that build on a drive yet. A disc image has no tray (fork, `.37`) |
 | --stop-disc-at-exit  | Ask the drive to stop the disc spinning as cyanrip exits: START STOP UNIT once, with the tray left where it is. A `Disc stop:` line says what the drive answered (fork, `.38`) |
 |                      | **Output options**                                                                          |
 | -o, --outputs `list` | Comma separated list of output formats (encodings). Use "help" to list all. Default is flac |
@@ -374,7 +374,7 @@ HDCD.
 
 Deemphasis
 ----------
-Old (and not so old) CDs may require deeemphasis. cyanrip is able to detect such discs (using both the TOC and track subcode) and will apply a correction filter automatically.
+Old (and not so old) CDs may require deemphasis. cyanrip is able to detect such discs (using both the TOC and track subcode) and will apply a correction filter automatically.
 To check whether the CD contains emphasised audio, you can simply run `cyanrip -I` and read the printout.
 
 ```
@@ -383,7 +383,7 @@ Preemphasis:      <status> <action>
 
 for each track.
 
-`status` can be either `none detected` or `present (TOC)` or `present (subcode)`.
+`status` is one of six, since `.36`, which reads the subcode's flag on every audio track: `none detected`, `none detected (TOC; subcode not read)`, `present (TOC and subcode)`, `present (TOC; subcode says none)`, `present (TOC; subcode not read)` or `present (subcode; TOC says none)`. `subcode not read` is a disc image, a drive that does not report reading the sub-channel, a read that failed, or one that answered for another track; a data track prints `none detected`.
 
 Action may be either `(deemphasis applied)`, which applies a deemphasis filter to the audio (default), `(deemphasis forced)` which does the same, even if no preemphasis is signalled
 (can be activated via the `-E` flag, or blank, which deactivates automatic deemphasis, preserving audio data as-is (activated via the `-W` flag).
@@ -655,7 +655,7 @@ In case you're on an operating system with more liberal allowance on filenames, 
 
 CUE sheet
 ---------
-cyanrip will generate a CUE sheet from which a byte-exact duplicate of the disc can be made. By default, pregaps are kept in the CUE sheet as being appended to the previous track (except for the first track, where the pregap is dropped and signalled as silence). This is reffered to as "noncompliant" by [hydrogenaudio](https://wiki.hydrogenaud.io/index.php?title=Cue_sheet#Multiple_files_with_gaps_.28Noncompliant.29).
+cyanrip will generate a CUE sheet from which a byte-exact duplicate of the disc can be made. By default, pregaps are kept in the CUE sheet as being appended to the previous track (except for the first track, where the pregap is dropped and signalled as silence). This is referred to as "noncompliant" by [hydrogenaudio](https://wiki.hydrogenaud.io/index.php?title=Cue_sheet#Multiple_files_with_gaps_.28Noncompliant.29).
 
 Data tracks are referenced as `BINARY` files holding `MODE1/2352` or `MODE2/2352` sectors, unless skipped with `-X`, in which case the CUE sheet leaves the track out (since `.36`; it used to name a file that isn't there).
 
