@@ -69,7 +69,10 @@ MANIFEST.txt gives every member's SHA-256 of the bytes they wrote, in
 sha256sum's format; a member whose bytes differ, or one listed and absent,
 means the archive is not the bundle they wrote, and the tool stops with exit
 3 having filed nothing. A bundle with no such hashes is reported as not
-checked, which is not the same as intact.
+checked, which is not the same as intact. A send file from
+tools/platterpus-gather.sh has no MANIFEST.txt but a SHA256SUMS, sha256sum's
+own output over every file it packed, and that is checked the same way
+(US-60; until 2026-12-09 it went unread).
 
 AND EVERY FILED NAME LANDS UNDER --into (review C 1.7, 2026-10-27). A
 member's name is the archive's, so each is resolved against --into before
@@ -149,37 +152,48 @@ def sha256(data):
 # escapes a backslash or a newline, as GNU sha256sum writes it.
 MANIFEST_HASH = re.compile(r"^(\\?)([0-9a-f]{64})  (.+)$", re.M)
 
+# A send file's SHA256SUMS is sha256sum's own output: tools/platterpus-gather.sh
+# runs `find . -type f ! -name SHA256SUMS -exec sha256sum {} +` in the
+# send-<time>/ folder it packs, so each name is relative to that folder and
+# starts `./`. The same line as above, or `hash *name` from --binary.
+SUMS = "SHA256SUMS"
+SUMS_HASH = re.compile(r"^(\\?)([0-9a-f]{64}) [ *](.+)$", re.M)
 
-def check_sender_hashes(members):
-    """Each member against the SHA-256 the sender's MANIFEST.txt gives it.
 
-    Returns (refused, lines). A hash the sender computed from the bytes it
-    wrote is a second witness: without it a member changed after the export
-    is filed as though it were the sender's. When the bundle gives no hashes
-    the lines say so, because "nothing was checked" is not "every member is
-    intact"."""
-    manifest = members.get("MANIFEST.txt")
-    if manifest is None:
-        return False, ["  NO MANIFEST.txt at the archive's root: no member is "
-                       "checked against a sender's hash.",
-                       "  This is NOT 'every member is intact'."]
+def hash_list(data, pattern):
+    """{name: digest} from sha256sum's lines, each escaped name unescaped as
+    GNU sha256sum escapes it."""
     listed = {}
-    for esc, digest, name in MANIFEST_HASH.findall(
-            manifest.decode("utf-8", "replace")):
+    for esc, digest, name in pattern.findall(data.decode("utf-8", "replace")):
         if esc:
             name = re.sub(r"\\(.)", lambda m: "\n" if m.group(1) == "n"
                           else m.group(1), name)
         listed[name] = digest
-    if not listed:
-        return False, ["  MANIFEST.txt gives no SHA-256 for any member (a "
-                       "bundle exported before 2026-10-14): no member is "
-                       "checked against a sender's hash.",
-                       "  This is NOT 'every member is intact'."]
+    return listed
+
+
+def sums_member(members):
+    """The archive's SHA256SUMS and the folder its names are relative to: at
+    the archive's root, or at the root of its one top-level folder, which is
+    where tools/platterpus-gather.sh puts it. (None, None) if neither."""
+    norm = {pathlib.PurePosixPath(n).as_posix(): n for n in members}
+    if SUMS in norm:
+        return norm[SUMS], ""
+    tops = {pathlib.PurePosixPath(n).parts[:1] for n in members}
+    if len(tops) == 1:
+        top = tops.pop()
+        if top and f"{top[0]}/{SUMS}" in norm:
+            return norm[f"{top[0]}/{SUMS}"], top[0]
+    return None, None
+
+
+def compare_hashes(members, listed, own, label, whole):
+    """The members against one list of the sender's hashes, keyed by member
+    name. Returns (refused, lines)."""
     changed = [n for n, d in sorted(listed.items())
                if n in members and sha256(members[n]) != d]
     missing = sorted(n for n in listed if n not in members)
-    unlisted = sorted(n for n in members
-                      if n not in listed and n != "MANIFEST.txt")
+    unlisted = sorted(n for n in members if n not in listed and n != own)
     lines = []
     for n in changed:
         lines.append(f"  CHANGED: {n} -- the sender's SHA-256 is "
@@ -188,7 +202,7 @@ def check_sender_hashes(members):
     for n in missing:
         lines.append(f"  LISTED, NOT IN THE ARCHIVE: {n}")
     good = len(listed) - len(changed) - len(missing)
-    lines.append(f"  {good} of {len(listed)} member(s) the MANIFEST hashes "
+    lines.append(f"  {good} of {len(listed)} member(s) the {label} hashes "
                  f"match it byte for byte.")
     if unlisted:
         lines.append(f"  {len(unlisted)} member(s) carry no hash of the "
@@ -196,8 +210,58 @@ def check_sender_hashes(members):
     refused = bool(changed or missing)
     if refused:
         lines.append(f"  REFUSED: {len(changed) + len(missing)} member(s) "
-                     f"differ from the sender's MANIFEST, so this archive is "
-                     f"not the bundle the sender wrote. Nothing is filed.")
+                     f"differ from the sender's {label}, so this archive is "
+                     f"not {whole}. Nothing is filed.")
+    return refused, lines
+
+
+def check_sender_hashes(members):
+    """Each member against the SHA-256 the sender gives it: in MANIFEST.txt,
+    a Platterpus bundle's, and in SHA256SUMS, a send file's (US-60: until
+    2026-12-09 a send file's went unchecked, as only MANIFEST.txt was read).
+
+    Returns (refused, lines). A hash the sender computed from the bytes it
+    wrote is a second witness: without it a member changed after the export
+    is filed as though it were the sender's. When the archive gives no hashes
+    the lines say so, because "nothing was checked" is not "every member is
+    intact"."""
+    manifest = members.get("MANIFEST.txt")
+    sums, folder = sums_member(members)
+    if manifest is None and sums is None:
+        return False, ["  NO MANIFEST.txt at the archive's root: no member is "
+                       "checked against a sender's hash.",
+                       "  This is NOT 'every member is intact'."]
+    refused, checked, lines = False, False, []
+    if manifest is not None:
+        listed = hash_list(manifest, MANIFEST_HASH)
+        if listed:
+            checked = True
+            refused, lines = compare_hashes(members, listed, "MANIFEST.txt",
+                                            "MANIFEST",
+                                            "the bundle the sender wrote")
+        else:
+            lines.append("  MANIFEST.txt gives no SHA-256 for any member (a "
+                         "bundle exported before 2026-10-14): no member is "
+                         "checked against "
+                         + ("it." if sums else "a sender's hash."))
+    if sums is not None:
+        lines.append(f"  {sums}, the sender's list in sha256sum's format:")
+        norm = {pathlib.PurePosixPath(n).as_posix(): n for n in members}
+        listed = {}
+        for name, digest in hash_list(members[sums], SUMS_HASH).items():
+            key = pathlib.PurePosixPath(folder, name).as_posix()
+            listed[norm.get(key, key)] = digest
+        if listed:
+            checked = True
+            r, more = compare_hashes(members, listed, sums, SUMS,
+                                     "what the sender packed")
+            refused = refused or r
+            lines += more
+        else:
+            lines.append(f"  {sums} gives no SHA-256 for any member: no "
+                         f"member is checked against it.")
+    if not checked:
+        lines.append("  This is NOT 'every member is intact'.")
     return refused, lines
 
 

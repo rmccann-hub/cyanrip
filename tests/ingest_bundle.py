@@ -557,6 +557,78 @@ def test_a_bundle_with_no_hashes_is_not_called_intact():
           f"a bundle with no MANIFEST must say so: {out[:600]}")
 
 
+SEND = "send-20261209t120000z"
+
+
+def sums_for(files):
+    """SHA256SUMS as tools/platterpus-gather.sh writes it: sha256sum run from
+    inside send-<time>/ on `find .`, so each name starts `./`, sorted by
+    name, a name holding a backslash or a newline escaped as sha256sum does."""
+    out = []
+    for name, data in sorted(files.items(), key=lambda kv: "./" + kv[0]):
+        h = hashlib.sha256(data).hexdigest()
+        if "\\" in name or "\n" in name:
+            esc = name.replace("\\", "\\\\").replace("\n", "\\n")
+            out.append(f"\\{h}  ./{esc}\n")
+        else:
+            out.append(f"{h}  ./{name}\n")
+    return "".join(out).encode()
+
+
+def send_file(files, sums=None):
+    """A send file: every file under one send-<time>/ folder, with that
+    folder's SHA256SUMS over them (or `sums`, for a list written earlier)."""
+    sums = sums_for(files) if sums is None else sums
+    return make({**{f"{SEND}/{n}": d for n, d in files.items()},
+                 f"{SEND}/SHA256SUMS": sums})
+
+
+def test_a_send_files_sha256sums_is_checked():
+    """US-60: a send file's own hashes went unchecked.
+
+    The ingest read sender hashes only from a MANIFEST.txt at the archive's
+    root, which a send file has none of, so it printed `NO MANIFEST.txt ...
+    no member is checked` over a SHA256SUMS that hashed every file in it,
+    and filed a member changed after packing as though it were the
+    sender's."""
+    files = {"app/log.txt": b"2026-12-05 15:36:38 app started\n",
+             "app/log.txt.1": b"2026-12-04 20:06:00 rotated\n",
+             "app/drive-speed-history.jsonl": b'{"drive_kbps": 2469}\n',
+             "sessions/platterpustestsession20261209t110000z/a\\b.txt": b"x\n"}
+    rc, out = run(send_file(files), "--verdict-only")
+    check(rc == 0, f"a send file whose hashes match must not be refused: "
+                   f"{rc} {out[:900]}")
+    check(f"{SEND}/SHA256SUMS, the sender's list in sha256sum's format:" in out,
+          f"the list checked must be named: {out[:900]}")
+    check("  4 of 4 member(s) the SHA256SUMS hashes match it byte for byte."
+          in out.splitlines(),
+          f"every file it lists, the escaped name too, must be matched: {out[:900]}")
+    check("NO MANIFEST.txt" not in out and "is NOT 'every member is intact'"
+          not in out,
+          f"a checked send file must not be called unchecked: {out[:900]}")
+
+    sent = sums_for(files)
+    edited = dict(files, **{"app/log.txt": b"2026-12-05 15:36:38 app edited\n"})
+    del edited["app/log.txt.1"]
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    rc, out = run(send_file(edited, sent), "--into", str(into))
+    check(rc == 3, f"a changed or missing file must stop the tool with 3: "
+                   f"{rc} {out[:900]}")
+    check(f"  CHANGED: {SEND}/app/log.txt -- the sender's SHA-256 is "
+          f"{hashlib.sha256(files['app/log.txt']).hexdigest()}" in out,
+          f"the changed file must be named, with the sender's hash: {out[:900]}")
+    check(f"  LISTED, NOT IN THE ARCHIVE: {SEND}/app/log.txt.1" in out,
+          f"the missing file must be named: {out[:900]}")
+    check("REFUSED: 2 member(s) differ from the sender's SHA256SUMS" in out
+          and "Nothing is filed." in out, f"it must say so: {out[:900]}")
+    check(not into.exists() or not any(into.iterdir()), "and must file nothing")
+
+    rc, out = run(send_file(files, b"no hashes here\n"), "--verdict-only")
+    check(f"{SEND}/SHA256SUMS gives no SHA-256 for any member" in out
+          and "This is NOT 'every member is intact'." in out,
+          f"a list with no hash in it is not a check: {out[:900]}")
+
+
 for name, fn in sorted(globals().items()):
     if name.startswith("test_") and callable(fn):
         fn()
