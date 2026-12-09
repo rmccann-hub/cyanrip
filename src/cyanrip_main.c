@@ -4085,18 +4085,16 @@ static void setup_track_offsets_and_report(cyanrip_ctx *ctx)
             if (!st->searched)
                 continue;
             char undecided[64] = "";
-            char rawpw[192];
             if (t->pregap_source == CYANRIP_PREGAP_SRC_ERR_CRC ||
                 t->pregap_source == CYANRIP_PREGAP_SRC_ERR_READ)
                 snprintf(undecided, sizeof(undecided), "; LSN %i to %i undecided",
                          st->left + 1, st->right - 1);
-            crip_pregap_rawpw_clause(st, rawpw, sizeof(rawpw));
             cyanrip_log(ctx, 0, "    track %i: %i sectors asked; %i reads failed the CRC; "
                         "%i sectors gave no frame passing it; %i frames were another "
-                        "sector's; %i had no address; frames answer %+i sectors off%s%s%s\n",
+                        "sector's; %i had no address; frames answer %+i sectors off%s%s\n",
                         t->cd_track_number, st->asked, st->crc_failed, st->no_frame,
                         st->elsewhere, st->no_address, st->shift,
-                        st->harder ? "; 200-retry pass ran" : "", undecided, rawpw);
+                        st->harder ? "; 200-retry pass ran" : "", undecided);
         }
         cyanrip_log(ctx, 0, "\n");
         cyanrip_log_hold_stdout(ctx, 0);

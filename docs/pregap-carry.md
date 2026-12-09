@@ -350,3 +350,14 @@ undecided`. `tests/subq.c` runs the search on those reads and gets that. It
 decides on a drive whose formatted Q stands another sector's frame in for a
 damaged one and whose raw P-W reads that sector clean. Neither has run on a
 drive. macOS has no raw form written: its IOKit path is unchanged.
+
+**Where the log says so.** First as a clause on `Pregap search:` and on its
+`Pregap searches:` row; moved the same day, before it shipped, to a line of
+its own, because Platterpus reads that value whole with only its two clauses
+optional (platterpus@b52884f9:src/platterpus/pregap_search.py:57-66), and ends
+its reading of `Pregap searches:` at any line not naming a track
+(platterpus@b52884f9:src/platterpus/parsers/cyanrip_log.py:4285-4295). Both
+lines read as before. The track block's `Pregap re-read:` line, directly below
+`Pregap search:`, gives the raw reads and their outcome, and a pregap they
+decided says so on `Pregap source:`. A track not ripped has no block, so its
+record says nothing of the re-read.

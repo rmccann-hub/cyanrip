@@ -125,7 +125,7 @@ struct cyanrip_pregap_stats {
 };
 
 /* What reading the one sector a formatted-Q search left undecided as raw P-W
- * came to, for the end of `Pregap search:`. */
+ * came to, for the track block's `Pregap re-read:` line. */
 enum cyanrip_pregap_rawpw {
     CYANRIP_PREGAP_RAWPW_NONE = 0,  /* not read: no search, or it did not end one sector undecided */
     CYANRIP_PREGAP_RAWPW_DECIDED,   /* a frame placed at the sector said whose it is */
@@ -1045,28 +1045,6 @@ static inline lsn_t crip_pregap_undecided_lsn(const cyanrip_track *t)
         t->pregap_stats.right - t->pregap_stats.left != 2)
         return CDIO_INVALID_LSN;
     return t->pregap_stats.left + 1;
-}
-
-/* The end of a `Pregap search:` record, the track block's and the `Pregap
- * searches:` list's alike, where the formatted-Q search left one sector
- * undecided and that sector was read again as raw P-W: what those reads saw
- * and what they came to. Empty where none ran, so every other record reads
- * as it did. The counts before it are the formatted-Q search's alone. */
-static inline void crip_pregap_rawpw_clause(const struct cyanrip_pregap_stats *st,
-                                            char *buf, size_t size)
-{
-    const char *outcome =
-        st->rawpw == CYANRIP_PREGAP_RAWPW_DECIDED   ? "decided it" :
-        st->rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED ? "left it undecided" :
-        st->rawpw == CYANRIP_PREGAP_RAWPW_REFUSED   ? "ended by a read the drive refused" :
-                                                      NULL;
-    if (!outcome) {
-        buf[0] = '\0';
-        return;
-    }
-    snprintf(buf, size, "; raw P-W re-read of LSN %i: %i reads, %i failed the CRC, "
-             "%i frames were another sector's, %s", st->left + 1, st->rawpw_reads,
-             st->rawpw_crc_failed, st->rawpw_elsewhere, outcome);
 }
 
 static inline int crip_deemphasis_active(const cyanrip_ctx *ctx,

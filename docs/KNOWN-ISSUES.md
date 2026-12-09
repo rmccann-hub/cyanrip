@@ -223,14 +223,21 @@ US-12, *"a second method on one drive reads the same Q"*, is wrong as worded:
 the two forms returned different frames; what holds is that neither gave
 145567 a frame of its own passing its CRC. From `.38`, where the search
 leaves one sector undecided, that sector is read again as raw P-W, walked
-with the search's own retries, and `Pregap search:` ends with what it came to.
-On this drive and disc the filed raw reads predict `left it undecided`; the
-case it decides is a drive whose formatted Q stands another sector's frame in
-for a damaged one while its raw P-W reads that sector clean; the BDR-209D does
-the first at 145567 and not the second. **Needs a drive** (the sub-channel
-search's row, HW-5, in `docs/OPEN-ITEMS.md`): whether the BDR-209D answers a one-sector raw
-read as it answered the 16-sector reads, and how long its 207 reads take. Not
-on macOS, whose read path has no raw form written.
+with the search's own retries, and a `Pregap re-read:` line below `Pregap
+search:` says what it came to; where it decided, `Pregap source:` says so too.
+`Pregap search:` and the `Pregap searches:` rows read as before, since
+Platterpus reads both by their exact shape. **So the re-read is recorded in a
+ripped track's block only**: a track not ripped has its `Pregap searches:` row
+of the formatted-Q search's counts and nothing of the re-read, and where the
+re-read decided, its `Gaps:` row gives the decided length with nothing in that
+log saying which read decided it. On this drive and disc the filed raw reads
+predict `left it undecided`; the case it decides is a drive whose formatted Q
+stands another sector's frame in for a damaged one while its raw P-W reads that
+sector clean; the BDR-209D does the first at 145567 and not the second. **Needs
+a drive** (the sub-channel search's row, HW-5, in `docs/OPEN-ITEMS.md`): whether
+the BDR-209D answers a one-sector raw read as it answered the 16-sector reads,
+and how long its 207 reads take. Not on macOS, whose read path has no raw form
+written.
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 
