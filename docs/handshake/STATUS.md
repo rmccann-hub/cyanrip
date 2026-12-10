@@ -258,8 +258,9 @@ of the current round, by committer date in UTC.
   holds, pressed or not, so the `wait-for-rip` your R312 put after it finds no
   rip on `.38`.
   `.38` held the tray, ran the raw P-W re-read and read the power state; the
-  drive lists no temperature page. Our lap 11 asks about X7 and about
-  your bundle keeping 40 of the run's 79 rip folders.
+  drive lists no temperature page. Your R347 takes X7 to your 0.7.136,
+  and your lap 10 S7 every rip's log in the bundle, which kept 40 of this run's
+  79 rip folders; our lap 11 adds that X7 fails pressed or not.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
