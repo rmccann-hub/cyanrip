@@ -1,0 +1,247 @@
+commit:       6366c078557c6268f3b8ab844201538dd9c46290
+command:      meson setup build && ninja -C build && meson test -C build --print-errorlogs
+meson:        1.3.2
+started:      2026-12-09T12:32:34Z
+ended:        2026-12-09T12:40:38Z
+exit:         0
+run headers:  1 in meson-logs/testlog.txt
+result lines: 231 in the run's stdout, 231 in its testlog
+
+Ok:                 231
+Expected Fail:      0
+Fail:               0
+Unexpected Pass:    0
+Skipped:            0
+Timeout:            0
+
+  1/231 cyanrip / Black-box sweep                                                   OK              245.86s
+  2/231 cyanrip / FUN512 checksum                                                   OK                0.01s
+  3/231 cyanrip / Naming schemes                                                    OK                0.01s
+  4/231 cyanrip / Q sub-channel decoding                                            OK                0.01s
+  5/231 cyanrip / Read kept at the repeat limit                                     OK                0.01s
+  6/231 cyanrip / Cue pre-gap decision                                              OK                0.01s
+  7/231 cyanrip / AccurateRip response                                              OK                0.02s
+  8/231 cyanrip / Peak cross-check                                                  OK                0.01s
+  9/231 cyanrip / AccurateRip 450 window edges                                      OK                0.01s
+ 10/231 cyanrip / Cover art fetch limits                                            OK                0.06s
+ 11/231 cyanrip / Cache probe wording                                               OK                0.01s
+ 12/231 cyanrip / Drive header lines_ speed, C2, accurate stream, recordable medium OK                0.00s
+ 13/231 cyanrip / Accurate stream measured on synthetic reads                       OK                0.02s
+ 14/231 cyanrip / Diagnostics retention                                             OK                0.02s
+ 15/231 cyanrip / Cache probe evidence                                              OK                0.01s
+ 16/231 cyanrip / Diagnostics record fields                                         OK                0.03s
+ 17/231 cyanrip / QR code colour opt-outs                                           OK                0.21s
+ 18/231 cyanrip / Log rendering                                                     OK                0.05s
+ 19/231 cyanrip / Log value escaping                                                OK                0.02s
+ 20/231 cyanrip / JSON reader                                                       OK                0.01s
+ 21/231 cyanrip / Fuzz harness, json                                                OK                0.02s
+ 22/231 cyanrip / Fuzz harness, accurip                                             OK                0.14s
+ 23/231 cyanrip / Option parsing                                                    OK                0.01s
+ 24/231 cyanrip / FIFO spurious wakeup                                              OK                0.42s
+ 25/231 cyanrip / Compiler diagnostics gate only this tree                          OK                0.04s
+ 26/231 cyanrip / Fuzz harness, log                                                 OK                2.83s
+ 27/231 cyanrip / Hardening survives an ignored LDFLAGS argument                    OK                3.22s
+ 28/231 cyanrip / Audio checksum mirror                                             OK                0.77s
+ 29/231 cyanrip / Golden reference freshness                                        OK                0.64s
+ 30/231 cyanrip / Stall watchdog                                                    OK                5.81s
+ 31/231 cyanrip / Interrupted sample freshness                                      OK                0.39s
+ 32/231 cyanrip / Dependency map is current                                         OK                1.03s
+ 33/231 cyanrip / Dependency map reads shell scripts                                OK                0.24s
+ 34/231 cyanrip / Golden reference library set                                      OK                3.41s
+ 35/231 cyanrip / Fork options are long-only                                        OK                0.63s
+ 36/231 cyanrip / CLAUDE.md within its cap                                          OK                0.09s
+ 37/231 cyanrip / Burn means writing a disc                                         OK                0.16s
+ 38/231 cyanrip / Terms both projects use                                           OK                1.54s
+ 39/231 cyanrip / Owner guide matches the gather script                             OK                0.08s
+ 40/231 cyanrip / Compiler diagnostics                                              OK               10.73s
+ 41/231 cyanrip / Gather script packs one send file                                 OK                1.66s
+ 42/231 cyanrip / Sent laps are immutable                                           OK                0.21s
+ 43/231 cyanrip / Rig tools                                                         OK                8.83s
+ 44/231 cyanrip / Contract delta names its section                                  OK                0.66s
+ 45/231 cyanrip / Lap commit list names its range                                   OK                2.78s
+ 46/231 cyanrip / Argv surface probe                                                OK               10.95s
+ 47/231 cyanrip / Handshake wire conformance                                        OK                4.15s
+ 48/231 cyanrip / Argv table in seam-commands.md                                    OK               11.06s
+ 49/231 cyanrip / Release gate                                                      OK               35.06s
+ 50/231 cyanrip / Rip under memcheck                                                OK               53.94s
+ 51/231 cyanrip / Lap statements are well formed                                    OK               73.64s
+ 52/231 cyanrip / P5 message witnesses                                              OK                0.47s
+ 53/231 cyanrip / P5 citations fill conversions                                     OK                0.21s
+ 54/231 cyanrip / Bundle ingest                                                     OK                8.16s
+ 55/231 cyanrip / Lap intake and run reader                                         OK                5.53s
+ 56/231 cyanrip / Build tag length                                                  OK                0.32s
+ 57/231 cyanrip / Redaction in the filing tools                                     OK                0.72s
+ 58/231 cyanrip / No personal details in new laps or evidence                       OK                0.41s
+ 59/231 cyanrip / Upstream issues file is pinned to its master                      OK               34.86s
+ 60/231 cyanrip / Tools describe their arguments                                    OK                0.44s
+ 61/231 cyanrip / Evidence readers and fixture copies                               OK                0.30s
+ 62/231 cyanrip / Evidence tool                                                     OK               10.35s
+ 63/231 cyanrip / Cross-rip reader                                                  OK                1.42s
+ 64/231 cyanrip / Tool patterns are linear                                          OK                0.12s
+ 65/231 cyanrip / Workflows are hardened                                            OK                0.26s
+ 66/231 cyanrip / Windows build script stops where it fails                         OK                0.22s
+ 67/231 cyanrip / Session hook says only what it did                                OK                0.35s
+ 68/231 cyanrip / Python lint                                                       OK                0.23s
+ 69/231 cyanrip / Text I/O names its encoding                                       OK                1.46s
+ 70/231 cyanrip / Tool subprocess calls have a time limit                           OK                0.40s
+ 71/231 cyanrip / Commit subject check                                              OK                0.62s
+ 72/231 cyanrip / Release tag check                                                 OK                1.82s
+ 73/231 cyanrip / Seam gap report                                                   OK                0.59s
+ 74/231 cyanrip / Seam inbound-held audit                                           OK                0.21s
+ 75/231 cyanrip:images / info                                                       OK                2.06s
+ 76/231 cyanrip:images / cli                                                        OK               10.02s
+ 77/231 cyanrip:images / basic                                                      OK                1.58s
+ 78/231 cyanrip:images / pregap                                                     OK                6.30s
+ 79/231 cyanrip / No personal details in new evidence                               OK               28.99s
+ 80/231 cyanrip:images / data_track_completed                                       OK                1.37s
+ 81/231 cyanrip:images / mixed                                                      OK                2.38s
+ 82/231 cyanrip:images / kept_read_began                                            OK                0.94s
+ 83/231 cyanrip:images / discid                                                     OK                1.57s
+ 84/231 cyanrip:images / nrg                                                        OK                0.70s
+ 85/231 cyanrip:images / trailing                                                   OK                3.23s
+ 86/231 cyanrip:images / filters                                                    OK                2.65s
+ 87/231 cyanrip / Settled facts                                                     OK               94.69s
+ 88/231 cyanrip:images / deemph_with_hdcd                                           OK                3.30s
+ 89/231 cyanrip:images / media_tag                                                  OK                1.25s
+ 90/231 cyanrip:images / loudness_after_filter                                      OK                1.59s
+ 91/231 cyanrip:images / golden_reference_matches_a_fresh_rip                       OK                1.14s
+ 92/231 cyanrip:images / audio_checksums                                            OK                1.50s
+ 93/231 cyanrip:images / contract_line_shapes                                       OK                0.85s
+ 94/231 cyanrip:images / tag_keys_in_capitals                                       OK                2.21s
+ 95/231 cyanrip:images / album_loudness                                             OK                0.63s
+ 96/231 cyanrip:images / contract_covers_log                                        OK                0.86s
+ 97/231 cyanrip:images / art_extradata                                              OK                1.00s
+ 98/231 cyanrip:images / art                                                        OK                1.30s
+ 99/231 cyanrip:images / art_local_name                                             OK                0.95s
+100/231 cyanrip:images / lost_log_line_is_not_signed                                OK                1.11s
+101/231 cyanrip:images / lost_writes                                                OK                1.50s
+102/231 cyanrip:images / acoustid                                                   OK                0.54s
+103/231 cyanrip:images / data_track_write_failure                                   OK                2.07s
+104/231 cyanrip:images / cue_only                                                   OK                0.84s
+105/231 cyanrip:images / acoustid_key_withheld                                      OK                1.61s
+106/231 cyanrip:images / reporting                                                  OK                0.59s
+107/231 cyanrip:images / metadata                                                   OK                1.10s
+108/231 cyanrip:images / cdtext                                                     OK                2.04s
+109/231 cyanrip:images / handshake                                                  OK                0.82s
+110/231 cyanrip:images / early_log                                                  OK                1.54s
+111/231 cyanrip:images / errors                                                     OK                5.64s
+112/231 cyanrip:images / diagnostics                                                OK                1.26s
+113/231 cyanrip:images / contract_build                                             OK                0.36s
+114/231 cyanrip:images / contract_exit_codes                                        OK                1.77s
+115/231 cyanrip:images / duration                                                   OK                6.44s
+116/231 cyanrip:images / status_now_is_current                                      OK                1.13s
+117/231 cyanrip:images / status_is_current                                          OK                3.61s
+118/231 cyanrip:images / changelog_names_every_release                              OK                0.24s
+119/231 cyanrip:images / docs_do_not_contradict_themselves                          OK                0.37s
+120/231 cyanrip:images / status_block_is_current                                    OK                2.66s
+121/231 cyanrip:images / cache_table_matches_the_transcripts                        OK                0.53s
+122/231 cyanrip:images / encode_failure_reaches_the_log                             OK                0.61s
+123/231 cyanrip:images / format_guard                                               OK                0.42s
+124/231 cyanrip:images / version_matrix                                             OK                0.48s
+125/231 cyanrip:images / cue_isrc                                                   OK                0.79s
+126/231 cyanrip:images / reference                                                  OK                0.85s
+127/231 cyanrip:images / verify_log                                                 OK                1.26s
+128/231 cyanrip:images / exit_codes                                                 OK                2.45s
+129/231 cyanrip:images / runa_block_is_complete                                     OK                0.30s
+130/231 cyanrip:images / paranoia                                                   OK                2.67s
+131/231 cyanrip:images / filed_rig_is_mappable                                      OK                1.37s
+132/231 cyanrip:images / signal_after_last_frame                                    OK                0.57s
+133/231 cyanrip:images / interrupt                                                  OK                1.39s
+134/231 cyanrip:images / data_track_cancel                                          OK                0.50s
+135/231 cyanrip:images / artifacts_are_tracked                                      OK                0.26s
+136/231 cyanrip:images / cache_probe_only                                           OK                0.86s
+137/231 cyanrip:images / argv_probe_names_what_it_did_not_see                       OK                0.85s
+138/231 cyanrip:images / argv_probe_reads_the_record                                OK                0.90s
+139/231 cyanrip:images / mutation_exclusions_are_pinned                             OK                0.24s
+140/231 cyanrip:images / encoder_option                                             OK                1.47s
+141/231 cyanrip:images / interrupt_deadlock                                         OK                3.58s
+142/231 cyanrip:images / path_component_rules                                       OK                1.40s
+143/231 cyanrip:images / names_shortened                                            OK                0.87s
+144/231 cyanrip:images / contract_diagnostics                                       OK                0.57s
+145/231 cyanrip:images / diag_repeated_flag                                         OK                0.80s
+146/231 cyanrip:images / contract_composed                                          OK                0.57s
+147/231 cyanrip:images / enhanced_cd                                                OK                2.14s
+148/231 cyanrip:images / curl_timeouts                                              OK                0.27s
+149/231 cyanrip:images / contract_fatal_inventory                                   OK                0.53s
+150/231 cyanrip:images / timestamp_offset                                           OK                0.81s
+151/231 cyanrip:images / utf8_naming                                                OK                1.12s
+152/231 cyanrip:images / sanitize                                                   OK                5.63s
+153/231 cyanrip:images / outdir_is_a_file                                           OK                0.50s
+154/231 cyanrip:images / abort_footer                                               OK                0.55s
+155/231 cyanrip:images / consumer_argv                                              OK                1.40s
+156/231 cyanrip:images / bad_sector                                                 OK                1.41s
+157/231 cyanrip:images / failed_reads                                               OK                1.37s
+158/231 cyanrip / Sanitizer sweep                                                   OK              161.16s
+159/231 cyanrip:images / refusal_next_steps                                         OK                0.47s
+160/231 cyanrip:images / drive_state_at_exit                                        OK                1.74s
+161/231 cyanrip:images / open_and_offset_hints                                      OK                0.67s
+162/231 cyanrip:images / lock_tray                                                  OK                3.21s
+163/231 cyanrip:images / toc_folder_hint                                            OK                1.45s
+164/231 cyanrip:images / accurate_stream_measured                                   OK                3.34s
+165/231 cyanrip:images / output_folders                                             OK                1.49s
+166/231 cyanrip:images / naming_scheme_warning                                      OK                0.86s
+167/231 cyanrip:images / no_progress                                                OK                0.86s
+168/231 cyanrip:images / terminal_only_lines                                        OK                1.09s
+169/231 cyanrip:images / p0_bad_sector                                              OK                0.87s
+170/231 cyanrip:images / read_c2                                                    OK                1.55s
+171/231 cyanrip:images / block_crcs                                                 OK                0.55s
+172/231 cyanrip:images / repeat_limit                                               OK                1.17s
+173/231 cyanrip:images / block_crcs_kept                                            OK                0.57s
+174/231 cyanrip:images / help_and_argument_forms                                    OK                2.60s
+175/231 cyanrip:images / cover_url_fetched                                          OK                0.83s
+176/231 cyanrip:images / repeat_limit_keeps_most_agreed                             OK                1.12s
+177/231 cyanrip:images / vendor_settings                                            OK                0.58s
+178/231 cyanrip:images / reread_until_accuraterip                                   OK                0.60s
+179/231 cyanrip:images / every_read                                                 OK                1.84s
+180/231 cyanrip:images / reread_time_limit                                          OK                2.32s
+181/231 cyanrip:images / cdtext_isrc_checked                                        OK                1.09s
+182/231 cyanrip:images / toc_starts_increase                                        OK                0.35s
+183/231 cyanrip:images / offset_search                                              OK                3.07s
+184/231 cyanrip:images / log_values_cannot_forge_a_line                             OK                0.60s
+185/231 cyanrip:images / identify_message_keeps_a_value_in_its_line                 OK                0.50s
+186/231 cyanrip:images / man_page_current                                           OK                0.32s
+187/231 cyanrip:images / contract_json_current                                      OK                0.37s
+188/231 cyanrip:images / gaps_unknown_pregap                                        OK                1.15s
+189/231 cyanrip:images / unknown_pregap_reasons_agree                               OK                0.21s
+190/231 cyanrip:images / z_extraction_speed                                         OK                4.59s
+191/231 cyanrip:images / pregap_search_record_listed                                OK                1.13s
+192/231 cyanrip:images / spool_refusal                                              OK                0.85s
+193/231 cyanrip:images / drive_answers_as_answers                                   OK                3.43s
+194/231 cyanrip:images / paranoia_skip                                              OK                0.85s
+195/231 cyanrip:images / repeat_resets_filter                                       OK                0.88s
+196/231 cyanrip:images / zr_refusal                                                 OK                1.00s
+197/231 cyanrip:images / probe_runs_open_no_logfile                                 OK                1.17s
+198/231 cyanrip:images / cover_art_formats                                          OK               14.58s
+199/231 cyanrip:images / image_reports_isrc                                         OK                0.89s
+200/231 cyanrip:images / diag_record_v8                                             OK                1.77s
+201/231 cyanrip:images / disc_isrc_line                                             OK                1.75s
+202/231 cyanrip:images / image_pregap_inside_track                                  OK                0.65s
+203/231 cyanrip:images / overread_bounded                                           OK                1.75s
+204/231 cyanrip:images / disc_mcn_always                                            OK                2.10s
+205/231 cyanrip:images / album_folder_mode                                          OK                0.86s
+206/231 cyanrip:images / session_gap_assumed                                        OK                1.17s
+207/231 cyanrip:images / diagnostics_path_refused                                   OK                0.62s
+208/231 cyanrip:images / rip_index_checked_first                                    OK                1.17s
+209/231 cyanrip:images / user_agent_names_this_fork                                 OK                1.24s
+210/231 cyanrip:images / musicbrainz_exit_codes                                     OK                1.42s
+211/231 cyanrip:images / invalid_end_lsn_tears_down                                 OK                2.44s
+212/231 cyanrip:images / encoder_failure_counted_once                               OK                0.61s
+213/231 cyanrip:images / ripping_errors_name_their_cause                            OK                0.85s
+214/231 cyanrip:images / album_loudness_unknown                                     OK                1.16s
+215/231 cyanrip:images / contract_progress_row                                      OK                0.73s
+216/231 cyanrip:images / drive_speed_line                                           OK                1.42s
+217/231 cyanrip:images / progress_rate                                              OK                4.45s
+218/231 cyanrip:images / progress_clause                                            OK                6.14s
+219/231 cyanrip:images / contract_cdtext_row                                        OK                0.52s
+220/231 cyanrip:images / cue_rem_keys                                               OK                0.85s
+221/231 cyanrip:images / offset_silence                                             OK                3.30s
+222/231 cyanrip:images / media_query_failed                                         OK                5.43s
+223/231 cyanrip:images / cover_files_saved                                          OK                3.23s
+224/231 cyanrip:images / overwrite_existing_accepted                                OK                0.93s
+225/231 cyanrip:images / accuraterip_lookup_failed                                  OK                5.23s
+226/231 cyanrip:images / overwrite_refused                                          OK                2.71s
+227/231 cyanrip:images / offset_search_frame_edge                                   OK                6.61s
+228/231 cyanrip:images / preemphasis_on_images                                      OK                1.86s
+229/231 cyanrip:images / pregap_sample_peak                                         OK                2.85s
+230/231 cyanrip:images / pregap_sample_peak_unread                                  OK               12.85s
+231/231 cyanrip:images / named_waits_after_the_open                                 OK               49.01s
