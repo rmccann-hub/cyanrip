@@ -37,3 +37,16 @@
 ## Not run in this test
 
 The damaged disc (HW-1's C2 on it, HW-3, HW-8, HW-22), the Disc census (HW-5's small-band disc and its ATIP) and the unknown disc are the whole Full acceptance run's. `--stop-disc-at-exit` (HW-27) and `--measure-accurate-stream` (HW-30) are sent from Platterpus 0.7.136 (their round 45 lap 10 S6 and S7).
+
+## Questions, gaps and next time
+
+Added 2026-12-13: this reading was filed without the section `docs/handshake/README.md` requires of every reading.
+
+- **Questioned:**
+  - X7's `press-eject-button` waits for the rip whether the button is pressed or not (point 1). Platterpus's R347.
+  - Platterpus's app log records `dckilled`'s planned kill as an `[error]` (point 11). Platterpus's.
+- **Possibly missing:** 39 of the 79 rip folders, all six of `.37`'s A/B rips among them (point 14). Platterpus's, in their 0.7.136 (their round 45 lap 10 S7).
+- **To add next time:**
+  - Someone at X7 to press the eject button (HW-26).
+  - `--read-c2` on the damaged disc (K1 and K2, in 0.7.136).
+- **More than we asked:** the bundle carried the app log and the drive-speed history (point 14), and the folder filed with a CTDB repair labels it (point 13).
