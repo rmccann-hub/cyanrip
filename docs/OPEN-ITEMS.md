@@ -44,7 +44,7 @@ id.
 
 | Id | Item | Source | State |
 |---|---|---|---|
-| PP-17 | **Platterpus 0.7.135, which round 45's Full acceptance run needs** | Their round 45 lap 8 S7: *"Our 0.7.135 is not out ... it is released only on our owner's word"*; our lap 1 S24 asked for it | It carries their readers for `.38`'s lines (their lap 4 S18) and the X7 fix that stopped 0.7.134's Full acceptance run before the damaged disc (`platterpus@c0bb0909`, their R312), both on their `main` at `3325c20e` under *Unreleased*. **Missing from this table until 2026-12-09**, though the round has waited on it since lap 1. Next: their owner's word; then `.38` on beta (G1), then the run (G4, G5) |
+| PP-17 | **Platterpus 0.7.135, which round 45's Full acceptance run needs** | Their round 45 lap 8 S7: *"Our 0.7.135 is not out ... it is released only on our owner's word"*; our lap 1 S24 asked for it | It carries their readers for `.38`'s lines (their lap 4 S18) and the X7 fix that stopped 0.7.134's Full acceptance run before the damaged disc (`platterpus@c0bb0909`, their R312), both on their `main` at `3325c20e` under *Unreleased*. **Missing from this table until 2026-12-09**, though the round has waited on it since lap 1. Next: their owner's word; then `.38` on beta (G1), then the run (G4, G5). **Released 2026-12-10** (tag `v0.7.135` at `e2d048ad`), and its Full acceptance run of `.38` ended at its Z4 on Platterpus's script (`docs/rig-2026-12-12-6366c07/`); **0.7.136 followed on 2026-12-13** (tag `v0.7.136` at `99b7dae1`, their R354, R347 and R343), and round 45 closes on our owner's rerun of `.38` with it, by Platterpus's handoff that day. Next: that run |
 
 ## The owner's decisions and actions
 
