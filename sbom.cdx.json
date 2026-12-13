@@ -1177,6 +1177,10 @@
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/checkpoints.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/commit_subjects.py"
         },
         {
@@ -1746,5 +1750,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:0faf2bd8-6d39-5d6c-ad2f-76d2ec3a74b3"
+  "serialNumber": "urn:uuid:17b3ac32-f5d6-5010-be7d-598dc5842aec"
 }
