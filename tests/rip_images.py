@@ -8862,10 +8862,13 @@ def sc_repeated_sigterm():
     another, as Platterpus's did on 2026-12-13, so the stop goes on and writes
     its footer and record.
 
-    The rip starts at memory speed; once it reads, the bad-sector shim slows
-    each sector to 0.2 s (CRIP_READ_DELAY_WHEN), so both signals land while
-    the first stop still waits for its read, which the test checks before it
-    sends the second. Asserted:
+    The rip starts at memory speed. Then the bad-sector shim holds the next
+    read (CRIP_READ_HOLD) and says so (CRIP_READ_HOLD_OUT), both signals are
+    sent while the reader is held there, and only then is the read let go.
+    So both land while the first stop still waits for its read, whatever the
+    timing: a read slowed for a while instead was cut short by the signal
+    under ThreadSanitizer, and the stop ended before the second (#187).
+    Asserted:
 
       * SIGINT twice: "Quitting at once" and exit 1, by _exit(), where the
         one-shot handler left a death by the signal;
@@ -8877,9 +8880,9 @@ def sc_repeated_sigterm():
     if not shim or not Path(shim).exists():
         fail(f"repeated_sigterm: the shim was not built or not passed ({shim!r})")
         return
-    slow = WORK / "twice.slow"
+    hold, held = WORK / "twice.hold", WORK / "twice.held"
     env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
-               CRIP_READ_DELAY_US="200000", CRIP_READ_DELAY_WHEN=str(slow),
+               CRIP_READ_HOLD=str(hold), CRIP_READ_HOLD_OUT=str(held),
                ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
                + ":verify_asan_link_order=0")
     at_once = b"Quitting at once; the log is not finished."
@@ -8889,7 +8892,8 @@ def sc_repeated_sigterm():
         diag = WORK / f"twice_{name}.json"
         stdout = WORK / f"twice_{name}.out"
         diag.unlink(missing_ok=True)
-        slow.unlink(missing_ok=True)
+        hold.unlink(missing_ok=True)
+        held.unlink(missing_ok=True)
         with stdout.open("wb") as fh:
             p = subprocess.Popen(
                 [CRIP, "-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
@@ -8906,15 +8910,27 @@ def sc_repeated_sigterm():
             p.kill(), p.wait()
             fail(f"repeated_sigterm/{name}: the rip never started")
             continue
-        slow.touch()
-        time.sleep(0.5)
+        hold.touch()
+        deadline = time.monotonic() + 30
+        while not held.exists() and p.poll() is None and \
+                time.monotonic() < deadline:
+            time.sleep(0.02)
+        if not held.exists():
+            hold.unlink(missing_ok=True)
+            p.kill(), p.wait()
+            fail(f"repeated_sigterm/{name}: no read was held, so the case "
+                 f"was not reached")
+            continue
         p.send_signal(signo)
         time.sleep(0.1)
         if p.poll() is not None:
-            fail(f"repeated_sigterm/{name}: the first signal's stop ended "
-                 f"before the second signal, so the case was not reached")
+            hold.unlink(missing_ok=True)
+            fail(f"repeated_sigterm/{name}: the first signal ended the rip "
+                 f"while its read was held, exit {p.returncode}")
             continue
         p.send_signal(signo)
+        time.sleep(0.1)
+        hold.unlink()
         try:
             ec = p.wait(timeout=60)
         except subprocess.TimeoutExpired:
