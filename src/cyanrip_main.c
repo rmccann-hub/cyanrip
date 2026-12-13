@@ -4353,10 +4353,29 @@ static int cyanrip_run(int argc, char **argv)
         if (quit_signals[i] == SIGHUP && sigaction(SIGHUP, NULL, &was) == 0 &&
             was.sa_handler == SIG_IGN)
             continue;
-#endif
+        /* sigaction(), and not signal(), wherever it exists. glibc's signal()
+         * gives System V semantics, a handler reset to the default as it is
+         * delivered, in a build that does not define _DEFAULT_SOURCE
+         * (signal(2), Portability), and -D_XOPEN_SOURCE=700 is such a build.
+         * So every handler here ran once: a second signal took the default
+         * action and killed the process where it stood, with no footer, no
+         * record and no "Quitting at once" either, which therefore never ran
+         * on Linux. Measured 2026-12-13, two SIGINTs 0.1 s apart into a slowed
+         * read: killed by SIGINT, log cut off (sc_repeated_sigterm). No
+         * SA_RESETHAND, so it stays; no SA_RESTART, as before, so a blocked
+         * read still returns to see the stop. */
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_handler = on_quit_signal;
+        sigemptyset(&sa.sa_mask);
+        if (sigaction(quit_signals[i], &sa, NULL) != 0)
+            cyanrip_log(ctx, 0, "Can't init %s handler!\n",
+                        crip_signal_name(quit_signals[i]));
+#else
         if (signal(quit_signals[i], on_quit_signal) == SIG_ERR)
             cyanrip_log(ctx, 0, "Can't init %s handler!\n",
                         crip_signal_name(quit_signals[i]));
+#endif
     }
 
     /* Default settings */

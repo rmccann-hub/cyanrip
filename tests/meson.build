@@ -1168,6 +1168,7 @@ rip_scenarios = [
     'signal_after_last_frame',
     'data_track_cancel',
     'interrupt_deadlock',
+    'repeated_sigterm',
     'cache_probe_only',
     'artifacts_are_tracked',
     'argv_probe_names_what_it_did_not_see',

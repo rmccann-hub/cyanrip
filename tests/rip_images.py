@@ -8847,6 +8847,77 @@ def sc_interrupt_deadlock():
         os.close(rfd)
 
 
+def sc_repeated_sigterm():
+    """A SECOND SIGNAL REACHES THE HANDLER: TWO CTRL-CS QUIT AT ONCE, AS SAID.
+
+    Until .39 the handlers were installed with signal(), which glibc gives
+    System V semantics in a build without _DEFAULT_SOURCE, ours among them: a
+    handler reset to the default as it ran. So a second signal killed the
+    process where it stood, and "Quitting at once" never printed on Linux.
+    Found 2026-12-13 while reading why a stop on the damaged disc in the Full
+    acceptance run of 2026-12-12 left no footer (its README, point 3; HW-22).
+
+    The rip starts at memory speed; once it reads, the bad-sector shim slows
+    each sector to 0.2 s (CRIP_READ_DELAY_WHEN), so both signals land while
+    the first stop still waits for its read, which the test checks before it
+    sends the second. Asserted: "Quitting at once" and exit 1, by _exit(),
+    where the one-shot handler left a death by the signal.
+    """
+    needs_preload_shim("repeated_sigterm")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"repeated_sigterm: the shim was not built or not passed ({shim!r})")
+        return
+    slow = WORK / "twice.slow"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_READ_DELAY_US="200000", CRIP_READ_DELAY_WHEN=str(slow),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    at_once = b"Quitting at once; the log is not finished."
+    for signo, name in ((signal.SIGINT, "SIGINT"),):
+        out = WORK / f"out_twice_{name}"
+        diag = WORK / f"twice_{name}.json"
+        stdout = WORK / f"twice_{name}.out"
+        diag.unlink(missing_ok=True)
+        slow.unlink(missing_ok=True)
+        with stdout.open("wb") as fh:
+            p = subprocess.Popen(
+                [CRIP, "-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-o", "flac", "-D", out, "-F", "{track}", "-L", "log",
+                 "-M", "sheet", "--diagnostics", diag],
+                stdout=fh, stderr=subprocess.STDOUT, env=env)
+        started = b"Ripping and encoding track"
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            if started in stdout.read_bytes() or p.poll() is not None:
+                break
+            time.sleep(0.02)
+        if p.poll() is not None or started not in stdout.read_bytes():
+            p.kill(), p.wait()
+            fail(f"repeated_sigterm/{name}: the rip never started")
+            continue
+        slow.touch()
+        time.sleep(0.5)
+        p.send_signal(signo)
+        time.sleep(0.1)
+        if p.poll() is not None:
+            fail(f"repeated_sigterm/{name}: the first signal's stop ended "
+                 f"before the second signal, so the case was not reached")
+            continue
+        p.send_signal(signo)
+        try:
+            ec = p.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            p.kill(), p.wait()
+            fail(f"repeated_sigterm/{name}: still running 60 s after the signals")
+            continue
+        text = stdout.read_bytes()
+        if ec != 1 or at_once not in text:
+            fail(f"repeated_sigterm/{name}: exit {ec}, "
+                 f"{'a' if at_once in text else 'no'} quit-at-once notice; "
+                 f"a second Ctrl-C must reach the handler and quit at once")
+
+
 def sc_cache_probe_only():
     """-x is a modifier; --cache-probe -I is the probe-only invocation, and both are pinned.
 

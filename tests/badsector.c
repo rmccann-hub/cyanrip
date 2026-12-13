@@ -59,6 +59,10 @@
  * was added for.
  *
  *   CRIP_READ_DELAY_US microseconds to sleep per sector read from the image
+ *   CRIP_READ_DELAY_WHEN a path: the sleep applies only while it exists, so a
+ *                      test can let the rip start at memory speed and slow
+ *                      the reads at the moment it chooses (.39's repeated
+ *                      SIGTERM, sc_repeated_sigterm)
  *
  * AND SENSE DATA, AS A DRIVE WOULD RETURN IT. An image driver runs no MMC
  * command, so libcdio holds no sense and mmc_last_cmd_sense() returns none.
@@ -135,6 +139,7 @@ static long flip_cycle = 1;
 static long flip_run = 1;
 static long flipped_reads;
 static long read_delay_us;
+static const char *read_delay_when;
 static long sense_asked;
 
 static void report(void)
@@ -421,6 +426,7 @@ FILE *fopen(const char *path, const char *mode)
             flip_run = atol(s);
         if ((s = getenv("CRIP_READ_DELAY_US")) && atol(s) > 0)
             read_delay_us = atol(s);
+        read_delay_when = getenv("CRIP_READ_DELAY_WHEN");
         atexit(report);
         atexit(report_flips);
     }
@@ -460,7 +466,8 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     static size_t (*real)(void *, size_t, size_t, FILE *);
     if (!real)
         real = dlsym(RTLD_NEXT, "fread");
-    if (victim && f == victim && read_delay_us > 0)
+    if (victim && f == victim && read_delay_us > 0 &&
+        (!read_delay_when || access(read_delay_when, F_OK) == 0))
         usleep(read_delay_us * (long)((size * n + 2351) / 2352));
     if (victim && f == victim && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
