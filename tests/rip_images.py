@@ -8847,6 +8847,125 @@ def sc_interrupt_deadlock():
         os.close(rfd)
 
 
+def sc_repeated_sigterm():
+    """A SECOND SIGNAL REACHES THE HANDLER: TWO CTRL-CS QUIT AT ONCE, AS SAID.
+
+    Until .39 the handlers were installed with signal(), which glibc gives
+    System V semantics in a build without _DEFAULT_SOURCE, ours among them: a
+    handler reset to the default as it ran. So a second signal killed the
+    process where it stood, and "Quitting at once" never printed on Linux.
+    Found 2026-12-13 while reading why a stop on the damaged disc in the Full
+    acceptance run of 2026-12-12 left no footer (its README, point 3; HW-22).
+
+    And from .39 a repeated SIGTERM is the same request, not a quit at once:
+    a container wrapper forwards a consumer's SIGTERM and its rescue sends
+    another, as Platterpus's did on 2026-12-13, so the stop goes on and writes
+    its footer and record.
+
+    The rip starts at memory speed. Then the bad-sector shim holds the next
+    read (CRIP_READ_HOLD) and says so (CRIP_READ_HOLD_OUT), both signals are
+    sent while the reader is held there, and only then is the read let go.
+    So both land while the first stop still waits for its read, whatever the
+    timing: a read slowed for a while instead was cut short by the signal
+    under ThreadSanitizer, and the stop ended before the second (#187).
+    Asserted:
+
+      * SIGINT twice: "Quitting at once" and exit 1, by _exit(), where the
+        one-shot handler left a death by the signal;
+      * SIGTERM twice: the "Still stopping" notice, exit 143, a log that
+        --verify-log accepts and a record naming SIGTERM.
+    """
+    needs_preload_shim("repeated_sigterm")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"repeated_sigterm: the shim was not built or not passed ({shim!r})")
+        return
+    hold, held = WORK / "twice.hold", WORK / "twice.held"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_READ_HOLD=str(hold), CRIP_READ_HOLD_OUT=str(held),
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    at_once = b"Quitting at once; the log is not finished."
+    still = b"Still stopping after this read: a repeated stop signal asks the same"
+    for signo, name in ((signal.SIGINT, "SIGINT"), (signal.SIGTERM, "SIGTERM")):
+        out = WORK / f"out_twice_{name}"
+        diag = WORK / f"twice_{name}.json"
+        stdout = WORK / f"twice_{name}.out"
+        diag.unlink(missing_ok=True)
+        hold.unlink(missing_ok=True)
+        held.unlink(missing_ok=True)
+        with stdout.open("wb") as fh:
+            p = subprocess.Popen(
+                [CRIP, "-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-o", "flac", "-D", out, "-F", "{track}", "-L", "log",
+                 "-M", "sheet", "--diagnostics", diag],
+                stdout=fh, stderr=subprocess.STDOUT, env=env)
+        started = b"Ripping and encoding track"
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            if started in stdout.read_bytes() or p.poll() is not None:
+                break
+            time.sleep(0.02)
+        if p.poll() is not None or started not in stdout.read_bytes():
+            p.kill(), p.wait()
+            fail(f"repeated_sigterm/{name}: the rip never started")
+            continue
+        hold.touch()
+        deadline = time.monotonic() + 30
+        while not held.exists() and p.poll() is None and \
+                time.monotonic() < deadline:
+            time.sleep(0.02)
+        if not held.exists():
+            hold.unlink(missing_ok=True)
+            p.kill(), p.wait()
+            fail(f"repeated_sigterm/{name}: no read was held, so the case "
+                 f"was not reached")
+            continue
+        p.send_signal(signo)
+        time.sleep(0.1)
+        if p.poll() is not None:
+            hold.unlink(missing_ok=True)
+            fail(f"repeated_sigterm/{name}: the first signal ended the rip "
+                 f"while its read was held, exit {p.returncode}")
+            continue
+        p.send_signal(signo)
+        time.sleep(0.1)
+        hold.unlink()
+        try:
+            ec = p.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            p.kill(), p.wait()
+            fail(f"repeated_sigterm/{name}: still running 60 s after the signals")
+            continue
+        text = stdout.read_bytes()
+        if signo == signal.SIGINT:
+            if ec != 1 or at_once not in text:
+                fail(f"repeated_sigterm/{name}: exit {ec}, "
+                     f"{'a' if at_once in text else 'no'} quit-at-once notice; "
+                     f"a second Ctrl-C must reach the handler and quit at once")
+            continue
+        if still not in text:
+            fail(f"repeated_sigterm/{name}: no 'Still stopping' notice (exit "
+                 f"{ec}, quit at once: {at_once in text}), so the second "
+                 f"SIGTERM was not taken as the same request")
+            continue
+        if ec != 128 + signo:
+            fail(f"repeated_sigterm/{name}: exited {ec}, expected {128 + signo}")
+        log = out / "log.log"
+        vec, vout = crip("--verify-log", log) if log.exists() else (None, "no log")
+        if vec != 0:
+            fail(f"repeated_sigterm/{name}: the log does not verify "
+                 f"({str(vout).strip()!r})")
+        if not diag.exists():
+            fail(f"repeated_sigterm/{name}: no --diagnostics record was written")
+            continue
+        rec = json.loads(diag.read_text(encoding="utf-8"))
+        by = (rec.get("rip") or {}).get("interrupted_by")
+        if by != name:
+            fail(f"repeated_sigterm/{name}: the record's interrupted_by is "
+                 f"{by!r}, not {name!r}")
+
+
 def sc_cache_probe_only():
     """-x is a modifier; --cache-probe -I is the probe-only invocation, and both are pinned.
 

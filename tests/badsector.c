@@ -59,6 +59,14 @@
  * was added for.
  *
  *   CRIP_READ_DELAY_US microseconds to sleep per sector read from the image
+ *   CRIP_READ_HOLD     a path: while it exists, a read of the image waits
+ *                      before it returns, so a test can stop a rip mid-read
+ *                      at the moment it chooses and know the reader is there
+ *                      (.39's repeated SIGTERM, sc_repeated_sigterm). The
+ *                      wait sleeps in short steps and resumes after a signal,
+ *                      so a signal cannot cut it short; only removing the
+ *                      file ends it
+ *   CRIP_READ_HOLD_OUT a file created when a read first waits there
  *
  * AND SENSE DATA, AS A DRIVE WOULD RETURN IT. An image driver runs no MMC
  * command, so libcdio holds no sense and mmc_last_cmd_sense() returns none.
@@ -125,6 +133,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 static FILE *victim;
@@ -135,6 +144,7 @@ static long flip_cycle = 1;
 static long flip_run = 1;
 static long flipped_reads;
 static long read_delay_us;
+static const char *read_hold, *read_hold_out;
 static long sense_asked;
 
 static void report(void)
@@ -421,6 +431,8 @@ FILE *fopen(const char *path, const char *mode)
             flip_run = atol(s);
         if ((s = getenv("CRIP_READ_DELAY_US")) && atol(s) > 0)
             read_delay_us = atol(s);
+        read_hold = getenv("CRIP_READ_HOLD");
+        read_hold_out = getenv("CRIP_READ_HOLD_OUT");
         atexit(report);
         atexit(report_flips);
     }
@@ -462,6 +474,20 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
         real = dlsym(RTLD_NEXT, "fread");
     if (victim && f == victim && read_delay_us > 0)
         usleep(read_delay_us * (long)((size * n + 2351) / 2352));
+    if (victim && f == victim && read_hold) {
+        int told = 0;
+        while (access(read_hold, F_OK) == 0) {
+            if (!told && read_hold_out) {
+                int fd = open(read_hold_out, O_WRONLY | O_CREAT, 0644);
+                if (fd >= 0)
+                    close(fd);
+                told = 1;
+            }
+            struct timespec step = { 0, 10 * 1000 * 1000 };
+            while (nanosleep(&step, &step) != 0 && errno == EINTR)
+                ;
+        }
+    }
     if (victim && f == victim && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
         long lo = bad_sector * 2352, hi = lo + 2352;
