@@ -8857,11 +8857,20 @@ def sc_repeated_sigterm():
     Found 2026-12-13 while reading why a stop on the damaged disc in the Full
     acceptance run of 2026-12-12 left no footer (its README, point 3; HW-22).
 
+    And from .39 a repeated SIGTERM is the same request, not a quit at once:
+    a container wrapper forwards a consumer's SIGTERM and its rescue sends
+    another, as Platterpus's did on 2026-12-13, so the stop goes on and writes
+    its footer and record.
+
     The rip starts at memory speed; once it reads, the bad-sector shim slows
     each sector to 0.2 s (CRIP_READ_DELAY_WHEN), so both signals land while
     the first stop still waits for its read, which the test checks before it
-    sends the second. Asserted: "Quitting at once" and exit 1, by _exit(),
-    where the one-shot handler left a death by the signal.
+    sends the second. Asserted:
+
+      * SIGINT twice: "Quitting at once" and exit 1, by _exit(), where the
+        one-shot handler left a death by the signal;
+      * SIGTERM twice: the "Still stopping" notice, exit 143, a log that
+        --verify-log accepts and a record naming SIGTERM.
     """
     needs_preload_shim("repeated_sigterm")
     shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
@@ -8874,7 +8883,8 @@ def sc_repeated_sigterm():
                ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
                + ":verify_asan_link_order=0")
     at_once = b"Quitting at once; the log is not finished."
-    for signo, name in ((signal.SIGINT, "SIGINT"),):
+    still = b"Still stopping after this read: a repeated stop signal asks the same"
+    for signo, name in ((signal.SIGINT, "SIGINT"), (signal.SIGTERM, "SIGTERM")):
         out = WORK / f"out_twice_{name}"
         diag = WORK / f"twice_{name}.json"
         stdout = WORK / f"twice_{name}.out"
@@ -8912,10 +8922,32 @@ def sc_repeated_sigterm():
             fail(f"repeated_sigterm/{name}: still running 60 s after the signals")
             continue
         text = stdout.read_bytes()
-        if ec != 1 or at_once not in text:
-            fail(f"repeated_sigterm/{name}: exit {ec}, "
-                 f"{'a' if at_once in text else 'no'} quit-at-once notice; "
-                 f"a second Ctrl-C must reach the handler and quit at once")
+        if signo == signal.SIGINT:
+            if ec != 1 or at_once not in text:
+                fail(f"repeated_sigterm/{name}: exit {ec}, "
+                     f"{'a' if at_once in text else 'no'} quit-at-once notice; "
+                     f"a second Ctrl-C must reach the handler and quit at once")
+            continue
+        if still not in text:
+            fail(f"repeated_sigterm/{name}: no 'Still stopping' notice (exit "
+                 f"{ec}, quit at once: {at_once in text}), so the second "
+                 f"SIGTERM was not taken as the same request")
+            continue
+        if ec != 128 + signo:
+            fail(f"repeated_sigterm/{name}: exited {ec}, expected {128 + signo}")
+        log = out / "log.log"
+        vec, vout = crip("--verify-log", log) if log.exists() else (None, "no log")
+        if vec != 0:
+            fail(f"repeated_sigterm/{name}: the log does not verify "
+                 f"({str(vout).strip()!r})")
+        if not diag.exists():
+            fail(f"repeated_sigterm/{name}: no --diagnostics record was written")
+            continue
+        rec = json.loads(diag.read_text(encoding="utf-8"))
+        by = (rec.get("rip") or {}).get("interrupted_by")
+        if by != name:
+            fail(f"repeated_sigterm/{name}: the record's interrupted_by is "
+                 f"{by!r}, not {name!r}")
 
 
 def sc_cache_probe_only():

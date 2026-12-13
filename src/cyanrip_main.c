@@ -3674,13 +3674,14 @@ static void sig_write(const char *s, size_t n)
  * reaching those means taking log_lock. Both were stdout-only in practice, and
  * the fact they carried is now in the record as structured fields --
  * rip.interrupted and rip.interrupted_by -- which is a better place for it.
- * On a SECOND signal we _exit() rather than exit(): exit() runs the atexit
+ * On a SECOND SIGINT we _exit() rather than exit(): exit() runs the atexit
  * diagnostics writer, which uses stdio, so it can wedge in exactly the way
  * above. Today's behaviour there is "sometimes writes the record, sometimes
  * hangs forever"; this is "never writes the record on a double signal, always
  * terminates". The single-signal path still writes it, and that is the path
- * that matters -- a second signal means the operator has already decided the
- * first one did not work.
+ * that matters -- a second Ctrl-C means the operator has already decided the
+ * first one did not work. A repeated SIGTERM or SIGHUP means no such thing,
+ * so from .39 it is noted and the stop goes on (the handler below says why).
  *
  * ONE CAVEAT, and it is a caveat rather than a defect: crip_write_fd() blocks
  * if stdout is a pipe nobody is draining. That is not a new failure mode --
@@ -3693,6 +3694,19 @@ static void sig_write(const char *s, size_t n)
  * two apart. */
 static void on_quit_signal(int signo)
 {
+    /* ONLY A SECOND SIGINT QUITS AT ONCE, from .39. A repeated SIGTERM or
+     * SIGHUP is the same request again, not a decision that the first one
+     * failed: a container wrapper forwards a consumer's SIGTERM to the reader
+     * and the consumer's own rescue then sends one of its own. On 2026-12-13
+     * Platterpus's rescue did exactly that 5 s into a stop on the damaged
+     * disc, and the reader died 74 ms later with no footer and no record
+     * (docs/rig-2026-12-12-6366c07/, point 3; HW-22). Ctrl-C twice is the
+     * gesture the first notice names, and SIGKILL still ends anything. */
+    if (quit_now && signo != SIGINT) {
+        SIG_WRITE_LIT("Still stopping after this read: a repeated stop signal asks "
+                      "the same; only a second Ctrl-C quits at once.\n");
+        return;
+    }
     if (quit_now) {
         SIG_WRITE_LIT("Quitting at once; the log is not finished.\n");
         _exit(1);
