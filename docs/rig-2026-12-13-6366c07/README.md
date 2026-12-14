@@ -33,7 +33,7 @@
    - **23:16:37.672Z.** The cancel's SIGTERM, 60 s into track 18. cyanrip's last line then is `progress - 8.59%, ... errors - 7`.
    - **23:16:43.056Z.** The 5 s rescue's SIGTERM to pid 796555, *"not a process our cancel's signal reached in the last 108s"*.
    - **23:16:43.152Z.** The host wrapper is reaped, 96 ms later. No footer and no record are written.
-   - **Why.** On `.38` every stop handler is one-shot: `signal()` resets it as it runs in our `-D_XOPEN_SOURCE=700` build. So a second signal takes the default action and kills cyanrip (fixed for `.39` in `1f35b9fe` and `c7db2eff`, HW-22's row).
+   - **Why.** On `.38` every stop handler is one-shot: `signal()` resets it as it runs in our `-D_XOPEN_SOURCE=700` build. So a second signal takes the default action and kills cyanrip (fixed for `.39` in `cbe9be3f` and `c7db2eff`, HW-22's row).
    - **Two of Platterpus's readings are wrong.** `expect-drive-free`'s *"the cancelled rip ended 134s after this step began"* is their own 128 s wait for a footer, not the reader's stop. `sigterm-world` (L2994) says *"no rescue"*, though the app log records the rescue's SIGTERM.
 4. **HW-22 measured once, by the cap's cancel: about 1.3 s, mid-read on track 18.** N3's rip was stopped by the run's own cancel when its wait ran out.
    - **The stop.** The SIGTERM went at 09:19:36.248Z. The record says `finished_at` 09:19:37, `exit_code` 143 and `interrupted_by` SIGTERM. The wrapper was reaped at 09:19:37.596Z, and the rescue's `fuser` found nothing holding the drive. The log is signed: `Rip completed:  no (interrupted by SIGTERM, 17 of 18 tracks)`, `Interrupted at: track 18, mid-read`.
@@ -69,7 +69,7 @@
     - **Records.** Of the 220, 215 exit 0. The other five: three SIGTERM stops at 143 (`cancel me`, `dckilled` and N3 at its ceiling), `/dev/sr99` at 74 and `-t 99=title=forced` at 64. The damaged disc's Z4 rip left no record (point 3).
     - **Offset.** `-f` found `+667` (confidence 14); `expect-offset-refusal` is `unreachable` on this drive.
     - **Cache probe.** The first read `uncached read 244.1 ms, cached read 1.6 ms, 3 re-reads after a 256-sector run took 32.5 ms or more`, at 40x, beside `cd-paranoia -A`'s 137 sectors.
-12. **The bundle keeps 40 of 81 rip folders (US-58).** The app log: *"the album-folder scan found 81 rip folder(s) and the cap of 40 kept the newest 40 — 41 were dropped"*. All 220 records are here. Every rip's log in the bundle is Platterpus's 0.7.137 (their R355).
+12. **The bundle keeps 40 of 81 rip folders (US-58).** The app log: *"the album-folder scan found 81 rip folder(s) and the cap of 40 kept the newest 40 — 41 were dropped"*. All 220 records are here. Bundling every rip's log is in Platterpus's 0.7.137 (their R355).
 
 ## Not run in this test
 
