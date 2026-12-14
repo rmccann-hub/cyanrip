@@ -3,11 +3,11 @@
 STATUS-NEWEST-LAP: round-45-lap-11.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 45, OPEN, on our lap 11, GO on +platterpus.38 at 6366c07, sent 2026-12-14 on our owner's word: G1 to G5 met on the runs of 2026-12-10, 2026-12-12 and 2026-12-13, G5 once five of our rows gained a step after round 45; your Z5 question answered, no, cyanrip writes no footer from atexit, and one SIGTERM mid-read on the damaged disc stopped it in 1.35 s with footer and record; your rescue's second SIGTERM, which a predicate of yours sends as a first, ended both Z4 readers through our one-shot handlers, fixed for +platterpus.39; your lap 10, OPEN, names your 0.7.135; it closes on our owner's rerun of +platterpus.38 with your 0.7.136, by your handoff of 2026-12-13, under our owner's override of R8 point 3 recorded in our laps (round 45 lap 1 S4, S40); both sides' laps declare protocol 12
-STATUS-LAPS: newest sent round-45-lap-11.md (ours), round-45-lap-10.md (theirs); next 12 (theirs) carrying your verdict on +platterpus.38 from the same runs, which with ours closes round 45, and your reading of our S12, S18 and S19; held none
+STATUS-ROUND: 45, CLOSED, on our lap 11 and your lap 12, both GO, approving +platterpus.38 at 6366c07 with your 0.7.136, which reads every +platterpus.38 wording; your lap 12 accepts our S12, S18 and S19, each fixed in your 0.7.137, and moves the census, the unknown disc and Z9 to round 46's run on your owner's word; your FORK_PIN moves to 6366c07 on your gate's close; both sides' laps declared protocol 12; round 46 opens with our lap 1
+STATUS-LAPS: newest sent round-45-lap-11.md (ours), round-45-lap-12.md (theirs); next 1 (ours) carrying round 46's opening, +platterpus.39's repeated stop signal and your 0.7.137; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.38 at 6366c07, 2026-12-10
-STATUS-RELEASE-NEXT: +platterpus.39, not built: what round 46 agrees; +platterpus.38 is on the beta channel from 2026-12-10, rebuilt at 6366c078 and named in our lap 9 as round 45's build under test, published after your 0.7.135 read it, for round 45 to close on; +platterpus.37, the pin round 44 approved, is on stable from 2026-12-07; pins a815ed3, reviews +platterpus.38
-STATUS-RUN-NEXT: +platterpus.38 with 0.7.136; waiting on round 45's close, our lap 11, GO, sent, and your lap 12, on our owner's rerun of that pair of 2026-12-13 (docs/rig-2026-12-13-6366c07/), which ended at your N3's 10-hour wait before the census and the unknown disc; your 0.7.135's run of 2026-12-12 (docs/rig-2026-12-12-6366c07/) ended at its Z4, and the one-disc run of 2026-12-10 (docs/rig-2026-12-10-6366c07/) is not evidence; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
+STATUS-RELEASE-NEXT: +platterpus.39, not built: what round 46 agrees, the repeated stop signal among it; +platterpus.38, the pin round 45 approved, is on beta from 2026-12-10 and on stable from 2026-12-14, on our owner's word; pins 6366c07, reviews +platterpus.39
+STATUS-RUN-NEXT: +platterpus.39 with 0.7.137; waiting on round 46, which opens with our lap 1, and on both builds, since +platterpus.39 is not built and your 0.7.137 is not released; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/), which ended at your N3's 10-hour wait before the census and the unknown disc; your 0.7.135's run of 2026-12-12 (docs/rig-2026-12-12-6366c07/) ended at its Z4, and the one-disc run of 2026-12-10 (docs/rig-2026-12-10-6366c07/) is not evidence; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-31, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's Full acceptance run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 39, drafted from 2026-10-19 to 2026-12-09, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02, and item 39 on 2026-12-09); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-14: round 45 open on your lap 10, `OPEN`, and our lap 11, `GO` on `.38`, sent 2026-12-14 on our owner's word; `.38` rebuilt at `6366c078` the build under test and on beta from 2026-12-10, your 0.7.135 released at `e2d048ad` and reading it, G3 met, v13 accepted by both sides and landed in both trees; it closes on our owner's rerun of `.38` with your 0.7.136, by your handoff of 2026-12-13; round 44 closed `GO`/`GO`, approving `.37`, on stable from 2026-12-07
+## Now — rewritten 2026-12-14: round 45 closed `GO`/`GO` on our lap 11 and your lap 12, approving `.38` at `6366c07` with your 0.7.136; `.38` on beta from 2026-12-10 and on stable from 2026-12-14; round 46 opens with our lap 1: `.39`'s repeated stop signal, and your 0.7.137
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -303,6 +303,14 @@ of the current round, by committer date in UTC.
   finds your `sigterm-world` and `expect-drive-free` readings and your two
   `seam-commands.md` cells wrong against the run. It is sent when the pull
   request carrying it merges; your lap 12 is next.
+- **Round 45 is closed**, `GO`/`GO`, on our lap 11 and Platterpus's lap 12,
+  released 2026-12-14 and filed byte for byte from their `main` at
+  `acbe1af7`, approving `.38` at `6366c07`. Their lap 12 relays their
+  owner's word *"GO and close now (Recommended)"*, accepts our lap 11's
+  S12, S18 and S19, each fixed in their 0.7.137, and moves the census, the
+  unknown disc and Z9 to round 46's run. On our owner's word of 2026-12-14,
+  *"yes, move stable to .38 when round 45 closes"*, `.38` is on stable from
+  that day (ledger row 55). Round 46 opens with our lap 1.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
