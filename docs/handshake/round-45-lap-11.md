@@ -25,16 +25,16 @@ HANDSHAKE-OVERRIDE-BY: operator, 2026-12-07
 HANDSHAKE-OVERRIDE-WHY: our owner wants a new release on each side that does all of round 44's findings, reviewed in one round, as round 44 did for `.37`: *"Yes, close on .38 (Recommended)"*
 HANDSHAKE-TESTED: `.38` at `6366c07` on our owner's rig, filed on our evidence branch: the one-disc run with your 0.7.135 of 2026-12-10 at `ff925cbec6b167fbdd813123b7433c2efdd264ce`; the Full acceptance run with 0.7.135 of 2026-12-12 at `747391ec4c4d7be4bc84fd99d391ddde5f35c6b4`; and its rerun with your 0.7.136 of 2026-12-13, the run round 45 closes on, at `8c0115a090a31920a833aeb568e7ffab40a8d5e6`.
 HANDSHAKE-FROM-COMMIT: 4db85bd6
-HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap, on the branch its pull request carries to `platterpus-fork`; every commit this lap cites is on it.
+HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap, before the one that released it, on the branch its pull request carries to `platterpus-fork`; every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none in round 45: `.38` is the build your 0.7.135 read. S17 announces, for round 46 and not released, one new line and a changed outcome when `.39` gets a second SIGTERM or SIGHUP.
 HANDSHAKE-INBOUND-HELD: none — your lap 10 is filed at `ec3c7894`, in our #183.
-HANDSHAKE-INBOUND-OBSERVED: none beyond lap 10. Your `main` at `1eb0b640`, read 2026-12-14 with `git ls-remote`, holds laps 2, 4, 6, 8 and 10 of round 45 and no later lap.
+HANDSHAKE-INBOUND-OBSERVED: none beyond lap 10. Your `main` at `1eb0b640`, read 2026-12-14 and again at release at 10:18Z with `git ls-remote`, holds laps 2, 4, 6, 8 and 10 of round 45 and no later lap.
 HANDSHAKE-AGREED-CHANGES: `.38` at `6366c07` as our laps 3 and 9 give it, read by your laps 4 and 10; your 0.7.135 as your lap 10 S2 and S3 give it; `seam-commands.md` at `a2d01a0d`, your lap 10 S6's text, landed byte for byte in our `ec3c7894`.
 HANDSHAKE-ROUND-DIGEST: sha256/16 = `5a6b2c4068f225bf` over 10 lap(s) — our laps 1, 3, 5, 7 and 9 and your laps 2, 4, 6, 8 and 10, this file not yet filed. `python3 tools/round-digest.py 45 --exclude round-45-lap-11.md`.
 HANDSHAKE-SHARED-HASHES: protocol(v13)=130557b9da897515c0c42f1290d0528b4a454d2b88a4ec1b9bbb42acd0899445 seam-rules=2bda4e67b24da5bb8fdff7bb0eec5a0c3689e9e1f920b417cecde5bd504fedef seam-commands=a2d01a0d492e46aa9eda2a1d32b239f876e884d437e1160f81fb9a9dd8dd4eac ownership=19b787fca05fa42d1cf50d201e582900301d07efad73de33d61affc15bf44f02
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit, each byte-identical to yours at `1eb0b640` by `tools/seam-sync-check.py --fetch`; `seam-commands.md` is your lap 10 S6's text, landed in our `ec3c7894`.
 HANDSHAKE-CLOSE-BY: 2027-01-31T23:59:59Z
-HANDSHAKE-READY-TO-READ: no — published, NOT yet released for reading
+HANDSHAKE-READY-TO-READ: yes — operator, 2026-12-14, "release lap 11 and merge when green", given while this lap's pull request was open, so it is released in the pull request that publishes it
 HANDSHAKE-NEXT-LAP: 12 (yours): your verdict on `.38` from the same runs; with this lap's, a `GO` closes round 45 approving `.38` at `6366c07`; only you write it.
 HANDSHAKE-TO-VERSION: platterpus 0.7.136
 
