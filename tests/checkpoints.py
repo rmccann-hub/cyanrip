@@ -193,6 +193,9 @@ def main():
         fail(f"self-test: a good row fails: "
              f"{row_problems(good, ledger, manifest, rounds)}")
     beta = next(s for s, r in ledger.items() if r["channel"] == "beta")
+    # The round after the newest the table records closed, which it cannot
+    # record closed: a fixed number here broke the day that round closed.
+    still_open = str(max(rounds) + 1)
     broken = {
         "a commit not in the history": (3, "0" * 40),
         "a short commit": (3, "a815ed3"),
@@ -201,7 +204,7 @@ def main():
         "a run with no README row": (4, "rig-1999-01-01-0000000"),
         "a blocked step": (6, "pass 600, fail 0, error 0, blocked 1"),
         "a missing fail count": (6, "pass 600, error 0, blocked 0"),
-        "an open round": (7, "45"),
+        "an open round": (7, still_open),
         "an unquoted word": (9, "yes"),
     }
     for why, (i, value) in broken.items():
