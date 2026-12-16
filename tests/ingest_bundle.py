@@ -262,7 +262,7 @@ def test_after_the_move_a_run_is_not_filed_into_the_checkout():
     import shutil
     t = pathlib.Path(tempfile.mkdtemp())
     (t / "tools").mkdir()
-    for n in ("ingest-bundle.py", "redact.py", "evidence.py"):
+    for n in ("ingest-bundle.py", "redact.py", "evidence.py", "cyanrip_logs.py"):
         shutil.copy(HERE.parent / "tools" / n, t / "tools" / n)
     a = make({"album/x/x.log": RIP, "extra/report.json": b'{"ok": true}'})
     tool = t / "tools" / "ingest-bundle.py"
@@ -491,6 +491,15 @@ def test_every_log_says_how_it_ended():
         "album/done/done (EAC-compatible).log": b"Platterpus rip log in EAC's layout\n",
         "album/done/done.platterpus-securing-pass.txt": BANNER19 + b"Rip completed:  no (interrupted by SIGTERM, 6 of 18 tracks)\n",
         "album/done/done.platterpus-addendum.txt": b"[Platterpus auto-fix addendum]\n",
+        # A chase re-read's log is one section of a sectioned file, after its
+        # header, argv and exit status (2026-12-14's 105; round 46 lap 2 S12)
+        "album/done/done.platterpus-verified-read.txt":
+            b"=== Platterpus verified-read chase: track 3, attempt 1 ===\n"
+            b"argv: cyanrip -l 3\nexit status: 0\n" + BANNER19
+            + b"Rip completed:  yes (1 of 18 tracks)\n" + signed
+            + b"=== Platterpus verified-read chase: track 3, attempt 2 ===\n"
+            b"argv: cyanrip -l 3\nexit status: 143\n" + BANNER19
+            + b"Tracks:\nRepeating ripping (0 out of 2 matches)\n",
     })
     rc, out = run(a, "--verdict-only")
     check("ended:     album/done/done.log -- Rip completed:  yes (2 of 18 tracks)" in out,
@@ -505,8 +514,12 @@ def test_every_log_says_how_it_ended():
           f"a securing pass's log, renamed .txt, is cyanrip's by its banner (US-75): {out[-1200:]}")
     check("addendum" not in out.split("ENDINGS")[1],
           f"a .txt that does not open with the banner is not a cyanrip log: {out[-1200:]}")
-    check("3 of 5 cyanrip log(s) did not reach a signed completion footer" in out,
-          f"the count is over cyanrip's logs alone: {out[-1200:]}")
+    check("ended:     album/done/done.platterpus-verified-read.txt (section 1 of 2) "
+          "-- Rip completed:  yes (1 of 18 tracks)" in out
+          and "NO FOOTER: album/done/done.platterpus-verified-read.txt (section 2 of 2)" in out,
+          f"each section of a sectioned file is a log, and says how it ended: {out[-1600:]}")
+    check("4 of 7 cyanrip log(s) did not reach a signed completion footer" in out,
+          f"the count is over cyanrip's logs alone, each section one: {out[-1200:]}")
     check("EAC-compatible" not in out.split("ENDINGS")[1],
           f"Platterpus's export is not a cyanrip log: {out[-1200:]}")
     clean = make({"album/done/done.log": BANNER19 + b"Rip completed:  yes (2 of 18 tracks)\n" + signed})

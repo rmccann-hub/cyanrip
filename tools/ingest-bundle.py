@@ -122,6 +122,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import redact  # noqa: E402
 import evidence  # noqa: E402
+import cyanrip_logs  # noqa: E402
 LEDGER = "docs/release-ledger.tsv"
 BANNER = re.compile(r"cyanrip (\S+) \(platterpus-fork-g([0-9a-f]{7,40})\)")
 
@@ -598,12 +599,14 @@ def report_endings(members):
         # narrows which files are opened. Platterpus files a securing pass's
         # log as `.platterpus-securing-pass.txt`, and the twelve of 2026-12-14
         # went unread here, read by hand instead, while this took `.log` alone.
+        # And a chase re-read's as one section of a sectioned file, which
+        # cyanrip_logs splits: the 105 of 2026-12-14 went unread here, and our
+        # round 46 lap 1 S16 then said they were not in the bundle.
         if not name.endswith((".log", ".txt")):
             continue
         text = data.decode("utf-8", errors="replace")
-        first = text.splitlines()[0] if text else ""
-        if BANNER.search(first):
-            logs.append((name, text))
+        for k, n, log in cyanrip_logs.logs(text):
+            logs.append((f"{name} (section {k} of {n})" if n else name, log))
     if not logs:
         return ["  no cyanrip log in the bundle (none opens with a banner)"], 0
     for name, text in logs:
@@ -640,6 +643,13 @@ def report_endings(members):
         out.append(f"  every one of the {len(logs)} cyanrip log(s) ends with a "
                    f"signed completion footer")
     return out, unfinished
+
+
+def all_verify(said):
+    """Whether a file's -Y phrase says every log in it verifies: `verifies`
+    for one log, `N of N signed section(s) verify` for a sectioned file"""
+    m = re.fullmatch(r"(\d+) of (\d+) signed section\(s\) verify", said)
+    return said == "verifies" or bool(m and m.group(1) == m.group(2))
 
 
 def verify_original(crip, name, data):
@@ -936,10 +946,20 @@ def main():
             out.parent.mkdir(parents=True, exist_ok=True)
             new, rep = redact.redact_bytes(data, hosts, names)
             text = data.decode("utf-8", errors="replace")
-            first = text.splitlines()[0] if text else ""
-            signed = BANNER.search(first) and SIGNED.search(text)
-            if signed:
+            found = [(k, n, log) for k, n, log in cyanrip_logs.logs(text)
+                     if SIGNED.search(log)]
+            if found and not found[0][1]:
                 signatures[name] = verify_original(args.cyanrip, name, data)
+            elif found:
+                # A sectioned file: each signed section's own bytes, as
+                # cyanrip wrote them, since its signature covers those alone
+                said = [verify_original(args.cyanrip, name, log.encode("utf-8"))
+                        for _, _, log in found]
+                ok = sum(s == "verifies" for s in said)
+                other = sorted(set(s for s in said if s != "verifies"))
+                signatures[name] = (f"{ok} of {len(found)} signed section(s) "
+                                    f"verify" + (f"; {'; '.join(other)}"
+                                                 if other else ""))
             if rep.changed():
                 redacted[name] = (rep, signatures.get(name))
             elif not rep.names_checked:
@@ -1013,9 +1033,9 @@ def main():
     print("=" * 68)
     for n, v in sorted(signatures.items()):
         print(f"  {v:12} {n}")
-    good = sum(1 for v in signatures.values() if v == "verifies")
+    good = sum(1 for v in signatures.values() if all_verify(v))
     print(f"  {good} of {len(signatures)} verify")
-    bad = [n for n, v in signatures.items() if v != "verifies"]
+    bad = [n for n, v in signatures.items() if not all_verify(v)]
     if bad:
         print(f"\n  WARNING: {len(bad)} cyanrip log(s) did not verify with -Y, "
               f"or could not be checked: {', '.join(bad)}")

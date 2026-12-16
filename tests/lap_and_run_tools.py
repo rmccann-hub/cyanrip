@@ -210,6 +210,16 @@ def read_run(tmp):
     if CRIP:
         (album / "g").mkdir()
         shutil.copy(ROOT / "docs" / "golden-reference.log", album / "g" / "g.log")
+    # A chase re-read's log, one section of a sectioned file after its header,
+    # argv and exit status, names the record Platterpus files as
+    # rec-x-chase-t05.json (2026-12-14's 105; their round 46 lap 2 S12); with
+    # a binary, a second section is the golden reference, which verifies
+    head_ = "=== Platterpus verified-read chase: track 5, attempt {} ===\nargv: x\nexit status: 0\n"
+    (album / "h").mkdir()
+    (album / "h" / "h.platterpus-verified-read.txt").write_text(
+        head_.format(1) + log("-d /dev/sr0 -l 5 --diagnostics rec-x.json", full, "")
+        + (head_.format(2) + (ROOT / "docs" / "golden-reference.log").read_text(encoding="utf-8")
+           if CRIP else ""), encoding="utf-8")
     rc, o = run(ROOT / "tools" / "read-run.py", run_dir,
                 *(["--cyanrip", CRIP] if CRIP else []))
     check(rc == 0, f"read-run exits 0 on a filed session (exit {rc})")
@@ -225,9 +235,18 @@ def read_run(tmp):
     check("rec-a.json in the bundle" in o and "rec-b.json NOT IN THE BUNDLE" in o,
           "each log's --diagnostics record is looked up in the bundle")
     check("1 record(s), each an -I run, which writes no log" in o
-          and "1 record(s), each a chase re-read" in o
           and "NO LOG: rec-lost.json" in o and "NO LOG: rec-a.json" not in o,
           "each filed record no log names is classified, and a named one is not listed (US-75)")
+    n = 2 if CRIP else 1
+    check(f"SECTIONED LOGS -- {n} cyanrip log(s) kept as sections of 1 file(s)" in o
+          and f"{n} log(s) in its {n} section(s), {n} signed" in o,
+          "each section of a sectioned file is read as a log (round 46 lap 2 S12)")
+    check("rec-x-chase-t05.json" not in o and "chase re-read" not in o,
+          "a chase re-read's record is named by its section's log, not listed as having none")
+    if CRIP:
+        check("-Y:         1 of 2 verify; 1 x exit" in o,
+              "-Y is run on each section's own bytes: the golden reference "
+              "verifies and the hand-made log does not")
     check("TIED:     2026-01-02T08:07:36+00:00: READ CD of 16 sector(s) at LBA 31496, byte 9 = 12h; rec-a.json c2_refusals LSN 31496" in o
           and "NOT TIED: 2026-01-02T09:00:00+00:00: READ CD of 16 sector(s) at LBA 256" in o,
           "each link reset is laid against the refused read at its sector and second (US-75)")
