@@ -101,32 +101,45 @@ VERSION_HEADERS_FROM_ROUND = 41
 # seam-rules.md v11 and OWNERSHIP.md v5 (PROTOCOL.md §21), the versions both
 # trees hold; our round 46 lap 1 declared 10 and 4, as every lap of both sides
 # had since v13 landed on 2026-12-09, and this checked only that each line was
-# there. A check of the line and not the number passed a wrong number. A lap
-# of ours from this one declares the version its own tree's file gives itself.
+# there. A check of the line and not the number passed a wrong number.
+#
+# THE NUMBER IS THE ONE THE LAP'S DECLARED PROTOCOL NAMES, not its file's own.
+# This first compared the file's own, and Platterpus's round 46 lap 4 S13 and
+# S14 showed what that does across a version landed inside a round: their
+# round 45 laps 8, 10 and 12 declared seam-rules 10 under protocol 12, rightly,
+# while their file already said 11, and the file's number would have refused
+# them. Each "Changes in vN" section from v10 says which versions vN names, so
+# that sentence is read, by its structure, for the protocol the lap declares.
 VERSION_VALUES_FROM = (46, 3)
 
-
-def local_versions(root=None):
-    """{field: the version this tree's shared file gives itself}, read from
-    `SEAM-RULES-VERSION: N` in seam-rules.md and `OWNERSHIP-VERSION: N` in
-    OWNERSHIP.md, each written into its own file."""
-    root = root or ROOT
-    out = {}
-    for field, rel in (("OWNERSHIP-VERSION", "docs/OWNERSHIP.md"),
-                       ("SEAM-RULES-VERSION", "docs/seam-rules.md")):
-        f = root / rel
-        m = re.search(rf"{field}:\**[ \t]*(\d+)",
-                      f.read_text(encoding="utf-8")) if f.exists() else None
-        if m:
-            out[field] = m.group(1)
-    return out
+_NAMED = re.compile(r"\*\*The versions v(\d+) names\*\*:(.{0,400})", re.S)
+_NAMED_FILE = {"SEAM-RULES-VERSION": re.compile(r"`seam-rules\.md` v(\d+)"),
+               "OWNERSHIP-VERSION": re.compile(r"`OWNERSHIP\.md` v(\d+)")}
 
 
-def wrong_version_values(text, local):
-    """[(field, declared, file's)] for each version field the lap declares as
-    another number than this tree's file gives itself"""
+def protocol_versions(protocol, root=None):
+    """{field: the version protocol vN names for it}, from PROTOCOL.md's
+    "**The versions vN names**:" sentence; {} for a protocol that names none,
+    which is every version before v10."""
+    f = (root or ROOT) / "docs" / "handshake" / "PROTOCOL.md"
+    text = f.read_text(encoding="utf-8") if f.exists() else ""
+    for m in _NAMED.finditer(text):
+        if int(m.group(1)) != int(protocol):
+            continue
+        out = {}
+        for field, pat in _NAMED_FILE.items():
+            v = pat.search(m.group(2))
+            if v:
+                out[field] = v.group(1)
+        return out
+    return {}
+
+
+def wrong_version_values(text, named):
+    """[(field, declared, named)] for each version field the lap declares as
+    another number than its declared protocol names"""
     out = []
-    for field, want in sorted(local.items()):
+    for field, want in sorted(named.items()):
         m = re.search(rf"^{field}:[ \t]*(\d+)[ \t]*$", text, re.M)
         if m and m.group(1) != want:
             out.append((field, m.group(1), want))
@@ -307,19 +320,26 @@ def check_lap(path):
                      "it cannot tell a rules difference from a version step.")
         else:
             note("OK", "wire/versions", "OWNERSHIP-VERSION and SEAM-RULES-VERSION declared")
-        if (rnd, lap) >= VERSION_VALUES_FROM:
-            wrong = wrong_version_values(text, local_versions())
+        named = protocol_versions(proto[0]) if proto else {}
+        if (rnd, lap) >= VERSION_VALUES_FROM and not named:
+            note("WARN", "wire/versions",
+                 f"UNPROBED: {name} declares protocol "
+                 f"{proto[0] if proto else 'none'}, whose PROTOCOL.md section "
+                 f"names no seam-rules or ownership version, so its numbers "
+                 f"were not checked")
+        elif (rnd, lap) >= VERSION_VALUES_FROM:
+            wrong = wrong_version_values(text, named)
             for field, said, want in wrong:
                 note("FAIL", "wire/versions",
-                     f"{name} declares {field}: {said}, and this tree's file "
-                     f"gives itself {want}",
-                     fix=f"declare {field}: {want}, the version of the file "
-                         "this lap was written under; a receiver reads the "
-                         "file's hash against the number, and a wrong one "
-                         "excuses drift as a version step.")
+                     f"{name} declares {field}: {said}, and protocol "
+                     f"{proto[0]}, which it declares, names {want}",
+                     fix=f"declare {field}: {want}, the version the declared "
+                         "protocol names; a receiver reads the file's hash "
+                         "against the number, and a wrong one excuses drift "
+                         "as a version step.")
             if not wrong:
                 note("OK", "wire/versions", "each version declared is the one "
-                     "this tree's file gives itself")
+                     f"protocol {proto[0]} names")
 
     # --- verdict ----------------------------------------------------------
     verdicts = rg.VERDICT_RE.findall(text)
