@@ -97,6 +97,42 @@ VERSION_FIELD = {"ownership": "OWNERSHIP-VERSION", "seam-rules": "SEAM-RULES-VER
 VERSION_HEADERS_FROM_ROUND = 41
 
 
+# AND THEIR VALUES, from round 46 lap 3. v13 governs from round 46 and names
+# seam-rules.md v11 and OWNERSHIP.md v5 (PROTOCOL.md §21), the versions both
+# trees hold; our round 46 lap 1 declared 10 and 4, as every lap of both sides
+# had since v13 landed on 2026-12-09, and this checked only that each line was
+# there. A check of the line and not the number passed a wrong number. A lap
+# of ours from this one declares the version its own tree's file gives itself.
+VERSION_VALUES_FROM = (46, 3)
+
+
+def local_versions(root=None):
+    """{field: the version this tree's shared file gives itself}, read from
+    `SEAM-RULES-VERSION: N` in seam-rules.md and `OWNERSHIP-VERSION: N` in
+    OWNERSHIP.md, each written into its own file."""
+    root = root or ROOT
+    out = {}
+    for field, rel in (("OWNERSHIP-VERSION", "docs/OWNERSHIP.md"),
+                       ("SEAM-RULES-VERSION", "docs/seam-rules.md")):
+        f = root / rel
+        m = re.search(rf"{field}:\**[ \t]*(\d+)",
+                      f.read_text(encoding="utf-8")) if f.exists() else None
+        if m:
+            out[field] = m.group(1)
+    return out
+
+
+def wrong_version_values(text, local):
+    """[(field, declared, file's)] for each version field the lap declares as
+    another number than this tree's file gives itself"""
+    out = []
+    for field, want in sorted(local.items()):
+        m = re.search(rf"^{field}:[ \t]*(\d+)[ \t]*$", text, re.M)
+        if m and m.group(1) != want:
+            out.append((field, m.group(1), want))
+    return out
+
+
 def missing_version_headers(text):
     """The version fields of VERSION_FIELD a lap does not declare exactly once
     at column 0, in VERSION_FIELD's order."""
@@ -271,6 +307,19 @@ def check_lap(path):
                      "it cannot tell a rules difference from a version step.")
         else:
             note("OK", "wire/versions", "OWNERSHIP-VERSION and SEAM-RULES-VERSION declared")
+        if (rnd, lap) >= VERSION_VALUES_FROM:
+            wrong = wrong_version_values(text, local_versions())
+            for field, said, want in wrong:
+                note("FAIL", "wire/versions",
+                     f"{name} declares {field}: {said}, and this tree's file "
+                     f"gives itself {want}",
+                     fix=f"declare {field}: {want}, the version of the file "
+                         "this lap was written under; a receiver reads the "
+                         "file's hash against the number, and a wrong one "
+                         "excuses drift as a version step.")
+            if not wrong:
+                note("OK", "wire/versions", "each version declared is the one "
+                     "this tree's file gives itself")
 
     # --- verdict ----------------------------------------------------------
     verdicts = rg.VERDICT_RE.findall(text)
