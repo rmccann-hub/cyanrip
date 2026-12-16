@@ -341,11 +341,85 @@ int main(void)
             { CRIP_PROFILE_IMAGE, "unknown (image)" },
         };
         for (size_t i = 0; i < sizeof(rec)/sizeof(*rec); i++) {
-            char got[64];
-            crip_recordable_text(got, sizeof(got), rec[i].profile);
+            char got[128];
+            crip_recordable_text(got, sizeof(got), rec[i].profile, NULL);
             if (strcmp(got, rec[i].want)) {
                 printf("FAIL: profile %i reads \"%s\", want \"%s\"\n",
                        rec[i].profile, got, rec[i].want);
+                fails++;
+            }
+        }
+    }
+
+    /* .39: a disc that answers an ATIP is recordable, whatever the drive's
+     * profile says. The ATIP's Disc Type answers; the profile is named beside
+     * it where it disagrees. Round 44's census disc 4, read by `.38` on
+     * 2026-12-14, is the second row: CD-R by its ATIP, CD-ROM by the
+     * BDR-209D's profile (docs/rig-2026-12-14-6366c07/, point 6; US-74).
+     * Every reason must fit Platterpus's reader: one parenthetical of at
+     * most 120 characters with none inside it
+     * (platterpus@4eee661a:src/platterpus/parsers/cyanrip_log.py:279). */
+    {
+        const CripAtip cdr = { 0, { 97, 26, 66 }, { 79, 59, 71 } };
+        const CripAtip cdrw = { 1, { 97, 26, 66 }, { 79, 59, 71 } };
+        const struct { int profile; const CripAtip *atip; const char *want; } rec[] = {
+            { 0x0009, &cdr, "yes, CD-R (drive's current profile and the disc's ATIP)" },
+            { 0x0008, &cdr, "yes, CD-R (the disc's ATIP; the drive's current profile says CD-ROM)" },
+            { 0x000a, &cdr, "yes, CD-R (the disc's ATIP; the drive's current profile says CD-RW)" },
+            { 0x000a, &cdrw, "yes, CD-RW (drive's current profile and the disc's ATIP)" },
+            { 0x0009, &cdrw, "yes, CD-RW (the disc's ATIP; the drive's current profile says CD-R)" },
+            { 0x0008, &cdrw, "yes, CD-RW (the disc's ATIP; the drive's current profile says CD-ROM)" },
+            { CRIP_PROFILE_UNREADABLE, &cdr, "yes, CD-R (the disc's ATIP; the drive's current profile was not readable)" },
+            { 0x0010, &cdrw, "yes, CD-RW (the disc's ATIP; the drive's current profile 0x0010 is not a CD profile)" },
+        };
+        for (size_t i = 0; i < sizeof(rec)/sizeof(*rec); i++) {
+            char got[128];
+            crip_recordable_text(got, sizeof(got), rec[i].profile, rec[i].atip);
+            const char *open = strchr(got, '('), *close = strrchr(got, ')');
+            if (strcmp(got, rec[i].want)) {
+                printf("FAIL: profile %i with an ATIP reads \"%s\", want \"%s\"\n",
+                       rec[i].profile, got, rec[i].want);
+                fails++;
+            } else if (!open || !close || close[1] || close - open - 1 > 120 ||
+                       memchr(open + 1, '(', close - open - 1) || memchr(open + 1, ')', close - open - 1)) {
+                printf("FAIL: \"%s\" is not one parenthetical of at most 120 characters\n", got);
+                fails++;
+            }
+        }
+    }
+
+    /* .39, the whole decision the log makes, fed the BDR-209D's own replies
+     * for round 44's census disc 4 from the record of 2026-12-15T10:01:31Z
+     * (docs/rig-2026-12-14-6366c07/, ripperdiagnostics/): GET
+     * CONFIGURATION's header, whose bytes 6-7 say CD-ROM, and the 28-byte
+     * ATIP reply, which says CD-R. Each of that run's 80 logs printed the
+     * line the no-ATIP arm gives; .39 prints the ATIP's answer. A pressed
+     * disc's reply, a header declaring no descriptor, is no ATIP. */
+    {
+        static const uint8_t config[8] = { 0x00, 0x00, 0x01, 0xb0, 0x00, 0x00, 0x00, 0x08 };
+        static const char hex[] = "001A0000D0009800611A42004F3B4700FFFFFF00FFFFFF00FFFFFF00";
+        CripReply atip = { 1, 1, 28, 28, { 0 } };
+        for (int i = 0; i < 28; i++) {
+            unsigned v;
+            sscanf(hex + 2 * i, "%2x", &v);
+            atip.bytes[i] = (uint8_t)v;
+        }
+        const int profile = crip_current_profile_parse(config, sizeof(config));
+        CripReply pressed = { 1, 1, 4, 4, { 0x00, 0x02, 0x00, 0x00 } };
+        CripReply refused = atip;
+        refused.answered = 0;
+        const struct { const CripReply *r; const char *want; } rec[] = {
+            { &atip, "yes, CD-R (the disc's ATIP; the drive's current profile says CD-ROM)" },
+            { &refused, "no, CD-ROM (drive's current profile)" },
+            { &pressed, "no, CD-ROM (drive's current profile)" },
+            { NULL, "no, CD-ROM (drive's current profile)" },
+        };
+        for (size_t i = 0; i < sizeof(rec)/sizeof(*rec); i++) {
+            char got[128];
+            crip_recordable_value(got, sizeof(got), profile, rec[i].r);
+            if (strcmp(got, rec[i].want)) {
+                printf("FAIL: census disc 4's replies, case %zu, read \"%s\", want \"%s\"\n",
+                       i, got, rec[i].want);
                 fails++;
             }
         }

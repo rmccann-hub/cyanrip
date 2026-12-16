@@ -1550,9 +1550,10 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
                     crip_stream_measured_text(measured, sizeof(measured),
                                               &ctx->stream_measured));
     }
-    char recordable[64];
+    char recordable[128];
     cyanrip_log(ctx, 0, "Recordable:     %s\n",
-                crip_recordable_text(recordable, sizeof(recordable), ctx->disc_profile));
+                crip_recordable_value(recordable, sizeof(recordable), ctx->disc_profile,
+                                      &ctx->drive_atip));
     /* --lock-tray only (our round 44 lap 3 S18): what the lock cyanrip asked
      * for came to, crip_tray_lock_text()'s wordings, which tests/drivecaps.c
      * holds on every arm. */

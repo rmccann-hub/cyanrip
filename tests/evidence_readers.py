@@ -61,6 +61,8 @@ SCOPE = ["tools", "tests", ".github", "meson.build", "src/meson.build",
 # Every file that names a run-evidence path, how many times, and why.
 ALLOWED = {
     "tests/cuegap.c": (1, "a comment naming the log its numbers came from"),
+    "tests/drivecaps.c": (2, "comments naming the run whose census disc 4 "
+                             "replies it holds as a literal (US-74)"),
     "tests/evidence_tool.py": (6, "run folders, and an outside review's "
                                   "folder, built in a temporary repository"),
     "tests/ingest_bundle.py": (5, "run folders built in a temporary directory"),
