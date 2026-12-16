@@ -19,7 +19,7 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.38 (platterpus-fork-g4392db2)
+cyanrip 0.9.4-rc3+platterpus.39 (platterpus-fork-g6e9868b)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
 Handshake:      round 45 lap 11 closed, verdict GO -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
@@ -37,6 +37,7 @@ Accurate stream: unknown (image)
 Recordable:     unknown (image)
 CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)
 Encoder:        libavformat 60.16.100, libavcodec 60.31.102 (6.1.1-3ubuntu5)
+Read libraries: libcdio 2.1.0 x86_64-pc-linux-gnu; libcdio-paranoia 10.2+2.0.0 x86_64-pc-linux-gnu
 Paranoia level: none
 Retry limit:    200 (per frame, and per whole-track re-read)
 Cache model:    not in use (paranoia disabled)
@@ -72,25 +73,13 @@ Tracks:
 
 Repeating ripping (0 out of 199 matches for current checksum D36D9296)
 
-Repeating ripping (1 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (2 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (3 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (4 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (5 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (6 out of 199 matches for current checksum D36D9296)
-
 Stopping, ripping incomplete!
 Album integrated loudness (R128): unknown (no audio track finished)
 Album loudness range (R128):      unknown (no audio track finished)
 Album sample peak level:          unknown (no audio track finished)
 Album true peak level:            unknown (no audio track finished)
 Paranoia status counts:
-  READ:          107
+  READ:          25
 
 Ripping errors: 0
 Encoder errors: not applicable; no whole track was encoded
@@ -99,5 +88,5 @@ Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
 Output folder:  o
-Ripping finished at 2026-12-14T16:39:34+00:00
-Log FUN512: eZGVpvw.VIX6H1LsdGHakhSxHwmQ4VdKQ2foDFWGwq4s7D3oK2JEM71D.KMc0abhrGLZQVbG9EmQnmvXX4GwkQ
+Ripping finished at 2026-12-16T03:23:53+00:00
+Log FUN512: tIriwkgCw3eMzaoR.jCbdyJ.iwiLm7U4WuBvuN7KmdBDbtaYKdBSjZOv0r7f4u1yZ9nEiFb6.gujIcJni9llRQ
