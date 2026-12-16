@@ -1205,6 +1205,10 @@
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/items_delta.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/lap_and_run_tools.py"
         },
         {
@@ -1274,6 +1278,10 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tools/ingest-bundle.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/items-delta.py"
         },
         {
           "name": "cyanrip-fork:run-by",
@@ -1750,5 +1758,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:dfb9f745-4616-526d-851f-37a788bcc099"
+  "serialNumber": "urn:uuid:759bb933-4d4a-5e75-b8bc-0262c40d3b65"
 }
