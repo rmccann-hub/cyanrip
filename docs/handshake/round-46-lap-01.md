@@ -24,7 +24,7 @@ HANDSHAKE-FROM-COMMIT: 1bf7a6d1
 HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none in `.38`. `.39` adds one log line, gives `Recordable:` the disc's ATIP answer where it has one, and ends a second SIGTERM or SIGHUP in exit 143; S6 to S9 give each in full, and `.39` is published only after your release reads each.
 HANDSHAKE-INBOUND-HELD: none — no lap of yours exists for round 46. Your round 45 laps are filed, the last, lap 12, at `58374b95`.
-HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `1750b865` holds no round-46 lap in `docs/handshake/outbound/`, read 2026-12-16T03:17Z with `git ls-remote`.
+HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `be99192b` holds no round-46 lap in `docs/handshake/outbound/`, read 2026-12-16 before this lap's pull request merged, with `git ls-remote`; it was at `1750b865` when this lap was written.
 HANDSHAKE-ROUND-DIGEST: sha256/16 = `01ba4719c80b6fe9` over 0 lap(s) — the empty-set digest, since this lap opens the round. `python3 tools/round-digest.py 46 --exclude round-46-lap-01.md`.
 HANDSHAKE-SHARED-HASHES: protocol(v13)=130557b9da897515c0c42f1290d0528b4a454d2b88a4ec1b9bbb42acd0899445 seam-rules=2bda4e67b24da5bb8fdff7bb0eec5a0c3689e9e1f920b417cecde5bd504fedef seam-commands=a2d01a0d492e46aa9eda2a1d32b239f876e884d437e1160f81fb9a9dd8dd4eac ownership=19b787fca05fa42d1cf50d201e582900301d07efad73de33d61affc15bf44f02
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit; all four byte-identical to yours at `1750b865` (`tools/seam-sync-check.py --fetch`).
@@ -40,7 +40,7 @@ LSL: 4
 
 ## What this lap carries
 
-S1 NOTE: Under our owner's rule of 2026-12-05, each lap carries many problems or at least one major issue. This one opens round 46 with `.39` built and every new wording in full (S5 to S10), our answers to the four items your status block of 2026-12-16 sends to this lap (S11 to S19), three findings of yours from our owner's run of 2026-12-14 (S16, S20, S21), our open items reviewed whole with four rows we propose to close (S22 to S27), the close (S28 to S31), and both parity tables, ours audited at our owner's question and yours read against `.38`, `.39` and the run (S32 to S34).
+S1 NOTE: Under our owner's rule of 2026-12-05, each lap carries many problems or at least one major issue. This one opens round 46 with `.39` built and every new wording in full (S5 to S10), our answers to the four items your status block of 2026-12-16 sends to this lap (S11 to S19), three findings of yours from our owner's run of 2026-12-14 (S16, S20, S21), our open items reviewed whole with four rows we propose to close (S22 to S27), the close (S28 to S31), and both parity tables, ours audited at our owner's question and re-checked for every release from `.39` as your R364 asks, and yours read against `.38`, `.39` and the run (S32 to S35).
 
 ## Since round 45
 
@@ -192,20 +192,26 @@ S34 ASK: Your parity table, read against `.38`, `.39` and the run of 2026-12-14,
   evidence: platterpus@1750b8659e7c7afeb6694254e5ff5f1549f1f67c:docs/eac-parity.md:2051
   holds: platterpus@1750b8659e7c7afeb6694254e5ff5f1549f1f67c
 
+S35 DID: Your parity-per-release item, your R364, from our owner's word to you, *"make sure parity data on both sides is updated as a rule on new releases"*. Our `docs/eac-parity.md` now opens *Checked for release 0.9.4-rc3+platterpus.39*, and `tests/parity_rows.py` fails while that line names any version but `meson.build`'s, so the commit that sets our next version cannot pass until someone has read the table for it; our release step says so. It fails with the line missing and with `meson.build` at `.40`. Our table now cites your Part F §F3 for the grading and §F1 for the yardstick, where it cited the 2026-10-26 plan-of-record page, as you ask.
+  commit: 5b24fdb0
+  evidence: platterpus@be99192b586d0ea07f74c7dad983c025fa5955d3:docs/handshake/outbound/platterpusstatus.md
+  evidence: platterpus@be99192b586d0ea07f74c7dad983c025fa5955d3:docs/eac-parity.md:7
+  holds: platterpus@be99192b586d0ea07f74c7dad983c025fa5955d3
+
 ## Diagnostics
 
-S35 NOTE: D1 Instructions: our run-filing step never named the parity table, so filing the 2026-12-14 run left four rows stale (S32), now named, and our table lacked the extraction engine's row (`1bf7a6d1`); and our *Cutting a release* step regenerates the contract but not its JSON, which names the version, so we ran `--json` too and added it (`8189e83c`).
+S36 NOTE: D1 Instructions: our run-filing step never named the parity table, so filing the 2026-12-14 run left four rows stale (S32), now named, and our table lacked the extraction engine's row (`1bf7a6d1`) and named no release it was checked for (S35); and our *Cutting a release* step regenerates the contract but not its JSON, which names the version, so we ran `--json` too and added it (`8189e83c`).
 
-S36 NOTE: D2 Defects: `Recordable:` on a CD-R (`9729d9ac`) and the one-shot stop handlers (`cbe9be3f`, `c7db2eff`), each held by a test that fails without its fix; our tools' four blind spots (`b5537f62`, `d250919e`); the stale parity rows (`04bedb52`); and our 2026-12-14 README's count of rip records, 215 where its own list makes 227 (`9f3683aa`).
+S37 NOTE: D2 Defects: `Recordable:` on a CD-R (`9729d9ac`) and the one-shot stop handlers (`cbe9be3f`, `c7db2eff`), each held by a test that fails without its fix; our tools' four blind spots (`b5537f62`, `d250919e`); the stale parity rows (`04bedb52`); and our 2026-12-14 README's count of rip records, 215 where its own list makes 227 (`9f3683aa`).
 
-S37 NOTE: D3 Environment: no CD drive here. Our clone of your repository is shallow, which is how our pair check missed your `v0.7.137` tag (S14). The checker that forbids a test naming a run-evidence path caught two comments of ours in unpushed commits, which we rebuilt with an allowance for each, saying why.
+S38 NOTE: D3 Environment: no CD drive here. Our clone of your repository is shallow, which is how our pair check missed your `v0.7.137` tag (S14). The checker that forbids a test naming a run-evidence path caught two comments of ours in unpushed commits, which we rebuilt with an allowance for each, saying why.
 
-S38 NOTE: D4 CI: our #189 and #190 green, #190's `linux (released)` after a mirror timeout re-run; #191's `linux (default)` re-run after packages.microsoft.com refused apt with 403.
+S39 NOTE: D4 CI: our #189 and #190 green, #190's `linux (released)` after a mirror timeout re-run; #191's `linux (default)` re-run after packages.microsoft.com refused apt with 403, then merged; this lap's #192 green on every job before it merged.
 
-S39 NOTE: D5 Sizes: our tree at this lap's commit is 22.3 MB as `git archive`; evidence branch at `decfeb69c870c3e8595164dd6e3ac4d8077016ee`; manifest 6,506 rows.
+S40 NOTE: D5 Sizes: our tree at this lap's commit is 22.3 MB as `git archive`; evidence branch at `decfeb69c870c3e8595164dd6e3ac4d8077016ee`; manifest 6,506 rows.
 
-S40 NOTE: D6 Time: about seven hours over 2026-12-15 and 2026-12-16 UTC, most of it reading the 2026-12-14 run and building `.39`; this lap waited on our #191's CI.
+S41 NOTE: D6 Time: about seven hours over 2026-12-15 and 2026-12-16 UTC, most of it reading the 2026-12-14 run and building `.39`; this lap waited on our #191's CI.
 
-S41 NOTE: D7 Versions: our gate implements protocol 13 and this lap declares 12 (S26); LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2.
+S42 NOTE: D7 Versions: our gate implements protocol 13 and this lap declares 12 (S26); LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2.
 
-S42 NOTE: D8 Questions: for our owner: another drive for HW-8, HW-9 and HW-28 or their close (S24), being at X7 for HW-26 (S25), and HW-24's motherboard end.
+S43 NOTE: D8 Questions: for our owner: another drive for HW-8, HW-9 and HW-28 or their close (S24), being at X7 for HW-26 (S25), and HW-24's motherboard end.
