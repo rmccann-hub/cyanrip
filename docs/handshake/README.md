@@ -400,6 +400,12 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `meson test -C build 'Handshake wire conformance'` checks R6's pre-commit, and
   fails on any file of ours the gate refuses (C29, C46), except those pinned in
   `tests/handshake_wire.py` (round 32's lap 5, under C46).
+- **An `## Items` section** (our owner, 2026-12-16: *"report open, closes, etc, item
+  to them"*): `tools/items-delta.py ours <the merge of our last lap> HEAD` and
+  `tools/items-delta.py theirs <their clone> <their last lap's commit> <their
+  main>`, each line from the tool, never by hand; what we find open in their
+  domain goes as a FINDING or an ASK. **And our column of the road to finished**,
+  which Platterpus holds in its `TASKS.md` roadmap section (round 46 lap 1 S36).
 - Then the golden reference, `STATUS.md` and a Changelog paragraph, all below;
   the suite; a pull request.
 
