@@ -61,6 +61,8 @@ SCOPE = ["tools", "tests", ".github", "meson.build", "src/meson.build",
 # Every file that names a run-evidence path, how many times, and why.
 ALLOWED = {
     "tests/cuegap.c": (1, "a comment naming the log its numbers came from"),
+    "tests/drivecaps.c": (2, "comments naming the run whose census disc 4 "
+                             "replies it holds as a literal (US-74)"),
     "tests/evidence_tool.py": (6, "run folders, and an outside review's "
                                   "folder, built in a temporary repository"),
     "tests/ingest_bundle.py": (5, "run folders built in a temporary directory"),
@@ -80,8 +82,10 @@ ALLOWED = {
                               "and file's --as help naming both again"),
     "tools/ingest-bundle.py": (3, "help text and the refusal naming where a "
                                   "run is filed after the move"),
-    "tools/read-run.py": (4, "examples, and the earlier runs it compares, "
-                             "read through an overlay of tools/evidence.py"),
+    "tools/read-run.py": (5, "examples, the earlier runs it compares, "
+                             "read through an overlay of tools/evidence.py, "
+                             "and a docstring naming the run whose reading "
+                             "by hand it now does (US-75)"),
 }
 # SETTLED rows that re-check a fact against run evidence. tools/check-settled.py
 # runs each through tools/evidence.py, so a moved file is read from the

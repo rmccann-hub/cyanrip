@@ -202,9 +202,6 @@ const char *crip_stream_measured_text(char *buf, size_t size,
  * in all 38 logs of round 36's runs (our round 36 lap 8 S4). */
 int crip_current_profile_parse(const uint8_t *buf, size_t len);
 
-/* The value of the `Recordable:` line for a profile, or for one of the two
- * negatives above. Writes into buf, which 64 bytes always holds. */
-const char *crip_recordable_text(char *buf, size_t size, int profile);
 
 /* The `Speed:` value: `speed` is -S's (0 when not given), `is_image` that
  * the device is a disc image, and `failed` that libcdio could not set the
@@ -357,6 +354,24 @@ typedef struct CripAtip {
     uint8_t last_lead_out[3];  /* minute, second, frame */
 } CripAtip;
 int crip_atip_decode(const uint8_t *buf, size_t len, CripAtip *out);
+
+/* The value of the `Recordable:` line for a profile, or for one of the two
+ * negatives above (CRIP_PROFILE_IMAGE, CRIP_PROFILE_UNREADABLE), with the
+ * disc's decoded ATIP or NULL when it answered none. Without an ATIP the
+ * profile answers, as before `.39`; with one the ATIP answers, since only a
+ * recordable disc has one, and the profile is named beside it where it
+ * says otherwise. Every reason fits in one parenthetical with none inside
+ * it. Writes into buf, which 128 bytes always holds. Pure. */
+const char *crip_recordable_text(char *buf, size_t size, int profile,
+                                 const CripAtip *atip);
+
+/* The same from the replies as kept: the profile, and the ATIP reply as
+ * asked at open, or NULL. A reply not answered, or too short to hold a
+ * descriptor, as a pressed disc's is, counts as no ATIP. This is the whole of
+ * what the log decides, so tests/drivecaps.c can feed it a drive's own bytes.
+ * Pure. */
+const char *crip_recordable_value(char *buf, size_t size, int profile,
+                                  const CripReply *atip);
 
 /* THE DRIVE'S TEMPERATURE: LOG SENSE (4Dh) of the Temperature page (0Dh),
  * current cumulative values, asked at open and at exit beside the Supported

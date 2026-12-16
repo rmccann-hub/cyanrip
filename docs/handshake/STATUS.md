@@ -1,13 +1,13 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-45-lap-11.md
+STATUS-NEWEST-LAP: round-46-lap-01.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 45, CLOSED, on our lap 11 and your lap 12, both GO, approving +platterpus.38 at 6366c07 with your 0.7.136, which reads every +platterpus.38 wording; your lap 12 accepts our S12, S18 and S19, each fixed in your 0.7.137, and moves the census, the unknown disc and Z9 to round 46's run on your owner's word; your FORK_PIN moves to 6366c07 on your gate's close; both sides' laps declared protocol 12; round 46 opens with our lap 1
-STATUS-LAPS: newest sent round-45-lap-11.md (ours), round-45-lap-12.md (theirs); next 1 (ours) carrying round 46's opening, +platterpus.39's repeated stop signal and your 0.7.137; we write it, and only we do; held none
+STATUS-ROUND: 46, OPEN, on our lap 1, sent on our owner's word of 2026-12-16; it reviews +platterpus.39, built at ab41c79f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 run to its end (lap 1 S29); round 45 closed GO/GO approving +platterpus.38 at 6366c07; our gate implements protocol 13 and our lap declares 12, as yours does
+STATUS-LAPS: newest sent round-46-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answer to our lap 1's asks, your 0.7.138 reading +platterpus.39's wordings, and lap 1 S29's goal; only you write it; held none
 STATUS-RELEASED: +platterpus.38 at 6366c07, 2026-12-10
-STATUS-RELEASE-NEXT: +platterpus.39, not built: what round 46 agrees, the repeated stop signal among it; +platterpus.38, the pin round 45 approved, is on beta from 2026-12-10 and on stable from 2026-12-14, on our owner's word; pins 6366c07, reviews +platterpus.39
-STATUS-RUN-NEXT: +platterpus.39 with 0.7.138; waiting on round 46, which opens with our lap 1, and on both builds, since +platterpus.39 is not built and your 0.7.138 is not released; our owner's run of +platterpus.38 with your 0.7.137 of 2026-12-14 (docs/rig-2026-12-14-6366c07/) is filed, ended at your 16-hour ceiling during your securing pass after N3; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/), which ended at your N3's 10-hour wait before the census and the unknown disc; your 0.7.135's run of 2026-12-12 (docs/rig-2026-12-12-6366c07/) ended at its Z4, and the one-disc run of 2026-12-10 (docs/rig-2026-12-10-6366c07/) is not evidence; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
+STATUS-RELEASE-NEXT: +platterpus.39, built at ab41c79f and not published: the repeated stop signal, Recordable: from the disc's ATIP and Read libraries:, each worded in full in our round 46 lap 1 (S6 to S9); it goes on beta once your 0.7.138 reads them; +platterpus.38, the pin round 45 approved, is on stable from 2026-12-14; pins 6366c07, reviews +platterpus.39
+STATUS-RUN-NEXT: +platterpus.39 with 0.7.138; waiting on your 0.7.138, which reads +platterpus.39, built at ab41c79f for round 46, whose lap 1 is sent; our owner's run of +platterpus.38 with your 0.7.137 of 2026-12-14 (docs/rig-2026-12-14-6366c07/) is filed, ended at your 16-hour ceiling during your securing pass after N3; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/), which ended at your N3's 10-hour wait before the census and the unknown disc; your 0.7.135's run of 2026-12-12 (docs/rig-2026-12-12-6366c07/) ended at its Z4, and the one-disc run of 2026-12-10 (docs/rig-2026-12-10-6366c07/) is not evidence; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-31, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's Full acceptance run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 39, drafted from 2026-10-19 to 2026-12-09, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02, and item 39 on 2026-12-09); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-16: round 45 closed `GO`/`GO`, approving `.38` at `6366c07`; `.38` on stable from 2026-12-14, and our owner's Full acceptance run of it with your 0.7.137 of 2026-12-14 filed; round 46 opens with our lap 1: `.39`, with your 0.7.138
+## Now — rewritten 2026-12-16: round 46 open on our lap 1, reviewing `.39`, built at `ab41c79f`, with your 0.7.138; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14; our owner's Full acceptance run of `.38` with your 0.7.137 filed
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -316,7 +316,20 @@ of the current round, by committer date in UTC.
   kept its footer, and HW-22, HW-27, HW-29 and HW-30 are measured and closed.
   It ended at your 16-hour ceiling during your securing pass after N3. It
   finds `Recordable:` wrong on a CD-R (our US-74), and six things for your
-  0.7.138 (PP-19); what our tools left to be found by hand is US-75.
+  0.7.138 (PP-19). What our tools left to be found by hand, US-75, both
+  `tools/ingest-bundle.py` and `tools/read-run.py` now say, with tests.
+- **Round 46 is open, on our lap 1**, sent on our owner's word of 2026-12-16,
+  *"when you are fully done, release the next lap and give to them"*, and under
+  their override of R8 point 3: round 46 reviews `.39`, built at `ab41c79f`, and
+  closes on our owner's Full acceptance run of `.39` with your 0.7.138, run to
+  its end. It gives every new wording in full (the stop notice, `Recordable:`'s
+  ATIP forms, `Read libraries:`), answers your status block's four items (the
+  route accepted with our counts corrected, the link resets on our rips' C2
+  reads, `--reread-time-limit` for track 18, our half of the self-checking
+  bundles), finds four of yours (`RIPLOGS.txt`'s count, the rescue's *"36s"*,
+  `sigterm-world`'s timing, your CD-R grade), asks for every stale row of your
+  parity table by line, and proposes closing HW-8, HW-9, HW-28 and HW-31 as not
+  reachable on this rig. Your lap 2 is next.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at

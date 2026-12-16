@@ -6,7 +6,7 @@ Everything above **Measured where this was generated** is declared by the tree a
 
 ## The project
 
-- **cyanrip 0.9.4-rc3+platterpus.38**, the `platterpus-fork` build of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip), at [rmccann-hub/cyanrip](https://github.com/rmccann-hub/cyanrip). The only branch a consumer builds is `platterpus-fork`; `master` mirrors upstream.
+- **cyanrip 0.9.4-rc3+platterpus.39**, the `platterpus-fork` build of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip), at [rmccann-hub/cyanrip](https://github.com/rmccann-hub/cyanrip). The only branch a consumer builds is `platterpus-fork`; `master` mirrors upstream.
 - **Language: C**, `c_std=c11`, built with meson (`meson_version: '>=0.62.0'`), and `-Werror=format`, `-Werror=format-extra-args`, `-Werror=implicit-function-declaration`.
 - **Tools and tests: Python 3, standard library only** — derived: no third-party import in `tools/` or `tests/`. Python `>=3.11`, declared in `meson.build`.
 - **Licence: LGPL-2.1-or-later**, read from `src/utils.c`'s header. The binary links libcdio and libcdio-paranoia, both GPL-3.0-or-later, so a built binary is subject to the GPL's terms; upstream's is too.
@@ -51,7 +51,7 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 | `ffprobe` | `tests/rip_images.py` | reads ripped files' tags, durations and encoder strings, as a witness independent of cyanrip |
 | `find` | `tests/platterpus_gather.py`, `tools/platterpus-gather.sh` | the gather script: finds each session's test bundle or text files and the bundles the app saved since it last ran; `-printf` needs GNU find, so its test asks find whether it is GNU's |
 | `gcov` | `tools/coverage-summary.py` | coverage |
-| `git` | `tests/build_tag.py`, `tests/burn_means_writing.py`, `tests/checkpoints.py`, `tests/commit_subjects.py` and 30 more | reads history: lap commits, ledger publication dates, contract and upstream deltas; builds the scratch repositories tests run on |
+| `git` | `tests/build_tag.py`, `tests/burn_means_writing.py`, `tests/checkpoints.py`, `tests/commit_subjects.py` and 32 more | reads history: lap commits, ledger publication dates, contract and upstream deltas; builds the scratch repositories tests run on |
 | `meson` | `tests/hardening_probe.py`, `tools/sanitize-run.py` | configures the instrumented and mutated builds |
 | `mkdir` | `tools/platterpus-gather.sh` | the gather script: makes `~/platterpus-send` and the folders of the send file |
 | `mktemp` | `tools/platterpus-gather.sh` | the gather script: the temporary folder it packs in |

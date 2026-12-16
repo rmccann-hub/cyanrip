@@ -3266,6 +3266,32 @@ def sc_reporting():
         if vendor != want:
             fail(f"reporting: Encoder: says {want!r}, FLAC vendor string says {vendor!r}")
 
+    # .39 (round 46): the libraries that read the disc, as loaded. Checked
+    # against the libraries themselves, read here through ctypes, not against
+    # what cyanrip was built with or what this test expects.
+    m = re.search(r"^Read libraries: libcdio (.+); libcdio-paranoia (.+)$", log, re.M)
+    if not m:
+        fail("reporting: no 'Read libraries:' line below 'Encoder:'")
+    else:
+        import ctypes, ctypes.util
+        try:
+            cdio = ctypes.CDLL(ctypes.util.find_library("cdio"))
+            par = ctypes.CDLL(ctypes.util.find_library("cdio_paranoia"))
+            par.cdio_paranoia_version.restype = ctypes.c_char_p
+            want = (ctypes.c_char_p.in_dll(cdio, "cdio_version_string").value.decode(),
+                    par.cdio_paranoia_version().decode())
+        except (OSError, TypeError, AttributeError, ValueError) as e:
+            print(f"UNPROBED: reporting: the libraries could not be loaded here to "
+                  f"compare 'Read libraries:' with ({e})")
+        else:
+            if m.groups() != want:
+                fail(f"reporting: 'Read libraries:' says {m.groups()}, the loaded "
+                     f"libraries say {want}")
+        lines = log.splitlines()
+        enc = next((i for i, l in enumerate(lines) if l.startswith("Encoder:")), None)
+        if enc is None or not lines[enc + 1].startswith("Read libraries: "):
+            fail("reporting: 'Read libraries:' is not the line after 'Encoder:'")
+
 
 def sc_metadata():
     """The artist / album_artist gap-fill, and the case where it must NOT fire.

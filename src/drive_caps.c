@@ -78,8 +78,30 @@ int crip_current_profile_parse(const uint8_t *buf, size_t len)
     return buf[6] << 8 | buf[7];
 }
 
-const char *crip_recordable_text(char *buf, size_t size, int profile)
+const char *crip_recordable_text(char *buf, size_t size, int profile,
+                                 const CripAtip *atip)
 {
+    /* A disc that answers an ATIP is recordable: only a recordable disc
+     * has one. Its Disc Type answers, and the profile is named beside it
+     * when it says something else (US-74: round 44's census disc 4,
+     * read by `.38` on 2026-12-14, answered an ATIP of CD-R while the
+     * drive's profile said CD-ROM, docs/rig-2026-12-14-6366c07/, point 6). */
+    if (atip) {
+        const char *type = atip->cd_rw ? "CD-RW" : "CD-R";
+        const int same = profile == (atip->cd_rw ? 0x000a : 0x0009);
+        if (same)
+            snprintf(buf, size, "yes, %s (drive's current profile and the disc's ATIP)", type);
+        else if (profile == 0x0008 || profile == 0x0009 || profile == 0x000a)
+            snprintf(buf, size, "yes, %s (the disc's ATIP; the drive's current profile says %s)",
+                     type, profile == 0x0008 ? "CD-ROM" : profile == 0x0009 ? "CD-R" : "CD-RW");
+        else if (profile == CRIP_PROFILE_UNREADABLE)
+            snprintf(buf, size, "yes, %s (the disc's ATIP; the drive's current profile was not readable)", type);
+        else
+            snprintf(buf, size, "yes, %s (the disc's ATIP; the drive's current profile 0x%04x is not a CD profile)",
+                     type, (unsigned)profile & 0xffff);
+        return buf;
+    }
+
     switch (profile) {
     case CRIP_PROFILE_IMAGE:
         snprintf(buf, size, "unknown (image)");
@@ -518,6 +540,15 @@ int crip_atip_decode(const uint8_t *buf, size_t len, CripAtip *out)
     memcpy(out->lead_in, buf + 8, 3);
     memcpy(out->last_lead_out, buf + 12, 3);
     return 1;
+}
+
+const char *crip_recordable_value(char *buf, size_t size, int profile,
+                                  const CripReply *atip)
+{
+    CripAtip decoded;
+    const int has = atip && atip->answered &&
+                    crip_atip_decode(atip->bytes, (size_t)atip->nb_bytes, &decoded);
+    return crip_recordable_text(buf, size, profile, has ? &decoded : NULL);
 }
 
 int crip_log_temperature(const uint8_t *buf, size_t len)

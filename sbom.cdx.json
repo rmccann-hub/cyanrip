@@ -22,7 +22,7 @@
       "type": "application",
       "bom-ref": "cyanrip",
       "name": "cyanrip",
-      "version": "0.9.4-rc3+platterpus.38",
+      "version": "0.9.4-rc3+platterpus.39",
       "description": "CD ripper; the Platterpus fork of cyanreg/cyanrip",
       "licenses": [
         {
@@ -1205,6 +1205,10 @@
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/items_delta.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/lap_and_run_tools.py"
         },
         {
@@ -1274,6 +1278,10 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tools/ingest-bundle.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/items-delta.py"
         },
         {
           "name": "cyanrip-fork:run-by",
@@ -1750,5 +1758,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:17b3ac32-f5d6-5010-be7d-598dc5842aec"
+  "serialNumber": "urn:uuid:759bb933-4d4a-5e75-b8bc-0262c40d3b65"
 }

@@ -45,7 +45,7 @@
    - **The run's C2 reads:** 32 tracks with `--read-c2`, 1,068 reads flagged bytes, 2 refused. On the damaged disc (our round 45 lap 1's K1 and K2), track 17 at `-P 0` and at `-r 3 -Z 2` refused none; the second's record kept its first flagged reads and dropped 472 past its cap.
    - **All eight resets on file** are C2 reads in track 3, between LBA 31246 and 49148. The app's own new per-rip check (their R254) logged *"no link error"* for its 13 rips; both resets came in the script's direct cyanrip rips.
 6. **The census's disc 4 is a CD-R, and `Recordable:` says it is not (HW-5).**
-   - **The unknown disc** (`PKt4tUZ9zkm_5aEh6ButPQLlNs0-`) is round 44's census disc 4, the small band's release our owner believed was burned (`docs/rig-2026-12-04b-census/`).
+   - **The unknown disc** (`PKt4tUZ9zkm_5aEh6ButPQLlNs0-`) is round 44's census disc 4, the small band's release our owner believed was a burned CD (`docs/rig-2026-12-04b-census/`).
    - **ATIP answers on it, the first ATIP on file:** 28 bytes, `disc_type: CD-R`, lead-in start 97:26:66, last lead-out start 79:59:71, in all 4 records from it.
    - **Every log of it prints** `Recordable:     no, CD-ROM (drive's current profile)`. The line reports the drive's current profile, `0008h`, and its label asserts more than the profile says. **A defect in our log line**, for `.39`.
    - **ATIP is unanswered** in the other 223 records that asked, on pressed discs.
@@ -71,7 +71,7 @@
     - **Exits:** of the 228 records, 217 exit 0; 8 are SIGTERM stops at 143 (point 1), 2 exit 64 (the overwrite refusal `owrefusal`, and `-t 99=title=forced` under `-I`), and 1 exits 74 (`-d /dev/sr99`).
     - **Offset:** `-f` found `+667` (confidence 14).
     - **Cache probe:** the first read `uncached read 362.9 ms, cached read 1.2 ms, 3 re-reads after a 256-sector run took 58.8 ms or more`, at 14x, beside `cd-paranoia -A`'s 140 sectors.
-    - **The bundle:** the app logged no folder cap this time (their R355). Of the 215 rip records, 80 have their log here and the 12 securing passes theirs. The rest are 27 `-I` runs, which write no log, 105 chase re-reads, whose logs are not in the bundle, and three of the overwrite test's, whose folder a later rip wrote over or whose refusal wrote none.
+    - **The bundle:** the app logged no folder cap this time (their R355). Of the 227 records of a rip, 80 have their log here and the 12 securing passes theirs. The rest are 27 `-I` runs, which write no log, 105 chase re-reads, whose logs are not in the bundle, and three of the overwrite test's, whose folder a later rip wrote over or whose refusal wrote none.
 13. **The two failures are Platterpus's.**
     - **L3428:** the ceiling (point 4).
     - **L3191, the unknown disc's `expect-album-audit`:** *"medium verified nothing (which disc of a multi-disc release this is was not recorded — either an unknown-disc rip with no MusicBrainz release ...)"*. An unknown-disc rip has no medium to record, so this check cannot pass on the step it grades.

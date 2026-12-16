@@ -29,6 +29,7 @@ second securing pass and a pregap one list left out, so each is asserted on a
 log built to carry exactly that.
 """
 
+import json
 import os
 import pathlib
 import re
@@ -186,6 +187,26 @@ def read_run(tmp):
         f"{'0' * 64}  (not filed) ripperdiagnostics/rec-a.json\n"
         f"{'0' * 64}  (not filed) ripperdiagnostics/rec-c-securingpass.json\n"
         f"{'0' * 64}  (not filed) ripperdiagnostics/rec-d-securingpass.json\n", encoding="utf-8")
+    # US-75: filed records no log names, of each kind, and a kernel log with
+    # one link reset a record's refused C2 read ties and one nothing does.
+    recs = run_dir / "ripperdiagnostics"
+    recs.mkdir()
+    def rec(name, invocation, refusals=()):
+        (recs / name).write_text(json.dumps({"invocation": invocation, "rip": {"track_state": [
+            {"number": 3, "c2_refusals": list(refusals), "failed_reads": []}]}}), encoding="utf-8")
+    rec("rec-a.json", "cyanrip -d /dev/sr0 -Z 2 --diagnostics rec-a.json",
+        [{"lsn": 31496, "sectors": 25, "utc": "2026-01-02T08:07:37.290Z"}])
+    rec("rec-i.json", "cyanrip -N -d /dev/sr0 -I --diagnostics rec-i.json")
+    rec("rec-x-chase-t05.json", "cyanrip -d /dev/sr0 -l 5 --diagnostics rec-x.json")
+    rec("rec-lost.json", "cyanrip -d /dev/sr0 -l 1 --diagnostics rec-lost.json")
+    (run_dir / "session" / "run").mkdir(parents=True)
+    (run_dir / "session" / "run" / "kernelfullrun.txt").write_text(
+        "2026-01-02T08:07:36+00:00 ata2.00: cmd a0/01:00:00:00:00/00:00:00:00:00/a0 tag 0 pio 42336 in\n"
+        "         Volume set (in), Read cd be 04 00 00 7b 08 00 00 10 12 00 00res 50/00\n"
+        "2026-01-02T08:07:36+00:00 ata2: hard resetting link\n"
+        "2026-01-02T09:00:00+00:00 ata2.00: cmd a0/01:00:00:00:00/00:00:00:00:00/a0 tag 0 pio 42336 in\n"
+        "         Volume set (in), Read cd be 04 00 00 01 00 00 00 10 12 00 00res 50/00\n"
+        "2026-01-02T09:00:00+00:00 ata2: hard resetting link\n", encoding="utf-8")
     if CRIP:
         (album / "g").mkdir()
         shutil.copy(ROOT / "docs" / "golden-reference.log", album / "g" / "g.log")
@@ -203,6 +224,13 @@ def read_run(tmp):
           "an undecided pregap is reported in the list's own numbers")
     check("rec-a.json in the bundle" in o and "rec-b.json NOT IN THE BUNDLE" in o,
           "each log's --diagnostics record is looked up in the bundle")
+    check("1 record(s), each an -I run, which writes no log" in o
+          and "1 record(s), each a chase re-read" in o
+          and "NO LOG: rec-lost.json" in o and "NO LOG: rec-a.json" not in o,
+          "each filed record no log names is classified, and a named one is not listed (US-75)")
+    check("TIED:     2026-01-02T08:07:36+00:00: READ CD of 16 sector(s) at LBA 31496, byte 9 = 12h; rec-a.json c2_refusals LSN 31496" in o
+          and "NOT TIED: 2026-01-02T09:00:00+00:00: READ CD of 16 sector(s) at LBA 256" in o,
+          "each link reset is laid against the refused read at its sector and second (US-75)")
     check("rec-d.json in the bundle as rec-d-securingpass.json" in o
           and "rec-c.json NOT IN THE BUNDLE" in o,
           "a securing pass's record kept renamed is found, an album pass's not")

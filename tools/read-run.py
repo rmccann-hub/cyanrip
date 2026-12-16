@@ -37,6 +37,7 @@ Usage:
 """
 
 import argparse
+import datetime
 import collections
 import json
 import pathlib
@@ -192,6 +193,113 @@ def read_log(p):
     return info
 
 
+def head(t):
+    print(f"\n{'=' * 68}\n{t}\n{'=' * 68}")
+
+
+def records_without_logs(run, logs, infos):
+    """US-75: the other direction, each filed record no log names. Found by
+    hand on 2026-12-16 (docs/rig-2026-12-14-6366c07/, point 12): the `-I`
+    runs, which write no log, the 105 chase re-reads and three of the
+    overwrite test's rips. A record a log names under a securing pass's kept
+    name counts as named."""
+    head("RECORDS -- each filed record that no log names")
+    d = run / "ripperdiagnostics"
+    if not d.is_dir():
+        print("  no ripperdiagnostics/ filed")
+        return
+    named = set()
+    for p in logs:
+        m = DIAG_RE.search(infos[p]["invoked"])
+        if m:
+            named.add(pathlib.PurePosixPath(m.group(1)).name)
+    kinds, other = {"an -I run, which writes no log": 0, "a chase re-read": 0}, []
+    for p in sorted(d.glob("*.json")):
+        base = re.sub(r"-securingpass\d*(?=\.json$)", "", p.name)
+        if p.name in named or base in named:
+            continue
+        try:
+            inv = json.loads(p.read_text(encoding="utf-8")).get("invocation") or ""
+        except (OSError, ValueError):
+            inv = ""
+        if re.search(r"(?:^|\s)-I(?:\s|$)", inv):
+            kinds["an -I run, which writes no log"] += 1
+        elif "-chase-" in p.name:
+            kinds["a chase re-read"] += 1
+        else:
+            other.append(p.name)
+    for k, n in kinds.items():
+        print(f"  {n} record(s), each {k}")
+    for name in other:
+        print(f"  NO LOG: {name}")
+    print(f"  {len(other)} other record(s) with no log here")
+
+
+KERNEL_RESET = re.compile(r"^(\S+)\s+ata\d+: hard resetting link")
+KERNEL_CDB = re.compile(r"Read cd be ((?:[0-9a-f]{2} ){9}[0-9a-f]{2})")
+
+
+def link_resets(run):
+    """US-75 and HW-24: each link reset the kernel logged, laid against the
+    record that refused a read of that sector at that second. Done by hand
+    for every reset from 2026-12-12 on; the record times refused C2 reads
+    (`c2_refusals`) and failed reads (`failed_reads`) from `.38`."""
+    head("KERNEL -- each link reset against the read the record refused")
+    k = sorted(run.glob("session/run/kernel*full*.txt"))
+    if not k:
+        print("  no session/run/kernel*full*.txt, so nothing to lay")
+        return
+    resets = []
+    for f in k:
+        cdb = None
+        for ln in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = KERNEL_CDB.search(ln)
+            if m:
+                b = m.group(1).split()
+                # the bytes after the opcode BEh: 1-4 the LBA, 5-7 the length
+                # in sectors, 8 the CDB's byte 9 (12h asks for C2 pointers)
+                cdb = (int("".join(b[1:5]), 16), int("".join(b[5:8]), 16), b[8])
+            m = KERNEL_RESET.match(ln)
+            if m:
+                resets.append((m.group(1), cdb))
+                cdb = None
+    print(f"  read {', '.join(f.relative_to(run).as_posix() for f in k)}")
+    if not resets:
+        print("  no link reset")
+        return
+    refused = []
+    for p in sorted((run / "ripperdiagnostics").glob("*.json")):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for t in ((r.get("rip") or {}).get("track_state") or []):
+            for kind in ("c2_refusals", "failed_reads"):
+                for x in t.get(kind) or []:
+                    if isinstance(x, dict) and x.get("utc") and x.get("lsn") is not None:
+                        refused.append((p.name, kind, x["lsn"], x.get("sectors") or 1, x["utc"]))
+    for when, c in resets:
+        at = stamp(when)
+        what = (f"READ CD of {c[1]} sector(s) at LBA {c[0]}, byte 9 = {c[2]}h"
+                if c else "no READ CD command before it")
+        tied = [r for r in refused if c and at and r[2] <= c[0] < r[2] + r[3]
+                and stamp(r[4]) and abs((stamp(r[4]) - at).total_seconds()) <= 3]
+        if tied:
+            n, kind, lsn, _, utc = tied[0]
+            print(f"  TIED:     {when}: {what}; {n} {kind} LSN {lsn} at {utc}")
+        else:
+            print(f"  NOT TIED: {when}: {what}; no record refused that sector "
+                  f"within 3 s")
+
+
+def stamp(s):
+    """An ISO time with its zone, as a datetime; None if it is not one."""
+    try:
+        return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("run", help="a filed session, docs/rig-...")
@@ -229,9 +337,6 @@ def main():
         print(f"{run} has neither album/ nor rips/: not a filed session",
               file=sys.stderr)
         return 2
-
-    def head(t):
-        print(f"\n{'=' * 68}\n{t}\n{'=' * 68}")
 
     # ---- the script's verdict, and what changed since the last run -------
     head("VERDICT -- the script's report.json, under " + " or ".join(f"{d}/" for d in RUN_DIRS))
@@ -382,6 +487,8 @@ def main():
         else:
             print(f"  {short(run, p)}: {name} NOT IN THE BUNDLE")
     print(f"  {asked} log(s) ask for a record; the bundle lists {len(listed)}")
+    records_without_logs(run, logs, infos)
+    link_resets(run)
 
     # ---- the transcript ---------------------------------------------------
     head("TRANSCRIPT -- -f, the cache probe and cd-paranoia -A")
