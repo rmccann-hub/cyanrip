@@ -1575,6 +1575,16 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
                 LIBAVFORMAT_VERSION_MAJOR, LIBAVFORMAT_VERSION_MINOR, LIBAVFORMAT_VERSION_MICRO,
                 LIBAVCODEC_VERSION_MAJOR, LIBAVCODEC_VERSION_MINOR, LIBAVCODEC_VERSION_MICRO,
                 av_version_info());
+    /* .39 (round 46): the libraries that read the disc, as the loaded
+     * libraries report themselves at run time, not as built. EAC's log
+     * opens by naming its engine; ours named the encoder only, so two rips
+     * read through different libcdio-paranoia releases could not be told
+     * apart from the log: *"libcdio-paranoia's version is still not
+     * printed"* (platterpus@4eee661a:docs/eac-parity.md:432, Part B's
+     * "Extraction engine"). Each string is printed whole, escaped as every
+     * value is, since the library writes it. */
+    cyanrip_log(ctx, 0, "Read libraries: libcdio %s; libcdio-paranoia %s\n",
+                cdio_version_string, cdio_paranoia_version());
     if (ctx->settings.paranoia_level == crip_max_paranoia_level)
         cyanrip_log(ctx, 0, "Paranoia level: %s\n", "max");
     else if (ctx->settings.paranoia_level == 0)
