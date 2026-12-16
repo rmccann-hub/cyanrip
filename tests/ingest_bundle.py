@@ -409,6 +409,14 @@ def test_the_app_is_judged_against_their_tags():
     rc, out = run(pair_bundle("2026-09-30T03:07:05+00:00", BANNER19, "0.6.99"),
                   "--verdict-only", "--peer", str(peer))
     check("app: NOT A RELEASE" in out, f"an untagged app is named as one: {out[-600:]}")
+    # US-75: in a shallow clone a missing tag proves nothing, so it is unknown
+    shallow = pathlib.Path(tempfile.mkdtemp()) / "shallow"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--no-tags",
+                    "file://" + str(peer), str(shallow)], check=True)
+    rc, out = run(pair_bundle("2026-09-30T03:07:05+00:00", BANNER19, "0.6.65"),
+                  "--verdict-only", "--peer", str(shallow))
+    check("app: UNKNOWN -- ran 0.6.65" in out and "NOT A RELEASE" not in out,
+          f"a shallow clone without the tag cannot say not a release: {out[-600:]}")
 
 
 def test_the_banner_is_read_where_a_raw_bundle_keeps_it():
@@ -481,6 +489,8 @@ def test_every_log_says_how_it_ended():
         "album/cut/cut.log": BANNER19 + b"Tracks:\nRepeating ripping (0 out of 2 matches)\n",
         "album/half/half.log": BANNER19 + b"Rip completed:  yes (1 of 1 tracks)\n",
         "album/done/done (EAC-compatible).log": b"Platterpus rip log in EAC's layout\n",
+        "album/done/done.platterpus-securing-pass.txt": BANNER19 + b"Rip completed:  no (interrupted by SIGTERM, 6 of 18 tracks)\n",
+        "album/done/done.platterpus-addendum.txt": b"[Platterpus auto-fix addendum]\n",
     })
     rc, out = run(a, "--verdict-only")
     check("ended:     album/done/done.log -- Rip completed:  yes (2 of 18 tracks)" in out,
@@ -491,7 +501,11 @@ def test_every_log_says_how_it_ended():
           f"a log with no footer must be named with its last line: {out[-1200:]}")
     check("UNSIGNED:  album/half/half.log" in out,
           f"a footer with no signature stops inside the footer: {out[-1200:]}")
-    check("2 of 4 cyanrip log(s) did not reach a signed completion footer" in out,
+    check("UNSIGNED:  album/done/done.platterpus-securing-pass.txt" in out,
+          f"a securing pass's log, renamed .txt, is cyanrip's by its banner (US-75): {out[-1200:]}")
+    check("addendum" not in out.split("ENDINGS")[1],
+          f"a .txt that does not open with the banner is not a cyanrip log: {out[-1200:]}")
+    check("3 of 5 cyanrip log(s) did not reach a signed completion footer" in out,
           f"the count is over cyanrip's logs alone: {out[-1200:]}")
     check("EAC-compatible" not in out.split("ENDINGS")[1],
           f"Platterpus's export is not a cyanrip log: {out[-1200:]}")

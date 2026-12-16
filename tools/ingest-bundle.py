@@ -446,6 +446,17 @@ def peer_releases(peer):
     return tags
 
 
+def peer_is_shallow(peer):
+    """Whether their clone is shallow, where a tag's absence proves nothing."""
+    try:
+        r = subprocess.run(["git", "-C", str(peer), "rev-parse",
+                            "--is-shallow-repository"],
+                           capture_output=True, text=True, timeout=60, encoding="utf-8")
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0 and r.stdout.strip() == "true"
+
+
 def report_pair(members, peer=None, root=ROOT):
     """D3: was the bundle's pair the newest when its run began? Lines to print."""
     started, ended, builds, app, start_from = read_pair(members)
@@ -536,6 +547,14 @@ def report_pair(members, peer=None, root=ROOT):
                 out.append(f"  app: STALE -- ran {app}; {newest[0]} is dated "
                            f"{newest[1].isoformat()}, before the run began. Not "
                            f"evidence under D3")
+            elif peer_is_shallow(peer):
+                # US-75: a shallow clone may hold none of the tags fetched
+                # since, so a missing tag there is no answer. 2026-12-16's
+                # reading called 0.7.137 NOT A RELEASE from such a clone.
+                out.append(f"  app: UNKNOWN -- ran {app}, and {peer} has no tag "
+                           f"v{app}, but it is a shallow clone, whose tags may "
+                           f"not all be fetched: run git -C {peer} fetch --tags, "
+                           f"then this again")
             else:
                 out.append(f"  app: NOT A RELEASE -- ran {app}, and {peer} has "
                            f"no tag v{app}")
@@ -575,7 +594,11 @@ def report_endings(members):
     out, unfinished = [], 0
     logs = []
     for name, data in sorted(members.items()):
-        if not name.endswith(".log"):
+        # US-75: a log is cyanrip's by its banner, read below; the ending only
+        # narrows which files are opened. Platterpus files a securing pass's
+        # log as `.platterpus-securing-pass.txt`, and the twelve of 2026-12-14
+        # went unread here, read by hand instead, while this took `.log` alone.
+        if not name.endswith((".log", ".txt")):
             continue
         text = data.decode("utf-8", errors="replace")
         first = text.splitlines()[0] if text else ""
