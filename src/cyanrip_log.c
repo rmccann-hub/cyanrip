@@ -314,7 +314,12 @@ static void append_track(char *buf, size_t size, int *len, int *truncated,
  * round 39 lap 1 S7 proposed and Platterpus's lap 2 S5 accepted, with their
  * two requests our lap 3 S2 took: the `did not converge` form names only
  * repeat-limit and time-limit tracks, and without a match the line is
- * `every track converged`. */
+ * `every track converged`.
+ *
+ * From `.39` it names a track --stop-track-file ended after a whole read
+ * too (round 46 lap 1 S44): its reads did not agree either. One it ended
+ * before a whole read is not ripped, so it is in neither count, and
+ * `Partial files:` names it, as it names a track a signal stopped. */
 static void print_secure_reread_summary(cyanrip_ctx *ctx)
 {
     char tracks[512];
@@ -336,7 +341,8 @@ static void print_secure_reread_summary(cyanrip_ctx *ctx)
         } else if (t->secure_rip_state == CYANRIP_SECURE_RIP_AR_MATCHED) {
             nb_matched++;
         } else if (t->secure_rip_state == CYANRIP_SECURE_RIP_LIMIT_HIT ||
-                   t->secure_rip_state == CYANRIP_SECURE_RIP_TIME_LIMIT) {
+                   t->secure_rip_state == CYANRIP_SECURE_RIP_TIME_LIMIT ||
+                   t->secure_rip_state == CYANRIP_SECURE_RIP_STOPPED) {
             nb_failed++;
             append_track(tracks, sizeof(tracks), &len, &truncated, t->number);
         }
@@ -1094,6 +1100,12 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
         cyanrip_log(ctx, 0, "  Secure re-read:  did NOT converge after %i read%s (time limit of %i s reached)\n",
                     t->total_repeats, t->total_repeats == 1 ? "" : "s",
                     ctx->settings.reread_time_limit);
+        break;
+    case CYANRIP_SECURE_RIP_STOPPED:
+        /* --stop-track-file (round 46 lap 1 S44): the whole reads only; a
+         * read it stopped midway is in the Done; line, not this count */
+        cyanrip_log(ctx, 0, "  Secure re-read:  did NOT converge after %i read%s (stopped on request)\n",
+                    t->total_repeats, t->total_repeats == 1 ? "" : "s");
         break;
     case CYANRIP_SECURE_RIP_AR_MATCHED:
         /* --reread-until-accuraterip (our round 38 lap 16 S13) */

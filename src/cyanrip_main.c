@@ -2313,6 +2313,66 @@ static void crip_progress_stopped(CRIPRipProgress *p)
         crip_progress_draw(p);
 }
 
+/* --stop-track-file (round 46 lap 1 S44): whether the file names track
+ * `number`. A signal ends the whole run, and through a container it may not
+ * reach the reader at all; this ends one track's reads and the rip goes on.
+ *
+ * Read at most once a second while a track is read, where the frame loop
+ * checks for a signal's stop, the first time a second after the track began
+ * (crip_stop_clock()), and again whenever `force` is set, at each -Z read
+ * boundary; in between, the last answer for this track stands. The
+ * numbers are the runs of digits in the file's first 4 KiB, so `12` names
+ * track 12 and neither 1 nor 2, and any separator will do. A file that is not
+ * there, or cannot be read, names no track: that is how a caller says go on.
+ * cyanrip never writes or removes it. */
+static int crip_stop_requested(cyanrip_ctx *ctx, int number, int force)
+{
+    if (!ctx->settings.stop_track_file)
+        return 0;
+
+    const int64_t now = av_gettime_relative();
+    if (!force && ctx->stop_file_track == number &&
+        now - ctx->stop_file_read_us < 1000000)
+        return ctx->stop_file_named;
+
+    ctx->stop_file_read_us = now;
+    ctx->stop_file_track = number;
+    ctx->stop_file_named = 0;
+
+    FILE *f = fopen(ctx->settings.stop_track_file, "r");
+    if (!f)
+        return 0;
+    char buf[4096];
+    const size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+
+    for (size_t i = 0; i < n;) {
+        if (buf[i] < '0' || buf[i] > '9') {
+            i++;
+            continue;
+        }
+        int64_t v = 0;
+        for (; i < n && buf[i] >= '0' && buf[i] <= '9'; i++)
+            if (v < 1000)
+                v = v * 10 + (buf[i] - '0');
+        if (v == number) {
+            ctx->stop_file_named = 1;
+            break;
+        }
+    }
+    return ctx->stop_file_named;
+}
+
+/* A track's reads begin: --stop-track-file's clock starts again, with no
+ * track named, so it is first read a second in, or at the first -Z read
+ * boundary, whichever comes first */
+static void crip_stop_clock(cyanrip_ctx *ctx, int number)
+{
+    ctx->stop_file_read_us = av_gettime_relative();
+    ctx->stop_file_track = number;
+    ctx->stop_file_named = 0;
+}
+
 static double sample_peak_rel_amp(const uint8_t *data, const int bytes)
 {
     const int16_t* samples = (int16_t*)data;
@@ -2393,6 +2453,51 @@ static int crip_write_wav(FILE *out, FILE *in)
         if (fwrite(buf, 1, n, out) != n)
             return AVERROR(errno ? errno : EIO);
     return ferror(in) ? AVERROR(EIO) : 0;
+}
+
+/* The `Done;` line of a -Z track --stop-track-file ended after one or more
+ * whole reads (round 46 lap 1 S44; this wording is our lap 3's). Where the
+ * request landed and how many whole reads there were; then the limit lines'
+ * clauses, in their order: how many agreed, an agreement AccurateRip
+ * overruled; then the read kept, always, since no agreement chose it, with
+ * AccurateRip's confidence when it matches; and the last whole read when it
+ * is not the one kept. A read the request stopped midway is in none of them:
+ * it was not finished, so it has no checksum.
+ *
+ * Composed in one buffer, as `Ripping errors:` is, so the provider
+ * contract's P2a shows every part. Its seven parts, each number at its
+ * widest, fill 263 bytes, so 512 never cuts it. */
+static void crip_log_stopped_done(cyanrip_ctx *ctx, int during,
+                                  uint32_t whole, int agreed,
+                                  int overruled, uint32_t overruled_crc,
+                                  const crip_spool *ks, int ks_conf,
+                                  int last_not_kept, uint32_t last_crc)
+{
+    char line[512];
+    int len;
+
+    if (during)
+        len = snprintf(line, sizeof(line), "during read %u, after %u whole read%s",
+                       whole + 1, whole, whole == 1 ? "" : "s");
+    else
+        len = snprintf(line, sizeof(line), "between reads, after %u whole read%s",
+                       whole, whole == 1 ? "" : "s");
+    len += snprintf(line + len, sizeof(line) - len, "; at most %i read%s agreed",
+                    agreed, agreed == 1 ? "" : "s");
+    if (overruled)
+        len += snprintf(line + len, sizeof(line) - len,
+                        "; agreement on %08X overruled by AccurateRip", overruled_crc);
+    len += snprintf(line + len, sizeof(line) - len, "; kept %08X, read %i time%s",
+                    ks->crc ^ UINT32_MAX, ks->reads, ks->reads == 1 ? "" : "s");
+    if (ks_conf >= 1)
+        len += snprintf(line + len, sizeof(line) - len,
+                        ", which AccurateRip matches at confidence %i", ks_conf);
+    if (last_not_kept)
+        len += snprintf(line + len, sizeof(line) - len,
+                        "; last whole read %08X, not kept", last_crc);
+    snprintf(line + len, sizeof(line) - len, ")");
+
+    cyanrip_log(ctx, 0, "\nDone; (stopped on request %s\n", line);
 }
 
 static void crip_keep_reads(cyanrip_ctx *ctx, cyanrip_track *t,
@@ -2879,8 +2984,19 @@ static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
      * it overruled, as printed */
     int overruled = 0;
     uint32_t overruled_crc = 0;
+    /* --stop-track-file (round 46 lap 1 S44): where a request ended this
+     * track's reads, CRIP_STOPPED_*; the newest whole read's spool, and its
+     * paranoia counters, which stand for the track when a read after it is
+     * stopped midway, since that one was never finished */
+    int stopped = CRIP_STOPPED_NO;
+    int last_filed = -1;
+    uint64_t whole_paranoia[PARANOIA_CB_FINISHED + 1] = { 0 };
     t->secure_rip_state = CYANRIP_SECURE_RIP_NA;
     t->secure_rip_overruled = 0;
+    t->stopped_on_request = CRIP_STOPPED_NO;
+    t->stopped_read = 0;
+    t->stopped_read_us = 0;
+    t->stopped_read_began = 0;
     int64_t track_start_time = av_gettime_relative();
 
     /* Named from here until this track FINISHES, and cleared beside
@@ -2895,6 +3011,7 @@ static int cyanrip_rip_track(cyanrip_ctx *ctx, cyanrip_track *t)
      * prevent. Every other path out of the read loop leaves it set, which is
      * correct: the read did not finish. */
     ctx->track_read_incomplete = t->number;
+    crip_stop_clock(ctx, t->number);
 
     /* Every read of this track, taken once, before the label a -Z re-read
      * returns to: paranoia_all_reads, error_positions and failed_reads cover
@@ -3045,6 +3162,16 @@ repeat_ripping:;
             break;
         }
 
+        /* --stop-track-file, read here at most once a second, so a single
+         * read of hours can be stopped too (round 46 lap 1 S44). After a
+         * whole -Z read the track keeps one; before any, it is not ripped. */
+        if (crip_stop_requested(ctx, t->number, 0)) {
+            crip_progress_stopped(&prog);
+            stopped = nb_spools ? CRIP_STOPPED_DURING_READ
+                                : CRIP_STOPPED_NO_WHOLE_READ;
+            break;
+        }
+
         /* Update checksums */
         crip_process_checksums(&checksum_ctx, data, bytes);
         if (!ctx->settings.ripping_retries)
@@ -3076,6 +3203,23 @@ repeat_ripping:;
                              (uint64_t)(ctx->total_error_count - start_err) +
                              paranoia_status[PARANOIA_CB_SKIP] -
                              start_paranoia[PARANOIA_CB_SKIP]);
+    }
+
+    /* A read --stop-track-file stopped midway is not finished, so nothing
+     * below, which describes a finished read, is taken from it: not its
+     * frames outside the disc, its checksums or its spool. Its number, how
+     * long it ran and when it began are kept for the record. */
+    if (stopped) {
+        t->stopped_read = total_repeats + 1;
+        t->stopped_read_us = av_gettime_relative() - pass_start_us;
+        t->stopped_read_began = pass_began;
+        if (stopped == CRIP_STOPPED_DURING_READ) {
+            fclose(pass_spool);
+            pass_spool = NULL;
+            ctx->frames_read = start_frames_read + frames;
+            goto stop_requested;
+        }
+        goto finalize_ripping;
     }
 
     /* This read's frames outside the disc, the last read's under -Z, as the
@@ -3183,6 +3327,9 @@ repeat_ripping:;
             filed = nb_spools++;
         }
         pass_spool = NULL;
+        last_filed = filed;
+        for (int i = 0; i <= PARANOIA_CB_FINISHED; i++)
+            whole_paranoia[i] = paranoia_status[i] - start_paranoia[i];
 
         int matches = 0;
         for (int i = 0; i < nb_last_checksums; i++)
@@ -3245,6 +3392,15 @@ repeat_ripping:;
                         vs->last_read, vs->ar_conf, overruled_crc,
                         vs->crc ^ UINT32_MAX, vs->reads, vs->reads == 1 ? "" : "s");
             goto spool_encode;
+        }
+        /* --stop-track-file, read again at every read boundary, where the
+         * time limit is checked (round 46 lap 1 S44). An agreement above
+         * ends the track first; so does a limit reached with this read,
+         * which would have ended it whatever the file said. */
+        if (total_repeats < ctx->settings.max_retries && !time_up &&
+            crip_stop_requested(ctx, t->number, 1)) {
+            stopped = CRIP_STOPPED_BETWEEN_READS;
+            goto stop_requested;
         }
         if (total_repeats >= ctx->settings.max_retries || time_up) {
             /* The largest number of reads that agree on one checksum, this
@@ -3444,6 +3600,25 @@ repeat_ripping:;
     }
     goto finalize_ripping;
 
+    /* --stop-track-file named this -Z track after one or more whole reads
+     * (round 46 lap 1 S44): its reads end there, and the read the repeat
+     * limit's rules keep is kept, AccurateRip's included where they apply,
+     * since no agreement chose one. */
+stop_requested: {
+        int agreed = 0;
+        for (int i = 0; i < nb_spools; i++)
+            agreed = FFMAX(agreed, spools[i].reads);
+        const int use_ar = ctx->settings.prefer_ar_match || overruled;
+        kept = crip_spool_kept_at_limit(spools, nb_spools, use_ar);
+        t->secure_rip_state = CYANRIP_SECURE_RIP_STOPPED;
+        crip_log_stopped_done(ctx, stopped == CRIP_STOPPED_DURING_READ,
+                              total_repeats, agreed, overruled, overruled_crc,
+                              &spools[kept], use_ar ? spools[kept].ar_conf : 0,
+                              kept != last_filed,
+                              spools[last_filed].crc ^ UINT32_MAX);
+        goto spool_encode;
+    }
+
     /* The one encode of a -Z track: the kept read, from its spool, with the
      * album graph fed. Its checksums are derived again from these bytes and
      * must be the ones the read was filed under. */
@@ -3521,7 +3696,14 @@ fail:
     if (!ret && quit_now)
         cyanrip_log(ctx, 0, "\nStopping, ripping incomplete!\n");
 
-    if (!ret && !quit_now) {
+    /* --stop-track-file named the track before a whole read finished, so
+     * there is no read to keep: the track is not ripped, which is not an
+     * error, and the rip goes on (round 46 lap 1 S44). `Partial files:`
+     * names what its encoders were given, as for a track a signal stops. */
+    if (!ret && !quit_now && stopped == CRIP_STOPPED_NO_WHOLE_READ)
+        cyanrip_log(ctx, 0, "Track %i not read whole: stopped on request before a whole read finished\n",
+                    t->number);
+    else if (!ret && !quit_now) {
         /* IT SAYS `read`, NOT `ripped and encoded`, AND THAT IS A P2 CHANGE.
          *
          * This line prints immediately after the flush signal goes to the
@@ -3574,7 +3756,8 @@ fail:
                                start_paranoia[PARANOIA_CB_SKIP];
         if ((ctx->total_error_count - start_err) || skips ||
             t->secure_rip_state == CYANRIP_SECURE_RIP_LIMIT_HIT ||
-            t->secure_rip_state == CYANRIP_SECURE_RIP_TIME_LIMIT)
+            t->secure_rip_state == CYANRIP_SECURE_RIP_TIME_LIMIT ||
+            t->secure_rip_state == CYANRIP_SECURE_RIP_STOPPED)
             cyanrip_log(ctx, 0, "Track %i read with errors.\n", t->number);
         else
             cyanrip_log(ctx, 0, "Track %i read with no error reported.\n",
@@ -3594,14 +3777,22 @@ end:
 
     t->total_repeats = total_repeats;
     t->rip_time_us = av_gettime_relative() - track_start_time;
+    t->stopped_on_request = stopped;
+    /* The last WHOLE read's counters, as the block's `Scope:` says, when a
+     * read after it was stopped midway */
     for (int i = 0; i <= PARANOIA_CB_FINISHED; i++) {
-        t->paranoia_status[i] = paranoia_status[i] - start_paranoia[i];
+        t->paranoia_status[i] = stopped == CRIP_STOPPED_DURING_READ ?
+                                whole_paranoia[i] :
+                                paranoia_status[i] - start_paranoia[i];
         t->paranoia_status_all[i] = paranoia_status[i] - start_paranoia_all[i];
     }
     t->read_attempted = 1;
     t->c2_read = ctx->read_c2_active;
     crip_positions_track = NULL;
-    if (!quit_now && !ret) {
+    if (stopped == CRIP_STOPPED_NO_WHOLE_READ && !ret) {
+        /* Its read ended on request: none is in progress, whatever follows */
+        ctx->track_read_incomplete = 0;
+    } else if (!quit_now && !ret) {
         cyanrip_finalize_encoding(ctx, t);
         if (ctx->settings.enable_replaygain)
             crip_replaygain_meta_track(ctx, t);
@@ -4530,6 +4721,8 @@ static int cyanrip_run(int argc, char **argv)
                 "Ask the drive to stop the disc spinning as cyanrip exits");
     GEN_OPT_ONE(opts_list, char *,  keep_every_read, "", 1, 1, NULL, 0, 0,
                 "Save each distinct -Z read, the kept one too, as WAV here");
+    GEN_OPT_ONE(opts_list, char *,  stop_track_file, "", 1, 1, NULL, 0, 0,
+                "Stop reading a track once this file holds its number");
     GEN_OPT_ARR(opts_list, char *,  encoder_option, "", 0, 0, 32, 0, 0,
                 "Pass key=value to every encoder, in FFmpeg's names (repeatable)");
     GEN_OPT_ARR(opts_list, char *,  pregap, "p", 0, 0, 198, 0, 0,
@@ -4693,6 +4886,7 @@ static int cyanrip_run(int argc, char **argv)
     settings.prefer_disc_isrc           = prefer_disc_isrc;
     settings.prefer_ar_match            = prefer_accuraterip_match;
     settings.keep_every_read            = keep_every_read;
+    settings.stop_track_file            = stop_track_file;
     settings.read_vendor_settings       = read_vendor_settings;
     settings.read_c2                    = read_c2;
     settings.lock_tray                  = lock_tray;
@@ -4759,6 +4953,13 @@ static int cyanrip_run(int argc, char **argv)
     }
     if (keep_every_read && !*keep_every_read) {
         cyanrip_log(ctx, 0, "--keep-every-read needs a folder name, and was given an empty one!\n");
+        return CRIP_EXIT_USAGE;
+    }
+
+    /* A file that is not there names no track, so an empty name would be
+     * read as "stop nothing" for the whole rip, which nobody asked for */
+    if (stop_track_file && !*stop_track_file) {
+        cyanrip_log(ctx, 0, "--stop-track-file needs a file name, and was given an empty one!\n");
         return CRIP_EXIT_USAGE;
     }
 
