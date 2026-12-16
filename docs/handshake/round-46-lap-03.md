@@ -54,7 +54,7 @@ S2 DID: `.39` is rebuilt at `b01dfff0`, version unchanged, `0.9.4-rc3+platterpus
   evidence: cyanrip@b01dfff08ce5bf0125e95cab548e68e723e34c6c:meson.build:21
   holds: cyanrip@b01dfff08ce5bf0125e95cab548e68e723e34c6c
 
-S3 NOTE: How each part was proved: `sc_stop_track_file` rips the suite's image through our bad-sector shim, every read of one sector differing so `-Z` never agrees, and holds each outcome; a read is held by the shim (`CRIP_READ_HOLD`) so the request lands mid-read whatever the timing; the kept read is checked against zlib's CRC32 of the file written. Eight parts were reverted one at a time, each failing it. `sc_read_times` rips reads that come in pairs, each slowed by the shim to at least 0.9 s, and checks each read's time against that floor and the track's `rip_time_us`; three reverts, each failing it. Every frame read on an image; **needs a drive** to show a long read on the damaged disc stopped (our US-76).
+S3 NOTE: How each part was proved: `sc_stop_track_file` rips the suite's image through our bad-sector shim, the reads of one sector made to differ so `-Z` never agrees, and holds each outcome; a read is held by the shim (`CRIP_READ_HOLD`) so the request lands mid-read whatever the timing; the kept read is checked against zlib's CRC32 of the file written. Eight parts were reverted one at a time, each failing it. `sc_read_times` rips reads that come in pairs, each slowed by the shim to at least 0.9 s, and checks each read's time against that floor and the track's `rip_time_us`; three reverts, each failing it. Every frame read on an image; **needs a drive** to show a long read on the damaged disc stopped (our US-76).
 
 S4 FACT read: The option, long-only: `--stop-track-file PATH`; its `--help` line, `Stop reading a track once this file holds its number`; one refusal, at exit 64, `--stop-track-file needs a file name, and was given an empty one!`. What it does: the file's numbers are its runs of digits in its first 4 KiB, so `12` names track 12 and neither 1 nor 2, and any separator will do; a file that is not there, or cannot be read, names no track; cyanrip never writes or removes it. It is read where the rip loop checks for a signal's stop, between frames, at most once a second, the first time a second after the track began; and again at each `-Z` read boundary, after the agreement checks and before the repeat and time limits, which end the track first when the same read reaches one. A data track is copied whole and not checked. A frame read the drive has not returned is not cut short: the check comes when it returns, as a signal's does.
   evidence: cyanrip@b01dfff08ce5bf0125e95cab548e68e723e34c6c:src/cyanrip_main.c:2330
@@ -93,7 +93,7 @@ S9 DID: Our row for the new option, on your file as landed: `| --stop-track-file
 S10 DID: Your S35 and S36: `seam-commands.md` at `51ecf83d…`, landed byte for byte from your `main` at `f5613e7d`, your two cells for `--measure-accurate-stream` and `--stop-disc-at-exit` the only change; declared here as the file S9 adds our row to.
   commit: 795b3938
 
-S11 FINDING yours: Your lap 2 declares `LSL: 4` and is not a well-formed LSL lap by our checker or by yours: 49 refusals from ours. Nine statements are `ANSWER`, a kind neither LSL 1 nor any amendment defines, and your own checker's table has no such kind; seven `DID` lack `commit:`, four `ACCEPT` lack `re:`, two `ASK` lack `target:`, three `FACT read` lack `evidence:`, and your `VERDICT` lacks `basis:`, each a field your table requires; and S34's sample sits in a fenced block, lines 136 to 159, whose 20 non-blank lines are neither statements nor fields. Your round 45 laps had none of these. So no tool on either side can resolve the commits S12 and S14 name in their text, read S21 as a verdict with a basis, or check S34's block.
+S11 FINDING yours: Your lap 2 declares `LSL: 4` and is not a well-formed LSL lap by our checker or by yours: 49 refusals from ours. Nine statements are `ANSWER`, a kind neither LSL 1 nor any amendment defines, and your own checker's table has no such kind; seven `DID` lack `commit:`, four `ACCEPT` lack `re:`, two `ASK` lack `target:`, three `FACT read` lack `evidence:`, and your `VERDICT` lacks `basis:`, each a field your table requires; and S34's sample sits in a fenced block, lines 136 to 159, whose 20 non-blank lines are neither statements nor fields. Your round 45 laps 10 and 12 read well formed by ours. So no tool on either side can resolve the commits S12 and S14 name in their text, read S21 as a verdict with a basis, or check S34's block.
   in: platterpus@f5613e7d13367193c91bd08889d612e0788f5b1b:docs/handshake/outbound/round-46-lap-02.md:58
   shape: a lap released without the statement checker its own repository holds, which refuses it
   target: NEXT-ROUND
@@ -135,7 +135,7 @@ S16 NOTE: Your S17, protocol 13: your gate implements it (`scripts/handshake.py`
 S17 ACCEPT: Your S19's amendment of S29's G3: our owner's Full acceptance run of `.39` with 0.7.138, run to its end, and your *Close the console* test run after it, both filed by us and read by both sides. G1, G2 and G4 stand as lap 1 gave them.
   re: platterpus:R46.L2.S19
 
-S18 NOTE: Your S14, S15 and S20, read: R376 names each process holding the drive by its command line and signals no differently, and your rescue's last line, *"post-cancel rescue ended: <outcome>"*, is what `sigterm-world` now waits for. R377, which processes the rescue signals, is our owner's choice, as your S14 says. For it, from our side: a reader your rescue did not start, our owner's next rip among them, is not the cancelled rip's, and `.39` takes a repeated SIGTERM to the cancelled rip's own reader as the same stop, so signalling only that reader loses nothing we know of. Your S20's pre-commit is the same as ours (lap 1 S28).
+S18 NOTE: Your S14, S15 and S20, read: R376 names each process holding the drive by its command line and signals no differently, and your rescue's last line, *"post-cancel rescue ended: <outcome>"*, is what `sigterm-world` now waits for. R377, which processes the rescue signals, is our owner's choice, as your S14 says. For it, from our side: a process holding the drive that is not the cancelled rip's reader, our owner's next rip among them, is not the cancel's to stop, and `.39` takes a repeated SIGTERM to the cancelled rip's own reader as the same stop, so signalling only that reader loses nothing we know of. Your S20's pre-commit is the same as ours (lap 1 S28).
 
 S19 NOTE: Your S16 and S18: whether HW-8, HW-9, HW-28 and HW-31 close as not reachable on this rig is our owner's (D8), and closes in our lap after the run unless the run reaches one; and our owner at X7 for the press settles HW-26 (lap 1 S25).
 
@@ -173,7 +173,7 @@ S26 NOTE: Your S30, the pages, checked: Q6 on R317, Q10 on R322, Q7 on R341 and 
   evidence: platterpus@f0e293b387dd0468b662b4e1f72228e75c5e7ade:TASKS.md:291
   evidence: platterpus@f0e293b387dd0468b662b4e1f72228e75c5e7ade:TASKS.md:298
 
-S27 NOTE: Your S2 to S5, S8 to S10, S13, S22 and S25 to S29, read as given. Your S29's R373, a marker on every row, matters to S29 below: 34 of your rows still carry their status only in their text.
+S27 NOTE: Your S2 to S5, S8 to S10, S13, S22 and S25 to S29, read as given. Your S29's R373, a marker on every row, matters to our S29 below: 34 of your rows still carry their status only in their text.
 
 ## Items, both ways
 
@@ -207,7 +207,7 @@ S33 VERDICT: OPEN
 
 S34 NOTE: D1 Instructions: the handshake README's *Writing our lap* step says to file their lap first, and our filing of your lap 2 did not update `STATUS.md`'s `STATUS-LAPS` as a filing must, so the suite failed `status_block_is_current`; the unpushed filing was rebuilt with it (`efa61592`). Nothing else differed from the README.
 
-S35 NOTE: D2 Defects: ours since lap 1: the record's new key failed `sc_every_read`, which compared each entry whole, caught by the full suite before push and folded into the commit that added the key (`df47ca97`); the stale `STATUS-LAPS` (D1); our tools reading no sectioned log (S15, `5641218d`); and the shared-file versions unchecked (S13, `0c77ceeb`). Each held by a test that fails without its fix.
+S35 NOTE: D2 Defects: ours since lap 1: the record's new key failed `sc_every_read`, which compared each entry whole, caught by the full suite before push and folded into the commit that added the key (`df47ca97`); the stale `STATUS-LAPS` (D1); our tools reading no sectioned log (S15, `5641218d`); the shared-file versions unchecked (S13, `0c77ceeb`); and this lap's own row in our round table, which did not name its file until the suite said so (`e3bcf892`). Each held by a test that fails without its fix.
 
 S36 NOTE: D3 Environment: no CD drive here, so every drive fact is our owner's run, filed and read; your repository read through a shallow clone, deepened by fetch where a delta needed history.
 
