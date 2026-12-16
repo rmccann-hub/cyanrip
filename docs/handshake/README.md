@@ -528,8 +528,10 @@ leaves out, each log's `--diagnostics` record against the bundle, and `-f` and
 the cache probe. Then the records a run moves: `KNOWN-ISSUES.md`'s cache table
 (`cache_table_matches_the_transcripts` fails until the row exists), and its
 prose tallies, which no test reads; a row of `docs/OPEN-ITEMS.md`'s *Needs a
-drive* when the run changes its state; `STATUS.md`'s runs table and
-`STATUS-RUN-NEXT`; and the Changelog.
+drive* when the run changes its state; each row of `docs/eac-parity.md` that
+cites a row the run closes or advances (`parity_rows.py` fails a row still
+tracked in a closed one, not a row whose words went stale, so read them);
+`STATUS.md`'s runs table and `STATUS-RUN-NEXT`; and the Changelog.
 
 **Every reading ends with `## Questions, gaps and next time`** (the owner's
 word of 2026-11-03, *"note everything you question and may be missing, plan to
