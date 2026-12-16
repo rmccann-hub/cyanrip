@@ -991,6 +991,33 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                                           !crip_iso8601_utc(began, sizeof(began),
                                                             t->kept_read_began) ?
                                           began : NULL);
+                /* /17. --stop-track-file (round 46 lap 1 S44; these names
+                 * are our lap 3's): where a request ended this track's
+                 * reads, `between_reads` or `during_read` of a -Z track,
+                 * which kept a whole read, or `before_a_whole_read`, which
+                 * left the track unripped; null when no request did. And the
+                 * read it stopped midway: its number counting from 1, when
+                 * it began in UTC and how long it had run in microseconds;
+                 * null when it stopped none midway, between reads too. */
+                static const char *const stopped_names[] = {
+                    [CRIP_STOPPED_BETWEEN_READS] = "between_reads",
+                    [CRIP_STOPPED_DURING_READ]   = "during_read",
+                    [CRIP_STOPPED_NO_WHOLE_READ] = "before_a_whole_read",
+                };
+                av_bprintf(&b, ",\"stopped_on_request\":");
+                diag_json_str_or_null(&b, t->stopped_on_request > 0 &&
+                                          t->stopped_on_request < (int)FF_ARRAY_ELEMS(stopped_names) ?
+                                          stopped_names[t->stopped_on_request] : NULL);
+                av_bprintf(&b, ",\"stopped_read\":");
+                if (t->stopped_read) {
+                    av_bprintf(&b, "{\"read\":%i,\"began\":", t->stopped_read);
+                    diag_json_str_or_null(&b, !crip_iso8601_utc(began, sizeof(began),
+                                                                t->stopped_read_began) ?
+                                              began : NULL);
+                    av_bprintf(&b, ",\"us\":%" PRId64 "}", t->stopped_read_us);
+                } else {
+                    av_bprintf(&b, "null");
+                }
                 /* /12. A CRC32 per 75 frames of the read the files carry, a
                  * second of audio, so two rips of a track can be compared
                  * region by region without the audio (our round 38 lap 1 S10,
@@ -1020,8 +1047,9 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                  * counting from 1 (last_read), whether it is the read kept,
                  * its AccurateRip v1 and v2 checksums, its block_crcs as the
                  * track's own are written (null when memory for them could
-                 * not be had), and the file --keep-every-read saved it to,
-                 * null when none was. null for a track read without -Z. */
+                 * not be had), the file --keep-every-read saved it to, null
+                 * when none was, and from /17 the times of the reads that
+                 * gave it. null for a track read without -Z. */
                 av_bprintf(&b, ",\"reads\":");
                 if (t->nb_reads) {
                     av_bprintf(&b, "[");
@@ -1046,6 +1074,32 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                             diag_json_str(&b, r->file);
                         else
                             av_bprintf(&b, "null");
+                        /* /17. Each whole read that gave this checksum, in
+                         * the order read: its number counting from 1, when
+                         * it began in UTC, and how long its frames took to
+                         * read in microseconds, the time Extraction speed:
+                         * uses (round 46 lap 1 S45, for Platterpus's
+                         * unreadable verdict). null when memory for one
+                         * could not be had: then none is kept. */
+                        av_bprintf(&b, ",\"times\":");
+                        if (t->nb_read_times < 0) {
+                            av_bprintf(&b, "null");
+                        } else {
+                            int n = 0;
+                            av_bprintf(&b, "[");
+                            for (int k = 0; k < t->nb_read_times; k++) {
+                                const crip_read_time *rt = &t->read_times[k];
+                                if (rt->crc != r->crc)
+                                    continue;
+                                av_bprintf(&b, "%s{\"read\":%i,\"began\":",
+                                           n++ ? "," : "", rt->read);
+                                diag_json_str_or_null(&b, !crip_iso8601_utc(began, sizeof(began),
+                                                                            rt->began) ?
+                                                          began : NULL);
+                                av_bprintf(&b, ",\"us\":%" PRId64 "}", rt->us);
+                            }
+                            av_bprintf(&b, "]");
+                        }
                         av_bprintf(&b, "}");
                     }
                     av_bprintf(&b, "]");
@@ -1358,8 +1412,13 @@ void crip_diag_write(void)
      * per track ms_since_open and utc on each failed_reads and c2_reads
      * entry, and c2_refusals, each refused C2 read with its time; and at the
      * top level drive_opened_at, first_cdda_read and stop_disc_at_exit.
-     * Additions; the version moves for the same reason. */
-    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/16\",\n");
+     * Additions; the version moves for the same reason.
+     *
+     * /17 ADDS, for .39 rebuilt (our round 46 lap 1 S44 and S45, accepted in
+     * Platterpus's lap 2 S31): per track stopped_on_request and
+     * stopped_read, --stop-track-file's, and times on each entry of reads,
+     * each read's own. Additions; the version moves for the same reason. */
+    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/17\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");
     av_bprintf(&b, "    \"version\": ");

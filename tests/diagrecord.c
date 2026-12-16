@@ -172,6 +172,7 @@ static void free_ctx(cyanrip_ctx *ctx)
             av_freep(&ctx->tracks[i].reads[j].file);
         }
         av_freep(&ctx->tracks[i].reads);
+        av_freep(&ctx->tracks[i].read_times);
     }
     av_dict_free(&ctx->cdtext);
     free(ctx);
@@ -192,6 +193,11 @@ static void test_track_fields(void)
     t->isrc_disc_read = "q frames";
     t->kept_read_began = 1800000000;   /* /11: 2027-01-15T08:00:00Z */
     t->encode_failures = 1;
+    /* /17: --stop-track-file stopped its third read midway, after two */
+    t->stopped_on_request = CRIP_STOPPED_DURING_READ;
+    t->stopped_read = 3;
+    t->stopped_read_us = 1234567;
+    t->stopped_read_began = 1800000060; /* 2027-01-15T08:01:00Z */
 
     /* 2: pre-emphasis in the sub-channel, de-emphasised; a -t ISRC, but no
      * files of this track, so the files carry nothing. */
@@ -228,42 +234,42 @@ static void test_track_fields(void)
     if (!out)
         return;
 
-    CHECK(strstr(out, "\"schema\": \"cyanrip-diagnostics/16\""),
-          "the schema is not cyanrip-diagnostics/16");
+    CHECK(strstr(out, "\"schema\": \"cyanrip-diagnostics/17\""),
+          "the schema is not cyanrip-diagnostics/17");
 
     expect_line(out, "{\"number\":1,\"cd_track\":1,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":\"AA\\\"BB\\\\CC\",\"isrc_disc\":\"ZZZZZ9999999\","
-                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":\"q frames\",\"kept_read_began\":\"2027-01-15T08:00:00Z\",\"block_crcs\":null,\"reads\":null,\"encode_failures\":1,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 1");
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":\"q frames\",\"kept_read_began\":\"2027-01-15T08:00:00Z\",\"stopped_on_request\":\"during_read\",\"stopped_read\":{\"read\":3,\"began\":\"2027-01-15T08:01:00Z\",\"us\":1234567},\"block_crcs\":null,\"reads\":null,\"encode_failures\":1,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 1");
     expect_line(out, "{\"number\":2,\"cd_track\":2,\"repeats\":0,\"audio_ripped\":false,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"subcode\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":\"libcdio returned none\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}",
+                     "\"isrc_disc_reason\":\"libcdio returned none\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}",
                 "track 2");
     expect_line(out, "{\"number\":3,\"cd_track\":3,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"toc\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
                      "\"isrc_disc_reason\":\"libcdio returned an empty ISRC\","
-                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 3");
+                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 3");
     expect_line(out, "{\"number\":4,\"cd_track\":4,\"repeats\":0,\"audio_ripped\":false,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":true,"
                      "\"preemphasis\":null,\"deemphasis_applied\":null,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":\"data track\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 4");
+                     "\"isrc_disc_reason\":\"data track\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 4");
     expect_line(out, "{\"number\":5,\"cd_track\":5,\"repeats\":0,\"audio_ripped\":false,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":null,\"deemphasis_applied\":null,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":\"not read\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 5");
+                     "\"isrc_disc_reason\":\"not read\",\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 5");
     expect_line(out, "{\"number\":6,\"cd_track\":6,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
                      "\"isrc_disc_reason\":\"the driver does not report reading ISRC\","
-                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 6");
+                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "track 6");
 
     /* No CD-TEXT and no -f: the absent arm names what libcdio reported, every
      * key is still written, and offset_search is null, not an object. */
@@ -293,7 +299,7 @@ static void test_deemphasis_forced(void)
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":true,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "forced");
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "forced");
     free(out);
 }
 
@@ -319,7 +325,7 @@ static void test_preemphasis_both(void)
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"
                      "\"preemphasis\":\"both\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":null,\"isrc_disc\":null,"
-                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "both");
+                     "\"isrc_disc_reason\":null,\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "both");
     free(out);
 }
 
@@ -345,7 +351,7 @@ static void test_isrc_disc_malformed(void)
                      "\"preemphasis\":\"none\",\"deemphasis_applied\":false,"
                      "\"isrc_written\":null,\"isrc_disc\":\"1234567890AB\","
                      "\"isrc_disc_reason\":\"not an ISO 3901 code, so not used\","
-                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "malformed");
+                     "\"isrc_disc_read\":null,\"kept_read_began\":null,\"stopped_on_request\":null,\"stopped_read\":null,\"block_crcs\":null,\"reads\":null,\"encode_failures\":0,\"c2_reads\":null,\"c2_reads_dropped\":null,\"c2_refused_reads\":null,\"c2_refusals\":null,\"paranoia_all_reads\":null,\"error_positions\":null,\"error_positions_dropped\":null,\"failed_reads\":null,\"failed_reads_dropped\":null}", "malformed");
     free(out);
 }
 
@@ -413,19 +419,41 @@ static void test_reads(void)
     t->reads[0].block_crcs[1] = 0x12345678;
     t->reads[1] = (crip_read){ .crc = 0xCAFEF00D, .count = 1, .last_read = 4,
                                .kept = 1, .ar_v1 = 0xA, .ar_v2 = 0xB };
+    /* /17: each read's own time, filed under its checksum, in read order */
+    static const crip_read_time times[] = {
+        { .read = 1, .crc = 0x0BADF00D, .us = 1000000, .began = 1800000000 },
+        { .read = 3, .crc = 0x0BADF00D, .us = 2500000, .began = 1800000010 },
+        { .read = 4, .crc = 0xCAFEF00D, .us = 900000,  .began = 1800000013 },
+    };
+    t->read_times = av_memdup(times, sizeof(times));
+    t->nb_read_times = t->read_times ? 3 : 0;
 
     char *out = write_record(ctx, "diagrecord_reads.json");
+    /* And with no memory for one: none is kept, and each entry says null */
+    av_freep(&t->read_times);
+    t->nb_read_times = -1;
+    char *none = write_record(ctx, "diagrecord_reads_none.json");
     free_ctx(ctx);
+    if (none) {
+        const char *first = strstr(none, "\"times\":null}");
+        CHECK(first && strstr(first + 1, "\"times\":null}"),
+              "with no memory for read times, each reads entry's times is not null");
+        free(none);
+    }
     if (!out)
         return;
     CHECK(strstr(out, "\"reads\":[{\"eac_crc\":\"0BADF00D\",\"count\":2,\"last_read\":3,"
                       "\"kept\":false,\"accurip_v1\":\"00000001\",\"accurip_v2\":\"FFFFFFFF\","
-                      "\"block_crcs\":[\"0000ABCD\",\"12345678\"],\"file\":\"dir/\\\"q\\\".wav\"},"
+                      "\"block_crcs\":[\"0000ABCD\",\"12345678\"],\"file\":\"dir/\\\"q\\\".wav\","
+                      "\"times\":[{\"read\":1,\"began\":\"2027-01-15T08:00:00Z\",\"us\":1000000},"
+                      "{\"read\":3,\"began\":\"2027-01-15T08:00:10Z\",\"us\":2500000}]},"
                       "{\"eac_crc\":\"CAFEF00D\",\"count\":1,\"last_read\":4,\"kept\":true,"
                       "\"accurip_v1\":\"0000000A\",\"accurip_v2\":\"0000000B\","
-                      "\"block_crcs\":null,\"file\":null}]"),
+                      "\"block_crcs\":null,\"file\":null,"
+                      "\"times\":[{\"read\":4,\"began\":\"2027-01-15T08:00:13Z\",\"us\":900000}]}]"),
           "track 1's reads are not its two reads, in order, with the second's "
-          "block_crcs and file null and the first's file escaped");
+          "block_crcs and file null, the first's file escaped, and each "
+          "read's time under its own checksum");
     const char *two = strstr(out, "{\"number\":2,");
     CHECK(two && strstr(two, "\"reads\":null"), "track 2, never read, has reads");
     free(out);

@@ -4735,9 +4735,9 @@ def sc_encode_failure_reaches_the_log():
     except Exception as exc:
         fail(f"encfail: could not read the --diagnostics record: {exc}")
     else:
-        if rec["schema"] != "cyanrip-diagnostics/16":
+        if rec["schema"] != "cyanrip-diagnostics/17":
             fail(f"encfail: --diagnostics schema is {rec['schema']!r}, not "
-                 f"'cyanrip-diagnostics/16'; a schema move needs its own "
+                 f"'cyanrip-diagnostics/17'; a schema move needs its own "
                  f"announcement, as round 32's had")
         else:
             truncated = {int(Path(path).stem) for path in named
@@ -6459,7 +6459,7 @@ def sc_diagnostics():
     # on each read, announced in our round 45 lap 1 S20 (2) and accepted in
     # Platterpus's lap 2 S16: sc_drive_state_at_exit(), sc_read_c2(),
     # sc_failed_reads() and tests/diagrecord.c.
-    if d.get("schema") != "cyanrip-diagnostics/16":
+    if d.get("schema") != "cyanrip-diagnostics/17":
         fail(f"diagnostics: schema is {d.get('schema')!r}")
 
     # TWO INSTANTS, AND THEY MUST BE TWO. The record is written from atexit, so
@@ -11687,6 +11687,320 @@ def sc_reread_time_limit():
                  f"{'carries' if said in text else 'lacks'} {said!r}; want 64 and it")
 
 
+def sc_read_times():
+    """EACH -Z READ'S OWN TIME IS IN THE RECORD, UNDER THE CHECKSUM IT GAVE.
+
+    Our round 46 lap 1 S45, which Platterpus's lap 2 S31 accepted for their
+    unreadable verdict, which until now could give only a track's total.
+    tests/badsector.c makes reads come in pairs, A, A, B, B, so -Z 3 never
+    agrees and -r 4 ends the track after four reads, and sleeps 3 ms a
+    sector, so each of track 1's 300 sectors' reads takes at least 0.9 s
+    by the shim's own clock. Each entry of the record's reads must carry one
+    time per read it counts, reads 1 and 2 under A and 3 and 4 under B, in
+    read order, each beginning no earlier than the one before, each at least
+    the shim's 0.9 s, and together no more than the track's rip_time_us.
+    """
+    needs_preload_shim("read_times")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"read_times: the shim was not built or not passed ({shim!r})")
+        return
+    out, diag = WORK / "out_read_times", WORK / "read_times.json"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_FLIP_SECTOR="100", CRIP_FLIP_CYCLE="1000",
+               CRIP_FLIP_RUN="2", CRIP_READ_DELAY_US="3000",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-P", "0", "-Z", "3", "-r", "4", "-l", "1", "-o", "pcm",
+                 "-D", out, "-F", "{track}", "-L", "log", "--no-progress",
+                 "--diagnostics", diag, env=env)
+    if ec != 0:
+        fail(f"read_times: cyanrip exited {ec}")
+        return
+    try:
+        rec = json.loads(diag.read_text(encoding="utf-8"))
+        t = [x for x in rec["rip"]["track_state"] if x["number"] == 1][0]
+    except Exception as exc:
+        fail(f"read_times: no track 1 in the record: {exc}")
+        return
+    reads = t.get("reads") or []
+    if [(r.get("count"), r.get("last_read")) for r in reads] != [(2, 2), (2, 4)]:
+        fail(f"read_times: reads {[(r.get('count'), r.get('last_read')) for r in reads]}; "
+             f"want A read twice by read 2 and B twice by read 4")
+        return
+    seen, last_began = [], ""
+    for r, want in zip(reads, ([1, 2], [3, 4])):
+        times = r.get("times")
+        if not isinstance(times, list) or [x.get("read") for x in times] != want:
+            fail(f"read_times: {r['eac_crc']}'s times are {times!r}; want reads {want}")
+            return
+        for x in times:
+            if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", str(x.get("began"))):
+                fail(f"read_times: read {x['read']} began {x.get('began')!r}")
+            if not isinstance(x.get("us"), int) or x["us"] < 900_000:
+                fail(f"read_times: read {x['read']} took {x.get('us')!r} us, less "
+                     f"than the 0.9 s the shim slept in it")
+            seen.append(x)
+    for x in sorted(seen, key=lambda x: x["read"]):
+        if str(x.get("began")) < last_began:
+            fail(f"read_times: read {x['read']} began {x['began']}, before "
+                 f"the read ahead of it, {last_began}")
+        last_began = str(x.get("began"))
+    total = sum(x["us"] for x in seen if isinstance(x.get("us"), int))
+    if total > t.get("rip_time_us", 0):
+        fail(f"read_times: the four reads took {total} us together, more than "
+             f"the track's rip_time_us {t.get('rip_time_us')}")
+
+
+def sc_stop_track_file():
+    """--stop-track-file ENDS ONE TRACK'S READS, AND THE RIP GOES ON.
+
+    Our round 46 lap 1 S44, which Platterpus's lap 2 S31 accepted; these
+    wordings are our lap 3's. A signal ends the whole run and, through a
+    container, may never reach the reader; a file naming the track ends that
+    track's reads and nothing else. Each outcome, through tests/badsector.c,
+    with every read of sector 100 differing so -Z never agrees:
+
+      * between reads: the file names track 1 from the start and each read
+        takes well under a second, so it is first read at the -Z read
+        boundary after read 1, and read 1 is kept: the `Done;` line, the
+        block's `(stopped on request)`, the summary naming the track, one
+        read seen by the shim, and the record's `between_reads` with no read
+        stopped midway;
+      * during a read: reads come in pairs, A, A, B, B, so -Z 3 never
+        agrees; the shim holds read 4 once the third `Repeating` line is
+        out, the file is written while it waits, and the read is let go
+        1.2 s later, so the next frame's check finds it: `during read 4,
+        after 3 whole reads`, A kept for its two reads and B, the last whole
+        read, named as not kept; the block's paranoia counts a whole read's;
+        and the record's `during_read`, read 4, and a time of at least the
+        hold;
+      * before a whole read, without -Z: track 1 reads slowly, the file
+        names it from the start, and a second in its read ends unripped:
+        `Track 1 not read whole: ...`, track 2 ripped, `Partial files:`
+        naming track 1, `Ripping errors: 0`, exit 0, a log --verify-log
+        accepts, and the record's `before_a_whole_read` with read 1.
+
+    The kept read's CRC is checked against zlib's CRC32 of the file written,
+    an artifact the line does not compute. An empty name is refused, exit 64.
+    """
+    import zlib
+    needs_preload_shim("stop_track_file")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"stop_track_file: the shim was not built or not passed ({shim!r})")
+        return
+    flip = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+                CRIP_FLIP_SECTOR="100", CRIP_FLIP_CYCLE="1000",
+                CRIP_FLIP_RUN="1",
+                ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                + ":verify_asan_link_order=0")
+    stop = WORK / "stop_track.txt"
+
+    def log_lines(out):
+        p = out / "log.log"
+        return (p.read_text(errors="replace", encoding="utf-8").splitlines()
+                if p.exists() else [])
+
+    def track_state(diag, number):
+        try:
+            rec = json.loads(diag.read_text(encoding="utf-8"))
+        except Exception as exc:
+            fail(f"stop_track_file: no record at {diag.name}: {exc}")
+            return None, None
+        ts = [t for t in rec.get("rip", {}).get("track_state", [])
+              if t.get("number") == number]
+        return rec, ts[0] if ts else None
+
+    def file_crc(out):
+        p = out / "1.pcm"
+        return (f"{zlib.crc32(p.read_bytes()):08X}" if p.exists() else None)
+
+    def block_reads(lines):
+        """The track block's paranoia READ count, which is one read's"""
+        for i, ln in enumerate(lines):
+            if ln != "  Paranoia status counts:":
+                continue
+            # past `Scope:`, which a track read more than once prints first
+            for nxt in lines[i + 1:i + 3]:
+                m = re.fullmatch(r"    READ: +(\d+)", nxt)
+                if m:
+                    return int(m.group(1))
+            return None
+        return None
+
+    # Between reads
+    out, diag, count = (WORK / "out_stop_between", WORK / "stop_between.json",
+                        WORK / "stop_between.count")
+    stop.write_text("1\n", encoding="utf-8")
+    ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-P", "0", "-Z", "2", "-r", "50", "-l", "1", "-o", "pcm",
+                 "-D", out, "-F", "{track}", "-L", "log",
+                 "--stop-track-file", stop, "--diagnostics", diag,
+                 env=dict(flip, CRIP_FLIP_OUT=str(count)))
+    lines = log_lines(out)
+    reads = int(count.read_text(encoding="utf-8").strip()) if count.exists() else 0
+    done = [ln for ln in lines if ln.startswith("Done;")]
+    m = re.fullmatch(r"Done; \(stopped on request between reads, after 1 whole "
+                     r"read; at most 1 read agreed; kept ([0-9A-F]{8}), read 1 "
+                     r"time\)", done[0]) if len(done) == 1 else None
+    if ec != 0 or reads != 1 or not m:
+        fail(f"stop_track_file/between: exit {ec}, the shim saw {reads} "
+             f"read(s), Done; lines {done}; want 0, 1 and the line stopping "
+             f"between reads after read 1")
+    elif m.group(1) != file_crc(out):
+        fail(f"stop_track_file/between: kept {m.group(1)}, and the file "
+             f"written has CRC32 {file_crc(out)}")
+    for line in ("  Secure re-read:  did NOT converge after 1 read (stopped on request)",
+                 "Track 1 read with errors.",
+                 "Secure re-reads: 1 track did not converge (track 1)"):
+        if line not in lines:
+            fail(f"stop_track_file/between: no line {line!r}")
+    if any("limit" in ln for ln in done):
+        fail(f"stop_track_file/between: the Done; line names a limit: {done}")
+    whole_reads = block_reads(lines)
+    rec, t = track_state(diag, 1)
+    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/17" or
+                          t.get("stopped_on_request") != "between_reads" or
+                          t.get("stopped_read") is not None or
+                          t.get("audio_ripped") is not True):
+        fail(f"stop_track_file/between: record {rec.get('schema')}, "
+             f"stopped_on_request {t.get('stopped_on_request')!r}, "
+             f"stopped_read {t.get('stopped_read')!r}, audio_ripped "
+             f"{t.get('audio_ripped')!r}")
+
+    # During a read
+    stop.unlink(missing_ok=True)
+    out, diag = WORK / "out_stop_during", WORK / "stop_during.json"
+    hold, held = WORK / "stop_track.hold", WORK / "stop_track.held"
+    stdout = WORK / "stop_during.out"
+    # 6 ms a sector: 1.8 s a read, the time the hold has to land in read 4
+    env = dict(flip, CRIP_FLIP_RUN="2", CRIP_READ_DELAY_US="6000",
+               CRIP_READ_HOLD=str(hold), CRIP_READ_HOLD_OUT=str(held))
+    with stdout.open("wb") as fh:
+        p = subprocess.Popen(
+            [CRIP, "-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+             "-P", "0", "-Z", "3", "-r", "50", "-l", "1", "-o", "pcm",
+             "-D", out, "-F", "{track}", "-L", "log", "--no-progress",
+             "--stop-track-file", stop, "--diagnostics", diag],
+            stdout=fh, stderr=subprocess.STDOUT, env=env)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline and p.poll() is None and \
+            stdout.read_bytes().count(b"Repeating ripping") < 3:
+        time.sleep(0.02)
+    hold.touch()
+    deadline = time.monotonic() + 30
+    while not held.exists() and p.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.02)
+    if not held.exists():
+        hold.unlink(missing_ok=True)
+        p.kill(), p.wait()
+        fail("stop_track_file/during: no read was held after the third "
+             "Repeating line, so the case was not reached")
+    else:
+        stop.write_text("1\n", encoding="utf-8")
+        time.sleep(1.2)
+        hold.unlink()
+        try:
+            ec = p.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            p.kill(), p.wait()
+            ec = None
+        lines = log_lines(out)
+        done = [ln for ln in lines if ln.startswith("Done;")]
+        # The third read's checksum, from its own Repeating line
+        rep = [re.search(r"checksum ([0-9A-F]{8})\)$", ln) for ln in lines
+               if ln.startswith("Repeating ripping")]
+        b = rep[2].group(1) if len(rep) == 3 and rep[2] else None
+        m = re.fullmatch(r"Done; \(stopped on request during read 4, after 3 "
+                         r"whole reads; at most 2 reads agreed; kept "
+                         r"([0-9A-F]{8}), read 2 times; last whole read "
+                         r"([0-9A-F]{8}), not kept\)", done[0]) \
+            if len(done) == 1 else None
+        if ec != 0 or not m or m.group(2) != b or m.group(1) == b:
+            fail(f"stop_track_file/during: exit {ec}, Done; lines {done}, the "
+                 f"third read {b}; want 0 and one line stopping during read "
+                 f"4, keeping the first two reads' and naming the third's")
+        else:
+            n = 3
+            if m.group(1) != file_crc(out):
+                fail(f"stop_track_file/during: kept {m.group(1)}, and the "
+                     f"file written has CRC32 {file_crc(out)}")
+            scope = ("    Scope:         the last of 3 reads; the disc totals "
+                     "below sum all of them")
+            if scope not in lines:
+                fail(f"stop_track_file/during: no line {scope!r}")
+            line = (f"  Secure re-read:  did NOT converge after {n} "
+                    f"read{'' if n == 1 else 's'} (stopped on request)")
+            if line not in lines:
+                fail(f"stop_track_file/during: no line {line!r}")
+            # The block's counts are the last WHOLE read's, as its Scope:
+            # says, so they are a whole read's: the between case's
+            if whole_reads is None or block_reads(lines) != whole_reads:
+                fail(f"stop_track_file/during: the block's paranoia READ is "
+                     f"{block_reads(lines)}, and a whole read's is "
+                     f"{whole_reads}: the read stopped midway was counted")
+            _, t = track_state(diag, 1)
+            sr = (t or {}).get("stopped_read") or {}
+            if t is not None and (t.get("stopped_on_request") != "during_read" or
+                                  sr.get("read") != n + 1 or
+                                  not isinstance(sr.get("began"), str) or
+                                  not isinstance(sr.get("us"), int) or
+                                  sr["us"] < 1_200_000):
+                fail(f"stop_track_file/during: record stopped_on_request "
+                     f"{t.get('stopped_on_request')!r}, stopped_read {sr!r}; "
+                     f"want during_read, read {n + 1}, a began and at least "
+                     f"the 1.2 s the read was held")
+
+    # Before a whole read, without -Z: track 1 takes 1.5 s
+    out, diag = WORK / "out_stop_unread", WORK / "stop_unread.json"
+    stop.write_text("1\n", encoding="utf-8")
+    ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
+                 "-L", "log", "--stop-track-file", stop, "--diagnostics", diag,
+                 env=dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+                          CRIP_READ_DELAY_US="5000",
+                          ASAN_OPTIONS=flip["ASAN_OPTIONS"]))
+    lines = log_lines(out)
+    if ec != 0:
+        fail(f"stop_track_file/unread: exit {ec}; a stop on request is not an error")
+    for line in ("Track 1 not read whole: stopped on request before a whole read finished",
+                 "Track 2 read with no error reported.",
+                 "Partial files:  1 track (1), read not completed; encoder failures: none",
+                 "Ripping errors: 0",
+                 "Rip completed:  yes (1 of 2 tracks)"):
+        if line not in lines:
+            fail(f"stop_track_file/unread: no line {line!r}")
+    if any(ln.startswith(("Done;", "Interrupted at:", "Track 1 read")) for ln in lines):
+        fail("stop_track_file/unread: a Done;, Interrupted at: or Track 1 "
+             "read line was printed for a track no read finished")
+    if crip("--verify-log", out / "log.log")[0] != 0:
+        fail("stop_track_file/unread: --verify-log rejects the log")
+    rec, t = track_state(diag, 1)
+    _, t2 = track_state(diag, 2)
+    sr = (t or {}).get("stopped_read") or {}
+    if t is not None and (t.get("stopped_on_request") != "before_a_whole_read" or
+                          t.get("audio_ripped") is not False or
+                          sr.get("read") != 1 or sr.get("us", 0) < 1_000_000 or
+                          rec.get("rip", {}).get("tracks_completed") != 1):
+        fail(f"stop_track_file/unread: record stopped_on_request "
+             f"{t.get('stopped_on_request')!r}, audio_ripped "
+             f"{t.get('audio_ripped')!r}, stopped_read {sr!r}")
+    if t2 is not None and (t2.get("stopped_on_request") is not None or
+                           t2.get("audio_ripped") is not True):
+        fail(f"stop_track_file/unread: track 2 stopped_on_request "
+             f"{t2.get('stopped_on_request')!r}, audio_ripped "
+             f"{t2.get('audio_ripped')!r}; the file names track 1 only")
+
+    ec, text = crip("-d", WORK / "basic.cue", "-I", "-N", "-A", "-U",
+                    "--stop-track-file", "")
+    said = "--stop-track-file needs a file name"
+    if ec != 64 or said not in text:
+        fail(f"stop_track_file: an empty name: exit {ec}, and the output "
+             f"{'carries' if said in text else 'lacks'} {said!r}; want 64 and it")
+
+
 def sc_named_waits_after_the_open():
     """A COMMAND BETWEEN THE DRIVE OPEN AND THE FIRST PREGAP SEARCH SAYS SO.
 
@@ -12230,9 +12544,9 @@ def sc_every_read():
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             fail(f"every_read: {tag}: no record of track 1 to read: {e}")
             continue
-        if record.get("schema") != "cyanrip-diagnostics/16":
+        if record.get("schema") != "cyanrip-diagnostics/17":
             fail(f"every_read: {tag}: the record is {record.get('schema')!r}, "
-                 f"not cyanrip-diagnostics/16")
+                 f"not cyanrip-diagnostics/17")
         reads = track.get("reads")
         if not isinstance(reads, list) or len(reads) != 3:
             fail(f"every_read: {tag}: track 1's reads are {reads!r}, not the "
@@ -12252,11 +12566,19 @@ def sc_every_read():
                     "block_crcs": [f"{zlib.crc32(pcm[i:i + b]) & 0xFFFFFFFF:08X}"
                                    for i in range(0, len(pcm), b)],
                     "file": path}
+            # /17's times, one per read that gave this checksum, the newest
+            # last_read (round 46 lap 1 S45; sc_read_times holds their values)
+            times = got_r.get("times")
+            got_r = {k: x for k, x in got_r.items() if k != "times"}
             if got_r != want:
                 diff = {k: (got_r.get(k), w) for k, w in want.items()
                         if got_r.get(k) != w}
                 fail(f"every_read: {tag}: read v{v} in the record differs from "
                      f"the source with flip v{v} in {diff} (got, want)")
+            if not isinstance(times, list) or len(times) != n or \
+                    max((x.get("read", 0) for x in times), default=0) != last:
+                fail(f"every_read: {tag}: read v{v}'s times are {times!r}; "
+                     f"want {n}, the newest read {last}")
             if keep:
                 f = Path(path)
                 data = f.read_bytes() if f.exists() else b""

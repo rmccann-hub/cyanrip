@@ -591,6 +591,12 @@ for path in sorted(hs.glob("round-*-lap-*.md")):
         print(f"FAIL: {path.name} does not declare {', '.join(gone)} exactly "
               f"once -- OWNERSHIP.md §6a")
         fails += 1
+    lap_no = re.search(r"^HANDSHAKE-LAP:\s*(\d+)", text, re.M)
+    if lap_no and (int(m.group(1)), int(lap_no.group(1))) >= _sc.VERSION_VALUES_FROM:
+        for field, said, want in _sc.wrong_version_values(text, _sc.local_versions()):
+            print(f"FAIL: {path.name} declares {field}: {said}, and our file "
+                  f"gives itself {want} -- OWNERSHIP.md §6a")
+            fails += 1
 if not checked_versions:
     print("FAIL: no lap of ours from round "
           f"{_sc.VERSION_HEADERS_FROM_ROUND} was found to check its versions")
@@ -609,6 +615,24 @@ for label, text, want in (
         fails += 1
     else:
         print(f"ok   version headers on {label}: {'missing ' + str(got) if got else 'pass'}")
+
+# And their values, from round 46 lap 3: the number is the file's own
+local = _sc.local_versions()
+if sorted(local) != ["OWNERSHIP-VERSION", "SEAM-RULES-VERSION"]:
+    print(f"FAIL: seam-check read {local} as our files' versions; both must be read")
+    fails += 1
+else:
+    right = "".join(f"{k}: {v}\n" for k, v in local.items())
+    stale = right.replace(f"SEAM-RULES-VERSION: {local['SEAM-RULES-VERSION']}",
+                          f"SEAM-RULES-VERSION: {int(local['SEAM-RULES-VERSION']) - 1}")
+    for label, text, want in (("the files' own", right, []),
+                              ("one behind", stale, ["SEAM-RULES-VERSION"])):
+        got = [f for f, _, _ in _sc.wrong_version_values(text, local)]
+        if got != want:
+            print(f"FAIL: version values {label}: flagged {got}, should be {want}")
+            fails += 1
+        else:
+            print(f"ok   version values {label}: {'flagged ' + str(got) if got else 'pass'}")
 
 print(f"{len(laps)} lap(s) checked, {fails} malformed")
 sys.exit(1 if fails else 0)

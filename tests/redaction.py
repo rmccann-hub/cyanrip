@@ -237,6 +237,17 @@ files = {
     "session/lap.md": (WIRE + "and /home/alice/y\n").encode(),
     "album/good/good.log": golden,
     "album/bad/bad.log": tampered,
+    # Chase re-reads' logs, one a section, each after its header, argv and
+    # exit status (2026-12-14's; Platterpus's round 46 lap 2 S12): -Y runs on
+    # each section's own bytes, which its signature covers
+    "album/chase/chase.platterpus-verified-read.txt": b"".join(
+        b"=== Platterpus verified-read chase: track 3, attempt %d ===\n"
+        b"argv: cyanrip -l 3\nexit status: 0\n" % k + log
+        for k, log in ((1, golden), (2, golden))),
+    "album/mixed/mixed.platterpus-verified-read.txt": b"".join(
+        b"=== Platterpus verified-read chase: track 3, attempt %d ===\n"
+        b"argv: cyanrip -l 3\nexit status: 0\n" % k + log
+        for k, log in ((1, golden), (2, tampered))),
 }
 
 
@@ -304,6 +315,19 @@ with tempfile.TemporaryDirectory() as d:
               f"{verdict_for('album/good/good.log')!r}\n{sums}")
         check((verdict_for("album/bad/bad.log") or "").startswith("does NOT verify"),
               f"a tampered log must not: {verdict_for('album/bad/bad.log')!r}")
+        chase = "album/chase/chase.platterpus-verified-read.txt"
+        mixed = "album/mixed/mixed.platterpus-verified-read.txt"
+        check(verdict_for(chase) == "2 of 2 signed section(s) verify",
+              f"each section of a sectioned file is checked on its own bytes: "
+              f"{verdict_for(chase)!r}")
+        check((verdict_for(mixed) or "").startswith(
+                  "1 of 2 signed section(s) verify; does NOT verify"),
+              f"a tampered section must not: {verdict_for(mixed)!r}")
+        warned = re.search(r"WARNING: (\d+) cyanrip log\(s\) did not verify.*: (.*)$",
+                           out, re.M)
+        check(warned and mixed in warned.group(2) and chase not in warned.group(2),
+              f"a sectioned file all of whose sections verify is not warned "
+              f"of, and one with a section that does not is: {out[-900:]}")
     elif GIVEN:
         check(False, f"the cyanrip binary given, {CRIP}, is not a file")
     else:

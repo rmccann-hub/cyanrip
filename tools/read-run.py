@@ -48,6 +48,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import evidence  # noqa: E402
+import cyanrip_logs  # noqa: E402
 
 BANNER = re.compile(r"^cyanrip \S+ \(")
 NOT_PASS = ("fail", "error", "skipped", "blocked", "unreachable", "info")
@@ -93,6 +94,24 @@ def logs_in(run):
             continue
         if BANNER.match(first):
             out.append(p)
+    return out
+
+
+def sectioned_in(run):
+    """[(file, section, sections, log)] for each cyanrip log kept as one
+    section of a file under album/ or rips/, as Platterpus keeps a chase
+    re-read's in `<album>.platterpus-verified-read.txt`, split by
+    cyanrip_logs. Until 2026-12-16 this read only files that open with the
+    banner, and the 105 chase re-reads of 2026-12-14 were left out."""
+    out = []
+    for p in sorted(q for d in LOG_DIRS for q in (run / d).rglob("*")):
+        if not p.is_file() or "(EAC-compatible)" in p.name:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        out += [(p, k, n, log) for k, n, log in cyanrip_logs.logs(text) if n]
     return out
 
 
@@ -143,7 +162,11 @@ def previous_run(run):
 
 
 def read_log(p):
-    lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+    return read_text_log(p.read_text(encoding="utf-8", errors="replace"))
+
+
+def read_text_log(text):
+    lines = text.splitlines()
     info = {"invoked": "", "footer": {}, "tallies": {}, "gaps": [],
             "unknown": [], "undecided": [], "none_signalled": False,
             "limits": [],
@@ -197,26 +220,32 @@ def head(t):
     print(f"\n{'=' * 68}\n{t}\n{'=' * 68}")
 
 
-def records_without_logs(run, logs, infos):
+def records_without_logs(run, logs, infos, sinfos=()):
     """US-75: the other direction, each filed record no log names. Found by
     hand on 2026-12-16 (docs/rig-2026-12-14-6366c07/, point 12): the `-I`
-    runs, which write no log, the 105 chase re-reads and three of the
-    overwrite test's rips. A record a log names under a securing pass's kept
-    name counts as named."""
+    runs, which write no log, and three of the overwrite test's rips. A
+    record a log names under a securing pass's kept name counts as named,
+    and one a sectioned log names under a chase re-read's,
+    `<name>-chase-tNN.json`. The first reading listed the 105 chase re-reads
+    here too, as records with no log, which they were not: their logs are
+    sections (sectioned_in), which this did not read then."""
     head("RECORDS -- each filed record that no log names")
     d = run / "ripperdiagnostics"
     if not d.is_dir():
         print("  no ripperdiagnostics/ filed")
         return
-    named = set()
-    for p in logs:
-        m = DIAG_RE.search(infos[p]["invoked"])
+    named, by_section = set(), set()
+    for invoked, into in ([(infos[p]["invoked"], named) for p in logs]
+                          + [(i["invoked"], by_section) for i in sinfos]):
+        m = DIAG_RE.search(invoked)
         if m:
-            named.add(pathlib.PurePosixPath(m.group(1)).name)
-    kinds, other = {"an -I run, which writes no log": 0, "a chase re-read": 0}, []
+            into.add(pathlib.PurePosixPath(m.group(1)).name)
+    kinds, other = {"an -I run, which writes no log": 0}, []
     for p in sorted(d.glob("*.json")):
         base = re.sub(r"-securingpass\d*(?=\.json$)", "", p.name)
-        if p.name in named or base in named:
+        chase = re.sub(r"-chase-t\d+(?=\.json$)", "", p.name)
+        if p.name in named or base in named or p.name in by_section \
+                or chase in by_section:
             continue
         try:
             inv = json.loads(p.read_text(encoding="utf-8")).get("invocation") or ""
@@ -224,8 +253,6 @@ def records_without_logs(run, logs, infos):
             inv = ""
         if re.search(r"(?:^|\s)-I(?:\s|$)", inv):
             kinds["an -I run, which writes no log"] += 1
-        elif "-chase-" in p.name:
-            kinds["a chase re-read"] += 1
         else:
             other.append(p.name)
     for k, n in kinds.items():
@@ -395,6 +422,42 @@ def main():
                 said = f"not run ({e.strerror}: {args.cyanrip})"
             print(f"    -Y:         {said}")
 
+    # ---- every log kept as a section of a file ---------------------------
+    sections = sectioned_in(run)
+    sinfos = [read_text_log(log) for _, _, _, log in sections]
+    files = sorted({f for f, *_ in sections})
+    head(f"SECTIONED LOGS -- {len(sections)} cyanrip log(s) kept as sections "
+         f"of {len(files)} file(s)")
+    for f in files:
+        mine = [(n, log, i) for (g, _, n, log), i in zip(sections, sinfos)
+                if g == f]
+        signed = sum(1 for _, log, _ in mine
+                     if re.search(r"^Log FUN512: \S+$", log, re.M))
+        print(f"\n  {str(f.relative_to(run))[-90:]}")
+        print(f"    {len(mine)} log(s) in its {mine[0][0]} section(s), "
+              f"{signed} signed")
+        ends = collections.Counter(i["footer"].get("Rip completed:", "(no footer)")
+                                   for _, _, i in mine)
+        for e, c in sorted(ends.items()):
+            print(f"    {c} x Rip completed:  {e[:90]}")
+        if args.cyanrip:
+            import tempfile
+            ok, said = 0, collections.Counter()
+            for _, log, _ in mine:
+                with tempfile.NamedTemporaryFile("wb", suffix=".log") as t:
+                    t.write(log.encode("utf-8"))
+                    t.flush()
+                    try:
+                        r = subprocess.run([args.cyanrip, "-Y", t.name],
+                                           capture_output=True, timeout=60)
+                        ok += r.returncode == 0
+                        if r.returncode:
+                            said[f"exit {r.returncode}"] += 1
+                    except OSError as e:
+                        said[f"not run ({e.strerror})"] += 1
+            print(f"    -Y:         {ok} of {len(mine)} verify"
+                  + "".join(f"; {c} x {k}" for k, c in sorted(said.items())))
+
     # ---- the repeat limit -----------------------------------------------
     head("REPEAT LIMIT -- every Done; line that names it")
     any_limit = False
@@ -487,7 +550,7 @@ def main():
         else:
             print(f"  {short(run, p)}: {name} NOT IN THE BUNDLE")
     print(f"  {asked} log(s) ask for a record; the bundle lists {len(listed)}")
-    records_without_logs(run, logs, infos)
+    records_without_logs(run, logs, infos, sinfos)
     link_resets(run)
 
     # ---- the transcript ---------------------------------------------------

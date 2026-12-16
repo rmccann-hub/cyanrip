@@ -141,6 +141,9 @@ enum cyanrip_secure_rip_state {
     CYANRIP_SECURE_RIP_AR_MATCHED, /* --reread-until-accuraterip: an agreement AccurateRip
                                     * does not match was overruled, and a read it matches
                                     * ended the track */
+    CYANRIP_SECURE_RIP_STOPPED, /* --stop-track-file named the track after a whole read
+                                 * finished and before the reads agreed: a read was kept
+                                 * by the repeat limit's rules (round 46 lap 1 S44) */
     /* There is deliberately NO "interrupted" state, and the absence is load
      * bearing rather than an omission. An interrupted track emits no track
      * block at all -- cyanrip_rip_track()'s `if (!quit_now && !ret)` guard --
@@ -229,6 +232,7 @@ typedef struct cyanrip_settings {
     int no_progress;          /* --no-progress: draw no progress line (crip_progress_draw()) */
     int overwrite_existing;   /* --overwrite-existing: replace files the rip would write (crip_refuse_overwrite()) */
     int reread_time_limit; /* --reread-time-limit: seconds a -Z track's reads may take; 0 is none */
+    char *stop_track_file; /* --stop-track-file PATH: a track whose number it holds stops being read */
     int reread_until_ar; /* --reread-until-accuraterip: the AccurateRip confidence at which an
                           * agreement it does not match is overruled; 0 is off */
     int generate_cue_only;
@@ -362,6 +366,25 @@ typedef struct CRIPC2Refused {
     int64_t wall_us;
 } CRIPC2Refused;
 
+/* One whole read of a -Z track, in read_times: its number counting from 1,
+ * its EAC CRC32 as the log prints it, how long its frames took to read, the
+ * time `Extraction speed:` uses under -Z, and when it began (round 46 lap 1
+ * S45). */
+typedef struct crip_read_time {
+    int read;
+    uint32_t crc;
+    int64_t us;
+    time_t began;
+} crip_read_time;
+
+/* Where --stop-track-file ended a track's reads (round 46 lap 1 S44) */
+enum crip_stopped_on_request {
+    CRIP_STOPPED_NO = 0,
+    CRIP_STOPPED_BETWEEN_READS,  /* at a -Z read boundary: the read just finished counts */
+    CRIP_STOPPED_DURING_READ,    /* during a -Z read, after one or more whole reads */
+    CRIP_STOPPED_NO_WHOLE_READ,  /* before any whole read: the track is not ripped */
+};
+
 /* One distinct read of a -Z track: its checksum, how many whole-track reads
  * gave it, the newest of them, whether it is the read kept, its AccurateRip
  * checksums, the EAC CRC32's algorithm over each second of it as block_crcs
@@ -480,6 +503,19 @@ typedef struct cyanrip_track {
     int64_t kept_read_us; /* Under -Z, how long the kept read took to read;
                            * 0 without -Z or with no kept read */
     time_t kept_read_began; /* When the read the files carry began; 0 if none finished */
+    /* --stop-track-file (round 46 lap 1 S44): where the request ended the
+     * track's reads, CRIP_STOPPED_*, CRIP_STOPPED_NO when it did not; and,
+     * when it stopped a read midway, that read's number, how long it had
+     * run and when it began (0 when none was stopped midway). */
+    int stopped_on_request;
+    int stopped_read;
+    int64_t stopped_read_us;
+    time_t stopped_read_began;
+    /* Every whole read of a -Z track, in the order read, with its own time
+     * (round 46 lap 1 S45): NULL, 0 for a track read without -Z; -1 when
+     * memory for one could not be had, and then none is kept. */
+    struct crip_read_time *read_times;
+    int nb_read_times;
     int index; /* Array position + 1 */
 
     int track_is_data;
@@ -851,6 +887,12 @@ typedef struct cyanrip_ctx {
      * `Interrupted at:`; a consumer could otherwise only infer it by counting
      * track blocks against the disc's track count. */
     int track_read_incomplete;
+    /* --stop-track-file's last reading: when, for which track, and whether
+     * the file named it. Read at most once a second within a read, and
+     * always at a -Z read boundary (crip_stop_requested()). */
+    int64_t stop_file_read_us;
+    int stop_file_track;
+    int stop_file_named;
     /* Set at the ONE point where the rip loop falls out normally, immediately
      * before `end:`. Everything else in cyanrip_run() leaves it 0 -- and there
      * are twenty-four `goto end` sites, so a per-site flag would be twenty-four
