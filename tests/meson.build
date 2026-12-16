@@ -1228,6 +1228,7 @@ rip_scenarios = [
     'vendor_settings',
     'reread_time_limit',
     'stop_track_file',
+    'read_times',
     'reread_until_accuraterip',
     'named_waits_after_the_open',
     'offset_search',

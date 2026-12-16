@@ -172,6 +172,7 @@ static void free_ctx(cyanrip_ctx *ctx)
             av_freep(&ctx->tracks[i].reads[j].file);
         }
         av_freep(&ctx->tracks[i].reads);
+        av_freep(&ctx->tracks[i].read_times);
     }
     av_dict_free(&ctx->cdtext);
     free(ctx);
@@ -418,19 +419,41 @@ static void test_reads(void)
     t->reads[0].block_crcs[1] = 0x12345678;
     t->reads[1] = (crip_read){ .crc = 0xCAFEF00D, .count = 1, .last_read = 4,
                                .kept = 1, .ar_v1 = 0xA, .ar_v2 = 0xB };
+    /* /17: each read's own time, filed under its checksum, in read order */
+    static const crip_read_time times[] = {
+        { .read = 1, .crc = 0x0BADF00D, .us = 1000000, .began = 1800000000 },
+        { .read = 3, .crc = 0x0BADF00D, .us = 2500000, .began = 1800000010 },
+        { .read = 4, .crc = 0xCAFEF00D, .us = 900000,  .began = 1800000013 },
+    };
+    t->read_times = av_memdup(times, sizeof(times));
+    t->nb_read_times = t->read_times ? 3 : 0;
 
     char *out = write_record(ctx, "diagrecord_reads.json");
+    /* And with no memory for one: none is kept, and each entry says null */
+    av_freep(&t->read_times);
+    t->nb_read_times = -1;
+    char *none = write_record(ctx, "diagrecord_reads_none.json");
     free_ctx(ctx);
+    if (none) {
+        const char *first = strstr(none, "\"times\":null}");
+        CHECK(first && strstr(first + 1, "\"times\":null}"),
+              "with no memory for read times, each reads entry's times is not null");
+        free(none);
+    }
     if (!out)
         return;
     CHECK(strstr(out, "\"reads\":[{\"eac_crc\":\"0BADF00D\",\"count\":2,\"last_read\":3,"
                       "\"kept\":false,\"accurip_v1\":\"00000001\",\"accurip_v2\":\"FFFFFFFF\","
-                      "\"block_crcs\":[\"0000ABCD\",\"12345678\"],\"file\":\"dir/\\\"q\\\".wav\"},"
+                      "\"block_crcs\":[\"0000ABCD\",\"12345678\"],\"file\":\"dir/\\\"q\\\".wav\","
+                      "\"times\":[{\"read\":1,\"began\":\"2027-01-15T08:00:00Z\",\"us\":1000000},"
+                      "{\"read\":3,\"began\":\"2027-01-15T08:00:10Z\",\"us\":2500000}]},"
                       "{\"eac_crc\":\"CAFEF00D\",\"count\":1,\"last_read\":4,\"kept\":true,"
                       "\"accurip_v1\":\"0000000A\",\"accurip_v2\":\"0000000B\","
-                      "\"block_crcs\":null,\"file\":null}]"),
+                      "\"block_crcs\":null,\"file\":null,"
+                      "\"times\":[{\"read\":4,\"began\":\"2027-01-15T08:00:13Z\",\"us\":900000}]}]"),
           "track 1's reads are not its two reads, in order, with the second's "
-          "block_crcs and file null and the first's file escaped");
+          "block_crcs and file null, the first's file escaped, and each "
+          "read's time under its own checksum");
     const char *two = strstr(out, "{\"number\":2,");
     CHECK(two && strstr(two, "\"reads\":null"), "track 2, never read, has reads");
     free(out);

@@ -366,6 +366,17 @@ typedef struct CRIPC2Refused {
     int64_t wall_us;
 } CRIPC2Refused;
 
+/* One whole read of a -Z track, in read_times: its number counting from 1,
+ * its EAC CRC32 as the log prints it, how long its frames took to read, the
+ * time `Extraction speed:` uses under -Z, and when it began (round 46 lap 1
+ * S45). */
+typedef struct crip_read_time {
+    int read;
+    uint32_t crc;
+    int64_t us;
+    time_t began;
+} crip_read_time;
+
 /* Where --stop-track-file ended a track's reads (round 46 lap 1 S44) */
 enum crip_stopped_on_request {
     CRIP_STOPPED_NO = 0,
@@ -500,6 +511,11 @@ typedef struct cyanrip_track {
     int stopped_read;
     int64_t stopped_read_us;
     time_t stopped_read_began;
+    /* Every whole read of a -Z track, in the order read, with its own time
+     * (round 46 lap 1 S45): NULL, 0 for a track read without -Z; -1 when
+     * memory for one could not be had, and then none is kept. */
+    struct crip_read_time *read_times;
+    int nb_read_times;
     int index; /* Array position + 1 */
 
     int track_is_data;

@@ -11687,6 +11687,72 @@ def sc_reread_time_limit():
                  f"{'carries' if said in text else 'lacks'} {said!r}; want 64 and it")
 
 
+def sc_read_times():
+    """EACH -Z READ'S OWN TIME IS IN THE RECORD, UNDER THE CHECKSUM IT GAVE.
+
+    Our round 46 lap 1 S45, which Platterpus's lap 2 S31 accepted for their
+    unreadable verdict, which until now could give only a track's total.
+    tests/badsector.c makes reads come in pairs, A, A, B, B, so -Z 3 never
+    agrees and -r 4 ends the track after four reads, and sleeps 3 ms a
+    sector, so each of track 1's 300 sectors' reads takes at least 0.9 s
+    by the shim's own clock. Each entry of the record's reads must carry one
+    time per read it counts, reads 1 and 2 under A and 3 and 4 under B, in
+    read order, each beginning no earlier than the one before, each at least
+    the shim's 0.9 s, and together no more than the track's rip_time_us.
+    """
+    needs_preload_shim("read_times")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"read_times: the shim was not built or not passed ({shim!r})")
+        return
+    out, diag = WORK / "out_read_times", WORK / "read_times.json"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+               CRIP_FLIP_SECTOR="100", CRIP_FLIP_CYCLE="1000",
+               CRIP_FLIP_RUN="2", CRIP_READ_DELAY_US="3000",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+               + ":verify_asan_link_order=0")
+    ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                 "-P", "0", "-Z", "3", "-r", "4", "-l", "1", "-o", "pcm",
+                 "-D", out, "-F", "{track}", "-L", "log", "--no-progress",
+                 "--diagnostics", diag, env=env)
+    if ec != 0:
+        fail(f"read_times: cyanrip exited {ec}")
+        return
+    try:
+        rec = json.loads(diag.read_text(encoding="utf-8"))
+        t = [x for x in rec["rip"]["track_state"] if x["number"] == 1][0]
+    except Exception as exc:
+        fail(f"read_times: no track 1 in the record: {exc}")
+        return
+    reads = t.get("reads") or []
+    if [(r.get("count"), r.get("last_read")) for r in reads] != [(2, 2), (2, 4)]:
+        fail(f"read_times: reads {[(r.get('count'), r.get('last_read')) for r in reads]}; "
+             f"want A read twice by read 2 and B twice by read 4")
+        return
+    seen, last_began = [], ""
+    for r, want in zip(reads, ([1, 2], [3, 4])):
+        times = r.get("times")
+        if not isinstance(times, list) or [x.get("read") for x in times] != want:
+            fail(f"read_times: {r['eac_crc']}'s times are {times!r}; want reads {want}")
+            return
+        for x in times:
+            if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", str(x.get("began"))):
+                fail(f"read_times: read {x['read']} began {x.get('began')!r}")
+            if not isinstance(x.get("us"), int) or x["us"] < 900_000:
+                fail(f"read_times: read {x['read']} took {x.get('us')!r} us, less "
+                     f"than the 0.9 s the shim slept in it")
+            seen.append(x)
+    for x in sorted(seen, key=lambda x: x["read"]):
+        if str(x.get("began")) < last_began:
+            fail(f"read_times: read {x['read']} began {x['began']}, before "
+                 f"the read ahead of it, {last_began}")
+        last_began = str(x.get("began"))
+    total = sum(x["us"] for x in seen if isinstance(x.get("us"), int))
+    if total > t.get("rip_time_us", 0):
+        fail(f"read_times: the four reads took {total} us together, more than "
+             f"the track's rip_time_us {t.get('rip_time_us')}")
+
+
 def sc_stop_track_file():
     """--stop-track-file ENDS ONE TRACK'S READS, AND THE RIP GOES ON.
 
@@ -12500,11 +12566,19 @@ def sc_every_read():
                     "block_crcs": [f"{zlib.crc32(pcm[i:i + b]) & 0xFFFFFFFF:08X}"
                                    for i in range(0, len(pcm), b)],
                     "file": path}
+            # /17's times, one per read that gave this checksum, the newest
+            # last_read (round 46 lap 1 S45; sc_read_times holds their values)
+            times = got_r.get("times")
+            got_r = {k: x for k, x in got_r.items() if k != "times"}
             if got_r != want:
                 diff = {k: (got_r.get(k), w) for k, w in want.items()
                         if got_r.get(k) != w}
                 fail(f"every_read: {tag}: read v{v} in the record differs from "
                      f"the source with flip v{v} in {diff} (got, want)")
+            if not isinstance(times, list) or len(times) != n or \
+                    max((x.get("read", 0) for x in times), default=0) != last:
+                fail(f"every_read: {tag}: read v{v}'s times are {times!r}; "
+                     f"want {n}, the newest read {last}")
             if keep:
                 f = Path(path)
                 data = f.read_bytes() if f.exists() else b""

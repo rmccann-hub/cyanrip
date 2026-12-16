@@ -226,6 +226,8 @@ static void free_track(cyanrip_ctx *ctx, cyanrip_track *t)
     }
     av_freep(&t->reads);
     t->nb_reads = 0;
+    av_freep(&t->read_times);
+    t->nb_read_times = 0;
     crip_error_pos_free(t);
     crip_failed_reads_free(t);
     crip_c2_reads_free(t);
@@ -3328,6 +3330,24 @@ repeat_ripping:;
         }
         pass_spool = NULL;
         last_filed = filed;
+        /* This read's own time, for the record's reads (round 46 lap 1 S45):
+         * a filed read keeps only its newest read's. Without memory for one,
+         * none is kept, and the record says so rather than leave reads out. */
+        if (t->nb_read_times >= 0) {
+            crip_read_time *rt = av_realloc_array(t->read_times,
+                                                  t->nb_read_times + 1,
+                                                  sizeof(*rt));
+            if (rt) {
+                t->read_times = rt;
+                rt[t->nb_read_times++] = (crip_read_time){
+                    .read = total_repeats + 1,
+                    .crc = checksum_ctx.eac_crc ^ UINT32_MAX,
+                    .us = pass_us, .began = pass_began };
+            } else {
+                av_freep(&t->read_times);
+                t->nb_read_times = -1;
+            }
+        }
         for (int i = 0; i <= PARANOIA_CB_FINISHED; i++)
             whole_paranoia[i] = paranoia_status[i] - start_paranoia[i];
 
