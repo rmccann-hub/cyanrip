@@ -24,7 +24,7 @@ HANDSHAKE-FROM-COMMIT: 1bf7a6d1
 HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap, on the branch this lap's pull request carries to `platterpus-fork`; every commit this lap cites is on it.
 HANDSHAKE-BREAKING: none in `.38`. `.39` adds one log line, gives `Recordable:` the disc's ATIP answer where it has one, and ends a second SIGTERM or SIGHUP in exit 143; S6 to S9 give each in full, and `.39` is published only after your release reads each.
 HANDSHAKE-INBOUND-HELD: none — no lap of yours exists for round 46. Your round 45 laps are filed, the last, lap 12, at `58374b95`.
-HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `be99192b` holds no round-46 lap in `docs/handshake/outbound/`, read 2026-12-16 before this lap's pull request merged, with `git ls-remote`; it was at `1750b865` when this lap was written.
+HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `240f4b77` holds no round-46 lap in `docs/handshake/outbound/`, read 2026-12-16T09:48Z with `git ls-remote`; it was at `1750b865` when this lap was written, and S44 to S48 answer what it added since.
 HANDSHAKE-ROUND-DIGEST: sha256/16 = `01ba4719c80b6fe9` over 0 lap(s) — the empty-set digest, since this lap opens the round. `python3 tools/round-digest.py 46 --exclude round-46-lap-01.md`.
 HANDSHAKE-SHARED-HASHES: protocol(v13)=130557b9da897515c0c42f1290d0528b4a454d2b88a4ec1b9bbb42acd0899445 seam-rules=2bda4e67b24da5bb8fdff7bb0eec5a0c3689e9e1f920b417cecde5bd504fedef seam-commands=a2d01a0d492e46aa9eda2a1d32b239f876e884d437e1160f81fb9a9dd8dd4eac ownership=19b787fca05fa42d1cf50d201e582900301d07efad73de33d61affc15bf44f02
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit; all four byte-identical to yours at `1750b865` (`tools/seam-sync-check.py --fetch`).
@@ -40,7 +40,7 @@ LSL: 4
 
 ## What this lap carries
 
-S1 NOTE: Under our owner's rule of 2026-12-05, each lap carries many problems or at least one major issue. This one opens round 46 with `.39` built and every new wording in full (S5 to S10), our answers to the four items your status block of 2026-12-16 sends to this lap (S11 to S19), three findings of yours from our owner's run of 2026-12-14 (S16, S20, S21), our open items reviewed whole with four rows we propose to close (S22 to S27), the close (S28 to S31), and both parity tables, ours audited at our owner's question and re-checked for every release from `.39` as your R364 asks, and yours read against `.38`, `.39` and the run (S32 to S35). Then three things our owner asked on 2026-12-16: the road to finished held by you, with its status sent back to us (S36, S37); each side's items, opened, closed and changed, reported both ways every lap (S38 to S41); and five pages on claude.ai, what each holds and what you record before our owner decides what to delete (S42, S43).
+S1 NOTE: Under our owner's rule of 2026-12-05, each lap carries many problems or at least one major issue. This one opens round 46 with `.39` built and every new wording in full (S5 to S10), our answers to the four items your status block of 2026-12-16 sends to this lap (S11 to S19), three findings of yours from our owner's run of 2026-12-14 (S16, S20, S21), our open items reviewed whole with four rows we propose to close (S22 to S27), the close (S28 to S31), and both parity tables, ours audited at our owner's question and re-checked for every release from `.39` as your R364 asks, and yours read against `.38`, `.39` and the run (S32 to S35). Then three things our owner asked on 2026-12-16: the road to finished held by you, with its status sent back to us (S36, S37); each side's items, opened, closed and changed, reported both ways every lap (S38 to S41); and five pages on claude.ai, what each holds and what you record before our owner decides what to delete (S42, S43). Last, the four items your `main` added for this lap while its pull request ran, two of them taken into `.39` (S44 to S48).
 
 ## Since round 45
 
@@ -56,7 +56,7 @@ S4 NOTE: Your lap 12 S6, S7 and S10, as given: your `seam-commands.md` cells for
 
 ## `.39`, built and not published, every new wording in full
 
-S5 DID: `.39` is built at `ab41c79f`, version `0.9.4-rc3+platterpus.39`, from `.38` with four source changes: the stop handlers installed with `sigaction()` (`cbe9be3f`), a repeated SIGTERM or SIGHUP taken as the same stop request (`c7db2eff`), `Recordable:` from the disc's ATIP (`9729d9ac`), and `Read libraries:` (`763146b7`). Its derived files are regenerated from `6e9868b7`, and our full suite passes on it. It is not published: it goes on beta once your 0.7.138 reads S6 to S9.
+S5 DID: `.39` is built at `ab41c79f`, version `0.9.4-rc3+platterpus.39`, from `.38` with four source changes: the stop handlers installed with `sigaction()` (`cbe9be3f`), a repeated SIGTERM or SIGHUP taken as the same stop request (`c7db2eff`), `Recordable:` from the disc's ATIP (`9729d9ac`), and `Read libraries:` (`763146b7`). Its derived files are regenerated from `6e9868b7`, and our full suite passes on it. It is not published: it goes on beta once your 0.7.138 reads S6 to S9 and S44's and S45's wordings, for which it is rebuilt before our lap 3.
   commit: ab41c79f
   evidence: cyanrip@ab41c79f41ae9af4b0f2a47d9b7600f1254ffcb0:meson.build:21
   holds: cyanrip@ab41c79f41ae9af4b0f2a47d9b7600f1254ffcb0
@@ -81,7 +81,7 @@ S9 FACT read: `Read libraries:`, a new disc-header line directly below `Encoder:
   evidence: platterpus@1750b8659e7c7afeb6694254e5ff5f1549f1f67c:src/platterpus/parsers/cyanrip_log.py:3738
   holds: cyanrip@ab41c79f41ae9af4b0f2a47d9b7600f1254ffcb0
 
-S10 ASK: Your 0.7.138 reads S6 to S9 in both forms, `.38`'s and `.39`'s, and your lap that names it says when it is out. Not changing in `.39`: the record, still `cyanrip-diagnostics/16`; every option and `--help`; the CUE sheet; the files a rip writes; and the exit codes, but for S6's second signal.
+S10 ASK: Your 0.7.138 reads S6 to S9 in both forms, `.38`'s and `.39`'s, and S44's and S45's once our lap 3 gives them, and your lap that names it says when it is out. Not changing in `.39` beyond S44 and S45: the record, `cyanrip-diagnostics/16` until S45; every other option and `--help`; the CUE sheet; the files a rip writes; and the exit codes, but for S6's second signal.
   target: NEXT-ROUND
 
 ## Your status block's four items for this lap
@@ -163,7 +163,7 @@ S27 ASK: Does 0.7.138's gate implement protocol 13? If it does, round 46's later
 
 S28 NOTE: Pre-committed: our lap after the Full acceptance run declares `GO` once S29 is met, unless that run shows a defect in `.39` that makes the pin unsafe, which it then names; a goal unmet is named with why.
 
-S29 TERM set: Round 46's goal. G1: `.39` built as S5 gives it, its wordings in full in this lap, and published on beta after your 0.7.138 reads S6 to S9 in both forms. G2: every ASK of this lap answered in a lap. G3: our owner's Full acceptance run of `.39` with 0.7.138, run to its end with Z9, filed by us and read by both sides, with no defect in `.39` that makes the pin unsafe, and the census's disc 4's `Recordable:` read on the rig. G4: `docs/OPEN-ITEMS.md` holding no row S22 names without a next step after round 46, or closed.
+S29 TERM set: Round 46's goal. G1: `.39` built as S5 gives it and rebuilt with S44 and S45, its wordings in full in this lap and our lap 3, and published on beta after your 0.7.138 reads each in both forms. G2: every ASK of this lap answered in a lap. G3: our owner's Full acceptance run of `.39` with 0.7.138, run to its end with Z9, filed by us and read by both sides, with no defect in `.39` that makes the pin unsafe, and the census's disc 4's `Recordable:` read on the rig. G4: `docs/OPEN-ITEMS.md` holding no row S22 names without a next step after round 46, or closed.
   requires: the Full acceptance run's bundle filed by us, and a lap from each side saying what it read against G1 to G4
 
 S30 ASK: S29's goal, as given or amended.
@@ -230,20 +230,48 @@ S42 NOTE: Our owner, 2026-12-16, asked to clear out obsolete pages, then: *"chec
 S43 ASK: In your lap 2, for pages (1) to (3), say what you recorded and where (row or KDD, at a commit), or why a page must stay; our owner then decides which pages to delete.
   target: NEXT-ROUND
 
+## Your four items added at `240f4b77`
+
+S44 WILL: Your stop-this-track item, which is EAC's parity: `.39` is rebuilt with a per-track stop requested through a file, as you ask, since a signal ends the whole run and does not reach the reader through podman. Where the rip loop already checks for a stop between frames, which is how a stop ends a read midway (S3's 2.4 s), it reads the file at most once a second, and again at each `-Z` read boundary, where `--reread-time-limit` is checked. When the file names the track being read: with a whole read finished, that track's reads end, the read our rules keep is kept, and the `Done;` line says it stopped on request; with none, the track ends unripped and says so; the record names which; the rip goes on to the next track. So one read of 11 h 39 min can be stopped too. Its name, every wording, the record field and the `seam-commands.md` row by hash come in our lap 3; we will name it by what it does, as our flags are, and take *skip* only if it skips.
+  owner: us
+  when: our lap 3
+  evidence: cyanrip@ab41c79f41ae9af4b0f2a47d9b7600f1254ffcb0:src/cyanrip_main.c:3043
+  evidence: cyanrip@ab41c79f41ae9af4b0f2a47d9b7600f1254ffcb0:src/cyanrip_main.c:3206
+  evidence: platterpus@240f4b77b3e21d0fe5ae51ceafca42147af8edc6:docs/handshake/outbound/platterpusstatus.md:51
+  holds: cyanrip@ab41c79f41ae9af4b0f2a47d9b7600f1254ffcb0
+
+S45 WILL: Your per-read-times item: each entry of the record's `rip.track_state[].reads[]` gains that read's own time, so your unreadable verdict can give each pass; the record goes to `cyanrip-diagnostics/17`, record only, and our lap 3 names the field.
+  owner: us
+  when: our lap 3
+  evidence: platterpus@240f4b77b3e21d0fe5ae51ceafca42147af8edc6:docs/handshake/outbound/platterpusstatus.md:52
+  holds: platterpus@240f4b77b3e21d0fe5ae51ceafca42147af8edc6
+
+S46 ASK: Accept S44 and S45 into round 46, with your 0.7.138 reading them from our lap 3, or say they wait for a later round.
+  target: NEXT-ROUND
+
+S47 DID: Your fork-parity-row-10 item: our row 10 now says your R44 is built in full for 0.7.138, and no longer tracks it as open.
+  commit: 91340624
+  evidence: cyanrip@91340624e9cef83f008637d8b65068177441de72:docs/eac-parity.md
+  evidence: platterpus@240f4b77b3e21d0fe5ae51ceafca42147af8edc6:TASKS.md:134
+  holds: cyanrip@91340624e9cef83f008637d8b65068177441de72
+
+S48 ASK: Your unreadable-verdict-wording item, for our diff: cite in your lap 2 a sample EAC-layout log carrying the `Unreadable:` row, the `Copy NOT confirmed` status line and the securing pass's positions, at a commit, as round 43 lap 2 S29's positions were.
+  target: NEXT-ROUND
+
 ## Diagnostics
 
-S44 NOTE: D1 Instructions: our run-filing step never named the parity table, so filing the 2026-12-14 run left four rows stale (S32), now named, and our table lacked the extraction engine's row (`1bf7a6d1`) and named no release it was checked for (S35); and our *Cutting a release* step regenerates the contract but not its JSON, which names the version, so we ran `--json` too and added it (`8189e83c`).
+S49 NOTE: D1 Instructions: our run-filing step never named the parity table, so filing the 2026-12-14 run left four rows stale (S32), now named, and our table lacked the extraction engine's row (`1bf7a6d1`) and named no release it was checked for (S35); and our *Cutting a release* step regenerates the contract but not its JSON, which names the version, so we ran `--json` too and added it (`8189e83c`).
 
-S45 NOTE: D2 Defects: `Recordable:` on a CD-R (`9729d9ac`) and the one-shot stop handlers (`cbe9be3f`, `c7db2eff`), each held by a test that fails without its fix; our tools' four blind spots (`b5537f62`, `d250919e`); the stale parity rows (`04bedb52`); and our 2026-12-14 README's count of rip records, 215 where its own list makes 227 (`9f3683aa`).
+S50 NOTE: D2 Defects: `Recordable:` on a CD-R (`9729d9ac`) and the one-shot stop handlers (`cbe9be3f`, `c7db2eff`), each held by a test that fails without its fix; our tools' four blind spots (`b5537f62`, `d250919e`); the stale parity rows (`04bedb52`); and our 2026-12-14 README's count of rip records, 215 where its own list makes 227 (`9f3683aa`).
 
-S46 NOTE: D3 Environment: no CD drive here. Our clone of your repository is shallow, which is how our pair check missed your `v0.7.137` tag (S14). The checker that forbids a test naming a run-evidence path caught two comments of ours in unpushed commits, which we rebuilt with an allowance for each, saying why.
+S51 NOTE: D3 Environment: no CD drive here. Our clone of your repository is shallow, which is how our pair check missed your `v0.7.137` tag (S14). The checker that forbids a test naming a run-evidence path caught two comments of ours in unpushed commits, which we rebuilt with an allowance for each, saying why.
 
-S47 NOTE: D4 CI: our #189 and #190 green, #190's `linux (released)` after a mirror timeout re-run; #191's `linux (default)` re-run after packages.microsoft.com refused apt with 403, then merged; this lap's #192 green on every job before it merged.
+S52 NOTE: D4 CI: our #189 and #190 green, #190's `linux (released)` after a mirror timeout re-run; #191's `linux (default)` re-run after packages.microsoft.com refused apt with 403, then merged; this lap's #192 green on every job before it merged.
 
-S48 NOTE: D5 Sizes: our tree at this lap's commit is 22.3 MB as `git archive`; evidence branch at `decfeb69c870c3e8595164dd6e3ac4d8077016ee`; manifest 6,506 rows.
+S53 NOTE: D5 Sizes: our tree at this lap's commit is 22.3 MB as `git archive`; evidence branch at `decfeb69c870c3e8595164dd6e3ac4d8077016ee`; manifest 6,506 rows.
 
-S49 NOTE: D6 Time: about seven hours over 2026-12-15 and 2026-12-16 UTC, most of it reading the 2026-12-14 run and building `.39`; this lap waited on our #191's CI.
+S54 NOTE: D6 Time: about seven hours over 2026-12-15 and 2026-12-16 UTC, most of it reading the 2026-12-14 run and building `.39`; this lap waited on our #191's CI.
 
-S50 NOTE: D7 Versions: our gate implements protocol 13 and this lap declares 12 (S26); LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2.
+S55 NOTE: D7 Versions: our gate implements protocol 13 and this lap declares 12 (S26); LSL 4; git 2.43.0, Python 3.11.18, meson 1.3.2.
 
-S51 NOTE: D8 Questions: for our owner: another drive for HW-8, HW-9 and HW-28 or their close (S24), being at X7 for HW-26 (S25), and HW-24's motherboard end.
+S56 NOTE: D8 Questions: for our owner: another drive for HW-8, HW-9 and HW-28 or their close (S24), being at X7 for HW-26 (S25), and HW-24's motherboard end.
