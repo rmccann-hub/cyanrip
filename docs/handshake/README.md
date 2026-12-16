@@ -605,8 +605,10 @@ signal lands, and is checked by line shape.
 
 ### Cutting a release
 
-Set the version in `meson.build` and write the `Changelog.md` entry, and commit
-that. Then, from that clean commit, regenerate every derived file that names
+Set the version in `meson.build`, write the `Changelog.md` entry, re-read
+`docs/eac-parity.md` for the new release and set its *Checked for release* line
+to the version (`tests/parity_rows.py` fails until it names it; Platterpus's
+R364 holds theirs the same way), and commit that. Then, from that clean commit, regenerate every derived file that names
 the version, and commit them as the candidate:
 
 ```sh

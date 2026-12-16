@@ -1,13 +1,20 @@
 # EAC parity: the fork's rows
 
-The owner's goal, 2026-10-25: *"my goal is to be better or at best equal, to
-eac, in all regards"*. The plan of record is the claude-code-skills session's
-*EAC parity: the plan of record*, written 2026-10-26 for both sessions. Its
-section 5 grades every regard, EAC against us. This file keeps the rows that
-are the fork's, and where each is tracked. Platterpus keeps its own in its
-`docs/eac-parity.md`.
+**Checked for release 0.9.4-rc3+platterpus.39.** Every release re-checks this
+table before it ships, and this line names the release: `tests/parity_rows.py`
+fails while it names any version but `meson.build`'s. Our owner's word to
+Platterpus, 2026-12-16, *"make sure parity data on both sides is updated as a
+rule on new releases"*, which their R364 asks of us from `.39`.
 
-**The yardstick is the plan's section 2, not a logchecker's score.** A track is
+The owner's goal, 2026-10-25: *"my goal is to be better or at best equal, to
+eac, in all regards"*. Every regard is graded, EAC against us, in Platterpus's
+`docs/eac-parity.md` Part F §F3 (`platterpus@be99192b586d0ea07f74c7dad983c025fa5955d3:docs/eac-parity.md:1620`), which holds
+what the claude-code-skills session's plan of record of 2026-10-26 graded in its
+section 5; that page retired once Part F held it. This file keeps the rows that
+are the fork's, and where each is tracked.
+
+**The yardstick is Part F §F1 (`platterpus@be99192b586d0ea07f74c7dad983c025fa5955d3:docs/eac-parity.md:1545`), not a
+logchecker's score.** A track is
 right when AccurateRip verifies its whole checksum at high confidence, or
 CTDB's strongest entry agrees. The worst outcome is a wrong track reported as
 fine.

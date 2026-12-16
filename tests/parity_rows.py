@@ -16,6 +16,13 @@ words ("HW-6 ... left OPEN-ITEMS"). An id is the shape OPEN-ITEMS gives its
 rows, letters, a hyphen and a number, taken from that file's own first
 column, never from a list here.
 
+THE TABLE IS RE-CHECKED FOR EVERY RELEASE: its *Checked for release* line
+must name `meson.build`'s version, so the commit that sets a new version
+fails here until someone has read the table for it and moved the line.
+Our owner's word to Platterpus, 2026-12-16, *"make sure parity data on both
+sides is updated as a rule on new releases"*; their R364 asks it of us from
+`.39`, and their own version-bump gate holds the same line in their file.
+
 Usage: parity_rows.py [root]   (default: the tree this file is in)
 """
 
@@ -67,10 +74,37 @@ def check(parity_text, items_text):
     return problems, rows, ids
 
 
+CHECKED = re.compile(r"^\*\*Checked for release (\S+)\.\*\*", re.M)
+VERSION = re.compile(r"^\s*version:\s*'([^']+)'", re.M)
+
+
+def checked_for(parity_text, meson_text):
+    """Problems with the table's *Checked for release* line against the
+    version meson.build sets."""
+    v = VERSION.findall(meson_text)
+    if len(v) != 1:
+        return [f"meson.build: {len(v)} version line(s), so the release cannot be read"]
+    c = CHECKED.findall(parity_text)
+    if len(c) != 1:
+        return [f"docs/eac-parity.md: {len(c)} 'Checked for release' line(s); "
+                f"it needs one, naming {v[0]}"]
+    if c[0] != v[0]:
+        return [f"docs/eac-parity.md is checked for release {c[0]}, and meson.build "
+                f"sets {v[0]}: re-read the table for {v[0]} and move the line"]
+    return []
+
+
 def main():
     parity = (ROOT / "docs/eac-parity.md").read_text(encoding="utf-8")
     items = (ROOT / "docs/OPEN-ITEMS.md").read_text(encoding="utf-8")
+    meson = (ROOT / "meson.build").read_text(encoding="utf-8")
     problems, rows, ids = check(parity, items)
+    problems += checked_for(parity, meson)
+    # It must fire on a version the line does not name.
+    v = VERSION.findall(meson)
+    planted = meson.replace(f"'{v[0]}'", f"'{v[0]}9'", 1) if len(v) == 1 else meson
+    if not checked_for(parity, planted):
+        problems.append("the release check did not fire on a version the line does not name")
     # The check must be able to fire: the same table against OPEN-ITEMS with
     # one cited row removed fails on exactly that row.
     some = re.search(r"\b([A-Z]{2,3}-\d+)\b", "\n".join(
@@ -88,7 +122,8 @@ def main():
         print("FAIL:", p)
     if problems:
         return 1
-    print(f"parity rows: {rows} row(s) read, {ids} open item(s) cited, each a row of OPEN-ITEMS")
+    print(f"parity rows: {rows} row(s) read, {ids} open item(s) cited, each a row of OPEN-ITEMS; "
+          f"checked for release {CHECKED.findall(parity)[0]}, meson.build's version")
     return 0
 
 
