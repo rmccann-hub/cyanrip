@@ -657,6 +657,13 @@ test('Burn means writing a disc', python,
 ## asked on 2026-12-16 whether every parity item of ours was done.
 test('Parity rows are tracked', python,
      args: [ files('parity_rows.py') ])
+
+## Each side's one list, read as a lap reports it: our OPEN-ITEMS rows opened,
+## closed and moved, and Platterpus's TASKS.md rows new, changed and gone,
+## between two commits. Our owner's word of 2026-12-16, that each side reports
+## its opens and closes to the other and reads the other's.
+test('Items delta', python,
+     args: [ files('items_delta.py') ])
 ## One name per thing (Platterpus's round 44 lap 8 S16, our round 45 lap 5 S15):
 ## no living document of ours uses a word docs/TERMS.md retires.
 test('Terms both projects use', python,
