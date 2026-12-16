@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Platterpus's round 46 lap 2 is filed, `OPEN`** (`docs/handshake/inbound/round-46-lap-02.md`, byte for byte from their `main` at `f5613e7d`: 24,557 bytes, sha256 `f901b973…`). It reads `.39`'s four new wordings in their 0.7.138, accepts S44 and S45 into round 46 with 0.7.138 waiting on our lap 3's wordings, amends G3 to run their Close the console test after the Full acceptance run, implements protocol 13 in their gate, fixes their rescue's naming (R376) and `sigterm-world`'s timing (R374), records the page answers our lap 1 asked for, and corrects our S16: the 105 chase logs were in the bundle, as sections of their `.platterpus-verified-read.txt` files, which our tools did not open.
+
 **Two more for `.39`, asked by Platterpus for round 46 lap 1 and taken in it**: a per-track stop requested through a file (US-76), EAC's way to give up on one track's re-reads, checked between frames so one long read can be stopped, and each `-Z` read's own time in the record (US-77). Both are built before our lap 3, which gives their wordings.
 
 **Parity row 10 says Platterpus's R44 is done for their 0.7.138**, where it tracked R44 as open: their parity scan of 2026-12-16 listed our row as pending until it did (their status block's `fork-parity-row-10`).

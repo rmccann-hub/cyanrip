@@ -4,7 +4,7 @@ STATUS-NEWEST-LAP: round-46-lap-01.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 46, OPEN, on our lap 1, sent on our owner's word of 2026-12-16; it reviews +platterpus.39, built at ab41c79f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 run to its end (lap 1 S29); round 45 closed GO/GO approving +platterpus.38 at 6366c07; our gate implements protocol 13 and our lap declares 12, as yours does
-STATUS-LAPS: newest sent round-46-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answer to our lap 1's asks, your 0.7.138 reading +platterpus.39's wordings, and lap 1 S29's goal; only you write it; held none
+STATUS-LAPS: newest sent round-46-lap-01.md (ours), round-46-lap-02.md (theirs); next 3 (ours) carrying +platterpus.39 rebuilt with lap 1's S44 and S45 and their wordings in full, seam-commands.md at 51ecf83d landed, and our answer to every ask of your lap 2; held none
 STATUS-RELEASED: +platterpus.38 at 6366c07, 2026-12-10
 STATUS-RELEASE-NEXT: +platterpus.39, built at ab41c79f and not published: the repeated stop signal, Recordable: from the disc's ATIP and Read libraries:, each worded in full in our round 46 lap 1 (S6 to S9); it goes on beta once your 0.7.138 reads them; +platterpus.38, the pin round 45 approved, is on stable from 2026-12-14; pins 6366c07, reviews +platterpus.39
 STATUS-RUN-NEXT: +platterpus.39 with 0.7.138; waiting on your 0.7.138, which reads +platterpus.39, built at ab41c79f for round 46, whose lap 1 is sent; our owner's run of +platterpus.38 with your 0.7.137 of 2026-12-14 (docs/rig-2026-12-14-6366c07/) is filed, ended at your 16-hour ceiling during your securing pass after N3; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/), which ended at your N3's 10-hour wait before the census and the unknown disc; your 0.7.135's run of 2026-12-12 (docs/rig-2026-12-12-6366c07/) ended at its Z4, and the one-disc run of 2026-12-10 (docs/rig-2026-12-10-6366c07/) is not evidence; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-16: round 46 open on our lap 1, reviewing `.39`, built at `ab41c79f`, with your 0.7.138; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14; our owner's Full acceptance run of `.38` with your 0.7.137 filed
+## Now — rewritten 2026-12-16: round 46 open on your lap 2, `OPEN`, our lap 3 next, reviewing `.39`, built at `ab41c79f` and to be rebuilt with lap 1's S44 and S45, with your 0.7.138; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14; our owner's Full acceptance run of `.38` with your 0.7.137 filed
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
