@@ -2,7 +2,7 @@
   "contract": 1,
   "generated_from": {
     "version": "0.9.4-rc3+platterpus.39",
-    "commit": "6e9868b"
+    "commit": "8e710b4"
   },
   "options": [
     {
@@ -245,6 +245,16 @@
       "default": null,
       "path": "other",
       "help": "Save each distinct -Z read, the kept one too, as WAV here"
+    },
+    {
+      "long": "--stop-track-file",
+      "short": null,
+      "takes_value": true,
+      "type": "string",
+      "range": null,
+      "default": null,
+      "path": "other",
+      "help": "Stop reading a track once this file holds its number"
     },
     {
       "long": "--encoder-option",
