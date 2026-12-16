@@ -316,7 +316,8 @@ of the current round, by committer date in UTC.
   kept its footer, and HW-22, HW-27, HW-29 and HW-30 are measured and closed.
   It ended at your 16-hour ceiling during your securing pass after N3. It
   finds `Recordable:` wrong on a CD-R (our US-74), and six things for your
-  0.7.138 (PP-19); what our tools left to be found by hand is US-75.
+  0.7.138 (PP-19). What our tools left to be found by hand, US-75, both
+  `tools/ingest-bundle.py` and `tools/read-run.py` now say, with tests.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at

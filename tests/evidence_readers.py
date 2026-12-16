@@ -80,8 +80,10 @@ ALLOWED = {
                               "and file's --as help naming both again"),
     "tools/ingest-bundle.py": (3, "help text and the refusal naming where a "
                                   "run is filed after the move"),
-    "tools/read-run.py": (4, "examples, and the earlier runs it compares, "
-                             "read through an overlay of tools/evidence.py"),
+    "tools/read-run.py": (5, "examples, the earlier runs it compares, "
+                             "read through an overlay of tools/evidence.py, "
+                             "and a docstring naming the run whose reading "
+                             "by hand it now does (US-75)"),
 }
 # SETTLED rows that re-check a fact against run evidence. tools/check-settled.py
 # runs each through tools/evidence.py, so a moved file is read from the
