@@ -2,7 +2,7 @@
   "contract": 1,
   "generated_from": {
     "version": "0.9.4-rc3+platterpus.39",
-    "commit": "8e710b4"
+    "commit": "05f960a"
   },
   "options": [
     {
@@ -253,7 +253,7 @@
       "type": "string",
       "range": null,
       "default": null,
-      "path": "other",
+      "path": "rip",
       "help": "Stop reading a track once this file holds its number"
     },
     {
