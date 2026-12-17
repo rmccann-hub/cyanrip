@@ -97,11 +97,14 @@ VERSION_FIELD = {"ownership": "OWNERSHIP-VERSION", "seam-rules": "SEAM-RULES-VER
 VERSION_HEADERS_FROM_ROUND = 41
 
 
-# AND THEIR VALUES, from round 46 lap 3. v13 governs from round 46 and names
-# seam-rules.md v11 and OWNERSHIP.md v5 (PROTOCOL.md §21), the versions both
-# trees hold; our round 46 lap 1 declared 10 and 4, as every lap of both sides
-# had since v13 landed on 2026-12-09, and this checked only that each line was
-# there. A check of the line and not the number passed a wrong number.
+# AND THEIR VALUES, from round 46 lap 3. Before it this checked only that each
+# line was there, and a check of the line and not the number passes a wrong
+# number. Our round 46 lap 3 S13 said both sides had declared wrong numbers
+# since the round opened. They had not: our lap 1 and Platterpus's lap 2
+# declared protocol 12, as v13 §21's "Declaring 13" requires until both gates
+# implement 13, and the versions v12 names, 10 and 4. Our lap 3 read §21's "v13
+# governs from round 46" as binding laps that could not yet declare 13 (our
+# round 46 lap 7 S4).
 #
 # THE NUMBER IS THE ONE THE LAP'S DECLARED PROTOCOL NAMES, not its file's own.
 # This first compared the file's own, and Platterpus's round 46 lap 4 S13 and
