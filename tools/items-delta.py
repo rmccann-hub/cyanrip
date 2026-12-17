@@ -21,14 +21,31 @@ so nothing is checked out and a shallow clone works if it holds both.
 
 import argparse
 import collections
+import json
 import re
 import subprocess
 import sys
 
 OURS = re.compile(r"^\| ([A-Z]{2,3}-\d+) \| (.*?) \|")
-THEIRS = re.compile(r"^\| (R\d+) \| (.*?) \|")
-MARK = re.compile(r"^\[(x|~| )\]\s*")
-STATE = {"x": "done", "~": "in part", " ": "open"}
+THEIRS = re.compile(r"^\| (R\d{1,5}) \| (.*)$")
+MARK = re.compile(r"^\[(x|~| |\?)\]\s*")
+
+# A ROW OF THEIRS IS READ BY THEIR RULE, not one of ours. Their list is theirs
+# to classify, and their roadmap generator says how (`row_state`, in
+# platterpus@028fa014:scripts/roadmapgen/records.py:96-110): the first
+# checkbox within 400 characters of the row's text, `[x]` done wherever it
+# stands, `[~]` in part, `[ ]` and `[?]` open, and a row whose status opens
+# with a note in prose before its first checkbox, or has none, triaged. This
+# read only a marker at the head of the cell and counted 34 rows as "status in
+# its text" that their generator reads as 15 triaged, 2 done, 5 in part and 12
+# open, and our round 46 lap 5 S15 reported those counts (our lap 7 S12).
+# Where their file carries the generated counts, the report compares, so a
+# rule that drifts from theirs says so instead of being quoted.
+THEIR_MARK = re.compile(r"\[( |~|x|\?)\]")
+THEIR_WINDOW = 400
+GENERATED = re.compile(r'"r_table":\s*(\{[^{}]*\})')
+THEIR_CLASSES = (("done", "done"), ("in part", "in_part"), ("open", "open"),
+                 ("triaged", "triaged"))
 
 
 def show(repo, commit, path):
@@ -65,6 +82,19 @@ def ours_rows(text):
     return rows
 
 
+def their_state(text):
+    """A row's state as their generator reads it, from the row's text after
+    its id: see THEIR_MARK above."""
+    head = text[:THEIR_WINDOW]
+    m = THEIR_MARK.search(head)
+    if m and m.group(1) == "x":
+        return "done"
+    before = head if m is None else head[:m.start()]
+    if m is None or before.strip(" *"):
+        return "triaged"
+    return "in part" if m.group(1) == "~" else "open"
+
+
 def theirs_rows(text):
     """id -> (state, title), the first row of each id winning: their table
     keeps one row per id, and a later repeat is an older copy."""
@@ -73,11 +103,23 @@ def theirs_rows(text):
         m = THEIRS.match(line)
         if not m or m.group(1) in rows:
             continue
-        cell = m.group(2).strip()
+        cell = m.group(2).split(" |")[0].strip()
         mk = MARK.match(cell)
-        state = STATE[mk.group(1)] if mk else "no marker, status in its text"
-        rows[m.group(1)] = (state, title(cell[mk.end():] if mk else cell))
+        rows[m.group(1)] = (their_state(m.group(2)),
+                            title(cell[mk.end():] if mk else cell))
     return rows
+
+
+def generated_counts(text):
+    """Their generator's own counts of the R table, or None where the file
+    carries none."""
+    m = GENERATED.search(text)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(1))
+    except ValueError:
+        return None
 
 
 def report_ours(repo, base, head):
@@ -101,7 +143,8 @@ def report_ours(repo, base, head):
 
 def report_theirs(repo, base, head):
     a = theirs_rows(show(repo, base, "TASKS.md"))
-    b = theirs_rows(show(repo, head, "TASKS.md"))
+    head_text = show(repo, head, "TASKS.md")
+    b = theirs_rows(head_text)
     if not b:
         sys.exit("items-delta: no row read from TASKS.md at " + head)
     out = [f"THEIRS -- TASKS.md, {base} to {head}"]
@@ -113,9 +156,21 @@ def report_theirs(repo, base, head):
     for rid in sorted(set(a) - set(b), key=key):
         out.append(f"  gone:    {rid} [{a[rid][0]}]: {a[rid][1]}")
     by = collections.Counter(s for s, _ in b.values())
-    out.append(f"  rows now: {len(b)} -- " + ", ".join(f"{n} {s}" for s, n in sorted(by.items())))
+    out.append(f"  rows now: {len(b)} -- " + ", ".join(
+        f"{by[state]} {state}" for state, _ in THEIR_CLASSES))
     out.append(f"  {len(set(b) - set(a))} new, {len(changed)} changed, {len(set(a) - set(b))} gone")
-    return out
+    gen = generated_counts(head_text)
+    if gen is None:
+        out.append("  their generated r_table: none in TASKS.md at " + head +
+                   ", so these counts are this reader's alone")
+        return out, True
+    mine = {"rows": len(b), **{key: by[state] for state, key in THEIR_CLASSES}}
+    off = [f"{k} {mine[k]} here, {gen.get(k)} theirs" for k in mine if gen.get(k) != mine[k]]
+    if off:
+        out.append("  DISAGREES with their generated r_table: " + "; ".join(off))
+        return out, False
+    out.append("  agrees with their generated r_table")
+    return out, True
 
 
 def key(rid):
@@ -135,10 +190,12 @@ def main():
     t.add_argument("base")
     t.add_argument("head")
     a = ap.parse_args()
-    lines = (report_ours(a.repo, a.base, a.head) if a.side == "ours"
-             else report_theirs(a.peer, a.base, a.head))
+    if a.side == "ours":
+        lines, agreed = report_ours(a.repo, a.base, a.head), True
+    else:
+        lines, agreed = report_theirs(a.peer, a.base, a.head)
     print("\n".join(lines))
-    return 0
+    return 0 if agreed else 1
 
 
 if __name__ == "__main__":

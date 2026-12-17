@@ -648,5 +648,39 @@ for label, text, want in (
     else:
         print(f"ok   version values {label}: {'flagged ' + str(got) if got else 'pass'}")
 
+# Every lap we hold, both sides', that declares a protocol naming versions is
+# held to the versions that protocol names, as Platterpus's test holds theirs
+# (their round 46 lap 6 S7). Two records fail it and stay as filed: each
+# declared protocol 10, which names seam-rules.md v9, with SEAM-RULES-VERSION:
+# 10, following the round seam-rules.md's history binds v10 from, not the
+# protocol it declared (our round 46 lap 7 S5). A lap that newly fails, or a
+# record that no longer does, fails here.
+RECORDS_THAT_FAIL = {"round-44-lap-01.md", "inbound/round-44-lap-02.md"}
+failing, named_laps = set(), 0
+for path in sorted(hs.glob("round-*-lap-*.md")) + sorted((hs / "inbound").glob("round-*-lap-*.md")):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    proto = re.search(r"^HANDSHAKE-PROTOCOL:\s*(\d+)", text, re.M)
+    named = _sc.protocol_versions(proto.group(1)) if proto else {}
+    if not named:
+        continue
+    named_laps += 1
+    if _sc.wrong_version_values(text, named):
+        failing.add(path.relative_to(hs).as_posix())
+# 39 laps declared a protocol naming versions on 2026-12-17, and that number
+# only grows; fewer means the sweep read less than it should.
+if named_laps < 39:
+    print(f"FAIL: only {named_laps} lap(s) declare a protocol naming versions; "
+          f"39 did on 2026-12-17")
+    fails += 1
+for name in sorted(failing - RECORDS_THAT_FAIL):
+    print(f"FAIL: {name} declares versions its protocol does not name")
+    fails += 1
+for name in sorted(RECORDS_THAT_FAIL - failing):
+    print(f"FAIL: {name}, a record that fails the version rule, no longer does")
+    fails += 1
+if failing == RECORDS_THAT_FAIL and named_laps >= 39:
+    print(f"ok   {named_laps} lap(s) declaring a protocol that names versions "
+          f"hold to them, but the {len(RECORDS_THAT_FAIL)} records")
+
 print(f"{len(laps)} lap(s) checked, {fails} malformed")
 sys.exit(1 if fails else 0)

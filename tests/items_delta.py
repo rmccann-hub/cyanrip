@@ -67,19 +67,36 @@ with tempfile.TemporaryDirectory() as d:
     theirs = pathlib.Path(d) / "theirs"
     theirs.mkdir()
     git(theirs, "init", "-q")
+    # Their rule for a row's state (scripts/roadmapgen/records.py's row_state):
+    # the first checkbox within 400 characters, [x] done wherever it stands,
+    # [?] open, and a note in prose before the first checkbox triaged.
+    rows = ("| R2 | [~] **Stays in part** x |\n| R3 | **Decided 2026-12-09:** **A prose row** x |\n"
+            "| R5 | **Built 2026-12-01:** [x] **A tick after a note** x |\n"
+            "| R6 | [?] **Blocked** x |\n| R7 | **Audit 2026-12-02:** [~] **A note first** x |\n")
     a = commit(theirs, "TASKS.md",
-               "| Id | Task |\n|---|---|\n| R1 | [ ] **Will close** x |\n"
-               "| R2 | [~] **Stays in part** x |\n| R3 | **Decided 2026-12-09:** **A prose row** x |\n")
+               "| Id | Task |\n|---|---|\n| R1 | [ ] **Will close** x |\n" + rows)
     b = commit(theirs, "TASKS.md",
-               "| Id | Task |\n|---|---|\n| R1 | [x] **Done 2026-12-16:** **Will close** x |\n"
-               "| R2 | [~] **Stays in part** x |\n| R3 | **Decided 2026-12-09:** **A prose row** x |\n"
+               "| Id | Task |\n|---|---|\n| R1 | [x] **Done 2026-12-16:** **Will close** x |\n" + rows +
                "| R4 | [ ] **Brand new** x |\n| R1 | [ ] **An older copy** x |\n")
     rc, out = run("theirs", str(theirs), a, b)
     check(rc == 0 and "new:     R4 [open]: Brand new" in out, f"a new row and its state: {out}")
     check("changed: R1 open -> done: Will close" in out,
           "a closed row is changed, named by its undated bold phrase, and its older copy is ignored")
-    check("R2" not in out and "R3" not in out, "rows that did not change are not printed")
-    check("1 no marker, status in its text" in out, "a row with no marker is counted as such")
+    check(all(f"R{n}" not in out for n in (2, 3, 5, 6, 7)), "rows that did not change are not printed")
+    check("rows now: 7 -- 2 done, 1 in part, 2 open, 2 triaged" in out,
+          "a tick after a note is done, [?] is open, and a note before a checkbox, or no checkbox, is triaged")
+    check("their generated r_table: none in TASKS.md at " + b in out,
+          "a file with no generated counts says the counts are this reader's alone")
+
+    show_text = (git(theirs, "show", f"{b}:TASKS.md") + "\n"
+                 '  "r_table": {"rows": 7, "done": 2, "in_part": 1, "open": 2, "triaged": 2, "missing": 0},\n')
+    good = commit(theirs, "TASKS.md", show_text)
+    rc, out = run("theirs", str(theirs), b, good)
+    check(rc == 0 and "agrees with their generated r_table" in out, f"counts that match theirs agree: {out}")
+    bad = commit(theirs, "TASKS.md", show_text.replace('"open": 2, "triaged": 2', '"open": 1, "triaged": 3'))
+    rc, out = run("theirs", str(theirs), b, bad)
+    check(rc == 1 and "DISAGREES with their generated r_table: open 2 here, 1 theirs; triaged 2 here, 3 theirs" in out,
+          f"counts that differ from theirs are named, and the exit says so: {out}")
 
     rc, out = run("ours", "nosuchcommit", "HEAD", "--repo", str(ours))
     check(rc != 0 and "cannot read docs/OPEN-ITEMS.md at nosuchcommit" in out,
