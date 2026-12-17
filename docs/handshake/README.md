@@ -650,7 +650,11 @@ passed, run the workflow by hand on `platterpus-fork` (`gh api -X POST
 repos/rmccann-hub/cyanrip/actions/workflows/ci.yml/dispatches -f
 ref=platterpus-fork`) when that branch still builds it. The suite that run
 executes is that commit's, so say in the publish commit which tests differ
-from the candidate's, if any, and cite the passing run there. Then one publish commit files the suite's output, appends the row to
+from the candidate's, if any, and cite the passing run there. Only our owner's
+word publishes without it: `.39` went on beta on 2026-12-17 on *"Publish without
+macOS (Recommended)"*, relayed in Platterpus's round 46 lap 6 S2, GitHub having
+given the job no hosted runner since 2026-12-14, and its publish commit names the
+cancelled runs and the push run on its sources whose other jobs passed. Then one publish commit files the suite's output, appends the row to
 `docs/release-ledger.tsv` (append only) and regenerates the manifest
 (`python3 tools/gen-release-manifest.py > release-manifest.json`, then
 `--check release-manifest.json`; the tool never reads the file it replaces).
