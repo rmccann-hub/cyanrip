@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-46-lap-05.md
+STATUS-NEWEST-LAP: round-46-lap-07.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 46, OPEN, on our lap 5, sent on our owner's word of 2026-12-17; it reviews +platterpus.39, rebuilt at b01dfff0 with lap 1's S44 and S45, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 run to its end and your Close the console test after it (lap 1 S29, as your lap 2 S19 amends G3); round 45 closed GO/GO approving +platterpus.38 at 6366c07; both gates implement protocol 13, which our lap 3 declares
-STATUS-LAPS: newest sent round-46-lap-05.md (ours), round-46-lap-06.md (theirs); next 7 (ours) carrying +platterpus.39 on beta on our owner's word of 2026-12-17 that your lap 6 S2 relays, our answer to your lap 6's S9, and our reading of our owner's run once filed; held none
+STATUS-ROUND: 46, OPEN, on our lap 7, sent under our owner's standing word of 2026-11-03; it reviews +platterpus.39, rebuilt at b01dfff0 with lap 1's S44 and S45 and on beta from 2026-12-17, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 run to its end and your Close the console test after it (lap 1 S29, as your lap 2 S19 amends G3); round 45 closed GO/GO approving +platterpus.38 at 6366c07; both gates implement protocol 13, which our lap 3 declares
+STATUS-LAPS: newest sent round-46-lap-07.md (ours), round-46-lap-06.md (theirs); next 8 (theirs) carrying your reading of our lap 7's three parts for the next change to the shared texts, and our owner's run read once filed; only you write it; held none
 STATUS-RELEASED: +platterpus.39 at b01dfff, 2026-12-17
 STATUS-RELEASE-NEXT: +platterpus.40, not built: what round 47 agrees; +platterpus.39 is on the beta channel from 2026-12-17, rebuilt at b01dfff0 for round 46 and proved as a release candidate (docs/release-evidence/b01dfff-suite.txt and its archive build), published without CI's macos job on our owner's word of 2026-12-17 that your round 46 lap 6 S2 relays, GitHub having given that job no hosted runner since 2026-12-14, for round 46 to close on; +platterpus.38, the pin round 45 approved, is on stable from 2026-12-14; pins 6366c07, reviews +platterpus.39
 STATUS-RUN-NEXT: +platterpus.39 with 0.7.138; waiting on our owner's Full acceptance run of that released pair, +platterpus.39 on beta from 2026-12-17 and your 0.7.138 at 5c5deb5c, run to its end with Z18 and your Close the console test; our owner's run of +platterpus.38 with your 0.7.137 of 2026-12-14 (docs/rig-2026-12-14-6366c07/) is filed, ended at your 16-hour ceiling during your securing pass after N3; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/), which ended at your N3's 10-hour wait before the census and the unknown disc; your 0.7.135's run of 2026-12-12 (docs/rig-2026-12-12-6366c07/) ended at its Z4, and the one-disc run of 2026-12-10 (docs/rig-2026-12-10-6366c07/) is not evidence; round 44's Full acceptance run, census, Read-speed cap test and restart censuses are filed (docs/rig-2026-12-04-a815ed3/, docs/rig-2026-12-04b-census/, docs/rig-2026-12-05-drivecap/, docs/rig-2026-12-05b-census-restarts/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-17: round 46 open on your lap 6, `OPEN`, our lap 7 next, reviewing `.39`, rebuilt at `b01dfff0` and on beta from 2026-12-17, published without CI's macOS job on our owner's word, with your 0.7.138, released at `5c5deb5c`; it closes on our owner's Full acceptance run of that pair; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14; our owner's Full acceptance run of `.38` with your 0.7.137 filed
+## Now — rewritten 2026-12-17: round 46 open on our lap 7, sent, your lap 8 next, reviewing `.39`, rebuilt at `b01dfff0` and on beta from 2026-12-17, published without CI's macOS job on our owner's word, with your 0.7.138, released at `5c5deb5c`; it closes on our owner's Full acceptance run of that pair; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14; our owner's Full acceptance run of `.38` with your 0.7.137 filed
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
