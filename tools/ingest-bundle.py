@@ -458,6 +458,74 @@ def peer_is_shallow(peer):
     return r.returncode == 0 and r.stdout.strip() == "true"
 
 
+def probe_and_pins(members):
+    """The builds the version probe printed, and the builds the run's own
+    `install-ripper (fork-pin)` steps installed: (set, set) of 7-hex shas."""
+    probe, pins = set(), set()
+    for name, data in members.items():
+        base = os.path.basename(name)
+        if base in ("rig-check-ripper-version.txt", "ripper-version.txt"):
+            first = data[:400].decode("utf-8", errors="replace")
+            m = BANNER.search(first.splitlines()[0] if first else "")
+            if m:
+                probe.add(m.group(2)[:7])
+        elif base in ("script-report.json", "report.json"):
+            try:
+                steps = json.loads(data).get("steps") or []
+            except Exception:
+                continue
+            for st in steps:
+                if not isinstance(st, dict):
+                    continue
+                if str(st.get("source", "")).startswith("install-ripper (fork-pin)"):
+                    m = re.search(r"-> ([0-9a-f]{7,40})", str(st.get("detail", "")))
+                    if m:
+                        pins.add(m.group(1)[:7])
+    return probe, pins
+
+
+def judge_ours(sha, version, started, ended, root, out):
+    """Whether one build was the newest release at the run's start, and
+    whether a newer one came out before its end: lines appended to out."""
+    pubs = publications(root)
+    if pubs is None:
+        out.append(f"  cyanrip: ran {version} at {sha}; unknown whether "
+                   f"newest (no git history of {LEDGER} to read)")
+    else:
+        before = [p for p in pubs if p[3] is not None and p[3] <= started]
+        mine = [p for p in pubs if p[2][:7] == sha]
+        newest = max(before, key=lambda p: p[0]) if before else None
+        if newest and newest[2][:7] == sha:
+            out.append(f"  cyanrip: NEWEST -- ran {version} at {sha}, "
+                       f"release_seq {newest[0]}, the newest in {LEDGER} at "
+                       f"the run's start (its row added by {newest[4]} at "
+                       f"{newest[3].isoformat()}, a commit date, not a push)")
+        elif mine and mine[0][3] is not None and mine[0][3] > started:
+            out.append(f"  cyanrip: NOT YET PUBLISHED -- ran {version} at "
+                       f"{sha}, whose ledger row was added by {mine[0][4]} "
+                       f"at {mine[0][3].isoformat()}, after the run began")
+        elif mine:
+            out.append(f"  cyanrip: STALE -- ran {version} at {sha}, "
+                       f"release_seq {mine[0][0]}; {newest[1]} at "
+                       f"{newest[2]}, release_seq {newest[0]}, was published "
+                       f"by {newest[4]} at {newest[3].isoformat()}, before "
+                       f"the run began. Not evidence under D3")
+        else:
+            out.append(f"  cyanrip: NOT A RELEASE -- ran {version} at {sha}, "
+                       f"which no row of {LEDGER} names (a test pin, or an "
+                       f"unreleased build)")
+        # D3's own case: 2026-09-28 14:42 ran .17, newest at its start,
+        # and .18 was published at 17:32 while it ran.
+        base_seq = mine[0][0] if mine else None
+        during = [p for p in pubs if p[3] is not None and ended is not None
+                  and started < p[3] <= ended
+                  and (base_seq is None or p[0] > base_seq)]
+        for p in during:
+            out.append(f"  cyanrip: SUPERSEDED DURING THE RUN -- {p[1]} at "
+                       f"{p[2]}, release_seq {p[0]}, was published by {p[4]} "
+                       f"at {p[3].isoformat()}, before the run ended")
+
+
 def report_pair(members, peer=None, root=ROOT):
     """D3: was the bundle's pair the newest when its run began? Lines to print."""
     started, ended, builds, app, start_from = read_pair(members)
@@ -473,52 +541,33 @@ def report_pair(members, peer=None, root=ROOT):
                        f"start plus the sum of the report's step times)")
 
     # ---- ours ----
+    probe, pins = probe_and_pins(members)
+    under_test = None
+    if len(builds) > 1 and len(probe) == 1 and probe <= set(builds) \
+            and set(builds) - probe <= pins:
+        # A build-comparison run installs the approved pin for its A/B rips
+        # and puts the build under test back, so two builds is its design:
+        # 2026-12-18 ran .39 with .38 installed for six rips and was read as
+        # "not one pair". The version probe names the build the run began
+        # with; every other build is one the run's own install-ripper
+        # (fork-pin) step installed, so the probe's build is the one judged.
+        under_test = next(iter(probe))
+        others = ", ".join(f"{builds[o][0]} {o}" for o in sorted(set(builds) - probe))
+        out.append(f"  cyanrip: the bundle ran {len(builds)} builds: "
+                   f"{builds[under_test][0]} {under_test}, which its version "
+                   f"probe names, and {others}, which its own install-ripper "
+                   f"(fork-pin) steps installed for their A/B rips; the first "
+                   f"is judged")
     if not builds:
         out.append("  cyanrip: unknown (no banner in the version probe, the "
                    "transcript or any log), so it cannot be shown newest")
-    elif len(builds) > 1:
+    elif len(builds) > 1 and under_test is None:
         names = ", ".join(f"{v} {sha}" for sha, (v, _) in sorted(builds.items()))
         out.append(f"  cyanrip: the bundle ran {len(builds)} builds ({names}); a "
                    f"run on more than one ripper is not one pair")
     elif started is not None:
-        sha, (version, seen_in) = next(iter(builds.items()))
-        pubs = publications(root)
-        if pubs is None:
-            out.append(f"  cyanrip: ran {version} at {sha}; unknown whether "
-                       f"newest (no git history of {LEDGER} to read)")
-        else:
-            before = [p for p in pubs if p[3] is not None and p[3] <= started]
-            mine = [p for p in pubs if p[2][:7] == sha]
-            newest = max(before, key=lambda p: p[0]) if before else None
-            if newest and newest[2][:7] == sha:
-                out.append(f"  cyanrip: NEWEST -- ran {version} at {sha}, "
-                           f"release_seq {newest[0]}, the newest in {LEDGER} at "
-                           f"the run's start (its row added by {newest[4]} at "
-                           f"{newest[3].isoformat()}, a commit date, not a push)")
-            elif mine and mine[0][3] is not None and mine[0][3] > started:
-                out.append(f"  cyanrip: NOT YET PUBLISHED -- ran {version} at "
-                           f"{sha}, whose ledger row was added by {mine[0][4]} "
-                           f"at {mine[0][3].isoformat()}, after the run began")
-            elif mine:
-                out.append(f"  cyanrip: STALE -- ran {version} at {sha}, "
-                           f"release_seq {mine[0][0]}; {newest[1]} at "
-                           f"{newest[2]}, release_seq {newest[0]}, was published "
-                           f"by {newest[4]} at {newest[3].isoformat()}, before "
-                           f"the run began. Not evidence under D3")
-            else:
-                out.append(f"  cyanrip: NOT A RELEASE -- ran {version} at {sha}, "
-                           f"which no row of {LEDGER} names (a test pin, or an "
-                           f"unreleased build)")
-            # D3's own case: 2026-09-28 14:42 ran .17, newest at its start,
-            # and .18 was published at 17:32 while it ran.
-            base_seq = mine[0][0] if mine else None
-            during = [p for p in pubs if p[3] is not None and ended is not None
-                      and started < p[3] <= ended
-                      and (base_seq is None or p[0] > base_seq)]
-            for p in during:
-                out.append(f"  cyanrip: SUPERSEDED DURING THE RUN -- {p[1]} at "
-                           f"{p[2]}, release_seq {p[0]}, was published by {p[4]} "
-                           f"at {p[3].isoformat()}, before the run ended")
+        sha = under_test or next(iter(builds))
+        judge_ours(sha, builds[sha][0], started, ended, root, out)
 
     # ---- theirs ----
     if app is None:

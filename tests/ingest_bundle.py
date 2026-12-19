@@ -431,6 +431,39 @@ def test_an_unestablished_pair_is_never_newest():
     check("the bundle ran 2 builds" in out, f"two rippers are not one pair: {out[-600:]}")
 
 
+
+def test_an_ab_pin_the_run_installed_is_not_a_second_pair():
+    """A build-comparison run installs the approved pin for its A/B rips and
+    puts the build under test back. 2026-12-18 ran .39 with .38 installed for
+    six rips, and the pair check said "a run on more than one ripper is not
+    one pair". The version probe names the build the run began with; a build
+    the run's own install-ripper (fork-pin) step installed is its A/B pin."""
+    if not (ROOT / ".git").exists():
+        print("UNPROBED: not a git checkout, so the ledger has no history")
+        return
+    def bundle(pin_installed):
+        steps = [{"elapsed_s": 1.0, "source": "install-ripper (fork-pin)",
+                  "detail": "install-ripper (fork-pin) -> 51cc789 | Platterpus"}] \
+            if pin_installed else [{"elapsed_s": 1.0, "source": "log x", "detail": "x"}]
+        return make({
+            "session/script-report.json": json.dumps(
+                {"ok": True, "app_version": "0.6.65", "steps": steps,
+                 "started_at": "2026-09-30T03:07:05+00:00"}).encode(),
+            "session/rig-check-ripper-version.txt": BANNER19,
+            "rips/a.log": BANNER19 + b"Rip completed:  yes (14 of 14 tracks)\n",
+            "rips/b.log": BANNER18 + b"Rip completed:  yes (1 of 14 tracks)\n"})
+    rc, out = run(bundle(True), "--verdict-only")
+    lines = "\n".join(pair_lines(out))
+    check("which its own install-ripper (fork-pin) steps installed for their A/B "
+          "rips; the first is judged" in lines
+          and "cyanrip: NEWEST -- ran 0.9.4-rc2+platterpus.19 at 174a134" in lines,
+          f"the build the probe names is judged, the pin named as the run's: {lines}")
+    rc, out = run(bundle(False), "--verdict-only")
+    lines = "\n".join(pair_lines(out))
+    check("a run on more than one ripper is not one pair" in lines
+          and "NEWEST" not in lines,
+          f"a second build the run did not install itself is still two rippers: {lines}")
+
 def test_the_app_is_judged_against_their_tags():
     peer = peer_repo()
     rc, out = run(pair_bundle("2026-09-30T03:07:05+00:00", BANNER19, "0.6.65"),

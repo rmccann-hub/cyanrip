@@ -488,6 +488,7 @@ Otherwise, after the pull request that published it held has merged:
 ### Filing and reading a run
 
 ```sh
+git -C <clone> fetch -q --tags origin   # their releases are tags; a shallow clone lacks new ones
 python3 tools/ingest-bundle.py --verdict-only --peer <clone> <archive>
 python3 tools/ingest-bundle.py --into <staging> --peer <clone> \
         --cyanrip build/src/cyanrip --names <names file> <archive>
