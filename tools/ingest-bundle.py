@@ -593,7 +593,7 @@ def report_endings(members):
     The bundle cannot tell those apart, and this says so rather than choose.
     """
     out, unfinished = [], 0
-    logs = []
+    logs, versions = [], []
     for name, data in sorted(members.items()):
         # US-75: a log is cyanrip's by its banner, read below; the ending only
         # narrows which files are opened. Platterpus files a securing pass's
@@ -605,8 +605,18 @@ def report_endings(members):
         if not name.endswith((".log", ".txt")):
             continue
         text = data.decode("utf-8", errors="replace")
+        # A banner and nothing after it is `cyanrip --version`'s output, which
+        # a rig check keeps as `ripper-version.txt`: on 2026-12-18 it was the
+        # one NO FOOTER, a false alarm read as a log cut short. It is named,
+        # not counted: a log stops after its banner only if cyanrip died there.
+        if not name.endswith(".log") and BANNER.fullmatch(text.strip()):
+            versions.append(name)
+            continue
         for k, n, log in cyanrip_logs.logs(text):
             logs.append((f"{name} (section {k} of {n})" if n else name, log))
+    for name in versions:
+        out.append(f"  version:   {name} -- the banner alone, cyanrip --version's "
+                   f"output, not a log")
     if not logs:
         return ["  no cyanrip log in the bundle (none opens with a banner)"], 0
     for name, text in logs:
