@@ -220,15 +220,47 @@ def read_run(tmp):
         head_.format(1) + log("-d /dev/sr0 -l 5 --diagnostics rec-x.json", full, "")
         + (head_.format(2) + (ROOT / "docs" / "golden-reference.log").read_text(encoding="utf-8")
            if CRIP else ""), encoding="utf-8")
+    # .39's per-track stop (Z18, US-76), from the program's own format
+    # strings, and a CD-R's Recordable: line beside its record's ATIP (US-74)
+    src = (ROOT / "src" / "cyanrip_main.c").read_text(encoding="utf-8")
+    whole = re.search(r'"(Track %i not read whole: stopped on request before a whole read finished)\\n"', src)
+    check(whole is not None, "src/cyanrip_main.c no longer prints the not-read-whole line")
+    (album / "s").mkdir()
+    (album / "s" / "s.log").write_text(log(
+        "-d /dev/sr0 -Z 2 --stop-track-file stop.txt --diagnostics rec-s.json", full,
+        "Done; (stopped on request between reads, after 1 whole read; at most 1 read "
+        "agreed; kept B664A115, read 1 time)\nTrack 1 read with errors.\n"
+        + (whole.group(1).replace("%i", "2") if whole else "") + "\n"
+        ).replace("Gaps:\n", "DiscID:         sTopDisc-\nRecordable:     yes, CD-R "
+                  "(the disc's ATIP; the drive's current profile says CD-ROM)\nGaps:\n", 1),
+        encoding="utf-8")
+    (recs / "rec-s.json").write_text(json.dumps({
+        "invocation": "cyanrip -d /dev/sr0 -Z 2 --stop-track-file stop.txt --diagnostics rec-s.json",
+        "drive_declared": {"atip": {"answered": True, "disc_type": "CD-R"}},
+        "rip": {"track_state": [
+            {"number": 1, "stopped_on_request": "between_reads", "stopped_read": None},
+            {"number": 2, "stopped_on_request": "before_a_whole_read", "stopped_read": 1}]}}),
+        encoding="utf-8")
     rc, o = run(ROOT / "tools" / "read-run.py", run_dir,
                 *(["--cyanrip", CRIP] if CRIP else []))
+    check("s [log], track 1: Done; (stopped on request between reads" in o
+          and "s [log], track 2: Track 2 not read whole: stopped on request" in o,
+          f"each stop in a log is listed with its track: {o[o.find('STOPS'):][:900]}")
+    check("record rec-s.json, track 1: stopped_on_request between_reads" in o
+          and "record rec-s.json, track 2: stopped_on_request before_a_whole_read, stopped_read 1" in o
+          and "2 stop(s) in the logs, 2 in the records" in o,
+          f"each stop in a record is listed, and the two counts: {o[o.find('STOPS'):][:900]}")
+    check("disc sTopDisc-:" in o
+          and "1 x Recordable:     yes, CD-R (the disc's ATIP; the drive's current profile says CD-ROM)" in o
+          and "the ATIP in its records: 1 x answered, CD-R" in o,
+          f"a disc's Recordable: line is laid beside its record's ATIP: {o[o.find('RECORDABLE'):][:700]}")
     check(rc == 0, f"read-run exits 0 on a filed session (exit {rc})")
-    check(f"LOGS -- {6 if CRIP else 5} cyanrip log(s)" in o,
+    check(f"LOGS -- {7 if CRIP else 6} cyanrip log(s)" in o,
           "a securing pass's log counts as a log, an EAC rendering does not")
     check("clause naming a last read not kept: PRINTED" in o
           and "clause naming a last read not kept: not printed" in o,
           "each repeat-limit Done; line says whether the clause printed")
-    check("track 3's pregap is in 3 list(s) and absent from 1" in o,
+    check("track 3's pregap is in 4 list(s) and absent from 1" in o,
           "a pregap one list gives and another leaves out is reported")
     check("UNDECIDED: [(3, '158 or 159')]" in o,
           "an undecided pregap is reported in the list's own numbers")

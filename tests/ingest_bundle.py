@@ -431,6 +431,39 @@ def test_an_unestablished_pair_is_never_newest():
     check("the bundle ran 2 builds" in out, f"two rippers are not one pair: {out[-600:]}")
 
 
+
+def test_an_ab_pin_the_run_installed_is_not_a_second_pair():
+    """A build-comparison run installs the approved pin for its A/B rips and
+    puts the build under test back. 2026-12-18 ran .39 with .38 installed for
+    six rips, and the pair check said "a run on more than one ripper is not
+    one pair". The version probe names the build the run began with; a build
+    the run's own install-ripper (fork-pin) step installed is its A/B pin."""
+    if not (ROOT / ".git").exists():
+        print("UNPROBED: not a git checkout, so the ledger has no history")
+        return
+    def bundle(pin_installed):
+        steps = [{"elapsed_s": 1.0, "source": "install-ripper (fork-pin)",
+                  "detail": "install-ripper (fork-pin) -> 51cc789 | Platterpus"}] \
+            if pin_installed else [{"elapsed_s": 1.0, "source": "log x", "detail": "x"}]
+        return make({
+            "session/script-report.json": json.dumps(
+                {"ok": True, "app_version": "0.6.65", "steps": steps,
+                 "started_at": "2026-09-30T03:07:05+00:00"}).encode(),
+            "session/rig-check-ripper-version.txt": BANNER19,
+            "rips/a.log": BANNER19 + b"Rip completed:  yes (14 of 14 tracks)\n",
+            "rips/b.log": BANNER18 + b"Rip completed:  yes (1 of 14 tracks)\n"})
+    rc, out = run(bundle(True), "--verdict-only")
+    lines = "\n".join(pair_lines(out))
+    check("which its own install-ripper (fork-pin) steps installed for their A/B "
+          "rips; the first is judged" in lines
+          and "cyanrip: NEWEST -- ran 0.9.4-rc2+platterpus.19 at 174a134" in lines,
+          f"the build the probe names is judged, the pin named as the run's: {lines}")
+    rc, out = run(bundle(False), "--verdict-only")
+    lines = "\n".join(pair_lines(out))
+    check("a run on more than one ripper is not one pair" in lines
+          and "NEWEST" not in lines,
+          f"a second build the run did not install itself is still two rippers: {lines}")
+
 def test_the_app_is_judged_against_their_tags():
     peer = peer_repo()
     rc, out = run(pair_bundle("2026-09-30T03:07:05+00:00", BANNER19, "0.6.65"),
@@ -532,6 +565,9 @@ def test_every_log_says_how_it_ended():
         "album/done/done (EAC-compatible).log": b"Platterpus rip log in EAC's layout\n",
         "album/done/done.platterpus-securing-pass.txt": BANNER19 + b"Rip completed:  no (interrupted by SIGTERM, 6 of 18 tracks)\n",
         "album/done/done.platterpus-addendum.txt": b"[Platterpus auto-fix addendum]\n",
+        # The rig check keeps `cyanrip --version`'s one line, which is no log:
+        # on 2026-12-18 it was flagged NO FOOTER
+        "session/run/rig-check/ripper-version.txt": BANNER19,
         # A chase re-read's log is one section of a sectioned file, after its
         # header, argv and exit status (2026-12-14's 105; round 46 lap 2 S12)
         "album/done/done.platterpus-verified-read.txt":
@@ -561,6 +597,9 @@ def test_every_log_says_how_it_ended():
           f"each section of a sectioned file is a log, and says how it ended: {out[-1600:]}")
     check("4 of 7 cyanrip log(s) did not reach a signed completion footer" in out,
           f"the count is over cyanrip's logs alone, each section one: {out[-1200:]}")
+    check("version:   session/run/rig-check/ripper-version.txt -- the banner alone" in out
+          and "NO FOOTER: session/run/rig-check/ripper-version.txt" not in out,
+          f"a --version line is named as one and not counted as a log: {out[-1600:]}")
     check("EAC-compatible" not in out.split("ENDINGS")[1],
           f"Platterpus's export is not a cyanrip log: {out[-1200:]}")
     clean = make({"album/done/done.log": BANNER19 + b"Rip completed:  yes (2 of 18 tracks)\n" + signed})

@@ -5,14 +5,14 @@ operator, combined in the order of importance `issues-to-file.md` suggests.
 That is the operator's word: this file's author could not open it, since this session's proxy answers HTTP 403 for upstream's tracker and refuses to attach upstream beside the fork, so the link is relayed, not read. A reply that asks for a pull request, or for any report as
 an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
-file does is make each one a copy-and-paste. **Reports 24 to 39, drafted
-from 2026-10-19 to 2026-12-09, are not filed yet.** All thirty-nine are
+file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
+from 2026-10-19 to 2026-12-19, are not filed yet.** All forty are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
-its own file, `docs/history/upstream-cachemodel-report.md`. There are thirty-nine:
-thirty-eight here, and that one. The thirteenth found, report 13, was found the
+its own file, `docs/history/upstream-cachemodel-report.md`. There are forty:
+thirty-nine here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -49,7 +49,10 @@ Reports 36 to 38 were drafted on 2026-12-02 for defects the fork fixed on
 2026-12-09 for a leak the fork fixed that day (`f0bcf346`), and run on a
 build of `648b1dd` with and without AddressSanitizer; `git ls-remote` of
 upstream itself, through this session's proxy, gave `648b1dd` for `master`
-that day.
+that day. Report 40 was drafted on 2026-12-19 for a defect the fork fixed on
+2026-12-13 (`cbe9be3f`), and run on a build of `648b1dd`, which the fork's
+mirror of upstream's `master` held that day, with a preloaded library
+holding a read of the image.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
 https://github.com/cyanreg/cyanrip refs/heads/master` returned
@@ -2282,3 +2285,83 @@ Applied to `648b1dd` by hand and run the same way under AddressSanitizer:
 - In both, each track's decoded audio, each saved cover and the CUE sheet
   are byte-identical to the unpatched build's. The logs differ only in the
   output folder's name, the times, and the `Log FUN512:` checksum over them.
+
+## 40. A second Ctrl-C kills cyanrip by the signal: `signal()` gives a one-shot handler in upstream's own build
+
+**Where:** `src/cyanrip_main.c:1467` at `648b1dd`, the only signal
+installation:
+
+```c
+    if (signal(SIGINT, on_quit_signal) == SIG_ERR)
+```
+
+and the handler, `on_quit_signal()` at `:1250-1258`, whose first arm is
+meant for the second Ctrl-C:
+
+```c
+    if (quit_now) {
+        cyanrip_log(NULL, 0, "Force quitting\n");
+        exit(1);
+    }
+```
+
+Upstream builds with `c_std=c99` (`meson.build:3`) and passes
+`-D_XOPEN_SOURCE=700` (`src/meson.build:2`). With a strict `-std=c99` and
+`_XOPEN_SOURCE` defined, glibc does not define `_DEFAULT_SOURCE`, and its
+`signal()` then has System V semantics: the handler is installed with
+`SA_RESETHAND`, so the kernel puts back the default action as it delivers the
+first signal.
+
+**What happens:** the first Ctrl-C runs the handler, which prints `Trying to
+quit` and sets `quit_now`, and SIGINT's disposition is then the default. The
+second Ctrl-C never reaches the handler: it terminates cyanrip by the signal.
+*"Force quitting"* never prints, `exit(1)` never runs, and a caller sees a
+death by SIGINT where the code means an exit with status 1.
+
+**How to reproduce:** on a build of `648b1dd`, with GCC 13.3.0 on x86-64,
+against FFmpeg 6.1.1, libcdio 2.1.0 and libcdio-paranoia 10.2+2.0.0. A
+two-signal race against a rip of an image is lost: a two-track image rips in
+0.35 s. So a preloaded library held cyanrip's first read of the image for as
+long as a file existed. It is the fork's `tests/badsector.c` with
+`CRIP_READ_HOLD`, and it resumes its wait after a signal, so neither signal
+cuts the read short. The image was the fork's `tests/fixtures/cdda.bin`
+behind a one-track `cdda.cue`, and the command was:
+
+```
+cyanrip -d cdda.cue -N -A -U -B -s 0 -o flac -D out -F '{track}' -L log
+```
+
+With the read held, the process's `SigCgt` mask in `/proc/<pid>/status` had
+SIGINT's bit set. After one `kill -INT`, cyanrip printed `Trying to quit` and
+was still running, and SIGINT's bit was clear. A second `kill -INT` ended it
+killed by SIGINT, with no `Force quitting` and no log file. Run on
+2026-12-19, on disc images only; the disposition does not depend on the
+drive.
+
+**What the fork did:** `cbe9be3f` ("Install the stop handlers with sigaction
+so a second signal lands", 2026-12-13) installs the handlers with
+`sigaction()`, with no `SA_RESETHAND` and, as before, no `SA_RESTART`;
+Windows, which has no `sigaction()`, keeps `signal()`. The fork found it
+reading why a stop on its rig left a log with no footer. Its test,
+`sc_repeated_sigterm`, sends two Ctrl-Cs while the same preloaded library
+holds a read and wants the second to quit at once with exit 1; with `signal()`
+put back it gets a death by SIGINT and fails. The same harness as above, on
+the fork's build: SIGINT's bit stays set after the first signal, and the
+second ends the process with exit 1. In the fork since `+platterpus.39`,
+released on its beta channel on 2026-12-17.
+
+In upstream's code the change is at `:1467`:
+
+```c
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = on_quit_signal;
+    sigemptyset(&sa.sa_mask);
+    if (sigaction(SIGINT, &sa, NULL) < 0)
+        cyanrip_log(ctx, 0, "Can't init signal handler!\n");
+```
+
+Building with `_DEFAULT_SOURCE` would give BSD semantics too, with
+`SA_RESTART`, which restarts an interrupted read instead of returning early.
+The handler's own calls stay what report 1 says they are: `cyanrip_log()` and
+`exit()` are not async-signal-safe, and this change does not make them so.
