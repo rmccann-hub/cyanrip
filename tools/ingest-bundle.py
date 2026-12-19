@@ -940,6 +940,7 @@ def main():
     # log verified, and the reading ran -Y by hand. Checked on the delivered
     # bytes, which for an unredacted log are the filed bytes too.
     signatures = {}
+    as_filed = {}
     for name, data in sorted(flat.items()):
         if name in to_file:
             out = dest / name
@@ -962,6 +963,24 @@ def main():
                                                  if other else ""))
             if rep.changed():
                 redacted[name] = (rep, signatures.get(name))
+                if name in signatures:
+                    # A signature covers the bytes cyanrip wrote, so a path
+                    # replaced in a signed line breaks it, and the copy filed
+                    # is not the copy verified above. Until 2026-12-19 this
+                    # list said "filed" and checked only the delivered bytes:
+                    # the run of 2026-12-18 filed 153 signed logs that verify
+                    # as delivered and not as filed, because Platterpus
+                    # 0.7.138 passes --stop-track-file under the home folder.
+                    ntext = new.decode("utf-8", errors="replace")
+                    nfound = [(k, i, log) for k, i, log in cyanrip_logs.logs(ntext)
+                              if SIGNED.search(log)]
+                    if nfound and not nfound[0][1]:
+                        as_filed[name] = verify_original(args.cyanrip, name, new)
+                    elif nfound:
+                        said = [verify_original(args.cyanrip, name, log.encode("utf-8"))
+                                for _, _, log in nfound]
+                        ok_n = sum(x == "verifies" for x in said)
+                        as_filed[name] = f"{ok_n} of {len(nfound)} signed section(s) verify"
             elif not rep.names_checked:
                 redacted[name] = (rep, None)
             out.write_bytes(new)
@@ -991,6 +1010,9 @@ def main():
                 if verdict:
                     fh.write(f"#   -Y on the bundle's bytes, before redaction: "
                              f"{verdict}\n")
+                if n in as_filed:
+                    fh.write(f"#   -Y on the bytes filed here, after redaction: "
+                             f"{as_filed[n]}\n")
             elif n in signatures:
                 fh.write(f"#   -Y on the bundle's bytes: {signatures[n]}\n")
         fh.write("\n# NOT filed. This list is the SET DIFFERENCE between the\n"
@@ -1029,16 +1051,29 @@ def main():
               f" 'Not checked' is not 'not present'.")
     print()
     print("=" * 68)
-    print("SIGNATURES -- -Y on every signed cyanrip log filed")
+    print("SIGNATURES -- -Y on every signed cyanrip log as the bundle "
+          "delivered it, and on the copy filed where redaction changed it")
     print("=" * 68)
     for n, v in sorted(signatures.items()):
         print(f"  {v:12} {n}")
+        if n in as_filed:
+            print(f"  {'':12}   as filed, after redaction: {as_filed[n]}")
     good = sum(1 for v in signatures.values() if all_verify(v))
-    print(f"  {good} of {len(signatures)} verify")
+    print(f"  {good} of {len(signatures)} verify as delivered")
     bad = [n for n, v in signatures.items() if not all_verify(v)]
     if bad:
         print(f"\n  WARNING: {len(bad)} cyanrip log(s) did not verify with -Y, "
               f"or could not be checked: {', '.join(bad)}")
+    broken = sorted(n for n, v in as_filed.items() if not all_verify(v))
+    if as_filed:
+        print(f"  {len(as_filed)} of them were changed by redaction; "
+              f"{len(as_filed) - len(broken)} verify as filed and "
+              f"{len(broken)} do not")
+    if broken:
+        print(f"\n  WARNING: {len(broken)} filed cyanrip log(s) do not verify "
+              f"with -Y as filed, because redaction changed signed bytes: a "
+              f"reader can verify them only against the bundle. Say so in "
+              f"the README: {', '.join(broken)}")
 
     missing = [v for v in VERDICT_FILES
                if not any(os.path.basename(n) == v for n in filed)]

@@ -285,6 +285,47 @@ def test_after_the_move_a_run_is_not_filed_into_the_checkout():
           f"filing into a staging directory names the next step: {out[-400:]}")
 
 
+
+def test_a_signed_log_redaction_changed_is_checked_as_filed():
+    """A signature covers the bytes cyanrip wrote, so a home path replaced in
+    a signed line breaks it, and the copy filed is not the copy verified.
+
+    The list said "-Y on every signed cyanrip log filed" and checked only the
+    delivered bytes, so on 2026-12-18 it read 104 of 104 while 153 signed logs
+    filed from that run did not verify: Platterpus 0.7.138 passed
+    --stop-track-file under the home folder. A stand-in for cyanrip -Y accepts
+    a log only while its home path is as written, which is what a signature
+    over that line does."""
+    t = pathlib.Path(tempfile.mkdtemp())
+    verifier = t / "fake-cyanrip"
+    verifier.write_text("#!/usr/bin/env python3\nimport sys\n"
+                        "data = open(sys.argv[2], encoding='utf-8').read()\n"
+                        "sys.exit(0 if '/home/' in data or '~/' not in data else 2)\n",
+                        encoding="utf-8")
+    verifier.chmod(0o755)
+    signed = (b"cyanrip 0.9.4-rc3+platterpus.39 (platterpus-fork-gb01dfff)\n"
+              b"Invoked as:     cyanrip --stop-track-file /home/someone/rig/stop.txt\n"
+              b"Rip completed:  yes (1 of 14 tracks)\nLog FUN512: 0123abcd\n")
+    clean = signed.replace(b"/home/someone/rig/stop.txt", b"stop.txt")
+    a = make({"album/x/x.log": signed, "album/y/y.log": clean,
+              "extra/report.json": b'{"ok": true}'})
+    into = t / "staging"
+    rc, out = run(a, "--into", str(into), "--cyanrip", str(verifier))
+    check(rc == 0, f"the bundle is filed: {out[-300:]}")
+    check("2 of 2 verify as delivered" in out,
+          f"both logs verify on the bytes delivered: {out[-900:]}")
+    check("as filed, after redaction: does NOT verify (exit 2)" in out,
+          f"the filed copy redaction changed is checked, and fails: {out[-900:]}")
+    check("1 of them were changed by redaction; 0 verify as filed and 1 do not" in out,
+          f"the count says how many filed copies verify: {out[-900:]}")
+    check("WARNING: 1 filed cyanrip log(s) do not verify" in out and "album/x/x.log" in out,
+          f"the warning names the file: {out[-900:]}")
+    sums = (into / "SHA256SUMS").read_text(encoding="utf-8")
+    check("-Y on the bytes filed here, after redaction: does NOT verify (exit 2)" in sums,
+          f"SHA256SUMS records the filed copy's -Y under it: {sums[:900]}")
+    check(sums.count("after redaction") == 1,
+          f"only the log redaction changed gets the line: {sums[:900]}")
+
 ROOT = HERE.parent
 BANNER19 = b"cyanrip 0.9.4-rc2+platterpus.19 (platterpus-fork-g174a134)\n"
 BANNER18 = b"cyanrip 0.9.4-rc2+platterpus.18 (platterpus-fork-g51cc789)\n"
