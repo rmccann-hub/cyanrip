@@ -68,6 +68,8 @@ UNKNOWN_GAP_RE = re.compile(r"^\s+pregap of track (\d+) unknown \((.*)\)$")
 UNDECIDED_GAP_RE = re.compile(r"^\s+pregap of track (\d+): (\d+ or \d+) frames "
                               r"\(undecided\)$")
 DIAG_RE = re.compile(r"(?:^|\s)(?:--diagnostics|-j) (\S+)")
+# .39's per-track stop: a track named before any whole read finished.
+WHOLE_STOP_RE = re.compile(r"^Track (\d+) not read whole: stopped on request")
 TALLY_RE = re.compile(r"^(Tracks ripped accurately|Tracks matched on one frame "
                       r"only|Tracks ripped partially accurately): (.*)$")
 FOOTER = ("Ripping errors:", "Read stalls:", "Rip completed:", "Consumer:",
@@ -169,7 +171,7 @@ def read_text_log(text):
     lines = text.splitlines()
     info = {"invoked": "", "footer": {}, "tallies": {}, "gaps": [],
             "unknown": [], "undecided": [], "none_signalled": False,
-            "limits": [],
+            "limits": [], "stops": [], "recordable": None, "discid": None,
             "secure": collections.Counter()}
     reps, in_gaps = [], False
     for ln in lines:
@@ -200,16 +202,27 @@ def read_text_log(text):
         m = REPEAT_RE.match(ln)
         if m:
             reps.append(m.group(3))
+        if ln.startswith("Recordable:") and info["recordable"] is None:
+            info["recordable"] = ln[len("Recordable:"):].strip()
+        if ln.startswith("DiscID:") and info["discid"] is None:
+            info["discid"] = ln[len("DiscID:"):].strip()
         m = DONE_RE.match(ln)
         if m:
             done, reps_here, reps = m.group(1), reps, []
             if "repeat limit" in done:
                 info["limits"].append({"done": done, "reads": reps_here,
                                        "track": None})
+            if done.startswith("stopped on request"):
+                info["stops"].append({"line": f"Done; ({done})", "track": None})
+        w = WHOLE_STOP_RE.match(ln)
+        if w:
+            info["stops"].append({"line": ln.strip(), "track": int(w.group(1))})
         m = TRACK_RE.match(ln)
         if m and info["limits"] and info["limits"][-1]["track"] is None:
             info["limits"][-1]["track"] = int(m.group(1))
             info["limits"][-1]["outcome"] = m.group(2)
+        if m and not w and info["stops"] and info["stops"][-1]["track"] is None:
+            info["stops"][-1]["track"] = int(m.group(1))
         s = re.match(r"^\s+Secure re-read:\s+(.*)$", ln)
         if s:
             info["secure"][s.group(1)] += 1
@@ -474,6 +487,78 @@ def main():
                   f"{'PRINTED' if 'last read' in lim['done'] else 'not printed'}")
     if not any_limit:
         print("  no read hit the repeat limit")
+
+    # ---- the per-track stop (.39, US-76) --------------------------------
+    # Round 46's Z18 stops one track of the damaged disc through
+    # --stop-track-file. A log says so on its Done; line or on "Track N not
+    # read whole", and its record on stopped_on_request and stopped_read;
+    # both are listed, from each side, so a stop one of them misses shows.
+    head("STOPS -- each track --stop-track-file stopped, in the logs and the records")
+    # Every filed JSON outside the session's own files, by name: a record is
+    # found by the name its log's --diagnostics gives, whatever that name is.
+    records = {q.name: q for q in run.rglob("*.json")
+               if "session" not in q.relative_to(run).parts}
+    asked = [p for p in logs if "--stop-track-file" in infos[p]["invoked"]]
+    log_stops = [(p, st) for p in logs for st in infos[p]["stops"]]
+    for p, st in log_stops:
+        print(f"  {short(run, p)}, track {st['track']}: {st['line']}")
+    rec_stops = []
+    for name, q in sorted(records.items()):
+        try:
+            rec = json.loads(q.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for t in (rec.get("rip") or {}).get("track_state") or []:
+            if isinstance(t, dict) and t.get("stopped_on_request"):
+                rec_stops.append(name)
+                print(f"  record {name}, track {t.get('number')}: stopped_on_request "
+                      f"{t.get('stopped_on_request')}, stopped_read {t.get('stopped_read')}")
+    print(f"  {len(asked)} log(s) passed --stop-track-file; {len(log_stops)} "
+          f"stop(s) in the logs, {len(rec_stops)} in the records")
+    if len(log_stops) != len(rec_stops):
+        print("  THE LOGS AND THE RECORDS DISAGREE on how many tracks were "
+              "stopped: read each above")
+
+    # ---- Recordable:, against the ATIP (US-74) -------------------------------
+    # .39 takes a disc's ATIP over the drive's profile; census disc 4 is the
+    # CD-R whose line said `no, CD-ROM` on 2026-12-14. Per disc, what its
+    # logs print beside what the records they name say the ATIP answered.
+    head("RECORDABLE -- each disc's Recordable: line, against its records' ATIP")
+    by_disc = collections.defaultdict(lambda: (collections.Counter(), collections.Counter()))
+    for p in logs:
+        i = infos[p]
+        if i["recordable"] is None:
+            continue
+        lines_seen, atips = by_disc[i["discid"] or "(no DiscID: line)"]
+        lines_seen[i["recordable"]] += 1
+        d = DIAG_RE.search(i["invoked"])
+        q = records.get(d.group(1)) if d else None
+        if q is None and d and "securing-pass" in p.name:
+            # A securing pass's record is kept as <name>-securingpass.json
+            stem, dot, ext = d.group(1).rpartition(".")
+            kept = sorted(n for n in records
+                          if re.match(re.escape(stem) + r"-securingpass\d*"
+                                      + re.escape(dot + ext) + "$", n))
+            q = records[kept[0]] if len(kept) == 1 else None
+        try:
+            atip = ((json.loads(q.read_text(encoding="utf-8")).get("drive_declared")
+                     or {}).get("atip") or {}) if q else None
+        except (OSError, ValueError):
+            atip = None
+        if atip is None:
+            atips["no record to read"] += 1
+        elif atip.get("answered"):
+            atips[f"answered, {atip.get('disc_type')}"] += 1
+        else:
+            atips["not answered"] += 1
+    for disc, (lines_seen, atips) in sorted(by_disc.items()):
+        print(f"  disc {disc}:")
+        for v, n in lines_seen.most_common():
+            print(f"    {n} x Recordable:     {v}")
+        print("    the ATIP in its records: "
+              + ", ".join(f"{n} x {k}" for k, n in atips.most_common()))
+    if not by_disc:
+        print("  no log prints Recordable:")
 
     # ---- gaps -------------------------------------------------------------
     head("GAPS -- each log's Gaps: list")

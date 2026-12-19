@@ -531,8 +531,9 @@ run, which it finds among the folder's siblings under `docs/`. `file` builds
 and pushes its commit from a temporary clone, so `evidence.py fetch --branch`
 comes before anything that reads the filed folder (unfetched is exit 77).
 Write the folder's README from `read-run.py`'s output, which prints every log,
-every repeat-limit case and whether its clause printed, every pregap a list
-leaves out, each log's `--diagnostics` record against the bundle, and `-f` and
+every repeat-limit case and whether its clause printed, each track
+`--stop-track-file` stopped in the logs and the records, each disc's
+`Recordable:` beside its records' ATIP, every pregap a list leaves out, each log's `--diagnostics` record against the bundle, and `-f` and
 the cache probe. Then the records a run moves: `KNOWN-ISSUES.md`'s cache table
 (`cache_table_matches_the_transcripts` fails until the row exists), and its
 prose tallies, which no test reads; a row of `docs/OPEN-ITEMS.md`'s *Needs a
