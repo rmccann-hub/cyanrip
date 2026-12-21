@@ -186,7 +186,8 @@ def read_run(tmp):
     (run_dir / "SHA256SUMS").write_text(
         f"{'0' * 64}  (not filed) ripperdiagnostics/rec-a.json\n"
         f"{'0' * 64}  (not filed) ripperdiagnostics/rec-c-securingpass.json\n"
-        f"{'0' * 64}  (not filed) ripperdiagnostics/rec-d-securingpass.json\n", encoding="utf-8")
+        f"{'0' * 64}  (not filed) ripperdiagnostics/rec-d-securingpass.json\n"
+        f"{'0' * 64}  ripperdiagnostics/rec-x-chase-t05.json\n", encoding="utf-8")
     # US-75: filed records no log names, of each kind, and a kernel log with
     # one link reset a record's refused C2 read ties and one nothing does.
     recs = run_dir / "ripperdiagnostics"
@@ -215,9 +216,13 @@ def read_run(tmp):
     # rec-x-chase-t05.json (2026-12-14's 105; their round 46 lap 2 S12); with
     # a binary, a second section is the golden reference, which verifies
     head_ = "=== Platterpus verified-read chase: track 5, attempt {} ===\nargv: x\nexit status: 0\n"
+    # A third section names a record the bundle does not carry, which the
+    # check of each sectioned log's record names (2026-12-21: 176 chase
+    # records went unchecked, as only album logs were looked up)
     (album / "h").mkdir()
     (album / "h" / "h.platterpus-verified-read.txt").write_text(
         head_.format(1) + log("-d /dev/sr0 -l 5 --diagnostics rec-x.json", full, "")
+        + head_.format(3) + log("-d /dev/sr0 -l 5 --diagnostics rec-y.json", full, "")
         + (head_.format(2) + (ROOT / "docs" / "golden-reference.log").read_text(encoding="utf-8")
            if CRIP else ""), encoding="utf-8")
     # .39's per-track stop (Z18, US-76), from the program's own format
@@ -241,6 +246,18 @@ def read_run(tmp):
             {"number": 1, "stopped_on_request": "between_reads", "stopped_read": None},
             {"number": 2, "stopped_on_request": "before_a_whole_read", "stopped_read": 1}]}}),
         encoding="utf-8")
+    # A census's -I probe writes no log: its header is only in the report's
+    # step detail, so its CD-R's Recordable: line is read from there
+    # (2026-12-19's census disc PKt4tUZ9, found by hand)
+    (run_dir / "session" / "run" / "report.json").write_text(json.dumps({"steps": [{
+        "line_no": 811, "source": "[census3] cyanrip -N -d (device) -I (diagnostics)",
+        "outcome": "pass", "detail": "argv: ~/.local/bin/cyanrip -N -d /dev/sr0 -I "
+        "--diagnostics rec-p.json\nexit: 0\nDiscID:         cEnsusCdR-\nRecordable:     "
+        "yes, CD-R (the disc's ATIP; the drive's current profile says CD-ROM)\n"}]}),
+        encoding="utf-8")
+    (recs / "rec-p.json").write_text(json.dumps({
+        "invocation": "cyanrip -N -d /dev/sr0 -I --diagnostics rec-p.json",
+        "drive_declared": {"atip": {"answered": True, "disc_type": "CD-R"}}}), encoding="utf-8")
     rc, o = run(ROOT / "tools" / "read-run.py", run_dir,
                 *(["--cyanrip", CRIP] if CRIP else []))
     check("s [log], track 1: Done; (stopped on request between reads" in o
@@ -254,6 +271,16 @@ def read_run(tmp):
           and "1 x Recordable:     yes, CD-R (the disc's ATIP; the drive's current profile says CD-ROM)" in o
           and "the ATIP in its records: 1 x answered, CD-R" in o,
           f"a disc's Recordable: line is laid beside its record's ATIP: {o[o.find('RECORDABLE'):][:700]}")
+    check("disc cEnsusCdR-:\n    1 x Recordable:     yes, CD-R (the disc's ATIP; the drive's "
+          "current profile says CD-ROM)   [from -I probes in the report]\n"
+          "    the ATIP in its records: 1 x answered, CD-R" in o,
+          f"an -I probe's Recordable: line is read from the report: {o[o.find('RECORDABLE'):][:900]}")
+    # with a binary, the golden reference's section asks for one too
+    check(f"{3 if CRIP else 2} sectioned log(s) ask for a record: 1 in the bundle, by the "
+          f"logged name or as <name>-chase-tNN.json, and {2 if CRIP else 1} not" in o
+          and "NOT IN THE BUNDLE: h [log] section 2: rec-y.json" in o,
+          f"each sectioned log's record is looked up, a chase record by its kept name: "
+          f"{o[o.find('sectioned log(s) ask'):][:400]}")
     check(rc == 0, f"read-run exits 0 on a filed session (exit {rc})")
     check(f"LOGS -- {7 if CRIP else 6} cyanrip log(s)" in o,
           "a securing pass's log counts as a log, an EAC rendering does not")
@@ -266,17 +293,17 @@ def read_run(tmp):
           "an undecided pregap is reported in the list's own numbers")
     check("rec-a.json in the bundle" in o and "rec-b.json NOT IN THE BUNDLE" in o,
           "each log's --diagnostics record is looked up in the bundle")
-    check("1 record(s), each an -I run, which writes no log" in o
+    check("2 record(s), each an -I run, which writes no log" in o
           and "NO LOG: rec-lost.json" in o and "NO LOG: rec-a.json" not in o,
           "each filed record no log names is classified, and a named one is not listed (US-75)")
-    n = 2 if CRIP else 1
+    n = 3 if CRIP else 2
     check(f"SECTIONED LOGS -- {n} cyanrip log(s) kept as sections of 1 file(s)" in o
           and f"{n} log(s) in its {n} section(s), {n} signed" in o,
           "each section of a sectioned file is read as a log (round 46 lap 2 S12)")
     check("rec-x-chase-t05.json" not in o and "chase re-read" not in o,
           "a chase re-read's record is named by its section's log, not listed as having none")
     if CRIP:
-        check("-Y:         1 of 2 verify; 1 x exit" in o,
+        check("-Y:         1 of 3 verify; 2 x exit" in o,
               "-Y is run on each section's own bytes: the golden reference "
               "verifies and the hand-made log does not")
     check("TIED:     2026-01-02T08:07:36+00:00: READ CD of 16 sector(s) at LBA 31496, byte 9 = 12h; rec-a.json c2_refusals LSN 31496" in o
