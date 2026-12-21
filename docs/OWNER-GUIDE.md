@@ -76,7 +76,10 @@ in-app help puts it at about 14 to 23 hours at this rig's recorded speed, 15 to
 24 while a newer cyanrip build is being tested, plus the time you take to swap
 discs. The run of 2026-12-19 took 14 h 34 min (`docs/rig-2026-12-19-b01dfff/`).
 It asks for discs only near its start: each disc of the census, a disc
-MusicBrainz does not know (the census's CD-R serves), and the damaged disc. One
+MusicBrainz does not know, and the damaged disc. Under Platterpus 0.7.138 a disc
+the census has read cannot serve again, so the unknown-disc parts need a second
+such disc; from 0.7.139 one disc fills every part it can, so the census's CD-R
+serves. One
 later step, after the damaged disc's tests, asks you to press the eject button; nothing
 is lost if nobody does. It ends by itself. Start it first thing in the day, after the drive has sat
 idle overnight, and leave it.
