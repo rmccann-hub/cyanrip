@@ -11,8 +11,10 @@ who owns it, and the next step.
 - **A row leaves when its item closes,** in the commit that closes it, and the
   Changelog says so. A row that turns out not to be closed comes back.
 - **The whole list is reviewed before each round's opening lap** (the owner's
-  word of 2026-11-16). Last full review: 2026-12-07, for round 45's opening
-  lap, whose S31 to S36 name every row here; before it, 2026-12-05, on our
+  word of 2026-11-16). Last full review: 2026-12-16, for round 46's opening
+  lap, whose S22 to S27 name every row then open, and the run of 2026-12-19
+  closed nine of them; before it, 2026-12-07, for round 45's opening
+  lap, whose S31 to S36 name every row then; before it, 2026-12-05, on our
   owner's word that day to resolve as much as we can; before it, 2026-12-03, after `.37`'s
   release and our round 44 lap 5, on our owner's word that each side review
   itself and the round's laps; before it, 2026-12-02, for round 44's opening
