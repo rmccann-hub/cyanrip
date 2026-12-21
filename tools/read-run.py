@@ -551,6 +551,34 @@ def main():
             atips[f"answered, {atip.get('disc_type')}"] += 1
         else:
             atips["not answered"] += 1
+    # An `-I` probe writes no log: its header is only in the report's step
+    # detail. Platterpus's census probes each disc that way, so on
+    # 2026-12-19 this section read two discs from the logs and missed the
+    # census's CD-R, whose probe printed `yes, CD-R`, found by hand.
+    for s in (rep or {}).get("steps", []):
+        text = s.get("detail") or ""
+        if "Recordable:" not in text or not re.search(
+                r"^argv: .*\s-I(?:\s|$)", text, re.M):
+            continue
+        m = re.search(r"^Recordable:\s+(.*)$", text, re.M)
+        disc = (re.search(r"^DiscID:\s+(\S+)", text, re.M)
+                or re.search(r"[?&]id=([A-Za-z0-9._-]+)", text))
+        lines_seen, atips = by_disc[disc.group(1) if disc else
+                                   "(no DiscID: line)"]
+        lines_seen[f"{m.group(1).strip()}   [from -I probes in the report]"] += 1
+        d = DIAG_RE.search(text)
+        q = records.get(pathlib.PurePosixPath(d.group(1)).name) if d else None
+        try:
+            atip = ((json.loads(q.read_text(encoding="utf-8")).get("drive_declared")
+                     or {}).get("atip") or {}) if q else None
+        except (OSError, ValueError):
+            atip = None
+        if atip is None:
+            atips["no record to read"] += 1
+        elif atip.get("answered"):
+            atips[f"answered, {atip.get('disc_type')}"] += 1
+        else:
+            atips["not answered"] += 1
     for disc, (lines_seen, atips) in sorted(by_disc.items()):
         print(f"  disc {disc}:")
         for v, n in lines_seen.most_common():
@@ -635,6 +663,28 @@ def main():
         else:
             print(f"  {short(run, p)}: {name} NOT IN THE BUNDLE")
     print(f"  {asked} log(s) ask for a record; the bundle lists {len(listed)}")
+    # A chase re-read's log is a section (sectioned_in), and Platterpus
+    # keeps its record as <name>-chase-tNN.json. Until 2026-12-21 this
+    # checked only the logs above, so 176 chase records went unchecked, and
+    # a lookup by the logged name alone found none of them: found by hand.
+    chased, missing = 0, []
+    for (p, k, _n, _log), i in zip(sections, sinfos):
+        m = DIAG_RE.search(i["invoked"])
+        if not m:
+            continue
+        chased += 1
+        name = pathlib.PurePosixPath(m.group(1)).name
+        stem, dot, ext = name.rpartition(".")
+        kept = re.compile(re.escape(stem) + r"(?:-chase-t\d+|-securingpass\d*)?"
+                          + re.escape(dot + ext) + "$")
+        if not any(kept.match(n) for n in listed):
+            missing.append(f"{short(run, p)} section {k}: {name}")
+    if chased:
+        print(f"  {chased} sectioned log(s) ask for a record: "
+              f"{chased - len(missing)} in the bundle, by the logged name or "
+              f"as <name>-chase-tNN.json, and {len(missing)} not")
+    for line in missing:
+        print(f"    NOT IN THE BUNDLE: {line}")
     records_without_logs(run, logs, infos, sinfos)
     link_resets(run)
 
