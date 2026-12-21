@@ -24,9 +24,15 @@ release*, which this module names and does not restate.
    that our next lap proposes for their copy, made by this pull request or by an earlier one
    still awaiting that lap: a new flag's `seam-commands.md` row, which the argv probe requires in
    the same commit as the flag (PR #75's `--reread-time-limit` row, proposed in round 37's lap
-   3; PR #96's `--keep-every-read` row, which PR #97 merged beside). Check that `git diff
-   <their main's copy> <our head's copy>` shows only such rows. Any other difference stops the
-   merge until it is resolved.
+   3; PR #96's `--keep-every-read` row, which PR #97 merged beside). Or the same the other way:
+   exactly a change of theirs to a shared document that a lap of theirs on their `main`, held or
+   released and not yet landed here, names for our copy, as their round 46 lap 8, held, named its
+   `--stop-track-file` cell for our lap 9 to land byte for byte (its S6 and
+   `HANDSHAKE-NEXT-LAP`; PR #199 met it, which this rule did not cover until then). A held lap
+   is not acted on, so the cell lands only once that lap is released; the pull request merging
+   meanwhile must touch no shared document. Check that `git diff <their main's copy> <our head's
+   copy>` shows only such rows or cells. Any other difference stops the merge until it is
+   resolved.
 4. **A pull request carrying our lap** is merged as the README's *Releasing our lap* says: under
    a standing release word the lap is sent when the pull request merges green, so their `main`
    is read again just before.

@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The steward's pre-merge seam check now allows a change of theirs that a lap of theirs names for our copy.** Its rule let a shared document differ only by our own pending rows, so PR #199, which touches no shared document, met a stop it could not clear: Platterpus's round 46 lap 8, held, corrects their `--stop-track-file` cell in `seam-commands.md` for our lap 9 to land, and a held lap is not acted on. The rule now covers that case the other way, held or released, and requires the merging pull request to touch no shared document meanwhile.
+
 **Three counts and an index entry, brought up to date.** `docs/upstream/README.md` said *"all thirty-nine rendered"* for forty issues, and reports *"24 to 39"*, after report 40 was drafted; `docs/README.md` indexed every living document but `TERMS.md`; and `docs/OPEN-ITEMS.md` gave its last full review as 2026-12-07, though round 46's opening lap reviewed it whole on 2026-12-16.
 
 **`docs/SETTLED.md`'s signal row says `sigaction()`, and its check tests the claim.** It said `signal()` installs the stop handlers at one site, which `.39` (`cbe9be3f`) made false, and its check counted lines holding `signal(`, comments included, so it passed at four. The row now gives `sigaction()` at one site, `signal()` only where `sigaction()` does not exist, and no `SA_RESETHAND`; its check pins both counts at one and finds no reset.
