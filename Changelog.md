@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`docs/OWNER-GUIDE.md` and the handshake README follow Platterpus 0.7.138's own bundles.** Dumbass us left the guide telling our owner to pack every test with the gather script, under **Tools → Advanced → Run tests…**, and to expect round 45's run, while our owner has uploaded the app's own bundle from `~/platterpus-rig/bundles/` since 0.7.135. The guide now says so, with **Tools → Run tests…**, how to open that folder, the eject-button step and its *I pressed the eject button*, the Full acceptance run's length (14 to 23 hours by the app's help; 14 h 34 min on 2026-12-19), and *Close the console mid-rip* straight after it. Its sources are read at 0.7.138 (`5c5deb5c`). The gather script stays, for a test that leaves no bundle, and the handshake README's filing passage says both ways, with round 46's row brought to the filed run.
+
 **The filed README of 2026-12-19's run names the reading plan where it now is**, `docs/history/ROUND-46-READING-PLAN.md`: dumbass us moved the plan in the commit after filing the README that cites it, and the copy on the evidence branch keeps the old path. Corrected here by the README's correction rule, with its manifest row naming this commit as `correcting_commit` in the next.
 
 **`docs/ROUND-46-READING-PLAN.md` moves to `docs/history/`**, the run it was written for being read and filed (`docs/rig-2026-12-19-b01dfff/`). Its boxes are ticked where the README answers them, *not reached* included, and two stay open: Platterpus's *Close the console* test and our lap reading the run.

@@ -4,9 +4,12 @@
 installed). Anything a session asks of our owner comes as numbered steps
 (`CLAUDE.md`); these are the standing ones, so a session can point here instead
 of writing them again. **Everything a test leaves goes into one file**, which
-is our owner's word of 2026-12-05 (`OPEN-ITEMS.md` US-58).
+is our owner's word of 2026-12-05 (`OPEN-ITEMS.md` US-58). Since Platterpus
+0.7.135 the app makes that file itself, the test's **bundle**, in
+`~/platterpus-rig/bundles/`, carrying the app's log and its drive-speed history.
+The gather script below is for a test that leaves no bundle.
 
-## Once: install the gather script
+## Once: install the gather script, for a test that leaves no bundle
 
 1. Open a terminal.
 2. Run:
@@ -36,52 +39,53 @@ how Platterpus compares one test's read-speed cap with the last.
 1. Put in the disc the test names. Most tests use the **reference disc**, The
    Police, *Every Breath You Take: The Classics*. The damaged disc is the
    18-track one.
-2. In Platterpus, open **Tools → Advanced → Run tests…**, choose the test on
-   the **Pre-built and yours** tab, and click **Run**.
+2. In Platterpus, open **Tools → Run tests…**, choose the test, and click
+   **Run**.
 3. Leave the disc alone unless the console asks you to change it, and leave the
    PC awake. The app holds off sleep and the screen lock while a test runs.
 4. Follow any line in the console that starts with `>>>`: it is the test
-   asking you to do something by hand.
+   asking you to do something by hand. When it asks you to press the eject
+   button on the front of the drive, press it once, then click **I pressed the
+   eject button** in the console, which may sit behind other windows. Say in
+   step 8 whether the tray opened.
 5. Wait for **DONE**, or for the window saying the run stopped early.
-6. Open a terminal and run `~/platterpus-gather.sh`. It lists each test
-   session it found and what it took from it: the test's bundle, or, for a
-   test that makes none, its text files.
-7. It prints `UPLOAD THIS ONE FILE:` and a path under `~/platterpus-send/`,
-   and opens that folder. Upload that file to the cyanrip session and to the
-   Platterpus session.
+6. Open the test's bundle folder: in Platterpus, **Help → Report a problem →
+   Open the folder of files to send** opens `~/platterpus-rig/bundles/`. The
+   newest file there, named for the test and the time it started (for example
+   `platterpusFull20261219t130318z.tar.gz`), is this test's bundle.
+7. Upload that one file to the cyanrip session and to the Platterpus session.
+   If the test left no bundle, run `~/platterpus-gather.sh` instead: it prints
+   `UPLOAD THIS ONE FILE:` and a path under `~/platterpus-send/`, and opens that
+   folder; upload that file.
 8. Beside the upload, write a line or two: which discs went in, anything you
    did by hand, and anything odd you saw or heard. A session cannot know what
    happened at the PC unless you say.
 
 **Never move or delete** `~/.local/share/platterpus/log.txt` or
-`~/.local/share/platterpus/drive-speed-history.jsonl`. Step 6 copies them.
+`~/.local/share/platterpus/drive-speed-history.jsonl`. The bundle copies them.
 
 **A session may also ask you to run one read-only command** and paste what it
 prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP
 (`OPEN-ITEMS.md` HW-5). It always says what the command reads and that it
 writes nothing.
 
-## Round 44's two tests are in round 45's run
+## The Full acceptance run, then *Close the console*
 
-Round 44 closed on 2026-12-07. The two tests it still needed, the read-speed
-cap on the damaged disc and Drive speed, were carried to round 45's Full
-acceptance run on our owner's word of 2026-12-05, *"Carry both to round 45
-(Recommended)"* (`OPEN-ITEMS.md` HW-9; `handshake/STATUS.md`, *Rounds*), so
-neither needs a run of its own.
+The run round 46 closes on is Platterpus's whole **Full acceptance** test. Its
+in-app help puts it at about 14 to 23 hours at this rig's recorded speed, 15 to
+24 while a newer cyanrip build is being tested, plus the time you take to swap
+discs. The run of 2026-12-19 took 14 h 34 min (`docs/rig-2026-12-19-b01dfff/`).
+It asks for discs only near its start: each disc of the census, a disc
+MusicBrainz does not know (the census's CD-R serves), and the damaged disc. One
+later step, after the damaged disc's tests, asks you to press the eject button; nothing
+is lost if nobody does. It ends by itself. Start it first thing in the day, after the drive has sat
+idle overnight, and leave it.
 
-## The Full acceptance run, from round 45
-
-Platterpus's 0.7.134, released 2026-12-07, folds both into one Full acceptance
-run. Its in-app help puts the run at about 16 to 25 hours at this rig's
-recorded speed, 17 to 27 while a newer cyanrip build is being tested, plus the
-time you take to swap discs and the damaged disc's hard tracks. It runs
-unattended until it asks for the damaged disc and then for each other disc you
-have (`docs/handshake/full-run-round-45.md`). Round 45's run is of `.38` with
-their next release, 0.7.135, which also fixes the step that stopped 0.7.134's
-run of 2026-12-08 before the damaged disc (`OPEN-ITEMS.md` US-59). The app
-states its own estimate when a test starts. Start it first thing in the day,
-after the drive has sat idle overnight, and leave it. When it ends, run step 6
-above once.
+Then, with the reference disc still in, run **Close the console mid-rip** from
+the same list. It takes about two minutes: when it asks, close the script
+console with its own close button. It is its own test since Platterpus 0.7.138,
+because closing the console ends a run. Each of the two leaves its own bundle;
+upload both.
 
 ## When something goes wrong
 
@@ -95,18 +99,19 @@ above once.
 
 ## Sources
 
-What this guide says about Platterpus is read from their release 0.7.133,
-`platterpus@ca2576751976e3c6e1a77ccfa12d6c14c5341fc0`:
-- **Tools → Advanced → Run tests…, the *Pre-built and yours* tab, one session
-  folder under `~/platterpus-rig/`, the sleep hold:** their in-app help,
-  `src/platterpus/help_content.py:531` to `:548`.
-- **The app log and its folder:** `src/platterpus/paths.py:57` and `:58`.
-- **The drive-speed history:** `src/platterpus/drive_speed_compare.py:37`.
-- **A test's bundle name, `platterpusbundle<stamp>.tar.gz`:**
-  `src/platterpus/evidence_bundle.py:197`.
+What this guide says about Platterpus is read from their release 0.7.138,
+`platterpus@5c5deb5c4c4d33b11b8094db06535747bb63e14f`:
+- **Tools → Run tests…, the session folder under `~/platterpus-rig/`, the
+  sleep hold, and the one bundle in `~/platterpus-rig/bundles/`:** their
+  in-app help, `src/platterpus/help_content.py:786` to `:792`, and the folder's
+  name, `src/platterpus/paths.py:118`.
+- **Help → Report a problem → Open the folder of files to send, and each bundle
+  carrying the app log:** `src/platterpus/help_content.py:753` to `:758`.
+- **The Full acceptance run's length:** `src/platterpus/help_content.py:828`
+  to `:832`.
+- **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
+  to `:11`.
+- **The eject-button step and its *I pressed the eject button*:**
+  `src/platterpus/uiscript/locked_eject.py:74` to `:79`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.
-
-What it says of the Full acceptance run's length is read from their release
-0.7.134, `platterpus@4faaa0e1b3b98e02807d7189c6fcb0b409376be2`: their in-app
-help, `src/platterpus/help_content.py:672` to `:676`.
