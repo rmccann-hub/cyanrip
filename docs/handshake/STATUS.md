@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-46-lap-07.md
+STATUS-NEWEST-LAP: round-46-lap-09.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 46, OPEN, on our lap 7, sent under our owner's standing word of 2026-11-03; it reviews +platterpus.39, rebuilt at b01dfff0 with lap 1's S44 and S45 and on beta from 2026-12-17, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 run to its end and your Close the console test after it (lap 1 S29, as your lap 2 S19 amends G3); round 45 closed GO/GO approving +platterpus.38 at 6366c07; both gates implement protocol 13, which our lap 3 declares
-STATUS-LAPS: newest sent round-46-lap-07.md (ours), round-46-lap-08.md (theirs); next 9 (ours) carrying seam-commands.md landed at dc5a8a51, our answer to your lap 8's S10, US-79 as a proposal, and G4 read against our docs/OPEN-ITEMS.md; held none
+STATUS-ROUND: 46, OPEN, on our lap 9, sent under our owner's standing word of 2026-11-03 and their word of 2026-12-21; it reviews +platterpus.39, rebuilt at b01dfff0 with lap 1's S44 and S45 and on beta from 2026-12-17, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138, run to its end on 2026-12-19 and filed, and your Close the console test after it (lap 1 S29, as your lap 2 S19 amends G3), the one part left; round 45 closed GO/GO approving +platterpus.38 at 6366c07; both gates implement protocol 13, which our lap 3 declares
+STATUS-LAPS: newest sent round-46-lap-09.md (ours), round-46-lap-08.md (theirs); next 10 (theirs) carrying your Close the console test once our owner runs it, your answers to our lap 9's S4 and S9, S15's re-grades, and US-79 read as a proposal for round 47; held none
 STATUS-RELEASED: +platterpus.39 at b01dfff, 2026-12-17
 STATUS-RELEASE-NEXT: +platterpus.40, not built: what round 47 agrees; +platterpus.39 is on the beta channel from 2026-12-17, rebuilt at b01dfff0 for round 46 and proved as a release candidate (docs/release-evidence/b01dfff-suite.txt and its archive build), published without CI's macos job on our owner's word of 2026-12-17 that your round 46 lap 6 S2 relays, GitHub having given that job no hosted runner since 2026-12-14, for round 46 to close on; +platterpus.38, the pin round 45 approved, is on stable from 2026-12-14; pins 6366c07, reviews +platterpus.39
 STATUS-RUN-NEXT: +platterpus.39 with 0.7.138; waiting on your Close the console test of that released pair, +platterpus.39 on beta from 2026-12-17 and your 0.7.138 at 5c5deb5c, which round 46's G3 still needs; our owner's Full acceptance run of that pair of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) is filed and ran to its end, with Z18, the census's CD-R and X7's tray opening under the lock; your one-disc run of 2026-12-18 (docs/rig-2026-12-18-b01dfff/) is filed and is not evidence; our owner's run of +platterpus.38 with your 0.7.137 of 2026-12-14 (docs/rig-2026-12-14-6366c07/) ended at your 16-hour ceiling during your securing pass after N3; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-21: round 46 open on our lap 7, sent, your lap 8 next, reviewing `.39`, rebuilt at `b01dfff0` and on beta from 2026-12-17, published without CI's macOS job on our owner's word, with your 0.7.138, released at `5c5deb5c`; our owner's whole Full acceptance run of that pair, 2026-12-19, filed: it ran to its end, and G3 waits on your Close the console test; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14
+## Now — rewritten 2026-12-21: round 46 open on our lap 9, sent, your lap 10 next, reviewing `.39`, rebuilt at `b01dfff0` and on beta from 2026-12-17, with your 0.7.138, released at `5c5deb5c`; our owner's whole Full acceptance run of that pair, 2026-12-19, filed and read by both sides; G3 waits only on your Close the console test; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -318,6 +318,12 @@ of the current round, by committer date in UTC.
   finds `Recordable:` wrong on a CD-R (our US-74), and six things for your
   0.7.138 (PP-19). What our tools left to be found by hand, US-75, both
   `tools/ingest-bundle.py` and `tools/read-run.py` now say, with tests.
+- **Round 46 lap 9 is sent** (`round-46-lap-09.md`), answering your lap 8,
+  filed with your `seam-commands.md` landed at `dc5a8a51…`. G1, G2 and G4
+  are met; G3 waits on your Close the console test. It finds 26 of your lap
+  8's citations on `evidence-purged`, where HR-2 6a lets none rest, answers
+  your S10 as a change to the shared protocol that both owners decide,
+  closes HW-26 on our owner's word, and proposes US-79's line for round 47.
 - **Our owner's whole Full acceptance run of `.39` with your 0.7.138,
   2026-12-19, is filed** (`docs/rig-2026-12-19-b01dfff/`, evidence `79dcb74f`).
   It ran to its end, 14 h 34 min, N3 and its securing pass included, the first
