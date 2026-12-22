@@ -1482,6 +1482,43 @@ with tempfile.TemporaryDirectory() as tmp:
             ev(f"cyanrip@{M[:7]}:README:1", env=env0), 0,
             ["well formed, 0 warning(s)"])
 
+    # US-80: a citation may name any later commit on the evidence branch that
+    # holds the file with its row's SHA-256, since the branch only gains
+    # files; Platterpus's round 46 lap 8 S9 cited our evidence tip for a file
+    # its row says an older commit filed, and this refused it. E2 adds a file
+    # after E; E3, which no real evidence branch would hold, changes a.log,
+    # so a later commit is held to the row's bytes and not merely accepted.
+    g(ours, "checkout", "-q", "evidence")
+    (ours / f"{run}/rips/c.log").write_bytes(b"later\n")
+    g(ours, "add", f"{run}/rips/c.log")
+    g(ours, "commit", "-q", "-m", "evidence, later")
+    E2 = g(ours, "rev-parse", "HEAD")
+    (ours / rel).write_bytes(b"changed\n")
+    g(ours, "add", rel)
+    g(ours, "commit", "-q", "-m", "evidence, changed")
+    E3 = g(ours, "rev-parse", "HEAD")
+    g(ours, "checkout", "-q", "platterpus-fork")
+    g(ours, "push", "-q", "origin", "evidence")
+    outcome("US-80: a later evidence commit holding the file with its row's "
+            "SHA-256 passes",
+            ev(f"cyanrip@{E2}:{rel}:3 sha256 {sha}", env=env0), 0,
+            ["well formed, 0 warning(s)"], absent=["REFUSED"])
+    outcome("US-80: a later evidence commit whose file is not the row's bytes "
+            "is refused",
+            ev(f"cyanrip@{E3}:{rel}:1 sha256 {sha}", env=env0), 1,
+            ["[HR-2.6b]", "its manifest row says 14 bytes"])
+    g(ours, "checkout", "-q", "side")
+    (ours / rel).parent.mkdir(parents=True, exist_ok=True)
+    (ours / rel).write_bytes(data)
+    g(ours, "add", rel)
+    g(ours, "commit", "-q", "-m", "the same bytes, off evidence")
+    S2 = g(ours, "rev-parse", "HEAD")
+    g(ours, "checkout", "-q", "platterpus-fork")
+    outcome("US-80: a commit off the evidence branch holding the row's bytes "
+            "is still refused",
+            ev(f"cyanrip@{S2}:{rel}:3 sha256 {sha}", env=env0), 1,
+            ["[HR-2.6a]", "not reachable from cyanrip's refs/heads/evidence"])
+
     # Platterpus's round 44 lap 8 S22: from round 45 an evidence citation
     # names its full commit, since a reader fetches it by that. Rounds before
     # stay as they were sent.

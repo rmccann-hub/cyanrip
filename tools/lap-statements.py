@@ -593,10 +593,41 @@ class Resolver:
             return (None, f"{side}'s manifest at {where} does not read: "
                           f"{e}", True)
         hits = [r for r in rows if r.path == path and r.commit.startswith(sha)]
-        if len(hits) != 1:
-            return None, (f"no row in {EVIDENCE.MANIFEST} at {where} names "
-                          f"{path} at {sha}"), True
-        return hits[0], None, True
+        if len(hits) == 1:
+            return hits[0], None, True
+        # US-80: the row names the commit that first filed the file, and
+        # HR-2 6a lets a citation name any commit on the evidence branch that
+        # holds it, since that branch only gains files and never changes one.
+        # Platterpus's round 46 lap 8 S9 cited our SOURCES.txt at our evidence
+        # tip, and this refused it. The row is returned; evidence_citation
+        # reads the file at the commit cited and holds it to the row.
+        same = [r for r in rows if r.path == path]
+        if not hits and len(same) == 1:
+            return same[0], None, True
+        return None, (f"no row in {EVIDENCE.MANIFEST} at {where} names "
+                      f"{path} at {sha}"), True
+
+    def _later_commit(self, repo, store, sha):
+        """The full ID of `sha`, a commit after the one a row names, from the
+        clone given or the evidence cache, fetching a full ID by its hash into
+        the cache when neither has it; None when it cannot be found."""
+        for where in (repo, store.cache):
+            if where is None or not pathlib.Path(where).exists():
+                continue
+            r = git(where, "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
+            if r.returncode == 0:
+                return r.stdout.strip()
+        if len(sha) == 40:
+            try:
+                EVIDENCE.fetch(store, [sha], EVIDENCE.remote_url(repo),
+                               branch=True)
+            except (RuntimeError, OSError):
+                return None
+            r = git(store.cache, "rev-parse", "--verify", "--quiet",
+                    f"{sha}^{{commit}}")
+            if r.returncode == 0:
+                return r.stdout.strip()
+        return None
 
     def evidence_citation(self, lap, line, side, sha, path, a, b, rest):
         """HR-2 6a and 6b. True when side@sha:path is an evidence citation and
@@ -610,6 +641,15 @@ class Resolver:
         if repo is None or store is None:
             return False
         row, problem, decided = self.evidence_row(lap, side, sha, path)
+        later = row is not None and not row.commit.startswith(sha)
+        full = row.commit if row is not None else None
+        if later:
+            full = self._later_commit(repo, store, sha)
+            if full is None:
+                row, problem = None, (f"no row in {EVIDENCE.MANIFEST} names "
+                                      f"{path} at {sha}, and {sha} is not a "
+                                      f"commit this clone or its evidence "
+                                      f"cache holds or can fetch")
         present = git(repo, "rev-parse", "--verify", "--quiet",
                       f"{sha}^{{commit}}").returncode == 0
         on = EVIDENCE.on_evidence(store, sha) if present else None
@@ -637,7 +677,7 @@ class Resolver:
                        f"{side}@{sha}:{path} names its evidence commit by "
                        f"{len(sha)} characters; from round "
                        f"{FULL_EVIDENCE_COMMIT_FROM} an evidence citation "
-                       f"names all 40, {row.commit}, since a reader fetches "
+                       f"names all 40, {full}, since a reader fetches "
                        f"it by that (Platterpus's round 44 lap 8 S22)")
         quoted = SHA256_RE.findall(rest)
         if not quoted:
@@ -651,10 +691,17 @@ class Resolver:
             lap.refuse(line, "HR-2.6a",
                        f"{side}@{sha}:{path} quotes SHA-256 {quoted[0]}"
                        f", and its manifest row says {row.sha256}")
-        full, why = row.commit, ""
+        why = ""
         data = store._blob(repo, full, path) or store._blob(store.cache, full,
                                                               path)
         reach = EVIDENCE.on_evidence(store, full)
+        if later and data is None:
+            lap.refuse(line, "HR-2.6a",
+                       f"{side}@{sha}:{path}: {full[:12]} does not hold "
+                       f"{path}; its manifest row names {row.commit[:12]}, "
+                       f"and a later evidence commit cited for it must hold "
+                       f"it")
+            return True
         if data is None or reach is None:
             # A missing commit is fetched by its hash into a separate
             # repository, never into the clone given (HR-2 6b, 7).
