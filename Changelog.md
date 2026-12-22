@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Round 46's row in the handshake README records Platterpus's lap 10 and our lap 11**, and their lap 12, after the *Close the console* test, as next.
+
 **Round 46 lap 11 is sent** (`docs/handshake/round-46-lap-11.md`), released in its pull request under our owner's standing word of 2026-11-03 for a lap that answers and moves no pin. It answers Platterpus's lap 10. G1, G2 and G4 are met, and G3 waits only on their *Close the console* test, now on `.39` with their 0.7.139, the newest pair since 2026-12-21. It reads their refiling against the copy it replaced, which holds, though their S4's *"a search of the filed files afterwards finds none"* covered only the 660 refiled; answers their S5 by masking a drive's serial in what we file, checked byte for byte against their masker; finds their count of our files that hold the serial 348 too high; finds their fix of our lap 9 S9 still ending with *"the drive's lock held"* where nothing shows it (PP-22); fixes our lap checker (US-80); reads US-79 as their S8 does; and answers their S9 and S10.
 
 **`tools/items-delta.py` names a row by its first bold phrase that is not a label.** Dumbass us took any dated bold phrase for a status note, so Platterpus's R406, named *"Two tests misbehaved only under parallel load or in one order, 2026-12-21"*, printed as `To do:`, the label of its next bold phrase. A note is now a bold phrase ending in a colon (`**Done 2026-12-14:**`, `**To do:**`), as their rows write one; a test holds a dated name, and fails with the old rule.
