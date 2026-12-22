@@ -38,6 +38,7 @@
 12. **Track 9's pregap stays undecided between 94 and 95 frames (HW-31).** `expect-pregaps-agree` (L2852) finds the 95 logs it compared differ only at track 9, some at 95 frames and others undecided, `94 or 95`.
 13. **The cache probe answers as on every run since 2026-09-17.** First probe: `128 to 255 sectors`, uncached read 363.0 ms, cached read 1.2 ms, three re-reads after a 256-sector run at 59.1 ms or more, beside `cd-paranoia -A`'s 140 sectors (`session/transcript.txt`).
 14. **`Recordable:` and the ATIP.** All 87 logs print `Recordable:     no, CD-ROM (drive's current profile)`, as do the 21 `-I` probes in the report. This pressed disc answers no ATIP in any record that opened the drive.
+15. **Track 1 read wrong once, with no error reported, in the rip just after the cancel test.** `after cancel …gb01dfff.log` (`-l 1,2`) prints `Track 1 read with no error reported.` and `EAC CRC32:     64CA69D1`. AccurateRip v1 and v2 are *"not found, either a new pressing, or bad rip"*, and only frame 450 matches, *"one frame only; whole-track checksums not found"*. Its record lists no error position for track 1, so paranoia reported nothing. Platterpus's securing pass then read track 1 as `B0D122E7`, verified. The log claims no more than it saw. Of the run's 37 reads of track 1, the other 36 are `B0D122E7` (`tools/cross-rip.py`). The same rip read track 1 right in the runs of 2026-12-14, 12-18 and 12-19. Across the run, track 3 has 21 distinct CRCs in 83 reads, 39 of them `59D352DD`, and track 5 4 in 187, one of them `C96464AB` (HW-25).
 
 ## Not run in this test
 
@@ -48,6 +49,7 @@ The damaged disc, the Disc census, the unknown disc and the CD-R belong to the w
 - **Questioned:**
   - X7's words still say *"the tray stayed shut"* from no press, no media change and no tray-open sense (L2728). Here the media-change half supports it, unlike PP-22's case, but the poll still sleeps while a rip holds the drive. Platterpus's, under PP-22.
   - The read-speed cap held at 14.0x through the whole run, where two earlier runs saw it move at the same two probes (point 6). Ours to watch, under HW-25, in the next run.
+  - Track 1's one wrong read, with no error reported, came in the first rip after a SIGTERM-cancelled one (point 15). One case says nothing yet about the cancel. Ours to watch, under HW-25: whether the next run's `after cancel` reads it right.
 - **Possibly missing:** Z9 (point 1), the one part of round 46's goal left. Our owner's: run *Close the console mid-rip* on its own with the reference disc in, and close the console when it asks.
 - **To add next time:** someone at the console for Z9, and at the drive for X7's button.
 - **More than we asked:** 0.7.139 masks the drive's serial in what it sends (Checks), and its de-emphasis pair runs again (point 9).
