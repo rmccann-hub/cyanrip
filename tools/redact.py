@@ -45,12 +45,15 @@ WHAT IT REPLACES, and how each is known rather than guessed:
     structure (drive_serials_in() says how), never from a list, and every
     byte of it becomes `*` (2Ah), as Platterpus's masker does: the reply keeps
     its length and every other byte, so a reader of the record still reads
-    every feature. Once known, the serial is masked as hex anywhere a run of
-    hex holds it on a byte boundary, and as text (a udev dump's ID_SERIAL)
-    when it is at least SERIAL_TEXT_MIN characters long. A drive that reports
-    no serial (spaces or zeros) has nothing to hide. Spaced or line-wrapped
-    hex is not read; none of the 7,634 files on our evidence branch on
-    2026-12-22 held the serial that way.
+    every feature. A text line that gives it as a field is read too, as
+    HOST_FIELD reads a hostname: a decoded reply's `Drive serial number: X`,
+    which put it on our evidence branch twice in November without the hex
+    beside it, and udev's `ID_SERIAL_SHORT=X`. Once known, the serial is
+    masked as hex anywhere a run of hex holds it on a byte boundary, and as
+    text when it is at least SERIAL_TEXT_MIN characters long. A drive that
+    reports no serial (spaces or zeros) has nothing to hide. Spaced or
+    line-wrapped hex is not read; none of the 7,640 files on our evidence
+    branch on 2026-12-22 held the serial that way.
 
 WHAT IT LEAVES ALONE: a line that begins `HANDSHAKE-` is a wire value of the
 shared protocol (`HANDSHAKE-READY-TO-READ: yes -- operator (...)`), and the
@@ -207,6 +210,14 @@ SERIAL_TEXT_MIN = 6
 # header: a record keeps each reply as one such run, and an escaped record
 # inside a report's JSON does too.
 HEX_RUN = re.compile(r"[0-9A-Fa-f]{24,}")
+# A line giving a serial number as its field: `Drive serial number: X` as a
+# decoded GET CONFIGURATION reply prints feature 0108h, `Unit serial number:
+# X`, `E: ID_SERIAL_SHORT=X` from udev. The value is the whole rest of the
+# line, so a word that merely follows `serial` in prose is not one.
+SERIAL_FIELD = re.compile(
+    r"^" + _SP + r"(?:E:" + _SP + r")?[\w. -]*?serial(?:[ _]?(?:number|no|short))?"
+    + _SP + r"[:=]" + _SP + r"\"?([A-Za-z0-9][A-Za-z0-9._-]{5,})\"?" + _SP + r"$",
+    re.M | re.I)
 
 
 def _config_serial_fields(b):
@@ -248,14 +259,16 @@ def _worth_hiding(field):
 
 def drive_serials_in(text):
     """Each drive serial the text's GET CONFIGURATION replies report, as the
-    serial field's bytes: what redact() masks, and what a caller gathers
-    across a bundle so a file that names the serial without the reply (a udev
-    dump) is masked too."""
+    serial field's bytes, and each a line gives as a field (SERIAL_FIELD):
+    what redact() masks, and what a caller gathers across a bundle, so a file
+    that names the serial with neither (a log quoting it) is masked too."""
     found = set()
     for m in HEX_RUN.finditer(text):
         h = m.group(0)
         b = bytes.fromhex(h[:len(h) - len(h) % 2])
         found.update(f for f in _config_serial_fields(b) if _worth_hiding(f))
+    if "serial" in text.lower():
+        found.update(v.encode("ascii") for v in SERIAL_FIELD.findall(text))
     return found
 
 

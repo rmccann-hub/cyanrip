@@ -258,20 +258,39 @@ esc = '{"record": "' + REC.replace('"', '\\"').replace("\n", "\\n") + '"}'
 got, rep = redact.redact(esc)
 check(MASKED_HEX in got and rep.serials == 1,
       "a record escaped inside JSON is masked too")
-# The serial as text, in a udev dump beside the record: masked once the
-# serial is known from the bundle's replies, and left alone without them
+# The serial as a field of a text line, with no reply beside it: a decoded
+# reply's dump, as put it on our evidence twice in November, and udev's
+DUMP = ("  Drive serial number feature\n"
+        "    version=0, persist=1, current=1 [0x108]\n"
+        "      Drive serial number: " + SERIAL.decode() + "\n")
+got, rep = redact.redact(DUMP)
+check(SERIAL.decode() not in got and rep.serials == 1
+      and got.startswith("  Drive serial number feature\n    version=0,")
+      and "Drive serial number: " + "*" * len(SERIAL) in got,
+      f"a decoded reply's serial field is masked: {got!r}")
 UDEV = ("E: ID_SERIAL=HL-DT-ST_BD-RE_BH16NS40_" + SERIAL.decode() + "\n"
         "E: ID_SERIAL_SHORT=" + SERIAL.decode() + "\n")
-got, rep = redact.redact(UDEV, serials={SERIAL})
+got, rep = redact.redact(UDEV)
 check(SERIAL.decode() not in got and rep.serials == 2
       and "ID_SERIAL_SHORT=" + "*" * len(SERIAL) in got,
-      f"the serial as text is masked once it is known: {got!r}")
-same, rep = redact.redact(UDEV)
-check(same == UDEV and rep.serials == 0,
-      "text alone names no serial: nothing tells it from any other word")
-check(redact.serial_findings(UDEV, {SERIAL}) == [(1, "a drive serial"),
-                                                  (2, "a drive serial")],
+      f"udev's serial fields are masked: {got!r}")
+# Named with no field and no reply, as prose quoting it: masked once the
+# serial is known from the bundle, and left alone without it
+PROSE = "the rip ran on " + SERIAL.decode() + " today\n"
+got, rep = redact.redact(PROSE, serials={SERIAL})
+check(SERIAL.decode() not in got and rep.serials == 1,
+      f"a known serial is masked wherever it is named: {got!r}")
+same, rep = redact.redact(PROSE)
+check(same == PROSE and rep.serials == 0,
+      "prose alone names no serial: nothing tells it from any other word")
+check(redact.serial_findings(PROSE, {SERIAL}) == [(1, "a drive serial")],
       "serial_findings() finds a known serial's text")
+for field in ("serial_number_masked: yes", "Serial: 42",
+              "the serial number is printed: below",
+              "Drive serial number feature"):
+    same, rep = redact.redact(field + "\n")
+    check(same == field + "\n" and rep.serials == 0,
+          f"not a serial field: {field!r}")
 # Nothing to hide, or nothing that is a reply
 for why, text in (
         ("a drive that reports spaces", REC.replace(
@@ -333,10 +352,10 @@ files = {
                                + f"[  OK  ] reviewed by {NAME}\n".encode()),
     "session/report.json": b'{"ok": true, "dir": "/var/home/alice/x"}',
     "session/lap.md": (WIRE + "and /home/alice/y\n").encode(),
-    # A drive's serial, in a record's reply and as text in a udev dump that
-    # holds no reply: the bundle's replies name it, so both are masked
+    # A drive's serial, in a record's reply and named in a note that holds
+    # neither reply nor field: the bundle's replies name it, so both are masked
     "session/drive-record.json": REC.encode(),
-    "session/dumps/udev.txt": UDEV.encode(),
+    "session/notes.txt": PROSE.encode(),
     "album/good/good.log": golden,
     "album/bad/bad.log": tampered,
     # Chase re-reads' logs, one a section, each after its header, argv and
