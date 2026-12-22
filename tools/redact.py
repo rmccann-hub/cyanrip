@@ -37,6 +37,21 @@ WHAT IT REPLACES, and how each is known rather than guessed:
     cannot be checked, and the report says exactly that: `unknown` and `none
     found` are different claims.
 
+  * A DRIVE'S SERIAL NUMBER, from the owner's word of 2026-12-21, "Hide it
+    from now on", given for Platterpus's filings and asked of ours by their
+    round 46 lap 10 S5. A drive reports it in GET CONFIGURATION's feature
+    0108h, *Logical Unit Serial Number*, and cyanrip's `--diagnostics` record
+    keeps that reply raw, as hex. The serial is read from the reply's own
+    structure (drive_serials_in() says how), never from a list, and every
+    byte of it becomes `*` (2Ah), as Platterpus's masker does: the reply keeps
+    its length and every other byte, so a reader of the record still reads
+    every feature. Once known, the serial is masked as hex anywhere a run of
+    hex holds it on a byte boundary, and as text (a udev dump's ID_SERIAL)
+    when it is at least SERIAL_TEXT_MIN characters long. A drive that reports
+    no serial (spaces or zeros) has nothing to hide. Spaced or line-wrapped
+    hex is not read; none of the 7,634 files on our evidence branch on
+    2026-12-22 held the serial that way.
+
 WHAT IT LEAVES ALONE: a line that begins `HANDSHAKE-` is a wire value of the
 shared protocol (`HANDSHAKE-READY-TO-READ: yes -- operator (...)`), and the
 rule leaves those as they are unless both sides agree. Such a line is copied
@@ -179,17 +194,161 @@ def _forms(host):
     return sorted(forms, key=len, reverse=True)
 
 
+# GET CONFIGURATION's Logical Unit Serial Number feature, and the byte each
+# of its serial's bytes becomes. tests/personal_details.py finds the commit
+# that added SERIAL_FEATURE here and holds what was filed after it to the
+# rule: change this line and that commit moves.
+SERIAL_FEATURE = 0x0108
+SERIAL_MASK = 0x2A
+# A serial shorter than this is not masked as text: four digits are a year in
+# a log as often as they are a serial. As hex it is masked whatever its length.
+SERIAL_TEXT_MIN = 6
+# A run of hex long enough to hold a reply's 8-byte header and one feature
+# header: a record keeps each reply as one such run, and an escaped record
+# inside a report's JSON does too.
+HEX_RUN = re.compile(r"[0-9A-Fa-f]{24,}")
+
+
+def _config_serial_fields(b):
+    """The serial field of each feature 0108h in `b`, read as a GET
+    CONFIGURATION reply, as bytes; [] when `b` is not one.
+
+    Read from the structure MMC gives the reply, and nothing else: a 4-byte
+    data length counting what follows it, which a reply kept in full fills and
+    a truncated one exceeds; then, from byte 8, feature descriptors in
+    ascending feature-code order, each a 2-byte code, a byte of version and
+    flags, and a byte giving how many bytes follow. A run of hex is read as a
+    reply only when its descriptors step exactly to its end, or past it in a
+    reply the length says was cut short: a run that is anything else almost
+    never does both."""
+    if len(b) < 12:
+        return []
+    data_len = int.from_bytes(b[0:4], "big")
+    if data_len < 4 or data_len + 4 < len(b):
+        return []
+    fields, off, prev = [], 8, -1
+    while off + 4 <= len(b):
+        code = int.from_bytes(b[off:off + 2], "big")
+        if code <= prev:
+            return []
+        add = b[off + 3]
+        if code == SERIAL_FEATURE:
+            fields.append(bytes(b[off + 4:off + 4 + add]))
+        prev, off = code, off + 4 + add
+    if off != len(b) and not (off > len(b) and data_len + 4 > len(b)):
+        return []
+    return fields
+
+
+def _worth_hiding(field):
+    """A serial field that names a drive: not one already masked, and not the
+    spaces or zeros of a drive that reports none."""
+    return bool(field) and not set(field) <= {SERIAL_MASK, 0x20, 0x00}
+
+
+def drive_serials_in(text):
+    """Each drive serial the text's GET CONFIGURATION replies report, as the
+    serial field's bytes: what redact() masks, and what a caller gathers
+    across a bundle so a file that names the serial without the reply (a udev
+    dump) is masked too."""
+    found = set()
+    for m in HEX_RUN.finditer(text):
+        h = m.group(0)
+        b = bytes.fromhex(h[:len(h) - len(h) % 2])
+        found.update(f for f in _config_serial_fields(b) if _worth_hiding(f))
+    return found
+
+
+def _serial_text(field):
+    """The serial as a person reads it, for its text form: its bytes without
+    the padding a drive adds, or None when that is not plain printable ASCII
+    of at least SERIAL_TEXT_MIN characters."""
+    t = field.strip(b" \x00")
+    if len(t) < SERIAL_TEXT_MIN or not all(0x21 <= c <= 0x7e for c in t):
+        return None
+    return t.decode("ascii")
+
+
+def _serial_patterns(serials):
+    """(hex pattern, its masked spelling's length, text pattern or None) for
+    each serial, longest first."""
+    out = []
+    for f in sorted(serials, key=len, reverse=True):
+        t = _serial_text(f)
+        out.append((f.hex(), re.compile(
+            r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])")
+            if t else None))
+    return out
+
+
+def _mask_hex_run(run, hexes):
+    """`run` with each serial's hex masked where it starts on a byte boundary
+    of the run, in the run's own case; and how many were."""
+    low, n = run.lower(), 0
+    for h in hexes:
+        start = 0
+        while True:
+            i = low.find(h, start)
+            if i < 0:
+                break
+            if i % 2:
+                start = i + 1
+                continue
+            mask = ("2a" if run.islower() else "2A") * (len(h) // 2)
+            run = run[:i] + mask + run[i + len(h):]
+            low = run.lower()
+            n += 1
+            start = i + len(h)
+    return run, n
+
+
+def mask_serials(line, patterns):
+    """`line` with each serial in `patterns` masked, as hex and as text, and
+    how many were."""
+    total = 0
+    hexes = [h for h, _ in patterns]
+    if hexes:
+        def one(m):
+            nonlocal total
+            run, n = _mask_hex_run(m.group(0), hexes)
+            total += n
+            return run
+        line = HEX_RUN.sub(one, line)
+    for _, r in patterns:
+        if r is not None:
+            line, n = r.subn(lambda m: "*" * len(m.group(0)), line)
+            total += n
+    return line, total
+
+
+def serial_findings(text, serials=()):
+    """Where the text names a drive serial, as (line number, kind) pairs: one
+    its own replies report, or one of `serials`. The serial is not written."""
+    patterns = _serial_patterns(set(serials) | drive_serials_in(text))
+    if not patterns:
+        return []
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if WIRE.match(line):
+            continue
+        if mask_serials(line, patterns)[1]:
+            out.append((i, "a drive serial"))
+    return out
+
+
 class Report:
     def __init__(self, names_checked):
         self.home = 0
         self.hosts = 0
         self.names = 0
         self.keys = 0
+        self.serials = 0
         self.wire_lines_kept = 0
         self.names_checked = names_checked
 
     def changed(self):
-        return bool(self.home or self.hosts or self.names or self.keys)
+        return bool(self.home or self.hosts or self.names or self.keys
+                    or self.serials)
 
     def summary(self):
         parts = [f"{self.home} home path(s)", f"{self.hosts} hostname(s)"]
@@ -197,16 +356,20 @@ class Report:
                      else "names not checked (no local list)")
         if self.keys:
             parts.append(f"{self.keys} AcoustID key(s)")
+        parts.append(f"{self.serials} drive serial(s)")
         if self.wire_lines_kept:
             parts.append(f"{self.wire_lines_kept} HANDSHAKE- line(s) left as "
                          f"they are")
         return ", ".join(parts)
 
 
-def redact(text, hosts=(), names=None):
+def redact(text, hosts=(), names=None, serials=()):
     """Return (redacted text, Report). `hosts` adds hostnames the caller knows
-    to the ones the text names; `names` is local_names()'s answer."""
+    to the ones the text names, and `serials` drive serials (as
+    drive_serials_in() gives them) to the ones its replies report; `names` is
+    local_names()'s answer."""
     rep = Report(names is not None)
+    serial_res = _serial_patterns(set(serials) | drive_serials_in(text))
     all_hosts = set(hosts) | hostnames_in(text)
     host_res = [re.compile(r"(?:(?<![\w.-])|" + AFTER_ESCAPE + ")" + re.escape(f)
                            + r"(?![\w-])")
@@ -219,10 +382,13 @@ def redact(text, hosts=(), names=None):
     for line in text.splitlines(keepends=True):
         if WIRE.match(line):
             if (HOME_PATH.search(line) or any(r.search(line) for r in host_res)
-                    or any(r.search(line) for r in name_res)):
+                    or any(r.search(line) for r in name_res)
+                    or mask_serials(line, serial_res)[1]):
                 rep.wire_lines_kept += 1
             out.append(line)
             continue
+        line, n = mask_serials(line, serial_res)
+        rep.serials += n
         line, n = HOME_PATH.subn("~", line)
         rep.home += n
         line, n = withhold_keys(line)
@@ -237,7 +403,7 @@ def redact(text, hosts=(), names=None):
     return "".join(out), rep
 
 
-def redact_bytes(data, hosts=(), names=None):
+def redact_bytes(data, hosts=(), names=None, serials=()):
     """redact() for file contents. Bytes that are not UTF-8 are returned
     unchanged, with a report saying nothing was replaced: decoding them with
     replacement characters would rewrite bytes nobody asked to change."""
@@ -245,7 +411,7 @@ def redact_bytes(data, hosts=(), names=None):
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return data, Report(names is not None)
-    new, rep = redact(text, hosts, names)
+    new, rep = redact(text, hosts, names, serials)
     return new.encode("utf-8"), rep
 
 
