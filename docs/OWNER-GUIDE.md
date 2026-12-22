@@ -88,7 +88,10 @@ Then, with the reference disc still in, run **Close the console mid-rip** from
 the same list. It takes about two minutes: when it asks, close the script
 console with its own close button. It is its own test since Platterpus 0.7.138,
 because closing the console ends a run. Each of the two leaves its own bundle;
-upload both.
+upload both. *Full acceptance, one disc* ends with the same step, but some 12
+hours in, and with nobody at the console it finishes the rip and logs `PP-13
+NOT RUN`, as it did on 2026-12-18 and 2026-12-22. For round 46, run only the
+two-minute test.
 
 ## When something goes wrong
 
