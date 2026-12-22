@@ -77,9 +77,12 @@ with tempfile.TemporaryDirectory() as d:
                "| Id | Task |\n|---|---|\n| R1 | [ ] **Will close** x |\n" + rows)
     b = commit(theirs, "TASKS.md",
                "| Id | Task |\n|---|---|\n| R1 | [x] **Done 2026-12-16:** **Will close** x |\n" + rows +
-               "| R4 | [ ] **Brand new** x |\n| R1 | [ ] **An older copy** x |\n")
+               "| R4 | [ ] **Brand new, 2026-12-21** (found). **To do:** x |\n"
+               "| R1 | [ ] **An older copy** x |\n")
     rc, out = run("theirs", str(theirs), a, b)
-    check(rc == 0 and "new:     R4 [open]: Brand new" in out, f"a new row and its state: {out}")
+    check(rc == 0 and "new:     R4 [open]: Brand new, 2026-12-21\n" in out,
+          f"a new row and its state, named by its first bold phrase that is not "
+          f"a label, though it carries a date (their R406): {out}")
     check("changed: R1 open -> done: Will close" in out,
           "a closed row is changed, named by its undated bold phrase, and its older copy is ignored")
     check(all(f"R{n}" not in out for n in (2, 3, 5, 6, 7)), "rows that did not change are not printed")

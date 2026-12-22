@@ -994,7 +994,10 @@ test('Build tag length', python,
 ## that use it, with invented names; the -Y case runs on the golden reference,
 ## a real signed log with a home path in it. tests/personal_details.py checks
 ## the laps and evidence committed since the rule, and skips (77) where the
-## clone cannot tell new from old.
+## clone cannot tell new from old. A drive's serial number joined the rule on
+## 2026-12-22 (Platterpus's round 46 lap 10 S5): read from a GET CONFIGURATION
+## reply's own feature 0108h and masked as `*`, and checked in what is filed
+## after the commit that added it.
 test('Redaction in the filing tools', python,
      args: [ files('redaction.py'), cyanrip_exe ])
 test('No personal details in new laps or evidence', python,

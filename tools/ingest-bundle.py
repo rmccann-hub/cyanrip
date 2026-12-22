@@ -55,8 +55,9 @@ and the bundle cannot say which -- so that is what it prints.
 
 AND WHAT IT FILES CARRIES NO PERSONAL DETAILS (the owner, 2026-10-12): home
 folders become `~`, hostnames `host`, and the owner's real name, from a list
-kept outside the repository, `the owner` (tools/redact.py says how each is
-found). A redacted file is not the bundle's bytes, so SHA256SUMS gives the
+kept outside the repository, `the owner`; and a drive's serial number, which
+its GET CONFIGURATION reply reports, becomes `*` byte for byte (the owner,
+2026-12-21; tools/redact.py says how each is found). A redacted file is not the bundle's bytes, so SHA256SUMS gives the
 filed file's hash AND the bundle's, and the archive's own hash still verifies
 the delivery. A cyanrip log stops verifying with -Y once a path in it
 changes, so its ORIGINAL is checked with -Y first, and the verdict is
@@ -985,13 +986,17 @@ def main():
     filed, dropped = [], []
     # Hostnames are gathered across the whole bundle first: a manifest names
     # the machine, and every other file that mentions it is then redacted too.
+    # So are drive serials: a record's GET CONFIGURATION reply reports one,
+    # and a udev dump beside it names it as text (tools/redact.py).
     names = redact.local_names(args.names)
-    hosts = set()
+    hosts, serials = set(), set()
     for data in flat.values():
         try:
-            hosts |= redact.hostnames_in(data.decode("utf-8"))
+            text = data.decode("utf-8")
         except UnicodeDecodeError:
-            pass
+            continue
+        hosts |= redact.hostnames_in(text)
+        serials |= redact.drive_serials_in(text)
     redacted = {}
     # -Y on EVERY signed cyanrip log filed, not only on the ones redaction
     # changed. Until 2026-10-13 it ran only where a path was replaced, so a
@@ -1004,7 +1009,7 @@ def main():
         if name in to_file:
             out = dest / name
             out.parent.mkdir(parents=True, exist_ok=True)
-            new, rep = redact.redact_bytes(data, hosts, names)
+            new, rep = redact.redact_bytes(data, hosts, names, serials)
             text = data.decode("utf-8", errors="replace")
             found = [(k, n, log) for k, n, log in cyanrip_logs.logs(text)
                      if SIGNED.search(log)]
@@ -1104,6 +1109,9 @@ def main():
     if hosts:
         print(f"  {len(hosts)} hostname(s) found in the bundle and replaced "
               f"wherever they appear (not printed)")
+    print(f"  {len(serials)} drive serial(s) found in the bundle's GET "
+          f"CONFIGURATION replies and masked wherever they appear (not "
+          f"printed)")
     if names is None:
         print(f"  THE OWNER'S NAME WAS NOT CHECKED: no list at "
               f"{args.names or os.environ.get(redact.NAMES_ENV) or redact.NAMES_FILE}."

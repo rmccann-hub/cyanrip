@@ -212,6 +212,123 @@ for given, want in (
     check(redact.findings(given) == [(1, "an AcoustID key")],
           f"findings() must see the key in {given!r}")
 
+# A drive's serial number (the owner, 2026-12-21; Platterpus's round 46 lap 10
+# S5): read from a GET CONFIGURATION reply's own structure, feature 0108h, and
+# masked byte for byte as 2Ah, as hex and as text. The serial is invented.
+SERIAL = b"Q7XSER004211"
+
+
+def feature(code, ver, payload):
+    return code.to_bytes(2, "big") + bytes([ver, len(payload)]) + payload
+
+
+def reply(*features, cut=None):
+    body = b"".join(features)
+    b = (len(body) + 4).to_bytes(4, "big") + b"\x00\x00\x00\x08" + body
+    return b[:cut] if cut else b
+
+
+PROFILES = feature(0x0000, 3, b"\x00\x08\x01\x00\x00\x09\x00\x00")
+CORE = feature(0x0001, 0x0B, b"\x00\x00\x00\x02\x01\x00\x00\x00")
+SER = feature(0x0108, 3, SERIAL)
+TAIL = feature(0x010A, 0, b"FDC\x00SDC\x00TOC\x00")
+CONF = reply(PROFILES, CORE, SER, TAIL)
+REC = ('{\n  "schema": "cyanrip-diagnostics/16",\n  "drive_declared": {\n    "configuration": {"answered":true,'
+       f'"length":{len(CONF)},"truncated":false,"bytes":"{CONF.hex().upper()}"}}\n'
+       "  }\n}\n")
+MASKED_HEX = CONF.hex().upper().replace(SERIAL.hex().upper(), "2A" * len(SERIAL))
+check(redact.drive_serials_in(REC) == {SERIAL},
+      f"the serial is read from the reply: {redact.drive_serials_in(REC)}")
+got, rep = redact.redact(REC)
+check(MASKED_HEX in got and len(got) == len(REC) and rep.serials == 1
+      and rep.changed() and "1 drive serial(s)" in rep.summary(),
+      f"each byte of the serial becomes 2Ah and nothing else moves: "
+      f"{rep.summary()}")
+check(SERIAL.hex().upper() not in got, "the serial's hex was filed")
+low, rep = redact.redact(REC.replace(CONF.hex().upper(), CONF.hex()))
+check(MASKED_HEX.lower() in low and rep.serials == 1,
+      "lower-case hex is masked in lower case")
+found = redact.serial_findings(REC)
+check(found == [(4, "a drive serial")]
+      and not any(SERIAL.decode() in k for _, k in found),
+      f"serial_findings() names the line and not the serial: {found}")
+check(redact.serial_findings(got) == [], "a masked serial is not found again")
+# Escaped inside a report's JSON, as a record travels in Platterpus's report
+esc = '{"record": "' + REC.replace('"', '\\"').replace("\n", "\\n") + '"}'
+got, rep = redact.redact(esc)
+check(MASKED_HEX in got and rep.serials == 1,
+      "a record escaped inside JSON is masked too")
+# The serial as a field of a text line, with no reply beside it: a decoded
+# reply's dump, as put it on our evidence twice in November, and udev's
+DUMP = ("  Drive serial number feature\n"
+        "    version=0, persist=1, current=1 [0x108]\n"
+        "      Drive serial number: " + SERIAL.decode() + "\n")
+got, rep = redact.redact(DUMP)
+check(SERIAL.decode() not in got and rep.serials == 1
+      and got.startswith("  Drive serial number feature\n    version=0,")
+      and "Drive serial number: " + "*" * len(SERIAL) in got,
+      f"a decoded reply's serial field is masked: {got!r}")
+UDEV = ("E: ID_SERIAL=HL-DT-ST_BD-RE_BH16NS40_" + SERIAL.decode() + "\n"
+        "E: ID_SERIAL_SHORT=" + SERIAL.decode() + "\n")
+got, rep = redact.redact(UDEV)
+check(SERIAL.decode() not in got and rep.serials == 2
+      and "ID_SERIAL_SHORT=" + "*" * len(SERIAL) in got,
+      f"udev's serial fields are masked: {got!r}")
+# Named with no field and no reply, as prose quoting it: masked once the
+# serial is known from the bundle, and left alone without it
+PROSE = "the rip ran on " + SERIAL.decode() + " today\n"
+got, rep = redact.redact(PROSE, serials={SERIAL})
+check(SERIAL.decode() not in got and rep.serials == 1,
+      f"a known serial is masked wherever it is named: {got!r}")
+same, rep = redact.redact(PROSE)
+check(same == PROSE and rep.serials == 0,
+      "prose alone names no serial: nothing tells it from any other word")
+check(redact.serial_findings(PROSE, {SERIAL}) == [(1, "a drive serial")],
+      "serial_findings() finds a known serial's text")
+for field in ("serial_number_masked: yes", "Serial: 42",
+              "the serial number is printed: below",
+              "Drive serial number feature"):
+    same, rep = redact.redact(field + "\n")
+    check(same == field + "\n" and rep.serials == 0,
+          f"not a serial field: {field!r}")
+# Nothing to hide, or nothing that is a reply
+for why, text in (
+        ("a drive that reports spaces", REC.replace(
+            SERIAL.hex().upper(), "20" * len(SERIAL))),
+        ("a serial already masked", got if False else REC.replace(
+            SERIAL.hex().upper(), "2A" * len(SERIAL))),
+        ("features out of order", REC.replace(
+            CONF.hex().upper(), reply(PROFILES, SER, CORE, TAIL).hex().upper())),
+        ("a length that counts too little", REC.replace(
+            CONF.hex().upper(), (b"\x00\x00\x00\x10" + CONF[4:]).hex().upper())),
+        ("descriptors that stop short of the end", REC.replace(
+            CONF.hex().upper(), ((len(CONF) - 2).to_bytes(4, "big") + CONF[4:]
+                                 + b"\x00\x00").hex().upper()))):
+    same, rep = redact.redact(text)
+    check(same == text and rep.serials == 0
+          and redact.serial_findings(text) == [],
+          f"{why}: nothing is masked or found")
+# A reply cut short, as a record keeps one longer than its buffer
+cut = reply(PROFILES, CORE, SER, TAIL, cut=len(CONF) - 6)
+check(redact.drive_serials_in(cut.hex()) == {SERIAL},
+      "a reply the length says was cut short is still read")
+# Masked only on a byte boundary: a nibble off, it is other bytes
+odd = "0" + SERIAL.hex() + "0" * 23
+same, rep = redact.redact(odd, serials={SERIAL})
+check(same == odd and rep.serials == 0,
+      "the serial's hex a nibble off a byte boundary is not the serial")
+# A short serial is masked as hex, never as text
+short = reply(PROFILES, CORE, feature(0x0108, 3, b"2024"), TAIL)
+got, rep = redact.redact(short.hex() + "\nmade in 2024\n")
+check("made in 2024" in got and b"2024".hex() not in got.split("\n")[0]
+      and rep.serials == 1,
+      f"a four-character serial is masked as hex only: {got!r}")
+# A wire line keeps its bytes, and is counted
+wire = "HANDSHAKE-NOTE: " + CONF.hex().upper() + "\n"
+same, rep = redact.redact(wire)
+check(same == wire and rep.wire_lines_kept == 1 and rep.serials == 0,
+      "a HANDSHAKE- line holding a serial is left as it is, and counted")
+
 with tempfile.TemporaryDirectory() as d:
     p = pathlib.Path(d) / "names"
     p.write_text("# a comment\n\n" + NAME + "\n", encoding="utf-8")
@@ -235,6 +352,10 @@ files = {
                                + f"[  OK  ] reviewed by {NAME}\n".encode()),
     "session/report.json": b'{"ok": true, "dir": "/var/home/alice/x"}',
     "session/lap.md": (WIRE + "and /home/alice/y\n").encode(),
+    # A drive's serial, in a record's reply and named in a note that holds
+    # neither reply nor field: the bundle's replies name it, so both are masked
+    "session/drive-record.json": REC.encode(),
+    "session/notes.txt": PROSE.encode(),
     "album/good/good.log": golden,
     "album/bad/bad.log": tampered,
     # Chase re-reads' logs, one a section, each after its header, argv and
@@ -290,6 +411,8 @@ with tempfile.TemporaryDirectory() as d:
               f"{name}: a home path was filed")
         check(b"workstation-07" not in body, f"{name}: the hostname was filed")
         check(NAME.encode() not in body, f"{name}: the owner's name was filed")
+        check(SERIAL not in body and SERIAL.hex().encode() not in body.lower(),
+              f"{name}: the drive's serial was filed")
         check(f"{sha(body)}  {name}\n" in sums,
               f"{name}: SHA256SUMS does not give the hash of the file as filed")
         if body != files[name]:
@@ -297,6 +420,11 @@ with tempfile.TemporaryDirectory() as d:
                   f"{name}: a redacted file's original hash is not recorded")
     check(WIRE.encode() in (filed / "session/lap.md").read_bytes(),
           "the wire line must be filed exactly as delivered")
+    check(MASKED_HEX.encode() in (filed / "session/drive-record.json").read_bytes(),
+          "the record's reply must be filed with its serial masked, every other "
+          "byte as delivered")
+    check("1 drive serial(s) found in the bundle" in out,
+          f"ingest must say it found the serial: {out[-900:]}")
 
     def verdict_for(name):
         lines = sums.splitlines()
@@ -361,5 +489,6 @@ if failures:
 if unprobed:
     print("SKIP: every other check passed; UNPROBED: " + "; ".join(unprobed))
     sys.exit(77)
-print("redaction: home folders, hostnames and the owner's name stay out of "
-      "what is filed and exported, and wire values stay as they are")
+print("redaction: home folders, hostnames, the owner's name and a drive's "
+      "serial stay out of what is filed and exported, and wire values stay as "
+      "they are")

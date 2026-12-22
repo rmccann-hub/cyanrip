@@ -206,11 +206,11 @@ the export or filing tools rather than by hand. Leave the shared protocol
 document's wire values as they are unless both sides agree to change them.
 History stays as it is."*
 
-`tools/redact.py` is the one implementation. The name comes only from a list
-outside the repository (`$CYANRIP_REDACT_NAMES` or
-`~/.config/cyanrip/redact-names`), and without one the tools say
-*not checked*, which is not *not present*. A `HANDSHAKE-` line is never
-rewritten. In a lap write `~` and `host` yourself.
+`tools/redact.py` is the one implementation; since 2026-12-22 it also masks a
+drive's serial (`*` per byte; Platterpus's round 46 lap 10 S5). The name comes
+only from a list outside the repository (`$CYANRIP_REDACT_NAMES` or
+`~/.config/cyanrip/redact-names`); without one the tools say *not checked*,
+not *not present*. Never rewrite a `HANDSHAKE-` line; in a lap write `~`/`host`.
 
 ## Run evidence lives on the `evidence` branch (HR-2)
 

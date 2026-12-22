@@ -59,11 +59,13 @@ def show(repo, commit, path):
 
 
 def title(cell):
-    """A row's name, for a reader: its first bold phrase that carries no date,
-    since a dated one (`**Done 2026-12-14:**`) is a status note, not a name;
-    else its first bold phrase; else the cell. Cut short."""
+    """A row's name, for a reader: its first bold phrase that is not a label,
+    since one ending in a colon (`**Done 2026-12-14:**`, `**To do:**`) is a
+    status note, not a name; else its first bold phrase; else the cell. Cut
+    short. Until 2026-12-22 a dated phrase was taken for a note, so their
+    R406, named *"... in one order, 2026-12-21"*, printed as `To do:`."""
     bold = re.findall(r"\*\*(.+?)\*\*", cell)
-    named = [s for s in bold if not re.search(r"\d{4}-\d{2}-\d{2}", s)]
+    named = [s for s in bold if not s.rstrip().endswith(":")]
     t = named[0] if named else (bold[0] if bold else cell)
     t = re.sub(r"\s+", " ", t).strip()
     return t if len(t) <= 90 else t[:87].rstrip() + "..."
