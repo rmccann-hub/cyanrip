@@ -20,6 +20,7 @@ Sections emitted:
 """
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -897,12 +898,143 @@ def composed_calls_note():
                          break_on_hyphens=False)
 
 
-def evidence(text, end, msg):
+# THE THIRD TEST OF A FAILURE PATH, AND THE ONE THAT READS THE BLOCK AND NOT
+# THE LINES BELOW IT. evidence()'s window stops at the next branch, which is
+# right for a line that shares its block with whatever follows, and wrong for
+# one whose own `if` block ends in a failing exit past a branch that leaves
+# nowhere: `.40`'s next step under `Unable to init cddap context!` has the
+# `if (msg)` that prints libcdio's text between it and its `return
+# AVERROR(EINVAL);`, so it was in P2 and not in P5, where its three siblings
+# are (Platterpus's round 47 lap 2 S14). A block that ends so is a failure path
+# for every line in it, whatever stands between.
+#
+# Two shapes, and no list of names:
+# - the line is in an `if` or `else` block, however deep, whose last statement
+#   ends the function or the process as a failure. The climb stops at a loop, a
+#   switch or a function, and at a block that leaves any other way;
+# - the line is in a `void` function every call of which is on such a path, or
+#   in another such function. `crip_setup_failed()` is one.
+BLOCK_LEAVES = re.compile(r"\b(?:return|goto|break|continue|exit)\b")
+VOID_FN_DEF = re.compile(
+    r"^(?:static\s+)?(?:inline\s+)?void\s+(?P<name>[A-Za-z_]\w*)\s*\("
+    r"[^;{}]*\)\s*\{", re.M)
+
+
+@functools.lru_cache(maxsize=None)
+def _ends_failing():
+    """The mechanisms that end the function or the process, as one regex."""
+    return re.compile("|".join(pat for pat, _label, effect in fail_mechanisms()
+                               if effect.startswith("**ends")))
+
+
+def _enclosing(blank, pos):
+    """Offset of the brace that opens the block holding `pos`, or None."""
+    depth = 0
+    for i in range(pos - 1, -1, -1):
+        if blank[i] == "}":
+            depth += 1
+        elif blank[i] == "{":
+            if depth == 0:
+                return i
+            depth -= 1
+    return None
+
+
+def _is_guarded(blank, brace):
+    """True when the block opened at `brace` belongs to an `if` or an `else`."""
+    before = blank[:brace].rstrip()
+    if re.search(r"\belse$", before):
+        return True
+    if not before.endswith(")"):
+        return False
+    depth = 0
+    for i in range(len(before) - 1, -1, -1):
+        if before[i] == ")":
+            depth += 1
+        elif before[i] == "(":
+            depth -= 1
+            if depth == 0:
+                return bool(re.search(r"\bif\s*$", before[:i]))
+    return False
+
+
+def _last_statement(blank, brace, end):
+    """The last statement directly in the block, or "" where it ends in a
+    nested block, which may or may not run."""
+    body = blank[brace + 1:end - 1].rstrip()
+    if not body.endswith(";"):
+        return ""
+    depth = 0
+    for i in range(len(body) - 2, -1, -1):
+        if body[i] in ")]":
+            depth += 1
+        elif body[i] in "([":
+            depth -= 1
+        elif depth == 0 and body[i] in ";{}":
+            return body[i + 1:].strip()
+    return body.strip()
+
+
+def block_ends_failing(blank, pos):
+    """True when an `if` block holding `pos` ends in a failing exit."""
+    while True:
+        brace = _enclosing(blank, pos)
+        if brace is None or not _is_guarded(blank, brace):
+            return False
+        last = _last_statement(blank, brace, _block_end(blank, brace))
+        if _ends_failing().match(last):
+            return True
+        if BLOCK_LEAVES.match(last):
+            return False
+        pos = brace
+
+
+def failing_helpers(blanks):
+    """{(file, name): (start, end)} of each `void` function whose every call,
+    in any file, is on a failing path. `blanks` maps a file's name to its text
+    with comments and literals blanked. One whose name appears anywhere but in
+    a call or a prototype is left out: its address may be taken."""
+    defs, calls = {}, {}
+    for name, blank in blanks.items():
+        for m in VOID_FN_DEF.finditer(blank):
+            defs[(name, m.group("name"))] = (
+                m.start("name"), _block_end(blank, m.end() - 1))
+    for (name, fn), (start, _end) in defs.items():
+        sites = []
+        for other, blank in blanks.items():
+            for m in re.finditer(rf"\b{fn}\b", blank):
+                if (other, m.start()) == (name, start):
+                    continue
+                line = blank[blank.rfind("\n", 0, m.start()) + 1:m.start()]
+                if re.fullmatch(r"\s*(?:static\s+)?(?:inline\s+)?void\s+", line):
+                    continue
+                sites.append((other, m.start())
+                             if re.match(r"\s*\(", blank[m.end():]) else None)
+        calls[(name, fn)] = sites
+    failing = {}
+    while True:
+        more = {key: defs[key] for key, sites in calls.items()
+                if key not in failing and sites and all(
+                    site and (block_ends_failing(blanks[site[0]], site[1])
+                              or in_failing_helper(failing, *site))
+                    for site in sites)}
+        if not more:
+            return failing
+        failing.update(more)
+
+
+def in_failing_helper(failing, name, pos):
+    return any(name == fname and start <= pos < end
+               for (fname, _fn), (start, end) in failing.items())
+
+
+def evidence(text, end, msg, on_failing_path=False):
     """Why this message is believed to be reachable on a failure path.
 
     Returns "both", "control flow", "wording", or None. Two independent tests,
     reported separately rather than OR-ed into a bare verdict, so a consumer can
-    see which ones rest on the weaker of the two.
+    see which ones rest on the weaker of the two. `on_failing_path` is what
+    block_ends_failing() and failing_helpers() read of the call's place.
     """
     window = text[end:end + FAIL_PATH_WINDOW]
 
@@ -912,7 +1044,7 @@ def evidence(text, end, msg):
     if cut:
         window = window[:cut.start()]
 
-    by_flow = bool(fail_path().search(window))
+    by_flow = on_failing_path or bool(fail_path().search(window))
     by_word = any(msg.startswith(p) for p in DIAGNOSTIC_PREFIXES)
 
     g = GOTO_ANY.search(window)
@@ -988,6 +1120,15 @@ def collect():
     """Walk every log call site. Returns (stable, unstable, fatal)."""
     stable, unstable, fatal = [], [], []
     macros = object_macros()
+    blanks = {name: blank_noncode(open(os.path.join(SRC, name),
+                                       encoding="utf-8").read())
+              for name in sorted(os.listdir(SRC)) if name.endswith((".c", ".h"))}
+    failing = failing_helpers(blanks)
+
+    def fails(name, pos):
+        return (block_ends_failing(blanks[name], pos)
+                or in_failing_helper(failing, name, pos))
+
     for name in sorted(os.listdir(SRC)):
         if not name.endswith((".c", ".h")):
             continue
@@ -1038,7 +1179,7 @@ def collect():
                     unstable.append(rec)
                 else:
                     stable.append(rec)
-            ev = evidence(text, m.end(), s)
+            ev = evidence(text, m.end(), s, fails(name, m.start()))
             if ev:
                 fatal.append((name, line, s, to_log, ev))
 
@@ -1102,7 +1243,7 @@ def collect():
             s = render_literal(raw)
             if not s:
                 continue
-            ev = evidence(text, m.end(), s)
+            ev = evidence(text, m.end(), s, fails(name, m.start()))
             if ev:
                 fatal.append((name, line, s, False, ev))
 
@@ -2849,7 +2990,10 @@ def emit(binary):
     # FAIL_MECHANISMS pairs each alternative with whether reaching it ENDS THE
     # RUN or only records something and continues -- the distinction §E1 asked
     # for, which the single class name cannot carry.
-    w("- `control flow` - the call is followed by one of the constructs below.")
+    w("- `control flow` - the call is followed by one of the constructs below, or")
+    w("  the `if` block it is printed in ends the function or the process with one,")
+    w("  whatever branch stands between, or it is in a function that is only ever")
+    w("  called from such a block.")
     w("  Does not depend on how the message is worded. **They are not equivalent:**")
     w("  some end the run and some record an error and continue, and this class")
     w("  name alone cannot tell you which fired.")
@@ -2892,7 +3036,7 @@ def emit(binary):
     w("  aborts. **Neither of us can settle these from the source alone; they need")
     w("  a run to classify.**")
     w("")
-    w("The search stops at the next `if`/`for`/`while`/`switch`, so a message is")
+    w("The search below a call stops at the next `if`/`for`/`while`/`switch`, so a message is")
     w("only credited with an exit that is its own -- without that cut,")
     w("`Opening drive...` reads as fatal because the *next* statement's if-block")
     w("returns `AVERROR`. It deliberately does *not* stop at the next log call:")
