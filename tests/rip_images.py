@@ -4735,9 +4735,9 @@ def sc_encode_failure_reaches_the_log():
     except Exception as exc:
         fail(f"encfail: could not read the --diagnostics record: {exc}")
     else:
-        if rec["schema"] != "cyanrip-diagnostics/17":
+        if rec["schema"] != "cyanrip-diagnostics/18":
             fail(f"encfail: --diagnostics schema is {rec['schema']!r}, not "
-                 f"'cyanrip-diagnostics/17'; a schema move needs its own "
+                 f"'cyanrip-diagnostics/18'; a schema move needs its own "
                  f"announcement, as round 32's had")
         else:
             truncated = {int(Path(path).stem) for path in named
@@ -6459,7 +6459,7 @@ def sc_diagnostics():
     # on each read, announced in our round 45 lap 1 S20 (2) and accepted in
     # Platterpus's lap 2 S16: sc_drive_state_at_exit(), sc_read_c2(),
     # sc_failed_reads() and tests/diagrecord.c.
-    if d.get("schema") != "cyanrip-diagnostics/17":
+    if d.get("schema") != "cyanrip-diagnostics/18":
         fail(f"diagnostics: schema is {d.get('schema')!r}")
 
     # TWO INSTANTS, AND THEY MUST BE TWO. The record is written from atexit, so
@@ -11146,6 +11146,87 @@ def sc_refusal_next_steps():
             note(f"refusal_next_steps: {which}: exit {ec}, {line!r} and its step")
 
 
+def sc_failed_start_names_the_drive():
+    """A DRIVE THAT ANSWERS AND THEN CANNOT BE READ IS NAMED IN THE RECORD (US-81).
+
+    Platterpus's round 46 lap 10 S10 asked us to read our failure path for a
+    drive neither side has. The likeliest failure on one comes after the drive
+    has said what it is and before a log exists, and until .40 the record of it
+    said `drive_declared: null`, as for a drive never asked. tests/imagecap.c
+    takes an image for a drive that answers INQUIRY, and fails each call of
+    libcdio-paranoia's set-up:
+      * the record names the drive, with no rip, and says what it was read
+        through: the operating system and the two libraries, and not the
+        machine's own name;
+      * without --diagnostics the last line says how to get that record, and
+        with it there is no such line;
+      * `Unable to init cddap context!`, on /dev/null, has a next step too;
+      * an image, with no drive, gets neither.
+    """
+    needs_preload_shim("failed_start_names_the_drive")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"failed_start_names_the_drive: the shim was not built or not passed ({cap!r})")
+        return
+    ask = ("To report this, run the same command again with --diagnostics FILE added: "
+           "the file records what the drive answered.")
+    base = dict(os.environ,
+                ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    drive = dict(base, LD_PRELOAD=cap, CRIP_IMAGE_AS_DRIVE="1", CRIP_IMAGE_INQUIRY="1")
+    cue = WORK / "basic.cue"
+    step = ("libcdio-paranoia does not take this for a CD drive it can read audio from: "
+            "check that -d names the CD drive, for example -d /dev/sr0, then run cyanrip "
+            "again.")
+
+    for tag, dev, env, answered in (
+            ("open", cue, dict(drive, CRIP_FAIL_CDDA="open"), True),
+            ("paranoia", cue, dict(drive, CRIP_FAIL_CDDA="paranoia"), True),
+            ("tracks", cue, dict(drive, CRIP_FAIL_CDDA="tracks"), True),
+            ("identify", "/dev/null", base, False),
+            ("image", cue, dict(base, LD_PRELOAD=cap, CRIP_FAIL_CDDA="open"), None)):
+        args = ("-d", dev, "-N", "-A", "-U", "-s", "0")
+        ec, out = crip(*args, env=env)
+        lines = [ln for ln in out.splitlines() if ln.strip()]
+        if ec != 74 or (lines[-1] == ask) != (answered is not None) or lines.count(ask) > 1:
+            fail(f"failed_start_names_the_drive: {tag}: exit {ec}, ending {lines[-2:]!r}")
+        if tag == "identify" and \
+                lines[:2] != ["Unable to init cddap context!", step]:
+            fail(f"failed_start_names_the_drive: {tag} gives no next step: {lines!r}")
+
+        rec = WORK / f"failed_start_{tag}.json"
+        rec.unlink(missing_ok=True)
+        ec, out = crip(*args, "--diagnostics", rec, env=env)
+        if ec != 74 or ask in out.splitlines() or not rec.exists():
+            fail(f"failed_start_names_the_drive: {tag}, with --diagnostics: exit {ec}, "
+                 f"record {rec.exists()}, the line {'there' if ask in out else 'absent'}")
+            continue
+        text = rec.read_text(encoding="utf-8")
+        d = json.loads(text)
+        declared = d.get("drive_declared", "absent")
+        if answered is None:
+            if declared is not None:
+                fail(f"failed_start_names_the_drive: {tag}: drive_declared {declared!r}")
+        elif not declared or declared == "absent" or \
+                declared["inquiry"]["answered"] is not answered:
+            fail(f"failed_start_names_the_drive: {tag}: drive_declared is "
+                 f"{str(declared)[:200]!r}")
+        elif answered and b"CRIPTEST" not in bytes.fromhex(declared["inquiry"]["bytes"]):
+            fail(f"failed_start_names_the_drive: {tag}: the drive's INQUIRY is not in "
+                 f"{declared['inquiry']!r}")
+        system = d.get("system") or {}
+        if d.get("rip") is not None or d.get("exit_code") != 74 or \
+                list(system) != ["os", "release", "machine", "libcdio", "libcdio_paranoia"]:
+            fail(f"failed_start_names_the_drive: {tag}: rip {d.get('rip')!r}, exit_code "
+                 f"{d.get('exit_code')!r}, system {system!r}")
+        elif (system["os"], system["release"], system["machine"]) != tuple(
+                getattr(os.uname(), k) for k in ("sysname", "release", "machine")) or \
+                not all(re.search(r"\d", system[k] or "") for k in ("libcdio",
+                                                                    "libcdio_paranoia")):
+            fail(f"failed_start_names_the_drive: {tag}: system says {system!r}")
+        if len(os.uname().nodename) > 3 and os.uname().nodename in text:
+            fail(f"failed_start_names_the_drive: {tag}: the record names this machine")
+
+
 def sc_p0_bad_sector():
     """WITH PARANOIA DISABLED, ONE UNREADABLE SECTOR NO LONGER HANGS THE RIP.
 
@@ -11914,7 +11995,7 @@ def sc_stop_track_file():
         fail(f"stop_track_file/between: the Done; line names a limit: {done}")
     whole_reads = block_reads(lines)
     rec, t = track_state(diag, 1)
-    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/17" or
+    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/18" or
                           t.get("stopped_on_request") != "between_reads" or
                           t.get("stopped_read") is not None or
                           t.get("audio_ripped") is not True):
@@ -12597,9 +12678,9 @@ def sc_every_read():
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             fail(f"every_read: {tag}: no record of track 1 to read: {e}")
             continue
-        if record.get("schema") != "cyanrip-diagnostics/17":
+        if record.get("schema") != "cyanrip-diagnostics/18":
             fail(f"every_read: {tag}: the record is {record.get('schema')!r}, "
-                 f"not cyanrip-diagnostics/17")
+                 f"not cyanrip-diagnostics/18")
         reads = track.get("reads")
         if not isinstance(reads, list) or len(reads) != 3:
             fail(f"every_read: {tag}: track 1's reads are {reads!r}, not the "

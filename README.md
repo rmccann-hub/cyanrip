@@ -563,6 +563,22 @@ Order releases by `release_seq`, never by the version string.
 the footer, `5` unreadable. P4 of `PROVIDER-CONTRACT.md` derives them all
 from the source.
 
+### When something fails: what to keep
+
+Run the same command again with `--diagnostics report.json` added. The file is
+written on every exit cyanrip runs, a failure before any log exists included,
+and holds the messages, what the drive answered about itself, and, from `.40`,
+the operating system and the versions of libcdio and libcdio-paranoia. With the
+rip's log, where there is one, that is what a report needs. For a drive cyanrip
+has not met, `cyanrip -I --diagnostics report.json` with a disc in it reads what
+the drive declares and rips nothing.
+
+**Read it before you share it.** It holds the command as typed, folder names
+included, and the drive's raw answers, among them its serial number on most
+drives (GET CONFIGURATION, feature `0108h`).
+
+In Platterpus, **Help → Report a problem** gathers this for you.
+
 ### Documentation
 
 - `man cyanrip`, generated from `--help` (`cyanrip.1`).

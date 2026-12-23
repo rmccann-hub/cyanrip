@@ -48,6 +48,9 @@ struct cyanrip_ctx;
  * printed before the command line has been parsed. */
 void crip_diag_enable(const char *path);
 
+/* Whether a record will be written */
+int crip_diag_enabled(void);
+
 /* Whether the path crip_diag_enable() was given can be opened for writing,
  * asked before the drive opens: 0, or the errno that says why not. Nothing
  * already at the path is changed, and a file the check made is removed. 0
@@ -66,6 +69,11 @@ void crip_diag_record_text(const char *text, size_t len);
  * more than once; the last call wins. Nothing else in this module dereferences
  * ctx, so the file can still be written after it has been freed. */
 void crip_diag_snapshot(struct cyanrip_ctx *ctx);
+
+/* Of that, only what the drive declared, for a run that ends before there is
+ * a rip to snapshot: the drive answers before the disc is set up, and until
+ * .40 a failure between the two left a record naming no drive (US-81). */
+void crip_diag_snapshot_drive(const struct cyanrip_ctx *ctx);
 
 /* Add one position paranoia reported for track t, keeping the first
  * CRIP_ERROR_POS_HALF and the last CRIP_ERROR_POS_HALF and counting the

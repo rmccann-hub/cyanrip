@@ -234,8 +234,8 @@ static void test_track_fields(void)
     if (!out)
         return;
 
-    CHECK(strstr(out, "\"schema\": \"cyanrip-diagnostics/17\""),
-          "the schema is not cyanrip-diagnostics/17");
+    CHECK(strstr(out, "\"schema\": \"cyanrip-diagnostics/18\""),
+          "the schema is not cyanrip-diagnostics/18");
 
     expect_line(out, "{\"number\":1,\"cd_track\":1,\"repeats\":0,\"audio_ripped\":true,"
                      "\"crcs_computed\":false,\"eac_crc\":null,\"rip_time_us\":0,\"data_ripped\":false,"

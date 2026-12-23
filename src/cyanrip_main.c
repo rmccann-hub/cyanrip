@@ -962,6 +962,23 @@ static void crip_wait_begin_track(const char *what, int track)
     crip_stall_wait_begin(name);
 }
 
+/* A run that ends between the drive's open and the disc's set-up, the most
+ * likely end on a drive this program has not met (US-81). The record keeps
+ * what the drive had answered, which went with the context until .40, and
+ * where no record was asked for, the last line says how to get one: a person
+ * reporting such a failure had no way to know it existed. Not for a disc
+ * image, which has no drive to answer. Each caller returns its own error,
+ * so tools/gen-provider-contract.py still reads its message as fatal. */
+static void crip_setup_failed(cyanrip_ctx **s)
+{
+    cyanrip_ctx *ctx = *s;
+    crip_diag_snapshot_drive(ctx);
+    if (!ctx->is_image && !crip_diag_enabled())
+        cyanrip_log(ctx, 0, "To report this, run the same command again with "
+                    "--diagnostics FILE added: the file records what the drive answered.\n");
+    cyanrip_ctx_end(s);
+}
+
 static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
 {
     cyanrip_ctx *ctx = av_mallocz(sizeof(cyanrip_ctx));
@@ -1070,6 +1087,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     char *msg = NULL;
     if (!(ctx->drive = cdio_cddap_identify_cdio(ctx->cdio, CDDA_MESSAGE_LOGIT, &msg))) {
         cyanrip_log(ctx, 0, "Unable to init cddap context!\n");
+        /* US-81, as "Unable to open device!" below: this one had no step */
+        cyanrip_log(ctx, 0, "libcdio-paranoia does not take this for a CD drive it can "
+                    "read audio from: check that -d names the CD drive, for example "
+                    "-d /dev/sr0, then run cyanrip again.\n");
         if (msg) {
             /* No drive was built, so only the source is named */
             const char *named[] = { cdio_get_arg(ctx->cdio, "source") };
@@ -1078,7 +1099,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
             cyanrip_log(ctx, 0, "\"\n");
             cdio_cddap_free_messages(msg);
         }
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1108,7 +1129,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         cyanrip_log(ctx, 0, "libcdio-paranoia could not open the disc for reading: "
                     "check that a disc is in the drive and has finished loading, "
                     "then run cyanrip again.\n");
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1168,7 +1189,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         cyanrip_log(ctx, 0, "libcdio-paranoia could not be set up to read this disc: "
                     "run cyanrip again, and if this repeats, try the disc in "
                     "another drive.\n");
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1252,7 +1273,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
                     "is an audio CD and has finished loading, then run cyanrip "
                     "again.\n");
         ctx->nb_tracks = 0;
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1302,7 +1323,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
              * it returned bare, so the context and the open device were
              * left behind (US-30, our round 43 lap 1 S61) */
             cyanrip_log(ctx, 0, "CDIO returned invalid track %i end LSN\n", t->index);
-            cyanrip_ctx_end(&ctx);
+            crip_setup_failed(&ctx);
             return AVERROR(EINVAL);
         }
 
@@ -1318,7 +1339,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
             cyanrip_log(ctx, 0, "Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!\n",
                         t->number, t->start_lsn, ctx->tracks[i - 1].number,
                         ctx->tracks[i - 1].start_lsn_sig);
-            cyanrip_ctx_end(&ctx);
+            crip_setup_failed(&ctx);
             return AVERROR(EINVAL);
         }
 

@@ -132,6 +132,10 @@ VOLATILE = (
                 r"in the tree)\)\n", re.M), ""),
     (re.compile(r'("(?:started_at|finished_at|elapsed_s)":\s*)[^,\n}]+'),
      r"\1<normalised>"),
+    # The record's `system` (/18): the machine the reference was made on, not
+    # what the rip did. Its two libraries stay strict, as the log's `Read
+    # libraries:` does, since those do change what a rip reads.
+    (re.compile(r'("(?:os|release|machine)":\s*)[^,\n}]+'), r"\1<normalised>"),
 )
 
 
