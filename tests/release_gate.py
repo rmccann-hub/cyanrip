@@ -3795,6 +3795,70 @@ def test_v12_step_5_checks_the_peers_transcription_of_our_verdict():
                          f"step 5 refuses it: {lp.why}")
 
 
+def _pin_pair(ours_pin, theirs_pin, number=47):
+    """_v12_pair in round `number`, each side's closing lap naming a build."""
+    ours, theirs = (t.replace("round-30", f"round-{number}")
+                    .replace("HANDSHAKE-ROUND: 30", f"HANDSHAKE-ROUND: {number}")
+                    for t in _v12_pair())
+    ours, n = re.subn(r"(?m)^HANDSHAKE-PIN:.*$", f"HANDSHAKE-PIN: {ours_pin}", ours)
+    check(n == 1, f"our fixture declares {n} pins, not one")
+    if theirs_pin is not None:
+        theirs = re.sub(r"(?m)^HANDSHAKE-VERDICT:",
+                        f"HANDSHAKE-PIN: {theirs_pin}\nHANDSHAKE-VERDICT:", theirs)
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / f"round-{number}-lap-03.md").write_text(ours, encoding="utf-8")
+    (d / "inbound").mkdir()
+    (d / "inbound" / f"round-{number}-lap-04.md").write_text(theirs, encoding="utf-8")
+    return rg.load_rounds(d)[0]
+
+
+def test_two_goes_naming_two_builds_do_not_close():
+    """Round 46 closed on our `GO` for b01dfff and theirs whose header names
+    6366c07, the build before it, and this gate said "versions/pins/testing
+    declared" (Platterpus's round 47 lap 2 S3 names the header, not the close).
+    HANDSHAKE-PIN is the agreement (PROTOCOL.md §6a), so from round 47 two laps
+    that name two builds do not close one, and the refusal names both builds
+    and both files.
+
+    THE CONTROLS: one build closes, and so does one written at two lengths; the
+    same two builds in round 46 close, since a rule arrives at a round boundary.
+    """
+    with _AtProtocol(13):
+        lp = _pin_pair("b01dfff", "b01dfff")
+        check(lp.closed, f"two GOs on one build did not close round 47: {lp.why}")
+        for a, b in (("b01dfff", "b01dfff0"), ("b01dfff0", "b01dfff")):
+            lp = _pin_pair(a, b)
+            check(lp.closed, f"one build at two lengths, {a} and {b}, did not "
+                             f"close: {lp.why}")
+        lp = _pin_pair("b01dfff", "6366c07")
+        check(not lp.closed, "round 47 closed on two GOs naming two builds")
+        check(all(w in lp.why for w in ("b01dfff", "6366c07", "round-47-lap-03.md",
+                                        "inbound/round-47-lap-04.md")),
+              f"the refusal does not name both builds and both files: {lp.why}")
+        lp = _pin_pair("b01dfff", None)
+        check(not lp.closed and "cannot be compared" in lp.why,
+              f"a GO of theirs that names no build closed round 47: {lp.why}")
+        lp = _pin_pair("b01dfff", "6366c07", number=46)
+        check(lp.closed, f"the rule reached back to round 46: {lp.why}")
+    # The record itself: 46 is the one round where they differ, which is why the
+    # rule starts after it. A second would mean the boundary hides something.
+    here = pathlib.Path(rg.__file__).resolve().parent.parent / "docs" / "handshake"
+    differ, compared = [], 0
+    for lp in rg.load_rounds(here):
+        if lp.verdict != "GO" or lp.peer_latest is None or lp.peer_latest[0] != "GO":
+            continue
+        text = rg.strip_fences((here / "inbound" / lp.peer_latest[1])
+                               .read_text(encoding="utf-8"))
+        theirs = rg.PIN_RE.findall(text)
+        if len(theirs) != 1 or not lp.pin:
+            continue
+        compared += 1
+        if not (lp.pin.startswith(theirs[0]) or theirs[0].startswith(lp.pin)):
+            differ.append(lp.number)
+    check(compared >= 35, f"only {compared} closed rounds were compared")
+    check(differ == [46], f"rounds whose two GOs name two builds: {differ}, not [46]")
+
+
 def test_v8_requires_inbound_observed_on_a_file_declaring_8():
     """Covers: C47
 

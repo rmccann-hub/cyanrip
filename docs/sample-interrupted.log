@@ -19,9 +19,9 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.40 (platterpus-fork-ge010ff9)
+cyanrip 0.9.4-rc3+platterpus.40 (platterpus-fork-g01a1f2b)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
-Handshake:      round 47 lap 1 OPEN, verdict OPEN -- NOT a released build
+Handshake:      round 47 lap 3 OPEN, verdict OPEN -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.21
                 (reported by the caller, not verified by cyanrip)
@@ -83,7 +83,7 @@ Album loudness range (R128):      unknown (no audio track finished)
 Album sample peak level:          unknown (no audio track finished)
 Album true peak level:            unknown (no audio track finished)
 Paranoia status counts:
-  READ:          47
+  READ:          52
 
 Ripping errors: 0
 Encoder errors: not applicable; no whole track was encoded
@@ -92,5 +92,5 @@ Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
 Output folder:  o
-Ripping finished at 2026-12-23T04:55:01+00:00
-Log FUN512: 9QmyH5hVkoFLfkRt0aSl6DcAiv0.1cdOGapZdO9jsTk4pFzTLph0.hfKk370KFZIryTyj8ivceMGdnNGAK4yOg
+Ripping finished at 2026-12-23T07:21:17+00:00
+Log FUN512: 85tGk7u5_Tt5UdCoBqt352J1xQbBvS8.JCsZGbgJl7o5e62oEBIBSDOJT6CjC591H9174vTufSs42DPGhzeb5w

@@ -246,7 +246,10 @@ in the log. Not on macOS, whose read path has no raw form written.
 Q this drive gives for 145567 is one bit from passing its CRC, and only one bit
 can make it pass (`tests/subq.c` counts every one-bit and two-bit error of two
 frames). With that bit put back it is track 9's frame at 145567, 95 frames, the
-length the reads that passed said. So where no raw read passes, `.40` decides
+length the reads that passed said. The frame says 95 a second way, which
+Platterpus's round 47 lap 2 S10 found and we recomputed: its relative time, which
+in a pregap counts down to index 1, reads 00:01:20, and the wrong bit is not in
+that field. So where no raw read passes, `.40` decides
 the sector if at least three reads are one bit from passing as that sector's own
 frame and all name the same track, and the log says that is what decided it.
 On the three filed raw reads of 2026-11-09, which are the same bytes, that gives

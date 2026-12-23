@@ -8081,6 +8081,78 @@ def sc_contract_fatal_inventory():
                 fail(f"contract_fatal_inventory: {table} publishes {s!r}, "
                      "punctuation with no words, a piece of a line")
 
+    # 2d. A line whose own `if` block ends in a failing exit is on a failure
+    #     path whatever branch stands between. Platterpus's round 47 lap 2 S14:
+    #     `.40`'s next step under `Unable to init cddap context!` was in P2
+    #     only, since an `if (msg)` block stood between it and its `return`,
+    #     while its three siblings were rows here. The four, each by control
+    #     flow, and the line crip_setup_failed() prints, which is on a failure
+    #     path because every call of that function is.
+    for probe in ("libcdio-paranoia does not take this for a CD drive it can read "
+                  "audio from: check that -d names the CD drive, for example -d "
+                  "/dev/sr0, then run cyanrip again.",
+                  "libcdio-paranoia could not open the disc for reading: check that "
+                  "a disc is in the drive and has finished loading, then run "
+                  "cyanrip again.",
+                  "libcdio-paranoia could not be set up to read this disc: run "
+                  "cyanrip again, and if this repeats, try the disc in another "
+                  "drive.",
+                  "An audio CD lists 1 to 99 tracks: check that the disc is an "
+                  "audio CD and has finished loading, then run cyanrip again.",
+                  "To report this, run the same command again with --diagnostics "
+                  "FILE added: the file records what the drive answered."):
+        if p5.get(probe, (None, None, None))[2] != "control flow":
+            fail(f"contract_fatal_inventory: {probe!r} is {p5.get(probe)} in P5, "
+                 "not a row by control flow, though the run ends there")
+    # And what the rule must not take: a line printed on the way to a disc
+    # that opens, and a warning whose helper is called while a rip goes on.
+    for probe in ("Opening drive...",
+                  "Naming scheme: {%s} has no value in this rip's tags, so it is "
+                  'written as \\"%s\\".'):
+        if probe not in rows:
+            fail(f"contract_fatal_inventory: {probe!r} is not in P2; this check "
+                 "names a line the source no longer prints")
+        if probe in p5:
+            fail(f"contract_fatal_inventory: {probe!r} is in P5 at {p5[probe]}, "
+                 "and the run goes on after it")
+    # The rule on its own, shape by shape: `@` marks the place asked about.
+    for want, why, code in (
+            (True, "a branch between the line and its block's exit",
+             "int f(void) { if (a) { @; if (b) { c(); } return -1; } return 0; }"),
+            (True, "an inner block of a block that ends failing",
+             "int f(void) { if (a) { if (b) { @; } return AVERROR(EINVAL); } return 0; }"),
+            (True, "an else block", "int f(void) { if (a) { b(); } else { @; return 1; } return 0; }"),
+            (False, "a block that ends the function well",
+             "int f(void) { if (a) { @; if (b) { c(); } return 0; } return -1; }"),
+            (False, "a failing exit in the next branch only",
+             "int f(void) { if (a) { @; if (b) { return -1; } } return 0; }"),
+            (False, "a function's own last statement",
+             "int f(void) { @; if (b) { c(); } return -1; }"),
+            (False, "a loop's body", "int f(void) { while (a) { @; if (b) { c(); } return -1; } }"),
+            (False, "an inner block that leaves first",
+             "int f(void) { if (a) { if (b) { @; goto end; } return -1; } }")):
+        got = g.block_ends_failing(code, code.index("@"))
+        if got is not want:
+            fail(f"contract_fatal_inventory: {why}: block_ends_failing() says "
+                 f"{got}: {code}")
+    fails = "int m(void) { if (a) { h(); return -1; } "
+    for want, why, files in (
+            (["h"], "every call before a failing exit",
+             {"a.c": "void h(void) { @; } " + fails + "}"}),
+            (["h", "i"], "called only from such a function",
+             {"a.c": "void i(void) { @; }\nvoid h(void) { i(); }\n" + fails + "}"}),
+            ([], "one call elsewhere",
+             {"a.c": "void h(void) { @; }\n" + fails + "h(); }"}),
+            ([], "one call elsewhere, in another file",
+             {"a.c": "void h(void) { @; }\n" + fails + "}", "b.c": "int n(void) { h(); }"}),
+            ([], "its address taken",
+             {"a.c": "void h(void) { @; }\n" + fails + "p = h; }"}),
+            ([], "never called", {"a.c": "void h(void) { @; }"})):
+        got = sorted(fn for _name, fn in g.failing_helpers(files))
+        if got != want:
+            fail(f"contract_fatal_inventory: {why}: failing_helpers() says "
+                 f"{got}, not {want}")
+
     # 3. Both tallies must sum to their own table. The old summary said `128
     #    distinct strings` above a breakdown totalling 114, because it iterated
     #    a hardcoded tuple of class names -- so three classes were counted in

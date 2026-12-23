@@ -577,7 +577,10 @@ the drive declares and rips nothing.
 included, and the drive's raw answers, among them its serial number on most
 drives (GET CONFIGURATION, feature `0108h`).
 
-In Platterpus, **Help → Report a problem** gathers this for you.
+**Send it to https://github.com/rmccann-hub/Platterpus/issues**, whether or not
+you use Platterpus, and say it is about cyanrip: this repository takes no issues
+of its own. In Platterpus, **Help → Report a problem** gathers the files for you.
+A security weakness goes the private way `SECURITY.md` gives, not there.
 
 ### Documentation
 
