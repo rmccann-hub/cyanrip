@@ -234,14 +234,15 @@ Platterpus reads both by their exact shape. **So the re-read is recorded in a
 ripped track's block only**: a track not ripped has its `Pregap searches:` row
 of the formatted-Q search's counts and nothing of the re-read, and where the
 re-read decided, its `Gaps:` row gives the decided length with nothing in that
-log saying which read decided it. On this drive and disc the filed raw reads
-predict `left it undecided`; the case it decides is a drive whose formatted Q
-stands another sector's frame in for a damaged one while its raw P-W reads that
-sector clean; the BDR-209D does the first at 145567 and not the second. **Needs
-a drive** (the sub-channel search's row, HW-5, in `docs/OPEN-ITEMS.md`): whether
-the BDR-209D answers a one-sector raw read as it answered the 16-sector reads,
-and how long its 207 reads take. Not on macOS, whose read path has no raw form
-written.
+log saying which read decided it. **On the BDR-209D it decides some rips and
+not others** (HW-31, closed): on 2026-12-19 it decided track 9's pregap, at 95
+frames, in 2 of 7 whole-disc rips, after 142 and 57 reads of LSN 145567, and
+left it undecided in the other five, all 207 reads failing the CRC
+(`docs/rig-2026-12-19-b01dfff/`, point 9); on 2026-12-22 it left it undecided
+in all six logs that carry its line (`docs/rig-2026-12-22-b01dfff/`). So the
+drive's raw P-W does read that sector's own frame clean, now and then. How long
+its 207 reads take is not in the log. Not on macOS, whose read path has no raw
+form written.
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 

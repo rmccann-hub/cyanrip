@@ -191,7 +191,7 @@ of the current round, by committer date in UTC.
   It also files the owner's `drivespeedthencap.txt` run of 2026-12-05, whose
   kernel lines hold two SATA link resets during `--read-c2` reads (HW-24).
   Round 45 opens with our lap 1.
-- **Round 45 is open**, opened by our lap 1, sent 2026-12-07 on our owner's word,
+- **Round 45 opened with our lap 1**, sent 2026-12-07 on our owner's word,
   *"Release when ready (Recommended)"*, under their override of R8 point 3,
   *"Yes, close on .38 (Recommended)"*. It builds `.38` (a tray lock that
   holds, the ATIP and your S17's measurements in the record, a time on each
@@ -327,8 +327,8 @@ of the current round, by committer date in UTC.
 - **Our owner's one-disc Full acceptance run of `.39` with your 0.7.139,
   2026-12-22, is filed** (`docs/rig-2026-12-22-b01dfff/`, evidence `023fff0a`).
   It is not the run round 46 closes on, and its Z9 did not run: the rip
-  finished with the console open, so G3 still waits on your *Close the
-  console* test. No step failed. Every signed file verifies as filed, your stop
+  finished with the console open; your *Close the console* test ran on its own
+  that evening (above). No step failed. Every signed file verifies as filed, your stop
   file now in `/tmp` (PP-20 closed), and three link resets came on refused C2
   reads in track 3 (HW-24).
 - **Round 46 lap 11 is sent** (`round-46-lap-11.md`), answering your lap 10,
@@ -351,7 +351,7 @@ of the current round, by committer date in UTC.
   prints `yes, CD-R` (US-74); the raw P-W re-read decided track 9's pregap
   twice (HW-31). In X7 the tray opened under a lock cyanrip said it held, and
   your step recorded *"the tray stayed shut"* (HW-26, PP-21). Your *Close the
-  console* test is not in the bundle, and G3 waits for it.
+  console* test was not in the bundle; it ran on 2026-12-22 (above).
 - **Your one-disc Full acceptance run of `.39` with 0.7.138, 2026-12-18, is
   filed** (`docs/rig-2026-12-18-b01dfff/`, evidence `6a3d85c4`). It is not the
   run round 46 closes on: your report says `counts_as_evidence: False`, it
@@ -359,10 +359,10 @@ of the current round, by committer date in UTC.
   not run. No step failed; it found the ninth link reset on a refused C2 read
   in track 3, and that 0.7.138's stop-file path puts a home folder in every app
   rip's signed header (PP-20).
-- **Round 46 is open, on our lap 1**, sent on our owner's word of 2026-12-16,
+- **Round 46 opened with our lap 1**, sent on our owner's word of 2026-12-16,
   *"when you are fully done, release the next lap and give to them"*, and under
-  their override of R8 point 3: round 46 reviews `.39`, built at `ab41c79f`, and
-  closes on our owner's Full acceptance run of `.39` with your 0.7.138, run to
+  their override of R8 point 3: round 46 reviews `.39`, built then at `ab41c79f`,
+  and closes on our owner's Full acceptance run of `.39` with your 0.7.138, run to
   its end. It gives every new wording in full (the stop notice, `Recordable:`'s
   ATIP forms, `Read libraries:`), answers your status block's four items (the
   route accepted with our counts corrected, the link resets on our rips' C2
@@ -370,7 +370,7 @@ of the current round, by committer date in UTC.
   bundles), finds four of yours (`RIPLOGS.txt`'s count, the rescue's *"36s"*,
   `sigterm-world`'s timing, your CD-R grade), asks for every stale row of your
   parity table by line, and proposes closing HW-8, HW-9, HW-28 and HW-31 as not
-  reachable on this rig. Your lap 2 is next.
+  reachable on this rig.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
@@ -466,26 +466,27 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 
 ### The protocol
 
-**Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
-gates implementing it and both sides' laps declaring it. **v13 is landed in
-both trees**: ours at `0d31782c`, yours at `254439e1` (your lap 8 S2), and
-`tools/seam-sync-check.py --fetch` reads all four shared documents
-byte-identical at your `3325c20e`. Our gate (`PROTOCOL_VERSION` in
-`tools/release-gate.py`) implements 13 from 2026-12-09 and still reads
-earlier rounds' laps; yours is at 12 (`platterpus@3325c20e:scripts/handshake.py:1607`),
-so neither side declares 13 yet. Round 45 closes under v12; v13 governs from
-round 46. Our evidence manifest has HR-2.2's six fields from `f2cab437`.
+**Round 46 ran under v13**, byte for byte in both trees. Both gates implement
+it, ours (`PROTOCOL_VERSION` in `tools/release-gate.py`) from 2026-12-09 and
+yours (`platterpus@75edc17bda6195e9f5753171064b3a5a2194f21b:scripts/handshake.py:1906`),
+and both sides' laps declare it, ours from round 46's lap 3 and yours from its
+lap 4. `tools/seam-sync-check.py --fetch` reads all four shared documents
+byte-identical at your `75edc17b`. The next version is not written: one part of
+it, US-78's wording, is agreed in form (B) (your lap 8 S3) and landed in neither
+tree (`draft-shared-v14/`). Our evidence manifest has HR-2.2's six fields from
+`f2cab437`.
 
 ### Platterpus's side, read and not run
 
-Their newest release is 0.7.134, tag `v0.7.134` at `4faaa0e1`, tagged
-2026-12-07 at 18:37Z, which ran the 2026-12-08 Full acceptance run of `.37`
-(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 8,
-released 2026-12-09 at `3dadbe2c` and on their `main` from `3325c20e`, filed
-here at `ff8970c4`. Their 0.7.135, not yet released, carries the Full acceptance
-run's additions and reads `.38`'s wordings (their lap 4 S18); on their `main`
-at `3325c20e` the build it names as under test is still `.37`
-(`src/platterpus/deps/fork_source.py:1278`) and their R313 is open. Their
+Their newest release is 0.7.139, tag `v0.7.139` at `362d392d`, tagged
+2026-12-21 at 23:53Z, which ran both tests of 2026-12-22. Their newest lap is
+round 46's lap 12, `GO`, released 2026-12-22, on their `main` at `75edc17b` and
+filed here at `1818bece`. On that `main` their `FORK_PIN` is `6366c07` and the
+build they name as under test is `b01dfff`
+(`src/platterpus/deps/fork_source.py:376` and `:1350`); their `FORK_PIN` moves to
+`b01dfff` once their gate reads round 46 closed (their lap 12 S19), and our
+owner's word of 2026-12-23 is to release 0.7.140, with `.39` by default, then.
+Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
@@ -504,7 +505,7 @@ rows there. `docs/KNOWN-ISSUES.md` keeps the evidence behind our open defects.
 Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
-commit on 2026-12-09, and `tools/upstream-delta.py` is how to check again.
+commit on 2026-12-23, and `tools/upstream-delta.py` is how to check again.
 **Forty defects this fork found in upstream's code are drafted; the
 first twenty-three are filed there, as upstream issue 167**, by our operator
 on 2026-10-16, and 24 to 40 wait for our operator to add them as one comment

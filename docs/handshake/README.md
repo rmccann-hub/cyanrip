@@ -151,9 +151,9 @@ reviewed `.21`, whose `src/` is `5704062`'s, so the difference stopped
 mattering when round 31 closed.
 
 **A shared document's next version is drafted in a folder named for it**,
-`draft-shared-vN/`, from v11's (`draft-shared-v11/`) to v13's, each removed
+`draft-shared-vN/`, from v11's (`draft-shared-v11/`) on, each removed
 when its version lands (`docs/README.md`); v13's left on 2026-12-09
-(`d00e2ba9`), so none is here now. **Until v10 the drafts were in `proposed/`**,
+(`d00e2ba9`), and v14's, US-78's wording, is here from 2026-12-19. **Until v10 the drafts were in `proposed/`**,
 each removed when it landed, and the folder went with v10's texts on
 2026-11-17 (`1989c762`). Round 25 proposed `PROTOCOL.md` v6, `OWNERSHIP.md` v3
 and `seam-rules.md` v6 there, landed at `c07bf68` and `643631b`; round 30
