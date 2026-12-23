@@ -6,7 +6,7 @@
       "handshake_round": 46,
       "install": "https://github.com/rmccann-hub/cyanrip/archive/b01dfff.tar.gz",
       "release_seq": 56,
-      "round_closed": false,
+      "round_closed": true,
       "version": "0.9.4-rc3+platterpus.39"
     },
     "stable": {
