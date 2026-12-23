@@ -1543,6 +1543,24 @@ with tempfile.TemporaryDirectory() as tmp:
     outcome("HR-2 5a: and a line that copy lacks is still refused",
             ev(f"cyanrip@{T}:{readme}:3", from_commit=T, env=env0), 1,
             ["[LSL.4]", "has 2 lines"])
+    # CI's clones have no evidence branch, on purpose (HR-2 8b), and there the
+    # fix above could not tell and refused our round 46 lap 13 on #204, which
+    # every clone here had passed. Nothing is fetched to answer it.
+    g(ours, "push", "-q", "origin", "topic", "side")
+    ci = tmp / "ci"
+    subprocess.run(["git", "init", "-q", str(ci)], check=True, env=env0)
+    g(ci, "remote", "add", "origin", url)
+    g(ci, "fetch", "-q", "--no-tags", "origin",
+      "+refs/heads/platterpus-fork:refs/remotes/origin/platterpus-fork",
+      "+refs/heads/topic:refs/remotes/pull/1/merge",
+      "+refs/heads/side:refs/remotes/origin/side")
+    outcome("HR-2 5a: the same README, in a clone with no evidence branch",
+            ev(f"cyanrip@{T}:{readme}:2", from_commit=T, repo=ci, env=env0),
+            0, ["well formed"], absent=["REFUSED", "UNCHECKED"])
+    outcome("HR-2 5a: and a log cited off the branch is still refused there",
+            ev(f"cyanrip@{S2}:{rel}:3 sha256 {sha}", from_commit=T, repo=ci,
+               env=env0), 1,
+            ["[HR-2.6a]", "not reachable from cyanrip's refs/heads/evidence"])
 
     # Platterpus's round 44 lap 8 S22: from round 45 an evidence citation
     # names its full commit, since a reader fetches it by that. Rounds before

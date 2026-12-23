@@ -629,6 +629,15 @@ class Resolver:
                 return r.stdout.strip()
         return None
 
+    def _on_other_branch(self, repo, sha):
+        """True when a branch of the clone given, other than the evidence
+        branch, holds `sha`. The evidence branch is an orphan that is never
+        merged (HR-2 3), so such a commit is off it."""
+        refs = git(repo, "for-each-ref", "--contains", sha,
+                   "--format=%(refname)", "refs/heads", "refs/remotes")
+        return any(r.rsplit("/", 1)[-1] != EVIDENCE.BRANCH
+                   for r in refs.stdout.split())
+
     def evidence_citation(self, lap, line, side, sha, path, a, b, rest):
         """HR-2 6a and 6b. True when side@sha:path is an evidence citation and
         has been judged; False to judge it as any other artifact.
@@ -656,8 +665,11 @@ class Resolver:
         # A run's README is filed on the evidence branch and also stays in the
         # default branch's tree, where corrections land (HR-2 5a). Cited at a
         # commit off the evidence branch it is that copy, an ordinary artifact.
-        if (later and on is False
-                and pathlib.PurePosixPath(path).name == "README.md"):
+        # A clone with no evidence branch, as CI's are (HR-2 8b), cannot say
+        # where that branch ends, so its other branches say it instead.
+        if (later and pathlib.PurePosixPath(path).name == "README.md"
+                and (on is False or on is None
+                     and self._on_other_branch(repo, sha))):
             return False
         if row is None:
             if on is not True:
