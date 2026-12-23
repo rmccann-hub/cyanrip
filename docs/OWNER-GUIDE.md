@@ -69,29 +69,43 @@ prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP
 (`OPEN-ITEMS.md` HW-5). It always says what the command reads and that it
 writes nothing.
 
-## The Full acceptance run, then *Close the console*
+## The Full acceptance run
 
-The run round 46 closes on is Platterpus's whole **Full acceptance** test. Its
-in-app help puts it at about 14 to 23 hours at this rig's recorded speed, 15 to
-24 while a newer cyanrip build is being tested, plus the time you take to swap
-discs. The run of 2026-12-19 took 14 h 34 min (`docs/rig-2026-12-19-b01dfff/`).
-It asks for discs only near its start: each disc of the census, a disc
-MusicBrainz does not know, and the damaged disc. Under Platterpus 0.7.138 a disc
-the census has read cannot serve again, so the unknown-disc parts need a second
-such disc; from 0.7.139 one disc fills every part it can, so the census's CD-R
-serves. One
-later step, after the damaged disc's tests, asks you to press the eject button; nothing
-is lost if nobody does. It ends by itself. Start it first thing in the day, after the drive has sat
-idle overnight, and leave it.
+Platterpus's whole **Full acceptance** test is the run a round closes on. Round
+46's was the run of 2026-12-19, which took 14 h 34 min on Platterpus 0.7.138
+(`docs/rig-2026-12-19-b01dfff/`). The next is round 47's, and it is longer:
+0.7.139's in-app help puts it at about **18 to 28 hours** at this rig's recorded
+speed with every kind of disc, about an hour more while a newer cyanrip build is
+being tested, plus the time you take to change discs and the damaged disc's
+reads. Start it first thing in the day, after the drive has sat idle overnight.
 
-Then, with the reference disc still in, run **Close the console mid-rip** from
-the same list. It takes about two minutes: when it asks, close the script
-console with its own close button. It is its own test since Platterpus 0.7.138,
-because closing the console ends a run. Each of the two leaves its own bundle;
-upload both. *Full acceptance, one disc* ends with the same step, but some 12
-hours in, and with nobody at the console it finishes the rip and logs `PP-13
-NOT RUN`, as it did on 2026-12-18 and 2026-12-22. For round 46, run only the
-two-minute test.
+**Your turns come first.** Stay for its first hour or two:
+
+1. Put in the reference disc, and start **Full acceptance** as in *Each test*.
+2. About two minutes in, the tray opens and the test window says what the run
+   still wants: a disc MusicBrainz does not know, a CD-R you burned, a scratched
+   or damaged disc, and two discs from the same set. Put in any disc you have,
+   one at a time, in any order. One disc can fill several of these, so a CD-R of
+   your own recordings is both of the first two.
+3. For a scratched or damaged disc, click **This disc is damaged** in the test
+   window before you close the tray on it.
+4. When you have no more discs, close the tray with no disc in it. What is still
+   wanted is declined, not failed.
+5. Put the reference disc back when the run asks for it. That is your last disc
+   change.
+6. A few minutes later it may ask you to press the drive's eject button once.
+   Press it, then click **I pressed the eject button**. Nothing is lost if
+   nobody does.
+
+Then leave it. It ends by itself, and leaves one bundle.
+
+**Close the console mid-rip** is a separate test of about two minutes, in the
+same list, with the reference disc in: when it asks, close the script console
+with its own close button (the X), not Esc. Round 46 needed it, and it ran on
+2026-12-22 (`docs/rig-2026-12-22b-console/`). *Full acceptance, one disc* ends
+with the same step, some 12 hours in, and with nobody there it finishes the rip
+and logs `PP-13 NOT RUN`, as it did on 2026-12-18 and 2026-12-22. When a session
+asks for this step, run the two-minute test.
 
 ## When something goes wrong
 
@@ -105,19 +119,19 @@ two-minute test.
 
 ## Sources
 
-What this guide says about Platterpus is read from their release 0.7.138,
-`platterpus@5c5deb5c4c4d33b11b8094db06535747bb63e14f`:
+What this guide says about Platterpus is read from their release 0.7.139,
+`platterpus@362d392db79bc045cf9557d293b2aeb03cf2a7b5`:
 - **Tools → Run tests…, the session folder under `~/platterpus-rig/`, the
   sleep hold, and the one bundle in `~/platterpus-rig/bundles/`:** their
-  in-app help, `src/platterpus/help_content.py:786` to `:792`, and the folder's
-  name, `src/platterpus/paths.py:118`.
+  in-app help, `src/platterpus/help_content.py:792` to `:803`, and the folders'
+  names, `src/platterpus/paths.py:128` and `:129`.
 - **Help → Report a problem → Open the folder of files to send, and each bundle
-  carrying the app log:** `src/platterpus/help_content.py:753` to `:758`.
-- **The Full acceptance run's length:** `src/platterpus/help_content.py:828`
-  to `:832`.
+  carrying the app log:** `src/platterpus/help_content.py:755` to `:760`.
+- **The Full acceptance run's length, its disc needs and the order of your
+  turns:** `src/platterpus/help_content.py:814` to `:846`.
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
 - **The eject-button step and its *I pressed the eject button*:**
-  `src/platterpus/uiscript/locked_eject.py:74` to `:79`.
+  `src/platterpus/uiscript/locked_eject.py:95` to `:100`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.

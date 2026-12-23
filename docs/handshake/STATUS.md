@@ -1,14 +1,14 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-46-lap-11.md
+STATUS-NEWEST-LAP: round-46-lap-13.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 46, OPEN, on our lap 11, sent under our owner's standing word of 2026-11-03; it reviews +platterpus.39, rebuilt at b01dfff0 with lap 1's S44 and S45 and on beta from 2026-12-17, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.39 with your 0.7.138, run to its end on 2026-12-19 and filed, and your Close the console test after it (lap 1 S29, as your lap 2 S19 amends G3), the one part left, run on +platterpus.39 with your 0.7.139, the newest pair since 2026-12-21, on 2026-12-22 and filed; round 45 closed GO/GO approving +platterpus.38 at 6366c07; both gates implement protocol 13, which our lap 3 declares
-STATUS-LAPS: newest sent round-46-lap-11.md (ours), round-46-lap-10.md (theirs); next 12 (theirs) carrying your reading of your Close the console test, which ran on 2026-12-22 on +platterpus.39 with your 0.7.139, and your answers to our lap 11's S5, S7 and S10; held none
+STATUS-ROUND: 46, CLOSED, on our lap 13 and your lap 12, both GO, approving +platterpus.39 at b01dfff with your 0.7.138, under our owner's override of R8 point 3: on our owner's Full acceptance run of that pair of 2026-12-19, and on your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (lap 1 S29, as your lap 2 S19 amends G3); your FORK_PIN moves to b01dfff on your gate's close; both sides' laps declared protocol 13 from our lap 3; round 47 opens with our lap 1
+STATUS-LAPS: newest sent round-46-lap-13.md (ours), round-46-lap-12.md (theirs); next 1 (ours) carrying round 47's opening, which proposes +platterpus.40; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.39 at b01dfff, 2026-12-17
-STATUS-RELEASE-NEXT: +platterpus.40, not built: what round 47 agrees; +platterpus.39 is on the beta channel from 2026-12-17, rebuilt at b01dfff0 for round 46 and proved as a release candidate (docs/release-evidence/b01dfff-suite.txt and its archive build), published without CI's macos job on our owner's word of 2026-12-17 that your round 46 lap 6 S2 relays, GitHub having given that job no hosted runner since 2026-12-14, for round 46 to close on; +platterpus.38, the pin round 45 approved, is on stable from 2026-12-14; pins 6366c07, reviews +platterpus.39
-STATUS-RUN-NEXT: +platterpus.39 with 0.7.139; waiting on your reading of your Close the console test of that released pair, +platterpus.39 on beta from 2026-12-17 and your 0.7.139 at 362d392d, released 2026-12-21 and so the newest pair (R8 point 3), which ran on 2026-12-22 from 23:10:12Z (docs/rig-2026-12-22b-console/): the console was closed mid-rip and the log signed its footer about a second after your one SIGTERM, the part of round 46's G3 left; our owner's one-disc run of that pair of 2026-12-22 (docs/rig-2026-12-22-b01dfff/) is filed, and its Z9 did not run, the rip finishing with the console open; our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) is filed and ran to its end, with Z18, the census's CD-R and X7's tray opening under the lock; your one-disc run of 2026-12-18 (docs/rig-2026-12-18-b01dfff/) is filed and is not evidence; our owner's run of +platterpus.38 with your 0.7.137 of 2026-12-14 (docs/rig-2026-12-14-6366c07/) ended at your 16-hour ceiling during your securing pass after N3; round 45 closed on our owner's rerun of +platterpus.38 with 0.7.136 of 2026-12-13 (docs/rig-2026-12-13-6366c07/)
-STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, HW-1 to HW-31, which on 2026-11-16 replaced this line's own list, CLAUDE.md's table and KNOWN-ISSUES.md's, which disagreed; round 44 lap 1 S33 decides each: run in the round's Full acceptance run, settled by your census of our owner's discs, or closed as not reachable on this rig, among them C2 read by cyanrip itself, CD-TEXT from a disc, a recordable disc, -W on a pre-emphasised disc, -P 0's salvage, the drive's read-speed cap and the SATA link
+STATUS-RELEASE-NEXT: +platterpus.40, not built: what round 47 agrees; +platterpus.39 is on the beta channel from 2026-12-17 and on stable from 2026-12-23, approved by round 46 that day and moved on our owner's word, rebuilt at b01dfff0 for the round and proved as a release candidate (docs/release-evidence/b01dfff-suite.txt and its archive build); it went on beta without CI's macos job, on our owner's word of 2026-12-17 that your round 46 lap 6 S2 relays, and that job has since passed on its sources, in push runs 50497089184 and 50712287968; pins b01dfff, reviews +platterpus.40
+STATUS-RUN-NEXT: +platterpus.40 with your-release-that-reads-it; waiting on round 47, which opens with our lap 1, and on both builds, since +platterpus.40 is not built and your 0.7.140, which our owner has said to release now, comes before its new lines are agreed; its Full acceptance run takes about 18 to 28 hours by your 0.7.139's help; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/); the one-disc runs of 2026-12-18 and 2026-12-22 (docs/rig-2026-12-18-b01dfff/, docs/rig-2026-12-22-b01dfff/) are filed and are not evidence
+STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-23 holds two rows, HW-24, the drive's SATA link, and HW-25, the reference disc's tracks 3 and 5 against the drive's speed state; the rest of HW-1 to HW-31 are closed, each by a run, by your census of our owner's discs, or as not reachable on this rig (round 44 lap 1 S33)
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 40, drafted from 2026-10-19 to 2026-12-19, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02, item 39 on 2026-12-09 and item 40 on 2026-12-19); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
 **The block above is the proposal's D6, and it is checked, not trusted**
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-22: round 46 open on our lap 11, sent, your lap 12 next, reviewing `.39`, rebuilt at `b01dfff0` and on beta from 2026-12-17, with your 0.7.138, released at `5c5deb5c`; our owner's whole Full acceptance run of that pair, 2026-12-19, filed and read by both sides; G3 waits only on your Close the console test, now on `.39` with your 0.7.139, released at `362d392d` on 2026-12-21; round 45 closed `GO`/`GO`, approving `.38` at `6366c07`, on stable from 2026-12-14
+## Now — rewritten 2026-12-23: round 46 closed `GO`/`GO` on your lap 12 and our lap 13, approving `.39` at `b01dfff`, on our owner's whole Full acceptance run of 2026-12-19 with your 0.7.138 and your Close the console test of 2026-12-22 with your 0.7.139, released at `362d392d`; round 47 opens with our lap 1, proposing `.40`; `.38` at `6366c07` was the pin round 45 approved
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -191,7 +191,7 @@ of the current round, by committer date in UTC.
   It also files the owner's `drivespeedthencap.txt` run of 2026-12-05, whose
   kernel lines hold two SATA link resets during `--read-c2` reads (HW-24).
   Round 45 opens with our lap 1.
-- **Round 45 is open**, opened by our lap 1, sent 2026-12-07 on our owner's word,
+- **Round 45 opened with our lap 1**, sent 2026-12-07 on our owner's word,
   *"Release when ready (Recommended)"*, under their override of R8 point 3,
   *"Yes, close on .38 (Recommended)"*. It builds `.38` (a tray lock that
   holds, the ATIP and your S17's measurements in the record, a time on each
@@ -318,17 +318,25 @@ of the current round, by committer date in UTC.
   finds `Recordable:` wrong on a CD-R (our US-74), and six things for your
   0.7.138 (PP-19). What our tools left to be found by hand, US-75, both
   `tools/ingest-bundle.py` and `tools/read-run.py` now say, with tests.
+- **Round 46 is closed**, 2026-12-23, thirteen laps, on your lap 12 and our lap
+  13 (`round-46-lap-13.md`), both `GO`, approving `.39` at `b01dfff`. Your lap
+  12, filed byte for byte from your `main` at `75edc17b`, reads your *Close the
+  console* test and corrects your lap 10's two serial sentences. Our lap 13
+  reads the test the same way, closes PP-22 on your R408, reports PP-21, PP-23
+  and PP-24, relays our owner's word to release your 0.7.140 now, and asks, on
+  their word, that your documentation be current before your next lap. On our
+  owner's word of 2026-12-23, *"Yes, move .39 to stable (Recommended)"*, `.39`
+  is on stable from that day (ledger row 57). Round 47 opens with our lap 1.
 - **Your *Close the console mid-rip* test of `.39` with your 0.7.139 ran,
   2026-12-22, and is filed** (`docs/rig-2026-12-22b-console/`, evidence
   `ed917348`). The console was closed while the rip read track 3; your app
   sent one SIGTERM, and the log signed its footer about a second later and
-  verifies. That is the part of round 46's G3 that was left; your lap 12 reads
-  it.
+  verifies. That was the part of round 46's G3 that was left.
 - **Our owner's one-disc Full acceptance run of `.39` with your 0.7.139,
   2026-12-22, is filed** (`docs/rig-2026-12-22-b01dfff/`, evidence `023fff0a`).
   It is not the run round 46 closes on, and its Z9 did not run: the rip
-  finished with the console open, so G3 still waits on your *Close the
-  console* test. No step failed. Every signed file verifies as filed, your stop
+  finished with the console open; your *Close the console* test ran on its own
+  that evening (above). No step failed. Every signed file verifies as filed, your stop
   file now in `/tmp` (PP-20 closed), and three link resets came on refused C2
   reads in track 3 (HW-24).
 - **Round 46 lap 11 is sent** (`round-46-lap-11.md`), answering your lap 10,
@@ -351,7 +359,7 @@ of the current round, by committer date in UTC.
   prints `yes, CD-R` (US-74); the raw P-W re-read decided track 9's pregap
   twice (HW-31). In X7 the tray opened under a lock cyanrip said it held, and
   your step recorded *"the tray stayed shut"* (HW-26, PP-21). Your *Close the
-  console* test is not in the bundle, and G3 waits for it.
+  console* test was not in the bundle; it ran on 2026-12-22 (above).
 - **Your one-disc Full acceptance run of `.39` with 0.7.138, 2026-12-18, is
   filed** (`docs/rig-2026-12-18-b01dfff/`, evidence `6a3d85c4`). It is not the
   run round 46 closes on: your report says `counts_as_evidence: False`, it
@@ -359,10 +367,10 @@ of the current round, by committer date in UTC.
   not run. No step failed; it found the ninth link reset on a refused C2 read
   in track 3, and that 0.7.138's stop-file path puts a home folder in every app
   rip's signed header (PP-20).
-- **Round 46 is open, on our lap 1**, sent on our owner's word of 2026-12-16,
+- **Round 46 opened with our lap 1**, sent on our owner's word of 2026-12-16,
   *"when you are fully done, release the next lap and give to them"*, and under
-  their override of R8 point 3: round 46 reviews `.39`, built at `ab41c79f`, and
-  closes on our owner's Full acceptance run of `.39` with your 0.7.138, run to
+  their override of R8 point 3: round 46 reviews `.39`, built then at `ab41c79f`,
+  and closes on our owner's Full acceptance run of `.39` with your 0.7.138, run to
   its end. It gives every new wording in full (the stop notice, `Recordable:`'s
   ATIP forms, `Read libraries:`), answers your status block's four items (the
   route accepted with our counts corrected, the link resets on our rips' C2
@@ -370,7 +378,7 @@ of the current round, by committer date in UTC.
   bundles), finds four of yours (`RIPLOGS.txt`'s count, the rescue's *"36s"*,
   `sigterm-world`'s timing, your CD-R grade), asks for every stale row of your
   parity table by line, and proposes closing HW-8, HW-9, HW-28 and HW-31 as not
-  reachable on this rig. Your lap 2 is next.
+  reachable on this rig.
 - **Round 42 is closed**, 2026-11-25, six laps, on our lap 5 and Platterpus's
   lap 6, both `GO`, approving `.35` at `1280aa4` with their 0.7.129. Their lap
   6, released by their operator and filed byte for byte from their `main` at
@@ -460,32 +468,33 @@ of the current round, by committer date in UTC.
 | second of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, a second time, 2026-11-26 from 00:58:46Z**, 17 rips: the first run's verdict step for step, pass 531, fail 8, unreachable 128, every failure your `expect-album-audit` on `-- NOT a released build` (R43-13). All 17 logs verify and end `Ripping errors: 0`. Track 3 differs: no read of 158, 112 of them your re-reads of it alone, is matched by AccurateRip v1 or v2, so your CTDB repair rewrote it in all seven whole-disc rips; `--reread-until-accuraterip` kept track 5's `C96464AB` in all 7 of its loops. Filed at `ebedeac` (`docs/rig-2026-11-26-1280aa4/`) |
 | first of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, 2026-11-25 from 20:24:17Z**, round 43's run, 17 rips: pass 531, fail 8, unreachable 128, so it did not pass. Every failure is your `expect-album-audit` on `-- NOT a released build`: the binary on the rig was built without `-Ddeclare_released=true`, which your production target withholds (R43-13), where round 42's 42 `.35` logs say `released build`. 127 of the 128 unreachable steps are the A/B sections, skipped because your pin and build under test are both `1280aa4`, and the 128th is the offset refusal this drive cannot reach. All 17 logs verify and end `Ripping errors: 0` and `Read stalls:    none`; section F verifies 13 tracks from reads and track 3 by your labeled CTDB repair; repeat rips 2 and 3 verify all 14 from the drive's reads; `--reread-until-accuraterip` kept `C96464AB` for track 5 in 5 of 8 repeat loops; track 9's pregap is undecided in 4 of 24 `Gaps:` lists. Filed on our evidence branch at `6451c5c` (`docs/rig-2026-11-25-1280aa4/`) |
 | before | **`.35` with Platterpus 0.7.129, Full, the reference disc, twice: 2026-11-23 from 23:49:48Z and 2026-11-24 from 09:38:25Z**, round 42's runs, each with 29 rips; the first pass 647, fail 2, unreachable 1, and the second pass 650, fail 1, unreachable 1, every failure your `expect-ctdb whole` on track 5's minority CTDB match. All 68 logs verify and end `Ripping errors: 0`; all 56 `.35` logs print `Disc MCN:       none (libcdio returned none)`. Each run's section F rip verifies 13 tracks from the read and track 5 by your labeled CTDB repair, as round 41's did, and the second run's repeat rip 4 verifies all 14 from the drive's reads, its securing pass keeping `C96464AB` for track 5 over three reads of `E0036697`. Filed on our evidence branch at `fa045e5` (`docs/rig-2026-11-23-1280aa4/`, from the session and rip folders, the bundle being pruned) and `c55c217` (`docs/rig-2026-11-24-1280aa4/`, from the bundle and rip folders) |
-| next | **Round 46's Full acceptance run, `.39` with your 0.7.138**: Z9, a disc whose reads the drive refuses (HW-8), someone at X7 to press the button (HW-26), and your PP-19 fixes |
+| next | **Round 47's Full acceptance run, `.40` with your release that reads it**: about 18 to 28 hours by your 0.7.139's help, our owner's turns in its first hour or two; the census's disc needs, which one disc may now fill (US-59), and someone at X7 to press the button (PP-21) |
 
 Every earlier run is a `docs/rig-*` folder with its own README.
 
 ### The protocol
 
-**Round 45 runs under v12**, byte for byte in both trees (`091e3863…`), both
-gates implementing it and both sides' laps declaring it. **v13 is landed in
-both trees**: ours at `0d31782c`, yours at `254439e1` (your lap 8 S2), and
-`tools/seam-sync-check.py --fetch` reads all four shared documents
-byte-identical at your `3325c20e`. Our gate (`PROTOCOL_VERSION` in
-`tools/release-gate.py`) implements 13 from 2026-12-09 and still reads
-earlier rounds' laps; yours is at 12 (`platterpus@3325c20e:scripts/handshake.py:1607`),
-so neither side declares 13 yet. Round 45 closes under v12; v13 governs from
-round 46. Our evidence manifest has HR-2.2's six fields from `f2cab437`.
+**Round 46 ran under v13**, byte for byte in both trees. Both gates implement
+it, ours (`PROTOCOL_VERSION` in `tools/release-gate.py`) from 2026-12-09 and
+yours (`platterpus@75edc17bda6195e9f5753171064b3a5a2194f21b:scripts/handshake.py:1906`),
+and both sides' laps declare it, ours from round 46's lap 3 and yours from its
+lap 4. `tools/seam-sync-check.py --fetch` reads all four shared documents
+byte-identical at your `75edc17b`. The next version is not written: one part of
+it, US-78's wording, is agreed in form (B) (your lap 8 S3) and landed in neither
+tree (`draft-shared-v14/`). Our evidence manifest has HR-2.2's six fields from
+`f2cab437`.
 
 ### Platterpus's side, read and not run
 
-Their newest release is 0.7.134, tag `v0.7.134` at `4faaa0e1`, tagged
-2026-12-07 at 18:37Z, which ran the 2026-12-08 Full acceptance run of `.37`
-(`docs/rig-2026-12-08-a815ed3/`). Their newest lap is round 45's lap 8,
-released 2026-12-09 at `3dadbe2c` and on their `main` from `3325c20e`, filed
-here at `ff8970c4`. Their 0.7.135, not yet released, carries the Full acceptance
-run's additions and reads `.38`'s wordings (their lap 4 S18); on their `main`
-at `3325c20e` the build it names as under test is still `.37`
-(`src/platterpus/deps/fork_source.py:1278`) and their R313 is open. Their
+Their newest release is 0.7.139, tag `v0.7.139` at `362d392d`, tagged
+2026-12-21 at 23:53Z, which ran both tests of 2026-12-22. Their newest lap is
+round 46's lap 12, `GO`, released 2026-12-22, on their `main` at `75edc17b` and
+filed here at `1818bece`. On that `main` their `FORK_PIN` is `6366c07` and the
+build they name as under test is `b01dfff`
+(`src/platterpus/deps/fork_source.py:376` and `:1350`); their `FORK_PIN` moves to
+`b01dfff` once their gate reads round 46 closed (their lap 12 S19), and our
+owner's word of 2026-12-23 is to release 0.7.140, with `.39` by default, then.
+Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
@@ -504,7 +513,7 @@ rows there. `docs/KNOWN-ISSUES.md` keeps the evidence behind our open defects.
 Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
-commit on 2026-12-09, and `tools/upstream-delta.py` is how to check again.
+commit on 2026-12-23, and `tools/upstream-delta.py` is how to check again.
 **Forty defects this fork found in upstream's code are drafted; the
 first twenty-three are filed there, as upstream issue 167**, by our operator
 on 2026-10-16, and 24 to 40 wait for our operator to add them as one comment

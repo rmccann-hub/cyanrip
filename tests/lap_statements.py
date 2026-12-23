@@ -1518,6 +1518,49 @@ with tempfile.TemporaryDirectory() as tmp:
             "is still refused",
             ev(f"cyanrip@{S2}:{rel}:3 sha256 {sha}", env=env0), 1,
             ["[HR-2.6a]", "not reachable from cyanrip's refs/heads/evidence"])
+    # A run's README is the one filed file the default branch keeps too (HR-2
+    # 5a), so our own copy, corrected after filing, is cited at our commit like
+    # any file of ours: our round 46 lap 13 cites two at its unmerged parent.
+    g(ours, "checkout", "-q", "evidence")
+    readme = f"{run}/README.md"
+    (ours / readme).write_text("filed\n", encoding="utf-8")
+    g(ours, "add", readme)
+    g(ours, "commit", "-q", "-m", "evidence, the README")
+    E4 = g(ours, "rev-parse", "HEAD")
+    g(ours, "checkout", "-q", "-B", "topic", "platterpus-fork")
+    (ours / readme).parent.mkdir(parents=True, exist_ok=True)
+    (ours / readme).write_text("filed\ncorrected here\n", encoding="utf-8")
+    rows.append(EV.Row(readme, 6, EV.sha256(b"filed\n"), E4, ""))
+    (ours / EV.MANIFEST).write_text(EV.format_manifest(rows), encoding="utf-8")
+    g(ours, "add", readme, EV.MANIFEST)
+    g(ours, "commit", "-q", "-m", "the README's row and our corrected copy")
+    T = g(ours, "rev-parse", "HEAD")
+    g(ours, "checkout", "-q", "platterpus-fork")
+    outcome("HR-2 5a: a run's README cited at our own commit is an ordinary "
+            "artifact, read at that commit",
+            ev(f"cyanrip@{T}:{readme}:2", from_commit=T, env=env0), 0,
+            ["well formed"], absent=["REFUSED"])
+    outcome("HR-2 5a: and a line that copy lacks is still refused",
+            ev(f"cyanrip@{T}:{readme}:3", from_commit=T, env=env0), 1,
+            ["[LSL.4]", "has 2 lines"])
+    # CI's clones have no evidence branch, on purpose (HR-2 8b), and there the
+    # fix above could not tell and refused our round 46 lap 13 on #204, which
+    # every clone here had passed. Nothing is fetched to answer it.
+    g(ours, "push", "-q", "origin", "topic", "side")
+    ci = tmp / "ci"
+    subprocess.run(["git", "init", "-q", str(ci)], check=True, env=env0)
+    g(ci, "remote", "add", "origin", url)
+    g(ci, "fetch", "-q", "--no-tags", "origin",
+      "+refs/heads/platterpus-fork:refs/remotes/origin/platterpus-fork",
+      "+refs/heads/topic:refs/remotes/pull/1/merge",
+      "+refs/heads/side:refs/remotes/origin/side")
+    outcome("HR-2 5a: the same README, in a clone with no evidence branch",
+            ev(f"cyanrip@{T}:{readme}:2", from_commit=T, repo=ci, env=env0),
+            0, ["well formed"], absent=["REFUSED", "UNCHECKED"])
+    outcome("HR-2 5a: and a log cited off the branch is still refused there",
+            ev(f"cyanrip@{S2}:{rel}:3 sha256 {sha}", from_commit=T, repo=ci,
+               env=env0), 1,
+            ["[HR-2.6a]", "not reachable from cyanrip's refs/heads/evidence"])
 
     # Platterpus's round 44 lap 8 S22: from round 45 an evidence citation
     # names its full commit, since a reader fetches it by that. Rounds before
