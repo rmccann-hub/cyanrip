@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.40 (platterpus-fork-g4a7b8a6)`
+Build: `cyanrip 0.9.4-rc3+platterpus.40 (platterpus-fork-g9ff2d13)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -1083,7 +1083,10 @@ lines. The call that ends the line has no row of its own.
 **Evidence** says why each string is here, and is reported rather than folded
 into a bare verdict so you can see which entries rest on the weaker test:
 
-- `control flow` - the call is followed by one of the constructs below.
+- `control flow` - the call is followed by one of the constructs below, or
+  the `if` block it is printed in ends the function or the process with one,
+  whatever branch stands between, or it is in a function that is only ever
+  called from such a block.
   Does not depend on how the message is worded. **They are not equivalent:**
   some end the run and some record an error and continue, and this class
   name alone cannot tell you which fired.
@@ -1138,7 +1141,7 @@ into a bare verdict so you can see which entries rest on the weaker test:
   aborts. **Neither of us can settle these from the source alone; they need
   a run to classify.**
 
-The search stops at the next `if`/`for`/`while`/`switch`, so a message is
+The search below a call stops at the next `if`/`for`/`while`/`switch`, so a message is
 only credited with an exit that is its own -- without that cut,
 `Opening drive...` reads as fatal because the *next* statement's if-block
 returns `AVERROR`. It deliberately does *not* stop at the next log call:
@@ -1199,16 +1202,23 @@ must carry the same class.
 | `cyanrip_encode.c:1628` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
 | `cyanrip_log.c:2197` | `Unable to write the log \"%s\": %s!` | wording | yes |
 | `cyanrip_main.c:265` | `Unable to release the tray lock: libcdio returned \"%s\"; the tray may stay shut until the drive is closed or reset` | wording | **not directly** - see legend |
+| `cyanrip_main.c:514` | `open(2) of %s: succeeded, so the refusal is libcdio's (any lines above are its own)` | control flow | yes |
+| `cyanrip_main.c:519` | `open(2) of %s: %s` | control flow | yes |
+| `cyanrip_main.c:539` | `%s belongs to group %s, and this user is not in it.` | control flow | yes |
+| `cyanrip_main.c:542` | `%s belongs to group %u, and this user is not in it.` | control flow | yes |
+| `cyanrip_main.c:728` | `libcdio opens the files a .toc names relative to the current folder, not the .toc's own: change to %s, then run cyanrip again with -d %s.` | control flow | yes |
+| `cyanrip_main.c:977` | `To report this, run the same command again with --diagnostics FILE added: the file records what the drive answered.` | control flow | yes |
 | `cyanrip_main.c:1003` | `No device specified and unable to get default device!` | both | yes |
 | `cyanrip_main.c:1005` | `libcdio found no CD drive; connect one, or name it with -d, for example -d /dev/sr0.` | control flow | yes |
 | `cyanrip_main.c:1044` | `Unable to open device: %s` | both | yes |
-| `cyanrip_main.c:1089` | `Unable to init cddap context!` | wording | yes |
+| `cyanrip_main.c:1089` | `Unable to init cddap context!` | both | yes |
+| `cyanrip_main.c:1091` | `libcdio-paranoia does not take this for a CD drive it can read audio from: check that -d names the CD drive, for example -d /dev/sr0, then run cyanrip again.` | control flow | yes |
 | `cyanrip_main.c:1097` | `cdio: \"%s\"` | control flow | yes |
-| `cyanrip_main.c:1126` | `Unable to open device!` | wording | yes |
+| `cyanrip_main.c:1126` | `Unable to open device!` | both | yes |
 | `cyanrip_main.c:1129` | `libcdio-paranoia could not open the disc for reading: check that a disc is in the drive and has finished loading, then run cyanrip again.` | control flow | yes |
 | `cyanrip_main.c:1187` | `Unable to init paranoia!` | both | yes |
 | `cyanrip_main.c:1189` | `libcdio-paranoia could not be set up to read this disc: run cyanrip again, and if this repeats, try the disc in another drive.` | control flow | yes |
-| `cyanrip_main.c:1270` | `Invalid number of tracks: %i!` | wording | yes |
+| `cyanrip_main.c:1270` | `Invalid number of tracks: %i!` | both | yes |
 | `cyanrip_main.c:1272` | `An audio CD lists 1 to 99 tracks: check that the disc is an audio CD and has finished loading, then run cyanrip again.` | control flow | yes |
 | `cyanrip_main.c:1325` | `CDIO returned invalid track %i end LSN` | control flow | yes |
 | `cyanrip_main.c:1339` | `Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!` | both | yes |
@@ -1332,9 +1342,9 @@ must carry the same class.
 | `naming.c:411` | `Invalid scheme syntax, no terminating \"#\"!` | both | yes |
 | `naming.c:427` | `Invalid condition syntax!` | both | yes |
 
-**184 distinct strings.** By evidence: 84 both, 47 control flow, 20 wording, 17 wording + goto end, 16 genopt.
+**191 distinct strings.** By evidence: 87 both, 54 control flow, 17 wording, 17 wording + goto end, 16 genopt.
 
-The `control flow` and `both` rows total 131 strings proven reachable on a
+The `control flow` and `both` rows total 141 strings proven reachable on a
 failure path without reference to their wording. That subset is the one to
 build a hard failure classifier on.
 
@@ -1664,12 +1674,12 @@ observed null by any record here; that is not a guarantee it cannot be.
 | `schema` | string | -- | yes |
 | `started_at` | string | -- | yes |
 | `stop_disc_at_exit` | *(null in every record here)* | **yes** | yes |
-| `system` | object | -- | **no** |
-| `system.libcdio` | string | -- | **no** |
-| `system.libcdio_paranoia` | string | -- | **no** |
-| `system.machine` | string | -- | **no** |
-| `system.os` | string | -- | **no** |
-| `system.release` | string | -- | **no** |
+| `system` | object | -- | yes |
+| `system.libcdio` | string | -- | yes |
+| `system.libcdio_paranoia` | string | -- | yes |
+| `system.machine` | string | -- | yes |
+| `system.os` | string | -- | yes |
+| `system.release` | string | -- | yes |
 
 **Where the two derivations disagree.** Reported rather than
 reconciled: a difference here is either a field no record reaches or
