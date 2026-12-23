@@ -1518,6 +1518,31 @@ with tempfile.TemporaryDirectory() as tmp:
             "is still refused",
             ev(f"cyanrip@{S2}:{rel}:3 sha256 {sha}", env=env0), 1,
             ["[HR-2.6a]", "not reachable from cyanrip's refs/heads/evidence"])
+    # A run's README is the one filed file the default branch keeps too (HR-2
+    # 5a), so our own copy, corrected after filing, is cited at our commit like
+    # any file of ours: our round 46 lap 13 cites two at its unmerged parent.
+    g(ours, "checkout", "-q", "evidence")
+    readme = f"{run}/README.md"
+    (ours / readme).write_text("filed\n", encoding="utf-8")
+    g(ours, "add", readme)
+    g(ours, "commit", "-q", "-m", "evidence, the README")
+    E4 = g(ours, "rev-parse", "HEAD")
+    g(ours, "checkout", "-q", "-B", "topic", "platterpus-fork")
+    (ours / readme).parent.mkdir(parents=True, exist_ok=True)
+    (ours / readme).write_text("filed\ncorrected here\n", encoding="utf-8")
+    rows.append(EV.Row(readme, 6, EV.sha256(b"filed\n"), E4, ""))
+    (ours / EV.MANIFEST).write_text(EV.format_manifest(rows), encoding="utf-8")
+    g(ours, "add", readme, EV.MANIFEST)
+    g(ours, "commit", "-q", "-m", "the README's row and our corrected copy")
+    T = g(ours, "rev-parse", "HEAD")
+    g(ours, "checkout", "-q", "platterpus-fork")
+    outcome("HR-2 5a: a run's README cited at our own commit is an ordinary "
+            "artifact, read at that commit",
+            ev(f"cyanrip@{T}:{readme}:2", from_commit=T, env=env0), 0,
+            ["well formed"], absent=["REFUSED"])
+    outcome("HR-2 5a: and a line that copy lacks is still refused",
+            ev(f"cyanrip@{T}:{readme}:3", from_commit=T, env=env0), 1,
+            ["[LSL.4]", "has 2 lines"])
 
     # Platterpus's round 44 lap 8 S22: from round 45 an evidence citation
     # names its full commit, since a reader fetches it by that. Rounds before

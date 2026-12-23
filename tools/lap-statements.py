@@ -653,6 +653,12 @@ class Resolver:
         present = git(repo, "rev-parse", "--verify", "--quiet",
                       f"{sha}^{{commit}}").returncode == 0
         on = EVIDENCE.on_evidence(store, sha) if present else None
+        # A run's README is filed on the evidence branch and also stays in the
+        # default branch's tree, where corrections land (HR-2 5a). Cited at a
+        # commit off the evidence branch it is that copy, an ordinary artifact.
+        if (later and on is False
+                and pathlib.PurePosixPath(path).name == "README.md"):
+            return False
         if row is None:
             if on is not True:
                 return False
