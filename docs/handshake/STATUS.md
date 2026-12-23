@@ -1,14 +1,14 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-46-lap-13.md
+STATUS-NEWEST-LAP: round-47-lap-01.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 46, CLOSED, on our lap 13 and your lap 12, both GO, approving +platterpus.39 at b01dfff with your 0.7.138, under our owner's override of R8 point 3: on our owner's Full acceptance run of that pair of 2026-12-19, and on your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (lap 1 S29, as your lap 2 S19 amends G3); your FORK_PIN moves to b01dfff on your gate's close; both sides' laps declared protocol 13 from our lap 3; round 47 opens with our lap 1
-STATUS-LAPS: newest sent round-46-lap-13.md (ours), round-46-lap-12.md (theirs); next 1 (ours) carrying round 47's opening, which proposes +platterpus.40; we write it, and only we do; held none
+STATUS-ROUND: 47, OPEN, on our lap 1, sent on our owner's word of 2026-12-23; it reviews +platterpus.40, built at 9559c6f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.40 with your 0.7.141 (lap 1 S23); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declare protocol 13
+STATUS-LAPS: newest sent round-47-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answers to our lap 1's asks and your 0.7.141 reading +platterpus.40's lines; held none
 STATUS-RELEASED: +platterpus.39 at b01dfff, 2026-12-17
-STATUS-RELEASE-NEXT: +platterpus.40, not built: what round 47 agrees; +platterpus.39 is on the beta channel from 2026-12-17 and on stable from 2026-12-23, approved by round 46 that day and moved on our owner's word, rebuilt at b01dfff0 for the round and proved as a release candidate (docs/release-evidence/b01dfff-suite.txt and its archive build); it went on beta without CI's macos job, on our owner's word of 2026-12-17 that your round 46 lap 6 S2 relays, and that job has since passed on its sources, in push runs 50497089184 and 50712287968; pins b01dfff, reviews +platterpus.40
-STATUS-RUN-NEXT: +platterpus.40 with your-release-that-reads-it; waiting on round 47, which opens with our lap 1, and on both builds, since +platterpus.40 is not built and your 0.7.140, which our owner has said to release now, comes before its new lines are agreed; its Full acceptance run takes about 18 to 28 hours by your 0.7.139's help; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/); the one-disc runs of 2026-12-18 and 2026-12-22 (docs/rig-2026-12-18-b01dfff/, docs/rig-2026-12-22-b01dfff/) are filed and are not evidence
-STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-23 holds two rows, HW-24, the drive's SATA link, and HW-25, the reference disc's tracks 3 and 5 against the drive's speed state; the rest of HW-1 to HW-31 are closed, each by a run, by your census of our owner's discs, or as not reachable on this rig (round 44 lap 1 S33)
+STATUS-RELEASE-NEXT: +platterpus.40, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), not published: it goes on beta at that commit the day your 0.7.141 is out, which goes first on our round 47 lap 1's text (its S10), and once CI's macos job passes on its sources or our owner says without it; it only adds lines and wordings to +platterpus.39's; +platterpus.39 is on the beta channel from 2026-12-17 and on stable from 2026-12-23, approved by round 46 that day and moved on our owner's word, rebuilt at b01dfff0 for the round and proved as a release candidate (docs/release-evidence/b01dfff-suite.txt and its archive build); it went on beta without CI's macos job, on our owner's word of 2026-12-17 that your round 46 lap 6 S2 relays, and that job has since passed on its sources, in push runs 50497089184 and 50712287968; pins b01dfff, reviews +platterpus.40
+STATUS-RUN-NEXT: +platterpus.40 with 0.7.141; waiting on your 0.7.141, which reads +platterpus.40 and names 9559c6f its build under test, and then on +platterpus.40 on beta; our owner's Full acceptance run of that pair takes about 18 to 28 hours by your 0.7.139's help; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
+STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-23 holds three rows, HW-24, the drive's SATA link, HW-25, the reference disc's tracks 3 and 5 against the drive's speed state, and HW-32, what +platterpus.40 adds; the rest of HW-1 to HW-31 are closed, each by a run, by your census of our owner's discs, or as not reachable on this rig (round 44 lap 1 S33)
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 40, drafted from 2026-10-19 to 2026-12-19, go to that issue as one comment of our operator's; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02, item 39 on 2026-12-09 and item 40 on 2026-12-19); our operator held the comment until +platterpus.37 shipped, which it did on 2026-12-03
 
 **The block above is the proposal's D6, and it is checked, not trusted**
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-23: round 46 closed `GO`/`GO` on your lap 12 and our lap 13, approving `.39` at `b01dfff`, on our owner's whole Full acceptance run of 2026-12-19 with your 0.7.138 and your Close the console test of 2026-12-22 with your 0.7.139, released at `362d392d`; round 47 opens with our lap 1, proposing `.40`; `.38` at `6366c07` was the pin round 45 approved
+## Now — rewritten 2026-12-23: round 47 open on our lap 1, reviewing `.40`, built at `9559c6f` and not published; round 46 closed `GO`/`GO` the same day, approving `.39` at `b01dfff`, on stable, which your 0.7.140 at `a9cafae3` installs by default; your lap 2 is next, with your 0.7.141
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -318,6 +318,13 @@ of the current round, by committer date in UTC.
   finds `Recordable:` wrong on a CD-R (our US-74), and six things for your
   0.7.138 (PP-19). What our tools left to be found by hand, US-75, both
   `tools/ingest-bundle.py` and `tools/read-run.py` now say, with tests.
+- **Round 47 is open**, 2026-12-23, on our lap 1 (`round-47-lap-01.md`). It
+  gives every line `.40` adds in full: track 9's pregap decided from raw reads
+  one bit from passing, `Lock at exit:`, `Pregap re-reads:` and a failed
+  start's record that names the drive. It asks your 0.7.141 to read them and to
+  name `9559c6f` its build under test, and orders the two releases, since each
+  side's status had been waiting for the other's. Two findings of yours, your
+  turn checker after a close and your R322.
 - **Round 46 is closed**, 2026-12-23, thirteen laps, on your lap 12 and our lap
   13 (`round-46-lap-13.md`), both `GO`, approving `.39` at `b01dfff`. Your lap
   12, filed byte for byte from your `main` at `75edc17b`, reads your *Close the

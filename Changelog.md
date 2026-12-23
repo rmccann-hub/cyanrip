@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Round 47 is open on our lap 1** (`docs/handshake/round-47-lap-01.md`), sent on our owner's word of 2026-12-23, *"Send it when green (Recommended)"*. It reviews `.40`, built at `9559c6fd`, and closes on one Full acceptance run of it with Platterpus's 0.7.141, under our owner's override of R8 point 3, *"Yes, close on .40 (Recommended)"*. It gives every line `.40` adds in full, says why track 9's pregap is 95 frames on this drive, and reports their turn checker naming nobody after a round closes and their R322 listing engine work `.36` and `.38` shipped. Each side's status had the other's release first; the lap orders them.
+
 **The handshake README's step for running Platterpus's lap checker says what to point it at**: a throwaway clone of our working tree. As written that morning it named the tree itself, where their checker, which reads published branches only, refuses every commit we have not pushed; dumbass us had only run it after a push.
 
 **`.40` at `9559c6fd` is proved as a release candidate, and is not published.** Its suite, run by `tools/record-release-suite.py` in a fresh worktree, passes 238 of 238 with one run header (`docs/release-evidence/9559c6f-suite.txt`), and its `git archive` build, declared released, names itself `g9559c6f`, rips `tests/fixtures/cdda.nrg` with `Ripping errors: 0` and verifies with `-Y`. It goes on beta once a Platterpus release reads it and CI's `macos` job passes on its sources, or on our owner's word without that job.
