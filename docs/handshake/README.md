@@ -391,6 +391,12 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `python3 tools/lap-statements.py docs/handshake/round-NN-lap-LL.md --peer
   <clone>` must read it well formed; its warnings about our own commits clear
   when the branch merges.
+- **Platterpus's checker must read it well formed too**, before our push. It is
+  a second implementation, and it refused two citations of our round 46 lap 13
+  that ours passed. Run it from a throwaway clone of their `main`, never inside
+  ours: `python3 scripts/lap_language.py check <our lap> --peer <our tree>`.
+- Cite a run's README at a commit already on `platterpus-fork`, which both
+  checkers read as an ordinary file, and any other filed file as HR-2 6a says.
 - `python3 tools/round-digest.py NN --exclude round-NN-lap-LL.md` gives the
   digest.
 - Declare `OWNERSHIP-VERSION` and `SEAM-RULES-VERSION` after the header, as

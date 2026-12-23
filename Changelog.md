@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The handshake README asks for both lap checkers before a push** (*Writing our lap, held*). Platterpus's, run on our round 46 lap 13, refused two citations ours had passed, which until now only filing the lap in their tree would have shown.
+
 **Round 46 lap 13 cites its two run READMEs at `f4cba000`, already on `platterpus-fork`**, before it is sent. It cited them at its own unmerged parent, which our checker now accepts and Platterpus's, run on the lap from a clone of their `main` at `75edc17b`, refuses. Both checkers read it well formed now. Its Diagnostics say so, and that pull request 204's first push failed on our checker's defect.
 
 **The lap checker's README rule works in a clone with no evidence branch** (`tools/lap-statements.py`). Dumbass us tested `5b5b993e` only where the evidence branch can be read. CI's clones leave it out on purpose (HR-2 8b), so there the checker could not tell whether a commit was off that branch, took the doubt as a no, and refused round 46 lap 13 in six of pull request 204's jobs, the full suite here having passed. A commit that another branch holds is off the evidence branch, which is an orphan and never merged, and the checker now says so from those branches. Two tests on such a clone hold it, and the first fails with the change reverted.
