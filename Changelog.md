@@ -1,5 +1,14 @@
 Unreleased
 ==========
+**The version is `0.9.4-rc3+platterpus.40`, built for round 47 and not published.** It goes on beta once a Platterpus release reads what it adds, which our round 47 lap 1 gives in full. For a user, over `.39`:
+
+- The pregap of a track whose boundary sector the drive never reads clean can be decided from reads one bit from passing their check, and the log says so. On the reference disc's track 9 that is what `.39` left as `94 or 95 frames (undecided)` in most rips.
+- Under `--lock-tray`, the end of the log says whether the tray was still locked when the rip ended.
+- `Pregap re-reads:` lists every track whose boundary sector was read again, ripped or not.
+- A drive that answers and then cannot be read is named in the `--diagnostics` record, with the operating system and the CD libraries' versions, and the last line says how to get that record.
+
+**What needs a drive** (HW-32): how often track 9 is now decided, and `Lock at exit:` after a press of the drive's button. No command is sent that `.39` did not send.
+
 **A drive that answers and then cannot be read is named in the diagnostics record** (US-81, closed). Platterpus's round 46 lap 10 S10 asked us to read our failure path for a drive neither side has, and we ran every fatal path as a stranger would meet it. Each printed a diagnosable line and wrote its record. But where the drive had said what it was and the disc then could not be opened, the likeliest failure on an unknown drive, dumbass us threw the answers away and wrote `drive_declared: null`. The record now keeps them. It also gains `system`, the operating system and the two libraries that read the disc, and not the machine's name (`cyanrip-diagnostics/18`). `Unable to init cddap context!`, the line an unrecognised drive gives, has a next step like its neighbours. Where no record was asked for, the last line says how to get one, and the README says what to keep and what private details are in it. New row OW-12: this repository's Issues are off, so there is nowhere to send it.
 
 **`Lock at exit:` says whether the tray was still locked when a rip ended** (US-79). `Tray lock:      held by cyanrip` was printed at the open and nothing after it, and on 2026-12-19 our owner's press of the drive's button opened the tray 85 s into such a rip, so the log alone read as if the lock had held throughout. Under `--lock-tray`, wherever the lock was held, the closing block now gives the drive's own lock state, read before cyanrip releases it: `held (…)`, `NOT held (…)`, or `not read (<reason>)`. It sends no command `.39` did not, and is tested on the page the drive returned before and after that press. The wordings are our round 46 lap 9 S10's, which Platterpus's lap 10 S8 read as the proposal for this round.

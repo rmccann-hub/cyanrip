@@ -1,6 +1,6 @@
 # EAC parity: the fork's rows
 
-**Checked for release 0.9.4-rc3+platterpus.39.** Every release re-checks this
+**Checked for release 0.9.4-rc3+platterpus.40.** Every release re-checks this
 table before it ships, and this line names the release: `tests/parity_rows.py`
 fails while it names any version but `meson.build`'s. Our owner's word to
 Platterpus, 2026-12-16, *"make sure parity data on both sides is updated as a
