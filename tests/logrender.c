@@ -1079,7 +1079,9 @@ static void test_pregap_undecided(void)
  * sector is read again as raw P-W (src/pregap.c,
  * pregap_search_subq_then_pw()), and a `Pregap re-read:` line directly below
  * `Pregap search:` says what those reads saw and came to. `Pregap search:`
- * itself reads exactly as it did: Platterpus reads its value whole. Decided,
+ * itself says what the formatted-Q search came to, undecided sector and all,
+ * since `.40` where the re-read decided it too: Platterpus reads its value
+ * whole, that clause included. Decided,
  * `Pregap source:` names the sector the formatted-Q search left and says the
  * re-read decided it, under the 200 characters Platterpus keeps of it, and the
  * rest of the block reads as for any decided pregap; undecided or refused,
@@ -1107,7 +1109,8 @@ static void test_pregap_rawpw(void)
           "    Pregap LSN:  145567 (duration: 00:01.20)",
           "    Pregap length: 95 frames",
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
-          "145567 undecided, a raw P-W re-read decided it)", "",
+          "145567 undecided, a raw P-W re-read decided it)",
+          "; LSN 145567 to 145567 undecided",
           "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145567 },
         { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145568, CDIO_INVALID_LSN,
@@ -1115,7 +1118,8 @@ static void test_pregap_rawpw(void)
           "    Pregap LSN:  145568 (duration: 00:01.19)",
           "    Pregap length: 94 frames",
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
-          "145567 undecided, a raw P-W re-read decided it)", "",
+          "145567 undecided, a raw P-W re-read decided it)",
+          "; LSN 145567 to 145567 undecided",
           "    Pregap re-read: raw P-W of LSN 145567: 3 reads; 2 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145568 },
         /* the second search disagreeing: both said, the first used */
@@ -1125,9 +1129,32 @@ static void test_pregap_rawpw(void)
           "    Pregap length: 95 frames",
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
           "145567 undecided, a raw P-W re-read decided it; two searches read 95 and "
-          "94 frames, the first is used)", "",
+          "94 frames, the first is used)", "; LSN 145567 to 145567 undecided",
           "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145567 },
+        /* no raw read passed, and those a bit away from it agreed (.40), on
+         * either side of the boundary, and with the longest source line */
+        { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145567, CDIO_INVALID_LSN,
+          CYANRIP_PREGAP_RAWPW_ONE_BIT, 207, 207,
+          "    Pregap LSN:  145567 (duration: 00:01.20)",
+          "    Pregap length: 95 frames",
+          "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
+          "145567 undecided, raw P-W reads one bit from passing the CRC decided it)",
+          "; LSN 145567 to 145567 undecided",
+          "    Pregap re-read: raw P-W of LSN 145567: 207 reads; 207 failed the CRC; 0 "
+          "frames were another sector's; decided it from 201 failed reads, each one bit "
+          "from passing the CRC", NULL, 145567 },
+        { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145568, 145567,
+          CYANRIP_PREGAP_RAWPW_ONE_BIT, 207, 207,
+          "    Pregap LSN:  145568 (duration: 00:01.19)",
+          "    Pregap length: 94 frames",
+          "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
+          "145567 undecided, raw P-W reads one bit from passing the CRC decided it; two "
+          "searches read 94 and 95 frames, the first is used)",
+          "; LSN 145567 to 145567 undecided",
+          "    Pregap re-read: raw P-W of LSN 145567: 207 reads; 207 failed the CRC; 0 "
+          "frames were another sector's; decided it from 201 failed reads, each one bit "
+          "from passing the CRC", NULL, 145568 },
         { CYANRIP_PREGAP_SRC_ERR_CRC, CDIO_INVALID_LSN, CDIO_INVALID_LSN,
           CYANRIP_PREGAP_RAWPW_UNDECIDED, 207, 207,
           "    Pregap LSN:  145567 or 145568 (undecided)",
@@ -1170,7 +1197,8 @@ static void test_pregap_rawpw(void)
         t.pregap_stats = (struct cyanrip_pregap_stats){
             .searched = 1, .asked = 412, .elsewhere = 408, .shift = 1, .harder = 1,
             .left = 145566, .right = 145568, .rawpw = cases[i].rawpw,
-            .rawpw_reads = cases[i].reads, .rawpw_crc_failed = cases[i].failed };
+            .rawpw_reads = cases[i].reads, .rawpw_crc_failed = cases[i].failed,
+            .rawpw_one_bit = cases[i].rawpw == CYANRIP_PREGAP_RAWPW_ONE_BIT ? 201 : 0 };
 
         cyanrip_log_track_end(ctx, &t);
         const char *out = drain(ctx);
@@ -1188,8 +1216,8 @@ static void test_pregap_rawpw(void)
         if (cases[i].source != plain)
             expect_no_line(out, plain, "pregap/rawpw plain source");
 
-        /* `Pregap search:` exactly as before the re-read, and the re-read's
-         * line, when there is one, the line after it */
+        /* `Pregap search:` as the search ended, whatever the re-read then
+         * came to, and the re-read's line, when there is one, after it */
         snprintf(want, sizeof(want), "%s%s", search, cases[i].undecided);
         expect_line(out, want, "pregap/rawpw search");
         if (cases[i].reread) {
@@ -1215,6 +1243,69 @@ static void test_pregap_rawpw(void)
             (cases[i].src == CYANRIP_PREGAP_SRC_ERR_CRC))
             FAIL("pregap/rawpw: case %zu is %sundecided for the cue's REM", i,
                  crip_pregap_undecided_lsn(&t) == CDIO_INVALID_LSN ? "not " : "");
+        free_ctx(ctx);
+    }
+}
+
+/* The two disc-level blocks after `Gaps:`, for tracks ripped or not: every
+ * searched track's record, the search's own ending in it, then, only where a
+ * raw P-W re-read ran, those tracks' re-reads, word for word as each track's
+ * own block has them. Nothing at all where no search ran. */
+static void test_pregap_searches(void)
+{
+    static const char *const want =
+        "Pregap searches:\n"
+        "    track 4: 90 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame "
+        "passing it; 0 frames were another sector's; 0 had no address; frames answer +0 "
+        "sectors off\n"
+        "    track 9: 175 sectors asked; 201 reads failed the CRC; 1 sectors gave no frame "
+        "passing it; 117 frames were another sector's; 0 had no address; frames answer +0 "
+        "sectors off; 200-retry pass ran; LSN 145567 to 145567 undecided\n"
+        "    track 10: 12 sectors asked; 9 reads failed the CRC; 2 sectors gave no frame "
+        "passing it; 0 frames were another sector's; 0 had no address; frames answer +0 "
+        "sectors off; LSN 160001 to 160004 undecided\n"
+        "\n";
+    static const char *const rereads =
+        "Pregap re-reads:\n"
+        "    track 9: raw P-W of LSN 145567: 142 reads; 141 failed the CRC; 0 frames were "
+        "another sector's; decided it\n"
+        "\n";
+
+    for (int rawpw = 0; rawpw < 2; rawpw++) {
+        cyanrip_ctx *ctx = new_ctx();
+        ctx->nb_tracks = 11;
+        for (int i = 0; i < 11; i++) {
+            base_track(&ctx->tracks[i]);
+            ctx->tracks[i].number = ctx->tracks[i].cd_track_number = i + 1;
+        }
+        cyanrip_log_pregap_searches(ctx);
+        if (drain(ctx)[0])
+            FAIL("pregap searches: a block with no search run");
+
+        cyanrip_track *t = &ctx->tracks[3];
+        t->pregap_source = CYANRIP_PREGAP_SRC_SUBCHANNEL;
+        t->pregap_stats = (struct cyanrip_pregap_stats){
+            .searched = 1, .asked = 90, .left = 60000, .right = 60001 };
+        t = &ctx->tracks[8];
+        t->pregap_source = rawpw ? CYANRIP_PREGAP_SRC_SUBCHANNEL : CYANRIP_PREGAP_SRC_ERR_CRC;
+        t->pregap_stats = (struct cyanrip_pregap_stats){
+            .searched = 1, .asked = 175, .crc_failed = 201, .no_frame = 1, .elsewhere = 117,
+            .harder = 1, .left = 145566, .right = 145568,
+            .rawpw = rawpw ? CYANRIP_PREGAP_RAWPW_DECIDED : CYANRIP_PREGAP_RAWPW_NONE,
+            .rawpw_reads = rawpw ? 142 : 0, .rawpw_crc_failed = rawpw ? 141 : 0 };
+        t = &ctx->tracks[9];
+        t->pregap_source = CYANRIP_PREGAP_SRC_ERR_READ;
+        t->pregap_stats = (struct cyanrip_pregap_stats){
+            .searched = 1, .asked = 12, .crc_failed = 9, .no_frame = 2,
+            .left = 160000, .right = 160005 };
+
+        char all[2048];
+        snprintf(all, sizeof(all), "%s%s", want, rawpw ? rereads : "");
+        cyanrip_log_pregap_searches(ctx);
+        const char *out = drain(ctx);
+        if (strcmp(out, all))
+            FAIL("pregap searches: with%s a re-read, got\n%s\nwant\n%s",
+                 rawpw ? "" : "out", out, all);
         free_ctx(ctx);
     }
 }
@@ -2680,6 +2771,7 @@ int main(void)
     test_pregap_search_line();
     test_pregap_undecided();
     test_pregap_rawpw();
+    test_pregap_searches();
     test_cue_undecided_pregap();
     test_merged_pregap_counts_to_index_01();
     test_track_one_counts_from_disc_start();

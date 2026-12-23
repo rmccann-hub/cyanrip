@@ -36,6 +36,8 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t);
 /* The `Gaps:` row of a track whose pregap search found no LSN: `unknown`
  * with its reason, or, narrowed to one sector, both lengths */
 void cyanrip_log_gap_not_found(cyanrip_ctx *ctx, const cyanrip_track *t);
+/* The `Pregap searches:` and `Pregap re-reads:` blocks, after `Gaps:` */
+void cyanrip_log_pregap_searches(cyanrip_ctx *ctx);
 
 void cyanrip_set_av_log_capture(cyanrip_ctx *ctx, int enable,
                                 int max_av_lvl);

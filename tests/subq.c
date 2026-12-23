@@ -243,8 +243,15 @@ struct fake_drive {
     struct cyanrip_pregap_stats stats; /* what the search said it saw */
     /* Its raw P-W reads, fake_read_pw(): every sector's own frame, wherever
      * formatted Q answers, but pw_bad's failing its CRC on every read, and
-     * every read refused with pw_refuses. */
+     * every read refused with pw_refuses. pw_bad's frame has four bits
+     * wrong; with pw_one_bit set, every read in pw_one_bit_every has one
+     * wrong instead. With pw_disagree 1, the first of those says the other
+     * side of the boundary's track at the same address; with 2, each is the
+     * frame of the sector before. */
     lsn_t pw_bad;
+    int pw_one_bit;
+    int pw_one_bit_every;
+    int pw_disagree;
     int pw_refuses;
     int pw_reads;
     /* With filed set, sectors filed_from to filed_from + 15 answer, in both
@@ -381,8 +388,22 @@ static driver_return_code_t fake_read_pw(void *opaque, uint8_t *audio_pw_buf, ls
 
     uint8_t q[16];
     fake_frame(&d->disc, ask, q);
-    if (ask == d->pw_bad)
-        q[10] ^= 0x55;
+    if (ask == d->pw_bad) {
+        if (d->pw_one_bit && d->pw_reads % d->pw_one_bit_every == 0) {
+            if (d->pw_disagree == 2) {
+                fake_frame(&d->disc, ask - 1, q);
+            } else if (d->pw_disagree && d->pw_reads == d->pw_one_bit_every) {
+                q[1] = q[1] == to_bcd(d->disc.track) ? to_bcd(d->disc.track - 1) :
+                                                       to_bcd(d->disc.track);
+                const unsigned crc = crc_subq(q);
+                q[10] = crc >> 8;
+                q[11] = crc & 0xff;
+            }
+            q[7] ^= 0x40;
+        } else {
+            q[10] ^= 0x55;
+        }
+    }
     memset(audio_pw_buf, 0, CDIO_CD_FRAMESIZE_RAW);
     pack_pw(q, audio_pw_buf + CDIO_CD_FRAMESIZE_RAW);
     return DRIVER_OP_SUCCESS;
@@ -801,15 +822,50 @@ static void test_filed_reads(void)
           sq.track_number, sq.index_number, subq_frame_lsn(&sq, 145567));
 }
 
+/* subq_one_bit_repair() puts back any one bit of a frame, the CRC's own
+ * included, and never answers for a frame with two wrong: every bit and every
+ * pair of bits of two frames, so the claim that at most one bit can make the
+ * CRC check is held by counting and not by the code's theory. */
+static void test_one_bit_repair(void)
+{
+    static const uint8_t at_145567[12] = {
+        0x01, 0x09, 0x00, 0x00, 0x01, 0x20, 0x00, 0x32, 0x22, 0x67, 0xC8, 0x72,
+    };
+    const uint8_t *const frames[] = { sector_bcd, at_145567 };
+    int one = 0, two = 0, touched = 0;
+
+    CHECK(pw_frame_valid(at_145567), "LSN 145567's frame, its bit put back, fails its CRC");
+    for (int f = 0; f < 2; f++) {
+        for (int a = 0; a < 96; a++) {
+            uint8_t q[12], was[12];
+            memcpy(q, frames[f], sizeof(q));
+            q[a / 8] ^= 0x80 >> (a % 8);
+            one += subq_one_bit_repair(q) && !memcmp(q, frames[f], sizeof(q));
+            for (int b = a + 1; b < 96; b++) {
+                memcpy(q, frames[f], sizeof(q));
+                q[a / 8] ^= 0x80 >> (a % 8);
+                q[b / 8] ^= 0x80 >> (b % 8);
+                memcpy(was, q, sizeof(was));
+                two += !subq_one_bit_repair(q);
+                touched += !!memcmp(q, was, sizeof(q));
+            }
+        }
+    }
+    CHECK(one == 2 * 96, "%i of 192 frames with one wrong bit put back", one);
+    CHECK(two == 2 * 96 * 95 / 2 && !touched, "%i of 9120 frames with two wrong bits "
+          "refused, %i of them changed", two, touched);
+}
+
 /* The search on a drive that answers LSN 145560 to 145575 as the rig's reads
  * did, and every other sector with its own frame. Formatted Q leaves LSN
- * 145567 undecided, as the rig's searches have since `.27`, and raw P-W,
- * failing its CRC on every read, leaves it undecided too: 207 reads, the
- * walk's 1 and 5 retries and then its 1 and 200. That is what this expects of
- * the BDR-209D, not what it was seen to do: no build that reads raw P-W has
- * run on it, and the rig read 16 sectors a command where the search reads
- * one. With the one bit the CRC points at flipped, the raw frame is track
- * 9's at 145567, and the pregap is 95 frames. */
+ * 145567 undecided, as the rig's searches have since `.27`. Raw P-W fails its
+ * CRC on every read, 207 of them, the walk's 1 and 5 retries and then its 1
+ * and 200, as in five of the rig's seven whole-disc rips of 2026-12-19; since
+ * `.40` those reads, each the same bit from passing, decide it at 145567, 95
+ * frames, as the rig's two rips with a read that passed did. That every read
+ * of a rip is this frame is the fake drive's, not the rig's. With that bit
+ * put back in the raw block itself, the first read passes and decides it,
+ * and none is counted one bit off. */
 static void test_search_filed(void)
 {
     enum cyanrip_pregap_source src = CYANRIP_PREGAP_SRC_NONE;
@@ -831,12 +887,15 @@ static void test_search_filed(void)
     got = fake_search_pw(&d, &src);
     struct cyanrip_pregap_stats st = d.stats;
     const int walk = 1 + SUBQ_RETRY_MAX + 1 + SUBQ_HARDER_RETRY_MAX;
-    CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
-          st.rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED && st.rawpw_reads == walk &&
-          d.pw_reads == walk && st.rawpw_crc_failed == walk && !st.rawpw_elsewhere,
+    CHECK(got == 145567 && d.disc.start - got == 95 &&
+          src == CYANRIP_PREGAP_SRC_SUBCHANNEL &&
+          st.rawpw == CYANRIP_PREGAP_RAWPW_ONE_BIT && st.rawpw_one_bit == walk &&
+          st.rawpw_reads == walk && d.pw_reads == walk &&
+          st.rawpw_crc_failed == walk && !st.rawpw_elsewhere,
           "raw P-W of the rig's reads: got %i, source %i, outcome %i, %i reads "
-          "(%i sent), %i failed, %i elsewhere", got, src, st.rawpw, st.rawpw_reads,
-          d.pw_reads, st.rawpw_crc_failed, st.rawpw_elsewhere);
+          "(%i sent), %i failed, %i elsewhere, %i one bit off", got, src, st.rawpw,
+          st.rawpw_reads, d.pw_reads, st.rawpw_crc_failed, st.rawpw_elsewhere,
+          st.rawpw_one_bit);
     CHECK(!memcmp(&st, &first, FIRST_SEARCH_STATS),
           "the raw re-read changed the formatted-Q search's record");
 
@@ -849,7 +908,8 @@ static void test_search_filed(void)
     CHECK(got == 145567 && d.disc.start - got == 95 &&
           src == CYANRIP_PREGAP_SRC_SUBCHANNEL &&
           st.rawpw == CYANRIP_PREGAP_RAWPW_DECIDED && st.rawpw_reads == 1 &&
-          !st.rawpw_crc_failed && !memcmp(&st, &first, FIRST_SEARCH_STATS),
+          !st.rawpw_crc_failed && !st.rawpw_one_bit &&
+          !memcmp(&st, &first, FIRST_SEARCH_STATS),
           "the raw frame a bit away: got %i, source %i, outcome %i, %i reads",
           got, src, st.rawpw, st.rawpw_reads);
 }
@@ -857,8 +917,11 @@ static void test_search_filed(void)
 /* Formatted Q standing the frame before in for one sector, the rig's
  * drive's answer at LSN 145567, with raw P-W reading every sector's own: the
  * search leaves that sector undecided, and the raw re-read decides it, on
- * either side of the boundary. Where its raw frame fails too, or the drive
- * refuses raw P-W, it stays undecided, and the record says which. */
+ * either side of the boundary. Where its raw frame fails too, by more than a
+ * bit, or the drive refuses raw P-W, it stays undecided, and the record says
+ * which. Where some reads are one bit from passing, three that agree decide
+ * it, on either side; two do not, nor four with a fifth saying the other
+ * track, nor any number of the sector before's frame. */
 static void test_search_pw(void)
 {
     for (int side = -1; side <= 0; side++) {
@@ -898,6 +961,32 @@ static void test_search_pw(void)
               "pregap %+i, raw frame failing: got %i, source %i, outcome %i, "
               "%i reads, %i failed", side, got, src, st.rawpw, st.rawpw_reads,
               st.rawpw_crc_failed);
+
+        /* of the 207 reads: 3; 2; 5, one of them disagreeing; and 3 of the
+         * sector before */
+        const struct { int every, disagree, decides; } some[] = {
+            { 69, 0, 3 }, { 100, 0, 0 }, { 40, 1, 0 }, { 69, 2, 0 },
+        };
+        for (size_t i = 0; i < sizeof(some) / sizeof(some[0]); i++) {
+            const int decides = some[i].decides;
+            d = base;
+            d.pw_bad = base.stale;
+            d.pw_one_bit = 1;
+            d.pw_one_bit_every = some[i].every;
+            d.pw_disagree = some[i].disagree;
+            got = fake_search_pw(&d, &src);
+            st = d.stats;
+            CHECK(got == (decides ? base.disc.pregap : CDIO_INVALID_LSN) &&
+                  src == (decides ? CYANRIP_PREGAP_SRC_SUBCHANNEL : CYANRIP_PREGAP_SRC_ERR_CRC) &&
+                  st.rawpw == (decides ? CYANRIP_PREGAP_RAWPW_ONE_BIT :
+                                         CYANRIP_PREGAP_RAWPW_UNDECIDED) &&
+                  st.rawpw_one_bit == decides &&
+                  st.rawpw_reads == walk && st.rawpw_crc_failed == walk &&
+                  !memcmp(&st, &first, FIRST_SEARCH_STATS),
+                  "pregap %+i, one read in %i a bit off, disagree %i: got %i (pregap %i), "
+                  "source %i, outcome %i, %i one bit off", side, some[i].every,
+                  some[i].disagree, got, base.disc.pregap, src, st.rawpw, st.rawpw_one_bit);
+        }
 
         /* A refused read is sent once more before the refusal ends the
          * walk, as every read of the search is
@@ -1121,6 +1210,7 @@ int main(int argc, char **argv)
     test_search_stats();
     test_pw_decode();
     test_filed_reads();
+    test_one_bit_repair();
     test_search_filed();
     test_search_pw();
     test_search_pw_not_needed();

@@ -122,6 +122,7 @@ struct cyanrip_pregap_stats {
     int rawpw_reads;      /* raw P-W reads sent, a refused one included */
     int rawpw_crc_failed; /* of those, reads whose Q failed its CRC */
     int rawpw_elsewhere;  /* frames placed at another sector than the one wanted */
+    int rawpw_one_bit;    /* of those failing, the reads that decided it for ONE_BIT, else 0 */
 };
 
 /* What reading the one sector a formatted-Q search left undecided as raw P-W
@@ -131,6 +132,8 @@ enum cyanrip_pregap_rawpw {
     CYANRIP_PREGAP_RAWPW_DECIDED,   /* a frame placed at the sector said whose it is */
     CYANRIP_PREGAP_RAWPW_UNDECIDED, /* no frame placed at it passed its CRC and said whose it is */
     CYANRIP_PREGAP_RAWPW_REFUSED,   /* the drive refused a raw P-W read */
+    CYANRIP_PREGAP_RAWPW_ONE_BIT,   /* no frame passed, and reads each one bit from passing
+                                     * all said whose the sector is (subq_one_bit_repair()) */
 };
 
 enum cyanrip_secure_rip_state {
