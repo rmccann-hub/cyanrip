@@ -270,6 +270,31 @@ const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
                                 const uint8_t *sense, int sense_len,
                                 const char *rc_text);
 
+/* WHAT THE LOCK HAD COME TO BY THE END (.40, US-79; our round 46 lap 9 S10,
+ * read as a proposal in Platterpus's lap 10 S8). `Tray lock:` says what the
+ * lock came to at the open, and the tray can open after it: on 2026-12-19 a
+ * press of the drive's own button did, 85 s into a rip whose header said
+ * `held`, and the host's udev answers that press by unlocking the drive
+ * (docs/rig-2026-12-19-b01dfff/, point 5). So where the lock was held at the
+ * open, the closing block gives page 2Ah's Lock State, byte 6 bit 1, from the
+ * declarations at exit, asked before cyanrip releases its own lock.
+ *
+ * It is the drive's lock, not cyanrip's claim to it: a host that locks the
+ * tray itself on each media event, as that udev rule does, reads held too. */
+enum CripLockAtExit {
+    CRIP_LOCK_EXIT_HELD,
+    CRIP_LOCK_EXIT_NOT_HELD,
+    CRIP_LOCK_EXIT_NO_BIT,       /* the reply has no page 2Ah, or one too short */
+    CRIP_LOCK_EXIT_NOT_ANSWERED, /* MODE SENSE failed */
+    CRIP_LOCK_EXIT_SIGNAL,       /* a signal's stop asks nothing more */
+    CRIP_LOCK_EXIT_NOT_ASKED,    /* not a drive the declarations are asked of */
+};
+/* HELD, NOT_HELD or NO_BIT from a MODE SENSE (10) reply; pure, as
+ * crip_accurate_stream_parse() is */
+enum CripLockAtExit crip_lock_at_exit_parse(const uint8_t *buf, size_t len);
+/* The value of the `Lock at exit:` line */
+const char *crip_lock_at_exit_text(enum CripLockAtExit s);
+
 /* --STOP-DISC-AT-EXIT (.38; Platterpus's round 45 lap 2 S11, answering our
  * lap 1 S15): START STOP UNIT (1Bh) with Start = 0, LoEj = 0 and Immed = 1,
  * sent once as cyanrip exits, after the declarations at exit, so the disc

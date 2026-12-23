@@ -10674,6 +10674,12 @@ def sc_lock_tray():
         names the reason, nothing is sent, and the rip goes on read-only;
       * only libcdio's fails: the line says so, and nothing is sent;
       * without the flag, the shim present: no write open is asked for.
+    And .40's `Lock at exit:` (US-79; our round 46 lap 9 S10), one line in the
+    closing block wherever the lock was held and nowhere else, from page 2Ah
+    as tests/imagecap.c answers it for an image taken for a drive: the rig's
+    own replies of 2026-12-19, before and after a person's press opened the
+    tray, a reply without the byte, and none; on a rip and under -I; and after
+    a signal's stop, which asks the drive nothing.
     The release from atexit after libcdio's error exit is not reached here;
     a drive's own answer is the round's run's (a new *Needs a drive* row).
     """
@@ -10691,9 +10697,14 @@ def sc_lock_tray():
     def tray_lines(log):
         return [ln for ln in log.splitlines() if ln.startswith("Tray lock:")]
 
+    def exit_lines(log):
+        return [ln.removeprefix("Lock at exit:   ") for ln in log.splitlines()
+                if ln.startswith("Lock at exit:")]
+
     ec, log = rip("none", [])
-    if tray_lines(log):
-        fail(f"lock_tray: without the flag, the header has {tray_lines(log)!r}")
+    if tray_lines(log) or exit_lines(log):
+        fail(f"lock_tray: without the flag, the log has {tray_lines(log)!r} "
+             f"and {exit_lines(log)!r}")
     ec, log = rip("image", ["--lock-tray"])
     if tray_lines(log) != ["Tray lock:      not held: a disc image has no tray"]:
         fail(f"lock_tray: an image without the shim gives {tray_lines(log)!r}")
@@ -10706,7 +10717,8 @@ def sc_lock_tray():
         return
     asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
 
-    def shimmed(tag, extra, rc, want_ec, want_calls, want_line, more=None, preload=shim):
+    def shimmed(tag, extra, rc, want_ec, want_calls, want_line, more=None, preload=shim,
+                at_exit=None):
         calls = WORK / f"lock_tray_{tag}.calls"
         calls.unlink(missing_ok=True)
         env = dict(os.environ, LD_PRELOAD=preload, CRIP_TRAY_RC=str(rc),
@@ -10723,9 +10735,21 @@ def sc_lock_tray():
         if tray_lines(log) != want_lines:
             fail(f"lock_tray: {tag}: the header has {tray_lines(log)!r}, "
                  f"want {want_lines!r}")
+        if exit_lines(log) != ([at_exit] if at_exit else []):
+            fail(f"lock_tray: {tag}: Lock at exit: reads {exit_lines(log)!r}, "
+                 f"want {at_exit!r}")
+        if at_exit:
+            lines = log.splitlines()
+            at = next((i for i, ln in enumerate(lines) if ln.startswith("Lock at exit:")), 0)
+            above = "Disc stop:" if "--stop-disc-at-exit" in extra else "Read stalls:"
+            if "-I" not in extra and not lines[at - 1].startswith(above):
+                fail(f"lock_tray: {tag}: Lock at exit: is below {lines[at - 1]!r}, "
+                     f"not {above}")
 
     held = "Tray lock:      held by cyanrip (--lock-tray)"
-    shimmed("held", ["--lock-tray"], 0, 0, ["prevent=1", "prevent=0"], held)
+    not_asked = "not read (the drive was not asked)"
+    shimmed("held", ["--lock-tray"], 0, 0, ["prevent=1", "prevent=0"], held,
+            at_exit=not_asked)
     # Fixed format, ILLEGAL REQUEST, INVALID FIELD IN CDB: bytes 2, 12, 13.
     sense = "700005000000000a000000002400000000000000"
     raw = bytes.fromhex(sense)
@@ -10733,21 +10757,50 @@ def sc_lock_tray():
             f"Tray lock:      not held: the drive refused it (sense key "
             f"{raw[2] & 0x0f:X}h, ASC {raw[12]:02X}h, ASCQ {raw[13]:02X}h)",
             more={"CRIP_BAD_SENSE": sense})
-    # Refused before the header prints, so no line; the lock is released.
+    # Refused before the header prints, so no `Tray lock:`; the lock is
+    # released, and the closing block still says what it had come to.
     shimmed("refusal", ["--lock-tray", "-l", "9"], 0, 64,
-            ["prevent=1", "prevent=0"], None)
+            ["prevent=1", "prevent=0"], None, at_exit=not_asked)
     marker = WORK / "lock_tray_sigterm.raised"
     marker.unlink(missing_ok=True)
     shimmed("sigterm", ["--lock-tray"], 0, 143, ["prevent=1", "prevent=0"], held,
             more={"CRIP_RAISE_ON": "Flushing encoders", "CRIP_RAISE_OUT": str(marker)},
-            preload=f"{shim}:{raisesig}")
+            preload=f"{shim}:{raisesig}", at_exit="not read (the run was stopped by a signal)")
     if not marker.exists():
         fail("lock_tray: sigterm: the signal shim never fired, so no stop was tested")
+
+    # Page 2Ah as the rig's drive gave it (2026-12-19,
+    # cyanrip-diagnostics-20261219T162417Z.json): byte 6 is 2Bh with the tray
+    # locked and 29h once a press had opened it.
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    if not cap or not Path(cap).exists():
+        fail(f"lock_tray: the drive shim was not built or not passed ({cap!r})")
+        return
+    page = "00160000000000002A423F17F163%s23569001000FA05690"
+    for tag, answer, extra, value in (
+            ("exit_held", page % "2B", [],
+             "held (the drive's lock state, read before cyanrip released it)"),
+            ("exit_not_held", page % "29", ["--stop-disc-at-exit"],
+             "NOT held (the drive's lock state read unlocked before cyanrip released it)"),
+            ("exit_info", page % "29", ["-I"],
+             "NOT held (the drive's lock state read unlocked before cyanrip released it)"),
+            ("exit_no_byte", "00060000000000002A04", [],
+             "not read (the drive's page 2Ah came back without its lock state)"),
+            ("exit_unanswered", None, [],
+             "not read (the drive did not answer MODE SENSE for page 2Ah)")):
+        more = {"CRIP_IMAGE_AS_DRIVE": "1", "CRIP_IMAGE_INQUIRY": "1"}
+        if answer:
+            more["CRIP_IMAGE_CAPS_PAGE"] = answer
+        # Track 1 without paranoia: the image refuses the reads past its ends
+        # that a drive is asked for, which would end the rip in exit 1
+        shimmed(tag, ["--lock-tray", "-l", "1", "-P", "0", *extra], 0, 0,
+                ["prevent=1", "prevent=0"], held,
+                more=more, preload=f"{shim}:{cap}", at_exit=value)
 
     cue = str(WORK / "basic.cue")
     shimmed("write_open", ["--lock-tray"], 0, 0,
             ["open_am=MMC_RDWR", "prevent=1", "prevent=0"], held,
-            more={"CRIP_TRAY_WRITE_OPEN": "ok"})
+            more={"CRIP_TRAY_WRITE_OPEN": "ok"}, at_exit=not_asked)
     shimmed("no_write_open", ["--lock-tray"], 0, 0,
             ["open_am=MMC_RDWR", "write_open=refused"],
             "Tray lock:      not held: opening the drive for writing failed "

@@ -406,6 +406,28 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
 }
 
+/* `Lock at exit:` (.40; drive_caps.h), from page 2Ah as
+ * crip_read_exit_declarations() just read it, before cyanrip_ctx_end() sends
+ * the release: only where the header said the lock was held, since every
+ * other `Tray lock:` already says there was none. Sends nothing itself. */
+static void crip_read_lock_at_exit(cyanrip_ctx *ctx)
+{
+    const CripReply *page = &ctx->drive_caps_page_exit;
+    enum CripLockAtExit s;
+
+    if (!ctx->tray_lock_asked || ctx->tray_lock != CRIP_TRAY_LOCK_HELD)
+        return;
+    if (ctx->drive_exit_asked)
+        s = page->answered ? crip_lock_at_exit_parse(page->bytes, page->nb_bytes) :
+                             CRIP_LOCK_EXIT_NOT_ANSWERED;
+    else
+        s = quit_now ? CRIP_LOCK_EXIT_SIGNAL : CRIP_LOCK_EXIT_NOT_ASKED;
+    ctx->lock_exit_text = crip_lock_at_exit_text(s);
+    /* -I has no closing block, as crip_stop_disc_at_exit() says */
+    if (ctx->settings.print_info_only)
+        cyanrip_log(ctx, 0, "Lock at exit:   %s\n", ctx->lock_exit_text);
+}
+
 /* --MEASURE-ACCURATE-STREAM (drive_caps.h). The two constants drive_caps.h
  * keeps without libcdio's or cache_probe.h's headers, held to theirs. */
 _Static_assert(CRIP_STREAM_SECTOR_BYTES == CDIO_CD_FRAMESIZE_RAW,
@@ -6296,6 +6318,7 @@ end:
      * whose line goes in the log before its footer */
     crip_read_exit_declarations(ctx);
     crip_stop_disc_at_exit(ctx);
+    crip_read_lock_at_exit(ctx);
 
     if (!ctx->settings.print_info_only)
         cyanrip_log_finish_report(ctx);

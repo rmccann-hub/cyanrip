@@ -29,11 +29,15 @@
 #define CAPS_PAGE        0x2a
 #define CAPS_STREAM_BYTE 5    /* byte 5 of page 2Ah... */
 #define CAPS_STREAM_BIT  0x02 /* ...bit 1, CD-DA Stream is Accurate */
+#define CAPS_LOCK_BYTE   6    /* byte 6... */
+#define CAPS_LOCK_BIT    0x02 /* ...bit 1, Lock State: the tray is locked */
 
-enum CripAccurateStream crip_accurate_stream_parse(const uint8_t *buf, size_t len)
+/* Byte `at` of page 2Ah in a MODE SENSE (10) reply, or -1 where the reply is
+ * too short to hold it or holds no such page */
+static int caps_page_byte(const uint8_t *buf, size_t len, size_t at)
 {
     if (!buf || len < MODE_HEADER_10)
-        return CRIP_ACCURATE_STREAM_UNREADABLE;
+        return -1;
 
     /* Bytes 0-1 are the length of what follows them; a reply can be cut
      * short by the allocation length, so read no further than either. */
@@ -50,15 +54,50 @@ enum CripAccurateStream crip_accurate_stream_parse(const uint8_t *buf, size_t le
         const uint8_t code = buf[off] & 0x3f;
         const size_t plen = buf[off + 1];
         if (code == CAPS_PAGE) {
-            if (plen < CAPS_STREAM_BYTE - 1 || off + CAPS_STREAM_BYTE >= len)
-                return CRIP_ACCURATE_STREAM_UNREADABLE;
-            return (buf[off + CAPS_STREAM_BYTE] & CAPS_STREAM_BIT) ?
-                   CRIP_ACCURATE_STREAM_SUPPORTED : CRIP_ACCURATE_STREAM_UNSUPPORTED;
+            if (plen < at - 1 || off + at >= len)
+                return -1;
+            return buf[off + at];
         }
         off += plen + 2;
     }
 
-    return CRIP_ACCURATE_STREAM_UNREADABLE;
+    return -1;
+}
+
+enum CripAccurateStream crip_accurate_stream_parse(const uint8_t *buf, size_t len)
+{
+    const int b = caps_page_byte(buf, len, CAPS_STREAM_BYTE);
+    if (b < 0)
+        return CRIP_ACCURATE_STREAM_UNREADABLE;
+    return b & CAPS_STREAM_BIT ? CRIP_ACCURATE_STREAM_SUPPORTED :
+                                 CRIP_ACCURATE_STREAM_UNSUPPORTED;
+}
+
+enum CripLockAtExit crip_lock_at_exit_parse(const uint8_t *buf, size_t len)
+{
+    const int b = caps_page_byte(buf, len, CAPS_LOCK_BYTE);
+    if (b < 0)
+        return CRIP_LOCK_EXIT_NO_BIT;
+    return b & CAPS_LOCK_BIT ? CRIP_LOCK_EXIT_HELD : CRIP_LOCK_EXIT_NOT_HELD;
+}
+
+const char *crip_lock_at_exit_text(enum CripLockAtExit s)
+{
+    switch (s) {
+    case CRIP_LOCK_EXIT_HELD:
+        return "held (the drive's lock state, read before cyanrip released it)";
+    case CRIP_LOCK_EXIT_NOT_HELD:
+        return "NOT held (the drive's lock state read unlocked before cyanrip released it)";
+    case CRIP_LOCK_EXIT_NO_BIT:
+        return "not read (the drive's page 2Ah came back without its lock state)";
+    case CRIP_LOCK_EXIT_NOT_ANSWERED:
+        return "not read (the drive did not answer MODE SENSE for page 2Ah)";
+    case CRIP_LOCK_EXIT_SIGNAL:
+        return "not read (the run was stopped by a signal)";
+    case CRIP_LOCK_EXIT_NOT_ASKED:
+        break;
+    }
+    return "not read (the drive was not asked)";
 }
 
 #define CONF_HEADER 8 /* GET CONFIGURATION's feature header */

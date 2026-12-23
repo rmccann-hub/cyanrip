@@ -1943,6 +1943,10 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
      * labels it aligns with; set by crip_stop_disc_at_exit() just before */
     if (ctx->stop_disc_line[0])
         cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
+    /* --lock-tray, where the header said held (.40): the same block, set by
+     * crip_read_lock_at_exit() just before */
+    if (ctx->lock_exit_text)
+        cyanrip_log(ctx, 0, "Lock at exit:   %s\n", ctx->lock_exit_text);
 
     /* State plainly whether the rip ran to completion. Without this a rip
      * stopped part way through is only distinguishable from a whole one by

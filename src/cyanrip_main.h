@@ -845,6 +845,9 @@ typedef struct cyanrip_ctx {
     uint8_t stop_disc_sense[CRIP_SENSE_MAX];
     int stop_disc_sense_len;
     char stop_disc_line[192]; /* `Disc stop:`'s value, "" until it is known */
+    /* `Lock at exit:`'s value (.40), NULL until it is known and wherever the
+     * open's lock was not held, when no line prints */
+    const char *lock_exit_text;
 
     /* Metadata */
     AVDictionary *meta;

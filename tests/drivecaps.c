@@ -827,6 +827,64 @@ int main(void)
             fails++;
         }
     }
+    /* `Lock at exit:` (.40): the rig's own page 2Ah, at the open and at the
+     * exit of the rip whose tray a person's press opened (2026-12-19,
+     * cyanrip-diagnostics-20261219T162417Z.json), whose byte 6 went 2Bh to
+     * 29h; the page after another; a reply without that byte, or without the
+     * page; and each value of the line */
+    {
+        static const uint8_t opened[] = {
+            0x00, 0x4a, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2a, 0x42, 0x3f, 0x17,
+            0xf1, 0x63, 0x29, 0x23, 0x56, 0x90, 0x01, 0x00, 0x0f, 0xa0, 0x56, 0x90,
+        };
+        uint8_t at_open[sizeof(opened)], shorter[sizeof(opened)], after[40] = { 0 };
+        memcpy(at_open, opened, sizeof(opened));
+        at_open[14] = 0x2b;
+        memcpy(shorter, opened, sizeof(opened));
+        shorter[1] = 12;             /* the header declares bytes 0 to 13 only */
+        after[1] = 38;
+        after[8] = 0x01;             /* page 01h, 10 bytes, then page 2Ah */
+        after[9] = 10;
+        after[14] = 0x02;            /* where byte 6 of the first page would be */
+        after[20] = 0x2a;
+        after[21] = 18;
+        const struct { const char *what; const uint8_t *buf; size_t len;
+                       enum CripLockAtExit want; } cases[] = {
+            { "the rig's page at the open", at_open, sizeof(at_open), CRIP_LOCK_EXIT_HELD },
+            { "the rig's page at exit", opened, sizeof(opened), CRIP_LOCK_EXIT_NOT_HELD },
+            { "page 2Ah after page 01h", after, sizeof(after), CRIP_LOCK_EXIT_NOT_HELD },
+            { "a reply ending before byte 6", shorter, sizeof(shorter), CRIP_LOCK_EXIT_NO_BIT },
+            { "a reply of the header alone", opened, 8, CRIP_LOCK_EXIT_NO_BIT },
+            { "no reply", NULL, 0, CRIP_LOCK_EXIT_NO_BIT },
+        };
+        for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            const enum CripLockAtExit got = crip_lock_at_exit_parse(cases[i].buf, cases[i].len);
+            if (got != cases[i].want) {
+                printf("FAIL: lock at exit, %s: got \"%s\", want \"%s\"\n", cases[i].what,
+                       crip_lock_at_exit_text(got), crip_lock_at_exit_text(cases[i].want));
+                fails++;
+            }
+        }
+        const struct { enum CripLockAtExit s; const char *want; } texts[] = {
+            { CRIP_LOCK_EXIT_HELD,
+              "held (the drive's lock state, read before cyanrip released it)" },
+            { CRIP_LOCK_EXIT_NOT_HELD,
+              "NOT held (the drive's lock state read unlocked before cyanrip released it)" },
+            { CRIP_LOCK_EXIT_NO_BIT,
+              "not read (the drive's page 2Ah came back without its lock state)" },
+            { CRIP_LOCK_EXIT_NOT_ANSWERED,
+              "not read (the drive did not answer MODE SENSE for page 2Ah)" },
+            { CRIP_LOCK_EXIT_SIGNAL, "not read (the run was stopped by a signal)" },
+            { CRIP_LOCK_EXIT_NOT_ASKED, "not read (the drive was not asked)" },
+        };
+        for (size_t i = 0; i < sizeof(texts) / sizeof(texts[0]); i++) {
+            if (strcmp(crip_lock_at_exit_text(texts[i].s), texts[i].want)) {
+                printf("FAIL: lock at exit text %zu reads \"%s\", want \"%s\"\n", i,
+                       crip_lock_at_exit_text(texts[i].s), texts[i].want);
+                fails++;
+            }
+        }
+    }
     /* `Disc stop:`, each arm (Platterpus's round 45 lap 2 S11) */
     {
         char line[192];
@@ -859,6 +917,6 @@ int main(void)
     if (fails)
         printf("%i check(s) failed\n", fails);
     else
-        printf("accurate stream, recordable, the declarations kept, the vendor table, the read performance, the ATIP, temperature, power state and disc stop: every wording and parse pinned\n");
+        printf("accurate stream, recordable, the declarations kept, the vendor table, the read performance, the ATIP, temperature, power state, lock at exit and disc stop: every wording and parse pinned\n");
     return !!fails;
 }
