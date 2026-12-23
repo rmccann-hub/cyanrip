@@ -676,6 +676,14 @@ passed on `.39`'s sources two days later, in push run 50497089184. `.40` went on
 beta on 2026-12-23 the same way, on *"publish .40 without the mac once 0.7.141 is
 out"*.
 
+**Look for a Mac at a weekend.** GitHub cancels the job after 15 minutes without
+a runner, and says it is short of them. From 2026-12-09 to 2026-12-23 the job
+passed in 7 of 8 tries at a weekend, US Eastern, and in 3 of 24 on a weekday,
+none of those after 2026-12-10. So read the weekly run, or re-run the job at a
+weekend, before trying it again on a weekday. The weekly run is set for Sundays
+at 06:43 UTC; its first two started at 22:18 and 12:52 UTC, and both passed. A
+job that runs and fails, unlike one cancelled, is a finding about the build.
+
 Then one publish commit files the suite's output, appends the row to
 `docs/release-ledger.tsv` (append only) and regenerates the manifest
 (`python3 tools/gen-release-manifest.py > release-manifest.json`, then
