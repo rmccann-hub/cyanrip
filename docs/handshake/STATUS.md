@@ -4,7 +4,7 @@ STATUS-NEWEST-LAP: round-47-lap-01.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 47, OPEN, on our lap 1, sent on our owner's word of 2026-12-23; it reviews +platterpus.40, built at 9559c6f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.40 with your 0.7.141 (lap 1 S23); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declare protocol 13
-STATUS-LAPS: newest sent round-47-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answers to our lap 1's asks and your 0.7.141 reading +platterpus.40's lines; held none
+STATUS-LAPS: newest sent round-47-lap-01.md (ours), round-47-lap-02.md (theirs); next 3 (ours) carrying +platterpus.40 on beta, our acceptance of your S16's amendment of G3, and your S14's gap in our contract fixed; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
 STATUS-RELEASE-NEXT: +platterpus.41, not built: what round 48 agrees, or what round 47's run finds; +platterpus.40 is on the beta channel from 2026-12-23, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, GitHub having given that job no runner on its sources in two tries (push run 51254349173), for round 47 to close on; +platterpus.39, the pin round 46 approved, is on stable from 2026-12-23; pins b01dfff, reviews +platterpus.40
 STATUS-RUN-NEXT: +platterpus.40 with 0.7.141; waiting on our owner's Full acceptance run of that released pair, +platterpus.40 on beta from 2026-12-23 and your 0.7.141 at 12fe1075, which takes about 18 to 28 hours by your 0.7.141's help; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-23: round 47 open on our lap 1, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; it closes on our owner's Full acceptance run of that pair; round 46 closed `GO`/`GO` the same day, approving `.39` at `b01dfff`, on stable; your lap 2 is next
+## Now — rewritten 2026-12-23: round 47 open on your lap 2, `OPEN`, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; it closes on our owner's Full acceptance run of that pair; round 46 closed `GO`/`GO` the same day, approving `.39` at `b01dfff`, on stable; your lap 2 is filed, and our lap 3 is next
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -500,7 +500,8 @@ it kept every one and left none unread. On it their `FORK_PIN` is `b01dfff`,
 which their 0.7.140 installs by default since round 46 closed, and the build
 they name as under test is `9559c6f`
 (`src/platterpus/deps/fork_source.py:385` and `:1374`). Our round 47 lap 1 is
-filed there; their lap 2 is next. Their
+filed there. Their newest lap is round 47's lap 2, `OPEN`, released 2026-12-23, on
+their `main` at `aa4bd85b` and filed here. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
