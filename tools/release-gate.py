@@ -363,6 +363,17 @@ TESTED_RE = re.compile(r"^HANDSHAKE-TESTED:[ \t]*(\S(?:[^\n]*[^ \t\n])?)[ \t]*$"
 # exemption is a visible act rather than a quiet one.
 CLOSE_BY_FROM_ROUND = 8
 CLOSE_BY_RE = re.compile(r"^HANDSHAKE-CLOSE-BY:[ \t]*(\S+)", re.M)
+
+# TWO `GO`s THAT NAME DIFFERENT BUILDS ARE NOT AN AGREEMENT. `HANDSHAKE-PIN` is
+# "the agreed build", and "it *is* the agreement" (PROTOCOL.md §6a), and until
+# round 47 this gate only asked that each closing lap declare one. Round 46
+# closed so: our lap 13's `GO` names `b01dfff` and Platterpus's lap 12's names
+# `6366c07`, the build before it, carried over from their lap 10 (their round 47
+# lap 2 S3). Their text approves `b01dfff`, so the round's outcome stands, and a
+# sent lap is never edited. It is the only round of the 39 that both sides
+# closed with a `GO` where the two differ, so the rule starts at the round after
+# it, as every rule here does (C29_FROM_ROUND).
+PINS_AGREE_FROM_ROUND = 47
 # A DECLARATION is the field name at column 0, whatever follows -- the same
 # distinction LAP_DECL_RE draws, and for the same reason: CLOSE_BY_RE is strict
 # about the value, so a second declaration carrying prose would match nothing
@@ -792,13 +803,44 @@ class Lap:
             if refusal:
                 return False
             if resolved is not None:
-                return resolved in CLOSING and not self.missing_for_close()
+                return (resolved in CLOSING and not self.missing_for_close()
+                        and not self.pins_disagree)
         # Our GO alone is not agreement.
         if self.peer_verdict not in CLOSING:
             return False
         if self.stale_peer_verdict:
             return False
-        return not self.missing_for_close()
+        return not self.missing_for_close() and not self.pins_disagree
+
+    @property
+    def pins_disagree(self):
+        """Why the two closing laps' HANDSHAKE-PINs are not one build, or "".
+
+        Read from the peer's lap itself, never from what we wrote about it: our
+        own HANDSHAKE-PEER-PIN is Platterpus's build, not the build agreed. Two
+        hashes agree where one begins with the other, since either side may
+        write a longer one.
+        """
+        if (self.number is None or self.number < PINS_AGREE_FROM_ROUND
+                or self.peer_latest is None):
+            return ""
+        name = self.peer_latest[1]
+        try:
+            text = strip_fences((self.path.parent / "inbound" / name)
+                                .read_text(encoding="utf-8"))
+        except OSError:
+            return f"inbound/{name} could not be read, so its HANDSHAKE-PIN was not"
+        theirs = PIN_RE.findall(text)
+        if len(theirs) != 1 or not self.pin:
+            return (f"inbound/{name} declares {len(theirs)} readable HANDSHAKE-PIN "
+                    f"and {self.path.name} {'one' if self.pin else 'none'}, so the "
+                    "two cannot be compared")
+        ours, theirs = self.pin.strip("`").lower(), theirs[0].strip("`").lower()
+        if ours.startswith(theirs) or theirs.startswith(ours):
+            return ""
+        return (f"both verdicts GO, on two builds: {self.path.name} declares "
+                f"HANDSHAKE-PIN {ours} and inbound/{name} declares {theirs}, and "
+                "the pin is what a close agrees (PROTOCOL.md §6a)")
 
     @property
     def v5_active(self):
@@ -1096,6 +1138,8 @@ class Lap:
                 if missing:
                     return (f"resolved per {self.rule_5b}, but missing "
                             + ", ".join(missing))
+                if self.pins_disagree:
+                    return self.pins_disagree
                 return (f"verdict GO, peer {resolved} resolved per {self.rule_5b} "
                         f"from {source}, versions/pins/testing declared")
         if self.peer_verdict is None:
@@ -1109,6 +1153,8 @@ class Lap:
         missing = self.missing_for_close()
         if missing:
             return "both verdicts GO, but missing " + ", ".join(missing)
+        if self.pins_disagree:
+            return self.pins_disagree
         if self.v5_active:
             resolved, source, _ = self.peer_verdict_resolution
             if resolved is not None and source:
