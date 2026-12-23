@@ -199,7 +199,7 @@ This table follows the tip of `platterpus-fork`, which can be ahead of the relea
 | -X, --no-data-tracks | Skip data tracks rather than ripping them, read [below](#data-tracks) for details           |
 | --read-c2            | Read each sector with its C2 error pointers: READ CD with byte 9 = `12h`, as round 42's probe sent it. The audio is the same command's, as the read without the flag returns it; each read whose pointers flag a byte goes into the `--diagnostics` record, which the flag needs, with each flagged byte's offset, and a read the drive refuses in that form is read again without it and counted. A pointer is the drive's claim, not a byte known to be wrong. Not on a disc image, which has no C2 decoder. On a Pioneer BDR-209D, 2026-12-05, it recorded flagged bytes on two tracks of a pressed disc, and the drive refused none; on 2026-12-19 it recorded 59,080 flagged positions on a damaged disc, again with none refused, and the refused C2 reads on file are the reference disc's track 3, each beside a SATA link reset (`docs/rig-2026-12-19-b01dfff/`; `docs/OPEN-ITEMS.md` HW-24) (fork, `.37`) |
 | --no-progress        | Draw no progress line while reading; every other line, blank ones included, is printed as before. The log never had the progress line (fork, `.37`) |
-| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says what the lock came to once the drive opened (`Tray lock:`). On Linux, from `.38`, the flag opens the drive for writing, which Linux needs before it passes the command from a process without `CAP_SYS_RAWIO`; where that open fails, the drive opens read-only as without the flag, nothing is sent, and `Tray lock:` says `not held: opening the drive for writing failed (<reason>), so the lock was not sent`. `.37`, opening read-only, printed `not held: libcdio returned "driver operation not permitted"` in every rip. **On a Pioneer BDR-209D under Linux, `.38` and `.39` print `held by cyanrip (--lock-tray)`** in every run since 2026-12-10, and a software eject is refused while the rip reads. **The lock is the drive's, and the host can take it off:** on 2026-12-19 our owner pressed the drive's own button during such a rip, the tray opened, and the record's lock state read unlocked at exit; systemd's udev answers a drive's eject request by unlocking and ejecting, which fits and is not shown (`docs/rig-2026-12-19-b01dfff/`, point 5). So on such a host the lock stops a software eject while the rip reads, and not the button. A disc image has no tray (fork, `.37`) |
+| --lock-tray          | Once the drive opens, send it PREVENT ALLOW MEDIUM REMOVAL with Prevent set, which asks it to refuse to give up the disc, and clear it on every exit cyanrip runs: a refusal, an error, the end of a rip and the stop after a first Ctrl-C. A second Ctrl-C, or a kill, sends nothing. Under the flag the header says what the lock came to once the drive opened (`Tray lock:`). Where it was held, the end of the log says what it had come to by the exit (`Lock at exit:`, from `.40`), since a press of the drive's own button can still open the tray. On Linux, from `.38`, the flag opens the drive for writing, which Linux needs before it passes the command from a process without `CAP_SYS_RAWIO`; where that open fails, the drive opens read-only as without the flag, nothing is sent, and `Tray lock:` says `not held: opening the drive for writing failed (<reason>), so the lock was not sent`. `.37`, opening read-only, printed `not held: libcdio returned "driver operation not permitted"` in every rip. **On a Pioneer BDR-209D under Linux, `.38` and `.39` print `held by cyanrip (--lock-tray)`** in every run since 2026-12-10, and a software eject is refused while the rip reads. **The lock is the drive's, and the host can take it off:** on 2026-12-19 our owner pressed the drive's own button during such a rip, the tray opened, and the record's lock state read unlocked at exit; systemd's udev answers a drive's eject request by unlocking and ejecting, which fits and is not shown (`docs/rig-2026-12-19-b01dfff/`, point 5). So on such a host the lock stops a software eject while the rip reads, and not the button. A disc image has no tray (fork, `.37`) |
 | --stop-disc-at-exit  | Ask the drive to stop the disc spinning as cyanrip exits: START STOP UNIT once, with the tray left where it is. A `Disc stop:` line says what the drive answered (fork, `.38`) |
 | --stop-track-file `file` | Stop reading a track once this file names its number, and go on to the next: the caller writes the number, and cyanrip never writes or removes the file. It is read where a signal's stop is checked, between frames, at most once a second and first a second into the track, and at each `-Z` read boundary; the numbers are the runs of digits in its first 4 KiB, so `12` names track 12 alone, and a file that is not there names none. A named track keeps the read the `-Z` repeat limit's rules keep, or is left unripped, `Track N not read whole: stopped on request before a whole read finished`, when no read finished. A frame read the drive holds is not cut short: the stop comes when it returns. On a Pioneer BDR-209D, 2026-12-19, it stopped the damaged disc's track 18 5.7 s after the file named it, when the drive returned a frame it had held for 20 s (`docs/rig-2026-12-19-b01dfff/`). An empty name is refused, exit 64 (fork, `.39`) |
 |                      | **Output options**                                                                          |
@@ -520,7 +520,7 @@ complete, derived list):
  * `Recordable:`, from the drive's current profile and, from `.39`, the disc's
    own ATIP where it answers one; `Read libraries:`, the libcdio and
    libcdio-paranoia loaded at run time (`.39`); and, under their flags,
-   `Tray lock:`, `Disc stop:` and `Accurate stream measured:`
+   `Tray lock:`, `Lock at exit:`, `Disc stop:` and `Accurate stream measured:`
 
 `PROVIDER-CONTRACT.md` is generated from the source and the built binary by
 `tools/gen-provider-contract.py`, and documents every flag, every stable log
@@ -562,6 +562,22 @@ Order releases by `release_seq`, never by the version string.
 (modified), `3` no footer (incomplete, not a tamper claim), `4` content after
 the footer, `5` unreadable. P4 of `PROVIDER-CONTRACT.md` derives them all
 from the source.
+
+### When something fails: what to keep
+
+Run the same command again with `--diagnostics report.json` added. The file is
+written on every exit cyanrip runs, a failure before any log exists included,
+and holds the messages, what the drive answered about itself, and, from `.40`,
+the operating system and the versions of libcdio and libcdio-paranoia. With the
+rip's log, where there is one, that is what a report needs. For a drive cyanrip
+has not met, `cyanrip -I --diagnostics report.json` with a disc in it reads what
+the drive declares and rips nothing.
+
+**Read it before you share it.** It holds the command as typed, folder names
+included, and the drive's raw answers, among them its serial number on most
+drives (GET CONFIGURATION, feature `0108h`).
+
+In Platterpus, **Help → Report a problem** gathers this for you.
 
 ### Documentation
 

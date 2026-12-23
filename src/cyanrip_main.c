@@ -406,6 +406,28 @@ static void crip_stop_disc_at_exit(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "Disc stop:      %s\n", ctx->stop_disc_line);
 }
 
+/* `Lock at exit:` (.40; drive_caps.h), from page 2Ah as
+ * crip_read_exit_declarations() just read it, before cyanrip_ctx_end() sends
+ * the release: only where the header said the lock was held, since every
+ * other `Tray lock:` already says there was none. Sends nothing itself. */
+static void crip_read_lock_at_exit(cyanrip_ctx *ctx)
+{
+    const CripReply *page = &ctx->drive_caps_page_exit;
+    enum CripLockAtExit s;
+
+    if (!ctx->tray_lock_asked || ctx->tray_lock != CRIP_TRAY_LOCK_HELD)
+        return;
+    if (ctx->drive_exit_asked)
+        s = page->answered ? crip_lock_at_exit_parse(page->bytes, page->nb_bytes) :
+                             CRIP_LOCK_EXIT_NOT_ANSWERED;
+    else
+        s = quit_now ? CRIP_LOCK_EXIT_SIGNAL : CRIP_LOCK_EXIT_NOT_ASKED;
+    ctx->lock_exit_text = crip_lock_at_exit_text(s);
+    /* -I has no closing block, as crip_stop_disc_at_exit() says */
+    if (ctx->settings.print_info_only)
+        cyanrip_log(ctx, 0, "Lock at exit:   %s\n", ctx->lock_exit_text);
+}
+
 /* --MEASURE-ACCURATE-STREAM (drive_caps.h). The two constants drive_caps.h
  * keeps without libcdio's or cache_probe.h's headers, held to theirs. */
 _Static_assert(CRIP_STREAM_SECTOR_BYTES == CDIO_CD_FRAMESIZE_RAW,
@@ -940,6 +962,23 @@ static void crip_wait_begin_track(const char *what, int track)
     crip_stall_wait_begin(name);
 }
 
+/* A run that ends between the drive's open and the disc's set-up, the most
+ * likely end on a drive this program has not met (US-81). The record keeps
+ * what the drive had answered, which went with the context until .40, and
+ * where no record was asked for, the last line says how to get one: a person
+ * reporting such a failure had no way to know it existed. Not for a disc
+ * image, which has no drive to answer. Each caller returns its own error,
+ * so tools/gen-provider-contract.py still reads its message as fatal. */
+static void crip_setup_failed(cyanrip_ctx **s)
+{
+    cyanrip_ctx *ctx = *s;
+    crip_diag_snapshot_drive(ctx);
+    if (!ctx->is_image && !crip_diag_enabled())
+        cyanrip_log(ctx, 0, "To report this, run the same command again with "
+                    "--diagnostics FILE added: the file records what the drive answered.\n");
+    cyanrip_ctx_end(s);
+}
+
 static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
 {
     cyanrip_ctx *ctx = av_mallocz(sizeof(cyanrip_ctx));
@@ -1048,6 +1087,10 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     char *msg = NULL;
     if (!(ctx->drive = cdio_cddap_identify_cdio(ctx->cdio, CDDA_MESSAGE_LOGIT, &msg))) {
         cyanrip_log(ctx, 0, "Unable to init cddap context!\n");
+        /* US-81, as "Unable to open device!" below: this one had no step */
+        cyanrip_log(ctx, 0, "libcdio-paranoia does not take this for a CD drive it can "
+                    "read audio from: check that -d names the CD drive, for example "
+                    "-d /dev/sr0, then run cyanrip again.\n");
         if (msg) {
             /* No drive was built, so only the source is named */
             const char *named[] = { cdio_get_arg(ctx->cdio, "source") };
@@ -1056,7 +1099,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
             cyanrip_log(ctx, 0, "\"\n");
             cdio_cddap_free_messages(msg);
         }
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1086,7 +1129,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         cyanrip_log(ctx, 0, "libcdio-paranoia could not open the disc for reading: "
                     "check that a disc is in the drive and has finished loading, "
                     "then run cyanrip again.\n");
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1146,7 +1189,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
         cyanrip_log(ctx, 0, "libcdio-paranoia could not be set up to read this disc: "
                     "run cyanrip again, and if this repeats, try the disc in "
                     "another drive.\n");
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1230,7 +1273,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
                     "is an audio CD and has finished loading, then run cyanrip "
                     "again.\n");
         ctx->nb_tracks = 0;
-        cyanrip_ctx_end(&ctx);
+        crip_setup_failed(&ctx);
         return AVERROR(EINVAL);
     }
 
@@ -1280,7 +1323,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
              * it returned bare, so the context and the open device were
              * left behind (US-30, our round 43 lap 1 S61) */
             cyanrip_log(ctx, 0, "CDIO returned invalid track %i end LSN\n", t->index);
-            cyanrip_ctx_end(&ctx);
+            crip_setup_failed(&ctx);
             return AVERROR(EINVAL);
         }
 
@@ -1296,7 +1339,7 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
             cyanrip_log(ctx, 0, "Invalid TOC: track %i starts at LSN %i, not after track %i at LSN %i!\n",
                         t->number, t->start_lsn, ctx->tracks[i - 1].number,
                         ctx->tracks[i - 1].start_lsn_sig);
-            cyanrip_ctx_end(&ctx);
+            crip_setup_failed(&ctx);
             return AVERROR(EINVAL);
         }
 
@@ -4287,43 +4330,7 @@ static void setup_track_offsets_and_report(cyanrip_ctx *ctx)
         cyanrip_log(ctx, 0, "    None signalled\n");
     cyanrip_log(ctx, 0, "\n");
 
-    /* Every track a sub-channel search ran on, ripped or not, with what that
-     * search saw. `Pregap search:` is printed only in a ripped track's block,
-     * while the list above names every track, so on round 36's Full run of
-     * 2026-10-28 the 21 .27 logs that did not rip the reference disc's track 9
-     * listed its pregap as unknown or 95 with nothing saying why (our round
-     * 36 lap 16 S10, which Platterpus's lap 17 S4 accepted). Each line is the
-     * track block's record word for word, which
-     * sc_pregap_search_record_listed() holds, and names the disc's track,
-     * which a -p split leaves as it was. Nothing is printed when no search
-     * ran, as when the TOC gave every pregap. */
-    int searched = 0;
-    for (int i = 0; i < ctx->nb_tracks; i++)
-        searched += !!ctx->tracks[i].pregap_stats.searched;
-    if (searched) {
-        /* The record's, not a person's at a terminal (S22) */
-        cyanrip_log_hold_stdout(ctx, 1);
-        cyanrip_log(ctx, 0, "Pregap searches:\n");
-        for (int i = 0; i < ctx->nb_tracks; i++) {
-            const cyanrip_track *t = &ctx->tracks[i];
-            const struct cyanrip_pregap_stats *st = &t->pregap_stats;
-            if (!st->searched)
-                continue;
-            char undecided[64] = "";
-            if (t->pregap_source == CYANRIP_PREGAP_SRC_ERR_CRC ||
-                t->pregap_source == CYANRIP_PREGAP_SRC_ERR_READ)
-                snprintf(undecided, sizeof(undecided), "; LSN %i to %i undecided",
-                         st->left + 1, st->right - 1);
-            cyanrip_log(ctx, 0, "    track %i: %i sectors asked; %i reads failed the CRC; "
-                        "%i sectors gave no frame passing it; %i frames were another "
-                        "sector's; %i had no address; frames answer %+i sectors off%s%s\n",
-                        t->cd_track_number, st->asked, st->crc_failed, st->no_frame,
-                        st->elsewhere, st->no_address, st->shift,
-                        st->harder ? "; 200-retry pass ran" : "", undecided);
-        }
-        cyanrip_log(ctx, 0, "\n");
-        cyanrip_log_hold_stdout(ctx, 0);
-    }
+    cyanrip_log_pregap_searches(ctx);
 }
 
 /* The command line as this process actually received it, recorded so a log
@@ -6332,6 +6339,7 @@ end:
      * whose line goes in the log before its footer */
     crip_read_exit_declarations(ctx);
     crip_stop_disc_at_exit(ctx);
+    crip_read_lock_at_exit(ctx);
 
     if (!ctx->settings.print_info_only)
         cyanrip_log_finish_report(ctx);

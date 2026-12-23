@@ -361,3 +361,11 @@ lines read as before. The track block's `Pregap re-read:` line, directly below
 `Pregap search:`, gives the raw reads and their outcome, and a pregap they
 decided says so on `Pregap source:`. A track not ripped has no block, so its
 record says nothing of the re-read.
+
+**Since `.40`, 2026-12-23.** The paragraph above on where the log says so is
+`.38`'s and `.39`'s. `.40` keeps the search's undecided sector on `Pregap
+search:` where a re-read decides it, gives every re-read a row in `Pregap
+re-reads:`, ripped track or not, and decides the sector from raw reads one bit
+from passing where none passes (`docs/KNOWN-ISSUES.md`, its track 9 entry;
+`subq_one_bit_repair()` in `src/pregap.c`). The raw form has run on the rig
+since 2026-12-10, and decided track 9 in 2 of 7 whole-disc rips on 2026-12-19.

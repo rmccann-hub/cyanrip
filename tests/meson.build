@@ -1212,6 +1212,7 @@ rip_scenarios = [
     'drive_state_at_exit',
     'accurate_stream_measured',
     'refusal_next_steps',
+    'failed_start_names_the_drive',
     'open_and_offset_hints',
     'toc_folder_hint',
     'output_folders',

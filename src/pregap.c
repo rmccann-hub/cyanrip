@@ -427,14 +427,70 @@ static inline void subq_from_pw(const uint8_t *pw, uint8_t *q)
         q[k / 8] |= ((pw[k] >> 6) & 1) << (7 - k % 8);
 }
 
+/* The sector a Q frame belongs to, which is not always the sector that was
+ * read. A mode-1 frame carries its own absolute address in full. A mode-2
+ * (catalogue number) or mode-3 (ISRC) frame carries only its frame number
+ * within the second, so it is placed at the sector nearest `near` with that
+ * frame number, and the caller decides whether that is close enough.
+ * CDIO_INVALID_LSN for an address no disc carries. */
+static lsn_t subq_frame_lsn(const subq_t *subq, lsn_t near)
+{
+    const int fps = CDIO_CD_FRAMES_PER_SEC;
+
+    if (subq->aframe >= fps)
+        return CDIO_INVALID_LSN;
+
+    if (subq->adr == 1) {
+        if (subq->amin > 99 || subq->asec >= CDIO_CD_SECS_PER_MIN)
+            return CDIO_INVALID_LSN;
+        return (subq->amin*CDIO_CD_SECS_PER_MIN + subq->asec)*fps + subq->aframe -
+               CDIO_PREGAP_SECTORS;
+    }
+
+    int d = ((int)subq->aframe - (int)(((near % fps) + fps) % fps) + fps) % fps;
+    if (d > fps/2)
+        d -= fps;
+    return near + d;
+}
+
+/* Inverts the one bit of a Q frame whose change makes its CRC check, and
+ * returns 1; returns 0 and leaves the frame alone where no one bit does. At
+ * most one can: over a frame's 96 bits the CRC's code words differ in at
+ * least four, so a frame one bit from one of them is three or more from every
+ * other, and a frame with two wrong bits is one bit from none
+ * (test_one_bit_repair() checks both on every pair). */
+static int subq_one_bit_repair(uint8_t *q)
+{
+    for (int k = 0; k < 96; k++) {
+        q[k / 8] ^= 0x80 >> (k % 8);
+        const unsigned crc_read = (q[10] << 8) | q[11];
+        if (crc_read && crc_read == crc_subq(q))
+            return 1;
+        q[k / 8] ^= 0x80 >> (k % 8);
+    }
+    return 0;
+}
+
 /* A raw P-W read answering as a formatted-Q one would, so the search reads
  * through either without knowing which: its Q, from subq_from_pw(), where
- * formatted Q would be, and the reads sent counted. */
+ * formatted Q would be, and the reads sent counted. Of the reads whose Q
+ * fails its CRC, those one bit from passing it as the frame of sector
+ * `want` itself are counted by whose they then say it is. */
 struct pw_as_subq {
     pw_read_fn read;
     void *opaque;
     int reads;
+    lsn_t want;
+    track_t track_number;
+    int one_bit_prev; /* saying the previous track's */
+    int one_bit_this; /* saying this track's */
 };
+
+/* How many such reads must agree, none disagreeing, before they decide a
+ * sector no read of which passed. Noise is one bit from a frame of the
+ * sector's own address so rarely that one would do; three are asked for so
+ * a single odd read never writes an INDEX 00. */
+#define SUBQ_ONE_BIT_READS 3
 
 static driver_return_code_t read_subq_from_pw(void *opaque, uint8_t *audio_subq_buf,
                                               lsn_t lsn)
@@ -448,6 +504,19 @@ static driver_return_code_t read_subq_from_pw(void *opaque, uint8_t *audio_subq_
         return ret;
     memcpy(audio_subq_buf, audio_pw_buf, CDIO_CD_FRAMESIZE_RAW);
     subq_from_pw(audio_pw_buf + CDIO_CD_FRAMESIZE_RAW, audio_subq_buf + CDIO_CD_FRAMESIZE_RAW);
+
+    /* On a copy: the walk is given the frame as read, and never believes one
+     * that fails its CRC */
+    uint8_t q[12];
+    memcpy(q, audio_subq_buf + CDIO_CD_FRAMESIZE_RAW, sizeof(q));
+    if (((q[10] << 8) | q[11]) != crc_subq(q) && subq_one_bit_repair(q)) {
+        subq_t subq;
+        decode_subq(&subq, q);
+        if (subq.adr == 1 && subq_frame_lsn(&subq, lsn) == r->want) {
+            r->one_bit_prev += subq.track_number == r->track_number - 1;
+            r->one_bit_this += subq.track_number == r->track_number;
+        }
+    }
     return DRIVER_OP_SUCCESS;
 }
 
@@ -487,32 +556,6 @@ static driver_return_code_t read_audio_subq_sector_with_retries(
 
     *out_valid = valid;
     return ret;
-}
-
-/* The sector a Q frame belongs to, which is not always the sector that was
- * read. A mode-1 frame carries its own absolute address in full. A mode-2
- * (catalogue number) or mode-3 (ISRC) frame carries only its frame number
- * within the second, so it is placed at the sector nearest `near` with that
- * frame number, and the caller decides whether that is close enough.
- * CDIO_INVALID_LSN for an address no disc carries. */
-static lsn_t subq_frame_lsn(const subq_t *subq, lsn_t near)
-{
-    const int fps = CDIO_CD_FRAMES_PER_SEC;
-
-    if (subq->aframe >= fps)
-        return CDIO_INVALID_LSN;
-
-    if (subq->adr == 1) {
-        if (subq->amin > 99 || subq->asec >= CDIO_CD_SECS_PER_MIN)
-            return CDIO_INVALID_LSN;
-        return (subq->amin*CDIO_CD_SECS_PER_MIN + subq->asec)*fps + subq->aframe -
-               CDIO_PREGAP_SECTORS;
-    }
-
-    int d = ((int)subq->aframe - (int)(((near % fps) + fps) % fps) + fps) % fps;
-    if (d > fps/2)
-        d -= fps;
-    return near + d;
 }
 
 /* How far from the sector asked for a mode-1 frame may answer and still be
@@ -827,13 +870,19 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
  * cyanrip_pregap_stats). A refused raw read, or raw reads that decide
  * nothing, leave the search's undecided answer as it was.
  *
- * What it can and cannot settle, measured: on the rig's BDR-209D, the
- * reference disc's LSN 145567 reads as LSN 145566's frame in formatted Q and
- * as its own frame failing its CRC in raw P-W, three reads each, byte for
- * byte (2026-11-09), so on that drive this is expected to leave track 9
- * undecided too. A drive whose formatted Q stands another sector's frame in
- * for a damaged one, and whose raw P-W reads the sector's own cleanly, is the
- * case it decides. Neither has been run on a drive. */
+ * What it settles, measured: on the rig's BDR-209D, the reference disc's LSN
+ * 145567 reads as LSN 145566's frame in formatted Q and as its own frame
+ * failing its CRC in raw P-W, three reads each, byte for byte (2026-11-09).
+ * On 2026-12-19 a raw read of it passed in 2 of 7 whole-disc rips, after 142
+ * and 57 reads, each making track 9's pregap 95 frames, and none of 207 did
+ * in the other five (docs/rig-2026-12-19-b01dfff/, point 9).
+ *
+ * So since `.40`, where every raw read failed, the reads one bit from passing
+ * decide the sector if they agree (SUBQ_ONE_BIT_READS): the failing frame of
+ * 2026-11-09 is one, and with that bit put back it is track 9's at LSN
+ * 145567, 95 frames, what the reads that passed said. A read that passes is
+ * still believed first, so nothing decided before is decided differently.
+ * How many reads of a rip are one bit off, only a drive can say. */
 static lsn_t pregap_search_subq_then_pw(subq_read_fn read, pw_read_fn read_pw,
                                         void *opaque, const track_t track_number,
                                         const lsn_t prev_track_start_lsn,
@@ -847,7 +896,8 @@ static lsn_t pregap_search_subq_then_pw(subq_read_fn read, pw_read_fn read_pw,
                                    track_start_lsn, &src, &st);
 
     if (read_pw && src == CYANRIP_PREGAP_SRC_ERR_CRC && st.right - st.left == 2) {
-        struct pw_as_subq pw = { .read = read_pw, .opaque = opaque };
+        struct pw_as_subq pw = { .read = read_pw, .opaque = opaque,
+                                 .want = st.left + 1, .track_number = track_number };
         struct pregap_search s = {
             .read = read_subq_from_pw,
             .opaque = &pw,
@@ -871,6 +921,16 @@ static lsn_t pregap_search_subq_then_pw(subq_read_fn read, pw_read_fn read_pw,
             st.rawpw = CYANRIP_PREGAP_RAWPW_DECIDED;
             src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
             lsn = s.right_bound;
+        } else if (pw.one_bit_this >= SUBQ_ONE_BIT_READS && !pw.one_bit_prev) {
+            st.rawpw = CYANRIP_PREGAP_RAWPW_ONE_BIT;
+            st.rawpw_one_bit = pw.one_bit_this;
+            src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
+            lsn = pw.want;
+        } else if (pw.one_bit_prev >= SUBQ_ONE_BIT_READS && !pw.one_bit_this) {
+            st.rawpw = CYANRIP_PREGAP_RAWPW_ONE_BIT;
+            st.rawpw_one_bit = pw.one_bit_prev;
+            src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
+            lsn = pw.want + 1;
         } else {
             st.rawpw = CYANRIP_PREGAP_RAWPW_UNDECIDED;
         }

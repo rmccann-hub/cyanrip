@@ -229,20 +229,32 @@ the two forms returned different frames; what holds is that neither gave
 leaves one sector undecided, that sector is read again as raw P-W, walked
 with the search's own retries, and a `Pregap re-read:` line below `Pregap
 search:` says what it came to; where it decided, `Pregap source:` says so too.
-`Pregap search:` and the `Pregap searches:` rows read as before, since
-Platterpus reads both by their exact shape. **So the re-read is recorded in a
-ripped track's block only**: a track not ripped has its `Pregap searches:` row
-of the formatted-Q search's counts and nothing of the re-read, and where the
-re-read decided, its `Gaps:` row gives the decided length with nothing in that
-log saying which read decided it. **On the BDR-209D it decides some rips and
+Until `.40` the re-read was recorded in a ripped track's block only, and the
+search's record lost its undecided sector where the re-read decided it; `.40`
+prints a `Pregap re-reads:` block for every track one ran on, and keeps the
+sector. **On the BDR-209D it decides some rips and
 not others** (HW-31, closed): on 2026-12-19 it decided track 9's pregap, at 95
 frames, in 2 of 7 whole-disc rips, after 142 and 57 reads of LSN 145567, and
 left it undecided in the other five, all 207 reads failing the CRC
 (`docs/rig-2026-12-19-b01dfff/`, point 9); on 2026-12-22 it left it undecided
 in all six logs that carry its line (`docs/rig-2026-12-22-b01dfff/`). So the
-drive's raw P-W does read that sector's own frame clean, now and then. How long
-its 207 reads take is not in the log. Not on macOS, whose read path has no raw
-form written.
+drive's raw P-W does read that sector's own frame clean, now and then, and
+every time it has, the frame said 95 frames. How long its 207 reads take is not
+in the log. Not on macOS, whose read path has no raw form written.
+
+**The failing frame decides it too, built for `.40` without a drive.** The raw
+Q this drive gives for 145567 is one bit from passing its CRC, and only one bit
+can make it pass (`tests/subq.c` counts every one-bit and two-bit error of two
+frames). With that bit put back it is track 9's frame at 145567, 95 frames, the
+length the reads that passed said. So where no raw read passes, `.40` decides
+the sector if at least three reads are one bit from passing as that sector's own
+frame and all name the same track, and the log says that is what decided it.
+On the three filed raw reads of 2026-11-09, which are the same bytes, that gives
+95. **What only a drive can say** is how many of a rip's 207 reads are that
+frame: no log records a failing read's bytes, so whether `.40` decides track 9
+on every rip is round 47's run to show. EAC's 94 is explained, not shown, by
+the drive's formatted Q of 145567 being 145566's frame, which puts the sector
+in track 8.
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 

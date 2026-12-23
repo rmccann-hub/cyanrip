@@ -53,6 +53,9 @@
  *                       device's, so the commands asked only of a device
  *                       that answered it are sent; every other command is
  *                       left to the image driver, which cannot run it
+ *   CRIP_IMAGE_CAPS_PAGE  hex bytes answering a MODE SENSE (10) for page 2Ah
+ *                       sent to an image, as a drive's whole reply: the
+ *                       declarations at exit, and `Lock at exit:` from them
  *   CRIP_IMAGE_MMC_OUT  a file each MMC command sent to an image is appended
  *                       to, its opcode as two hex digits on a line: what was
  *                       sent, whatever the record says was asked
@@ -344,6 +347,17 @@ driver_return_code_t mmc_run_cmd(const CdIo_t *p_cdio, unsigned int i_timeout_ms
         };
         memset(p_buf, 0, i_buf);
         memcpy(p_buf, answer, i_buf < sizeof(answer) ? i_buf : sizeof(answer));
+        return DRIVER_OP_SUCCESS;
+    }
+
+    const char *page = getenv("CRIP_IMAGE_CAPS_PAGE");
+    if (page && p_cdb && p_buf && p_cdb->field[0] == CDIO_MMC_GPCMD_MODE_SENSE_10 &&
+        (p_cdb->field[2] & 0x3f) == 0x2a) {
+        memset(p_buf, 0, i_buf);
+        for (unsigned int i = 0; i < i_buf && page[2*i] && page[2*i + 1]; i++) {
+            const char byte[3] = { page[2*i], page[2*i + 1], '\0' };
+            ((uint8_t *)p_buf)[i] = (uint8_t)strtol(byte, NULL, 16);
+        }
         return DRIVER_OP_SUCCESS;
     }
     return real(p_cdio, i_timeout_ms, p_cdb, e_direction, i_buf, p_buf);

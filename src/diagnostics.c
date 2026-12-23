@@ -59,6 +59,9 @@
 #include <unistd.h>
 #include <inttypes.h>
 #include <time.h>
+#ifndef _WIN32
+#include <sys/utsname.h>
+#endif
 #include <libavutil/mem.h>
 #include <libavutil/bprint.h>
 #include <libavutil/time.h>
@@ -254,6 +257,11 @@ void crip_diag_record_text(const char *text, size_t len)
         len = DIAG_MAX_LINE - 1;
     for (size_t i = 0; i < len; i++)
         diag_feed(text[i]);
+}
+
+int crip_diag_enabled(void)
+{
+    return !!diag_path;
 }
 
 void crip_diag_enable(const char *path)
@@ -863,6 +871,19 @@ static void diag_stop_disc(AVBPrint *b, const cyanrip_ctx *ctx)
     av_bprintf(b, "\"}");
 }
 
+void crip_diag_snapshot_drive(const cyanrip_ctx *ctx)
+{
+    av_freep(&snap_drive_declared);
+    if (ctx->drive_inquiry.asked) {
+        AVBPrint b;
+        av_bprint_init(&b, 0, AV_BPRINT_SIZE_UNLIMITED);
+        diag_drive_declared(&b, ctx);
+        if (av_bprint_is_complete(&b))
+            snap_drive_declared = av_strdup(b.str);
+        av_bprint_finalize(&b, NULL);
+    }
+}
+
 void crip_diag_snapshot(cyanrip_ctx *ctx)
 {
     if (!ctx)
@@ -1276,15 +1297,7 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
 
     /* What the drive declares, as it answered (drive_caps.h), formatted now,
      * while the context that holds the replies is alive. */
-    av_freep(&snap_drive_declared);
-    if (ctx->drive_inquiry.asked) {
-        AVBPrint b;
-        av_bprint_init(&b, 0, AV_BPRINT_SIZE_UNLIMITED);
-        diag_drive_declared(&b, ctx);
-        if (av_bprint_is_complete(&b))
-            snap_drive_declared = av_strdup(b.str);
-        av_bprint_finalize(&b, NULL);
-    }
+    crip_diag_snapshot_drive(ctx);
 }
 
 /* RFC 8259 string escaping. Anything below 0x20 becomes \uXXXX, so a stray
@@ -1417,8 +1430,14 @@ void crip_diag_write(void)
      * /17 ADDS, for .39 rebuilt (our round 46 lap 1 S44 and S45, accepted in
      * Platterpus's lap 2 S31): per track stopped_on_request and
      * stopped_read, --stop-track-file's, and times on each entry of reads,
-     * each read's own. Additions; the version moves for the same reason. */
-    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/17\",\n");
+     * each read's own. Additions; the version moves for the same reason.
+     *
+     * /18 ADDS, for .40 (US-81), system: the operating system and the two
+     * libraries that read the disc, which a record from a run that failed
+     * before the log's header had nowhere else. And drive_declared is filled
+     * where the drive answered and the run then failed to set the disc up,
+     * where /17 said null, as for a drive never asked. */
+    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/18\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");
     av_bprintf(&b, "    \"version\": ");
@@ -1443,6 +1462,34 @@ void crip_diag_write(void)
     av_bprintf(&b, ",\n    \"released_build_declared\": %s\n",
                HANDSHAKE_RELEASED ? "true" : "false");
     av_bprintf(&b, "  },\n");
+
+    /* /18: what a drive nobody here has was read through. The machine's own
+     * name, uname()'s nodename, is left out: it is a person's, not a fact
+     * about the drive. */
+    {
+        const char *os = NULL, *release = NULL, *machine = NULL;
+#ifdef _WIN32
+        os = "Windows";
+#else
+        struct utsname un;
+        if (uname(&un) >= 0) {
+            os = un.sysname;
+            release = un.release;
+            machine = un.machine;
+        }
+#endif
+        av_bprintf(&b, "  \"system\": {\n    \"os\": ");
+        diag_json_str_or_null(&b, os);
+        av_bprintf(&b, ",\n    \"release\": ");
+        diag_json_str_or_null(&b, release);
+        av_bprintf(&b, ",\n    \"machine\": ");
+        diag_json_str_or_null(&b, machine);
+        av_bprintf(&b, ",\n    \"libcdio\": ");
+        diag_json_str_or_null(&b, cdio_version_string);
+        av_bprintf(&b, ",\n    \"libcdio_paranoia\": ");
+        diag_json_str_or_null(&b, cdio_paranoia_version());
+        av_bprintf(&b, "\n  },\n");
+    }
 
     av_bprintf(&b, "  \"invocation\": ");
     diag_json_str(&b, crip_invocation ? crip_invocation : "");
@@ -1631,7 +1678,7 @@ void crip_diag_write(void)
      * for a disc image, which has no drive to ask, and for a run that opened
      * none. */
     av_bprintf(&b, "  \"drive_declared\": %s,\n",
-               diag_have_snapshot && snap_drive_declared ? snap_drive_declared : "null");
+               snap_drive_declared ? snap_drive_declared : "null");
 
     /* /16 (our round 45 lap 1 S13 (f) and S17): when the device opened, a
      * drive or an image, in UTC, which every ms_since_open counts from; the
