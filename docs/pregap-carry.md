@@ -368,4 +368,6 @@ search:` where a re-read decides it, gives every re-read a row in `Pregap
 re-reads:`, ripped track or not, and decides the sector from raw reads one bit
 from passing where none passes (`docs/KNOWN-ISSUES.md`, its track 9 entry;
 `subq_one_bit_repair()` in `src/pregap.c`). The raw form has run on the rig
-since 2026-12-10, and decided track 9 in 2 of 7 whole-disc rips on 2026-12-19.
+since 2026-12-10, and decided track 9 in 2 of 7 whole-disc rips on 2026-12-19. On 2026-12-23, the
+first run of `.40`, track 9 was decided in every log, 161 of 197 of them from
+reads one bit from passing.

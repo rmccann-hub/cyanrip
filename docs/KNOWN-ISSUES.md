@@ -242,7 +242,7 @@ drive's raw P-W does read that sector's own frame clean, now and then, and
 every time it has, the frame said 95 frames. How long its 207 reads take is not
 in the log. Not on macOS, whose read path has no raw form written.
 
-**The failing frame decides it too, built for `.40` without a drive.** The raw
+**The failing frame decides it too, from `.40`.** The raw
 Q this drive gives for 145567 is one bit from passing its CRC, and only one bit
 can make it pass (`tests/subq.c` counts every one-bit and two-bit error of two
 frames). With that bit put back it is track 9's frame at 145567, 95 frames, the
@@ -253,9 +253,12 @@ that field. So where no raw read passes, `.40` decides
 the sector if at least three reads are one bit from passing as that sector's own
 frame and all name the same track, and the log says that is what decided it.
 On the three filed raw reads of 2026-11-09, which are the same bytes, that gives
-95. **What only a drive can say** is how many of a rip's 207 reads are that
-frame: no log records a failing read's bytes, so whether `.40` decides track 9
-on every rip is round 47's run to show. EAC's 94 is explained, not shown, by
+95. **On the drive it decides every rip** (HW-32), and all 207 reads are that
+frame. On 2026-12-23 (`docs/rig-2026-12-23-9559c6f/`, point 1) every one of
+`.40`'s 197 logs lists track 9's pregap at 95 frames: 161 from 207 failed reads,
+each one bit from passing, 6 from a raw read that passed, and 30 from the
+formatted-Q search alone. `.39`'s six logs in the same run all left it undecided.
+EAC's 94 is explained, not shown, by
 the drive's formatted Q of 145567 being 145566's frame, which puts the sector
 in track 8.
 
@@ -709,6 +712,7 @@ uncached read in the hundreds of milliseconds beside a cached read of a few."*
 | 2026-12-18 `b01dfff` | 362.8 ms | 1.6 ms | **6 ms** | 27%; `128 to 255 sectors`, three re-reads after 256 sectors at 58.4 ms or more, beside `cd-paranoia -A`'s 140 |
 | 2026-12-19 `b01dfff` | 363.0 ms | 1.4 ms | **6 ms** | 23%; `128 to 255 sectors`, three re-reads after 256 sectors at 58.3 ms or more, beside `cd-paranoia -A`'s 140 |
 | 2026-12-22 `b01dfff` | 363.0 ms | 1.2 ms | **6 ms** | 20%; `128 to 255 sectors`, three re-reads after 256 sectors at 59.1 ms or more, beside `cd-paranoia -A`'s 140 |
+| 2026-12-23 `9559c6f` | 362.6 ms | 1.8 ms | **6 ms** | 30%; `128 to 255 sectors`, three re-reads after 256 sectors at 58.9 ms or more, beside `cd-paranoia -A`'s 144 |
 
 **Each row names its directory**, `docs/rig-<row>-<build>/` — so `2026-09-15` is
 the `00:58` session and `2026-09-15b` the `12:01` one, which is how they are
@@ -716,10 +720,10 @@ filed. `sc_cache_table_matches_the_transcripts()` resolves every row that way
 and fails on a row that names no session **and** on a session with no row; the
 label read `2026-09-15a` until that test was written and pointed at nothing.
 
-**Hundreds of ms uncached: confirmed, forty-nine times. "A cached read of a
-few ms": FALSIFIED** by the first sixteen — 42 to 82, not 2.2 — and seen thirty-three
-times, in the seventeenth to the forty-ninth at 1.5, 1.7, 1.8, 1.6, 1.9, 1.7,
-1.5, 1.3, 1.4, 1.7, 2.0, 1.3, 1.2, 1.4, 1.2, 1.3, 1.4, 1.3, 1.3, 1.4, 1.5, 1.6, 1.6, 1.5, 1.2, 1.4, 1.4, 1.4, 1.6, 1.2, 1.6, 1.4 and 1.2 ms,
+**Hundreds of ms uncached: confirmed, fifty times. "A cached read of a
+few ms": FALSIFIED** by the first sixteen — 42 to 82, not 2.2 — and seen thirty-four
+times, in the seventeenth to the fiftieth at 1.5, 1.7, 1.8, 1.6, 1.9, 1.7,
+1.5, 1.3, 1.4, 1.7, 2.0, 1.3, 1.2, 1.4, 1.2, 1.3, 1.4, 1.3, 1.3, 1.4, 1.5, 1.6, 1.6, 1.5, 1.2, 1.4, 1.4, 1.4, 1.6, 1.2, 1.6, 1.4, 1.2 and 1.8 ms,
 each after a run inside the cache. This said "eighteen" and "twice" for five days after the
 nineteenth row was added, the stale tally this section is about, found adding
 the twentieth. It then said "twenty-two" and "six" from 2026-10-20, when the

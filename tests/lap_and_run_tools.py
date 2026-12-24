@@ -258,8 +258,30 @@ def read_run(tmp):
     (recs / "rec-p.json").write_text(json.dumps({
         "invocation": "cyanrip -N -d /dev/sr0 -I --diagnostics rec-p.json",
         "drive_declared": {"atip": {"answered": True, "disc_type": "CD-R"}}}), encoding="utf-8")
+    # HW-25: the cap at a record's two ends. The bytes' figures are the
+    # BDR-209D's, of 2026-12-23: 2,469 kB/s is 14x and 7,056 is 40x. cap-2
+    # moves inside one -I run, cap-3 opens where cap-2 ended, and cap-4 opens
+    # elsewhere; cap-5 was stopped before its exit was read.
+    # In a run folder of its own, since the sections above count this one's.
+    def perf(kb):
+        return {"answered": True, "descriptors": [{"start_kb_per_s": 1012, "end_kb_per_s": kb}]}
+    cap_run = run_dir.parent / "rig-2026-12-23-caps"
+    (cap_run / "album").mkdir(parents=True)
+    (cap_run / "ripperdiagnostics").mkdir()
+    for k, (o_kb, e_kb, args) in enumerate(((2469, 2469, "-l 3"), (7056, 2469, "-I"),
+                                           (2469, 2469, "-l 3"), (7056, 7056, "-I"),
+                                           (7056, None, "-l 5")), 1):
+        (cap_run / "ripperdiagnostics" / f"cap-{k}.json").write_text(json.dumps({
+            "invocation": f"cyanrip -N -d /dev/sr0 {args} --diagnostics cap-{k}.json",
+            "started_at": f"2026-12-23T23:4{k}:00Z", "drive_opened_at": f"2026-12-23T23:4{k}:01.000Z",
+            "drive_declared": {
+                "read_performance": perf(o_kb),
+                "power_state": {"at_open": {"answered": True, "status": "idle"}},
+                "declared_at_exit": {"read_performance": perf(e_kb)} if e_kb else None}}),
+            encoding="utf-8")
     rc, o = run(ROOT / "tools" / "read-run.py", run_dir,
                 *(["--cyanrip", CRIP] if CRIP else []))
+    check(rc == 0, f"read-run exits 0 on a filed session (exit {rc})")
     check("s [log], track 1: Done; (stopped on request between reads" in o
           and "s [log], track 2: Track 2 not read whole: stopped on request" in o,
           f"each stop in a log is listed with its track: {o[o.find('STOPS'):][:900]}")
@@ -267,6 +289,21 @@ def read_run(tmp):
           and "record rec-s.json, track 2: stopped_on_request before_a_whole_read, stopped_read 1" in o
           and "2 stop(s) in the logs, 2 in the records" in o,
           f"each stop in a record is listed, and the two counts: {o[o.find('STOPS'):][:900]}")
+    rc, caps = run(ROOT / "tools" / "read-run.py", cap_run)
+    caps = caps[caps.find("SPEED CAP"):]
+    check(rc == 0, f"read-run exits 0 on a run of records alone (exit {rc})")
+    check("2 record(s): 14.0x at open, 14.0x at exit" in caps
+          and "1 record(s): 40.0x at open, 14.0x at exit" in caps
+          and "1 record(s): 40.0x at open, not read at exit" in caps,
+          f"each record's cap is counted at both its ends: {caps[:600]}")
+    check(caps.count("MOVED INSIDE ONE RUN:") == 1
+          and "MOVED INSIDE ONE RUN: cap-2.json, opened 2026-12-23T23:42:01.000Z: 40.0x at "
+              "open, 14.0x at exit; an -I run, the drive idle at open" in caps,
+          f"a cap that moves inside one run is named with that run: {caps[:900]}")
+    check([ln.split(":")[1].strip() for ln in caps.splitlines() if "MOVED BETWEEN TWO" in ln]
+          == ["14.0x at cap-1.json's exit, 40.0x at cap-2.json's open, 2026-12-23T23",
+              "14.0x at cap-3.json's exit, 40.0x at cap-4.json's open, 2026-12-23T23"],
+          f"a cap that moves between two records is named, from exit to open: {caps[:900]}")
     check("disc sTopDisc-:" in o
           and "1 x Recordable:     yes, CD-R (the disc's ATIP; the drive's current profile says CD-ROM)" in o
           and "the ATIP in its records: 1 x answered, CD-R" in o,
@@ -281,7 +318,6 @@ def read_run(tmp):
           and "NOT IN THE BUNDLE: h [log] section 2: rec-y.json" in o,
           f"each sectioned log's record is looked up, a chase record by its kept name: "
           f"{o[o.find('sectioned log(s) ask'):][:400]}")
-    check(rc == 0, f"read-run exits 0 on a filed session (exit {rc})")
     check(f"LOGS -- {7 if CRIP else 6} cyanrip log(s)" in o,
           "a securing pass's log counts as a log, an EAC rendering does not")
     check("clause naming a last read not kept: PRINTED" in o
