@@ -332,6 +332,55 @@ def link_resets(run):
                   f"within 3 s")
 
 
+def speed_cap(answer):
+    """The fastest end a GET PERFORMANCE answer gives, in x, or None."""
+    ends = [d.get("end_kb_per_s") for d in (answer or {}).get("descriptors") or []
+            if isinstance(d, dict)]
+    ends = [e for e in ends if isinstance(e, (int, float))]
+    return round(max(ends) / 176.4, 1) if ends else None
+
+
+def speed_caps(run):
+    """HW-25: the drive's read-speed cap at each record's open and at its exit,
+    which `.38`'s record is the first to hold. Platterpus's compare-drive-speed
+    lays one record's open against the next's, so a cap that moves inside one
+    run shows there as a change between two, across whatever came between. So
+    2026-12-14's and 2026-12-18's went by, each read as moving across a tray
+    cycle, until 2026-12-23's was read record by record."""
+    head("SPEED CAP -- each record's GET PERFORMANCE, at its open and at its exit")
+    seen = []
+    for p in sorted((run / "ripperdiagnostics").glob("*.json")):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+            d = r.get("drive_declared") or {}
+            at_open = speed_cap(d.get("read_performance"))
+            at_exit = speed_cap((d.get("declared_at_exit") or {}).get("read_performance"))
+            when = r.get("drive_opened_at") or r.get("started_at") or ""
+            power = ((d.get("power_state") or {}).get("at_open") or {}).get("status")
+            probe = bool(re.search(r"\s-I(?:\s|$)", str(r.get("invocation") or "")))
+        except (OSError, ValueError, AttributeError):
+            continue
+        if at_open is not None:
+            seen.append((when, p.name, at_open, at_exit, power, probe))
+    if not seen:
+        print("  no record holds a GET PERFORMANCE answer")
+        return
+    seen.sort()
+    for (o, e), n in sorted(collections.Counter((r[2], r[3]) for r in seen).items(),
+                            key=lambda kv: -kv[1]):
+        print(f"  {n} record(s): {o}x at open, "
+              + (f"{e}x at exit" if e is not None else "not read at exit"))
+    for k, (when, name, o, e, power, probe) in enumerate(seen):
+        if e is not None and e != o:
+            print(f"  MOVED INSIDE ONE RUN: {name}, opened {when}: {o}x at open, "
+                  f"{e}x at exit; {'an -I run' if probe else 'a rip'}, the drive "
+                  f"{power or 'not asked its power state'} at open")
+        before = seen[k - 1] if k else None
+        if before and before[3] is not None and before[3] != o:
+            print(f"  MOVED BETWEEN TWO: {before[3]}x at {before[1]}'s exit, {o}x at "
+                  f"{name}'s open, {when}")
+
+
 def stamp(s):
     """An ISO time with its zone, as a datetime; None if it is not one."""
     try:
@@ -687,6 +736,7 @@ def main():
         print(f"    NOT IN THE BUNDLE: {line}")
     records_without_logs(run, logs, infos, sinfos)
     link_resets(run)
+    speed_caps(run)
 
     # ---- the transcript ---------------------------------------------------
     head("TRANSCRIPT -- -f, the cache probe and cd-paranoia -A")
