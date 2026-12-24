@@ -847,6 +847,35 @@ verified against the installed headers *and* the `.so` export table).
 
 ---
 
+## What this rig's drive does, measured, and no code here changes
+
+Each was a row of `docs/OPEN-ITEMS.md`, *Needs a drive*, and closed as measured,
+with what is still not known said here. The row's whole text, run by run, is at the
+commit each entry names.
+
+### The SATA link resets on some C2 reads, and is not why reads differ (HW-24, closed 2026-12-24)
+
+**Thirteen link resets are on file**, 2026-12-05 to 2026-12-22, and all thirteen are one
+thing: a READ CD asking for C2 pointers (`--read-c2`), in the reference disc's track 3,
+LBA 31171 to 49148. Each of the ten from 2026-12-12 on falls on the sector our record
+says the drive refused, within 1.5 s. No reading on file shows the link slowed after.
+
+**They do not explain a read that differs.** In the one-disc runs of 2026-12-10 and
+2026-12-23 there was no reset and no refused C2 read, and in the second track 3 still
+read 28 different ways in 89 reads (`docs/rig-2026-12-23-9559c6f/`, points 6 and 8).
+That was the row's question: rule the link out before putting a difference down to
+the disc.
+
+**What is not known** is why a C2 read there makes the link reset. Reseating the drive's end
+of both cables on 2026-12-09 did not stop it; whether the motherboard's end was
+reseated is not recorded. It bears on `--read-c2` alone. The hourly drops off the link
+relayed on 2026-12-01, from a capture of 2026-11-20 to 21, have not been seen in any
+filed run.
+
+**Still watched, with nobody asked to:** `tools/read-run.py`'s `KERNEL` section lays each reset
+in a run's kernel log against the read our record refused. The row, at
+`1a79d0c3:docs/OPEN-ITEMS.md`.
+
 ## Open, joint — belongs to the seam, not to one side
 
 *The four shared documents: three known gaps* and *A superseded track's read time*, both closed, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
