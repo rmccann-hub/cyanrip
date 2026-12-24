@@ -105,9 +105,10 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
 5. Put the reference disc back when the run asks for it. That is your last disc
    change.
 6. A few minutes later it may ask you to press the drive's eject button once.
-   Press it, then click **I pressed the eject button**. Nothing in the run is
-   lost if nobody does, but what the drive's lock says after a press is still
-   to be seen (`OPEN-ITEMS.md` HW-32 and PP-21).
+   Press it, then click **I pressed the eject button**. **If the tray opens,
+   leave it open:** the test looks for that, and closes it itself. Nothing in the
+   run is lost if nobody presses it, but what the drive's lock says after a press
+   is still to be seen (`OPEN-ITEMS.md` HW-32 and PP-21).
 
 Then leave it. It ends by itself, and leaves one bundle.
 
@@ -147,6 +148,8 @@ What this guide says about Platterpus is read from their release 0.7.141,
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
 - **The eject-button step and its *I pressed the eject button*:**
-  `src/platterpus/uiscript/locked_eject.py:109` to `:115`.
+  `src/platterpus/uiscript/locked_eject.py:109` to `:115`, and a tray that opened
+  being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:985`
+  to `:987`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.
