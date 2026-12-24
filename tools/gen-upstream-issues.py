@@ -40,10 +40,11 @@ the report's row in `docs/SETTLED.md`.
     tools/gen-upstream-issues.py --comments docs/upstream
     tools/gen-upstream-issues.py --check docs/upstream/issues-to-file.md
 
-The reports not yet filed go to the filed issue as comments, and `--comments`
-writes each as a file of its own, its whole text to paste. The seventeen came
-to 86,000 characters in one on 2026-12-24 and GitHub refuses a comment over
-65,536, so nobody could have pasted it; COMMENTS says which reports each
+Reports not yet filed go to the filed issue as comments, and `--comments`
+writes each as a file of its own, its whole text to paste; the files go once
+they are posted. Reports 24 to 40 came to 86,000 characters in one on
+2026-12-24 and GitHub refuses a comment over 65,536, so nobody could have
+pasted it; COMMENTS says which reports each
 comment holds, and a comment over the limit is not written. `--check` checks
 them too.
 
@@ -74,12 +75,14 @@ UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
 CACHEMODEL = "docs/history/upstream-cachemodel-report.md"
 COUNT = 40
-# Where the operator filed the first FILED_COUNT, as one issue, on 2026-10-16.
-# The rest are drafted and not filed, and the header says so.
-FILED_COUNT = 23
+# The operator filed the first FILED_COUNT: 1 to 23 as one issue on 2026-10-16,
+# and 24 to 40 as two comments on it on 2026-12-24. A report past it is drafted
+# and not filed, and the header says so.
+FILED_COUNT = 40
 FILED = f"{UPSTREAM}/issues/167"
-# The comments the unfiled reports go in: first and last report of each.
-COMMENTS = ((24, 32), (33, 40))
+# The comments the unfiled reports go in: first and last report of each. Empty
+# while every report is filed.
+COMMENTS = ()
 # GitHub refuses a comment's body over 65,536 characters.
 COMMENT_LIMIT = 65536
 
@@ -275,26 +278,29 @@ def render(ref, short):
         "fork. `--check` renders against that commit, not against what a "
         "clone's `master` holds, so every clone holding it gives the same "
         "answer; `git fetch origin master` brings it.", "",
-        f"**Items 1 to {FILED_COUNT} were filed on 2026-10-16**, by the "
+        "**Items 1 to 23 were filed on 2026-10-16**, by the "
         "operator, as one issue combining them in the order of importance "
-        f"below: <{FILED}>. That link is the operator's word; this file's "
+        f"below: <{FILED}>. **Items 24 to 40 were filed there on 2026-12-24**, "
+        "by the operator, as two comments, 24 to 32 and 33 to 40, whose text "
+        "is `comment-items-24-to-32.md` and `comment-items-33-to-40.md` at "
+        f"[`4e52cd80`]({FORK}/commit/4e52cd80). Both are the operator's word; "
+        "this file's "
         "generator does not read upstream's tracker. An item asked for as an "
-        "issue of its own is pasted from here. "
-        f"**Items {FILED_COUNT + 1} to {COUNT} are not filed yet**: they go "
-        f"to the same issue as {len(COMMENTS)} comments, each a file here "
-        "whose whole text is pasted: "
-        + ", ".join(f"`{comment_name(a, b)}`" for a, b in COMMENTS)
-        + ". One comment cannot hold them all: GitHub takes "
-        f"{COMMENT_LIMIT:,} characters.", "",
-        "**How to file.** For each item: open "
+        "issue of its own is pasted from here."
+        + (f" **Items {FILED_COUNT + 1} to {COUNT} are not filed yet**: they "
+           f"go to the same issue as {len(COMMENTS)} comments, each a file "
+           "here whose whole text is pasted: "
+           + ", ".join(f"`{comment_name(a, b)}`" for a, b in COMMENTS)
+           + f". GitHub takes {COMMENT_LIMIT:,} characters in one comment."
+           if FILED_COUNT < COUNT else ""), "",
+        "**How to file one as an issue of its own**, if upstream asks: open "
         "<https://github.com/cyanreg/cyanrip/issues/new>, paste the "
         "**Title** line into the title box and everything between the two "
-        "`BODY` markers into the body. File them in order: item 5 refers to "
-        "item 4, so once item 4 is filed you can replace *\"item 4 of this "
-        "set\"* in item 5 with its issue link. Before filing, a quick search "
-        "of upstream's open issues for each title's key words avoids a "
+        "`BODY` markers into the body. An item named in another's text (*\"item "
+        "4 of this set\"*) is in the issue above. Before filing, a quick search "
+        "of upstream's open issues for its title's key words avoids a "
         "duplicate; this list was not checked against their tracker.", "",
-        "**Suggested order of importance**, if you file only some: 6 "
+        "**The order of importance** 1 to 23 were filed in: 6 "
         "(apostrophes corrupt metadata on real rips), 8 (disc images rip "
         "corrupted audio with `Ripping errors: 0`), 19 (with libcdio 2.3.0 or "
         "later, every image rip without `-s` stops at `Offset is unset!`), "
@@ -359,6 +365,8 @@ def main():
                  "master, origin/master or master, to tell upstream's commits "
                  "from the fork's; `git fetch origin master` brings it")
     if a.comments:
+        if not COMMENTS:
+            print(f"every report, 1 to {COUNT}, is filed; no comment to write")
         for name, text in render_comments(tip).items():
             (pathlib.Path(a.comments) / name).write_text(text, encoding="utf-8")
             print(f"{pathlib.Path(a.comments) / name}: {len(text)} characters")

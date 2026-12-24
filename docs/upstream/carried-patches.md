@@ -106,8 +106,8 @@ commit of ours added it; ours touch it only later (`81eedbf8`, `ed50558d`).
 The reports are in `docs/upstream/defect-reports.md`; report 8 is
 `docs/history/upstream-cachemodel-report.md`. Reports 1 to 40 are rendered for upstream's
 tracker in `docs/upstream/issues-to-file.md`. The operator says 1 to 23 were filed on
-2026-10-16 as upstream issue 167; that is relayed, not read. Reports 24 to 40 are
-drafted and not filed (OW-8). Reports 1 to 28 had a check row in
+2026-10-16 as upstream issue 167, and 24 to 40 on 2026-12-24 as two comments there;
+that is relayed, not read. Reports 1 to 28 had a check row in
 `docs/SETTLED.md`'s upstream section when this list was made, and all of that
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs
 the same day, each run against upstream's tree and ours, 32 its own
