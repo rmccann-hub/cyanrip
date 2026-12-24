@@ -1,37 +1,45 @@
-# Draft for the next shared-text change: US-78's three parts
+# Shared texts, v14: what changes and why
 
-**A draft, not agreed.** Our round 46 lap 7 S6 proposed these three parts, and Platterpus's lap 8 has not yet answered. Neither tree's shared files change until both sides accept a version by hash, as v13 was (`PROTOCOL.md` §21). This file holds the exact wording so the answer can be applied the day it comes. When the version lands, this folder goes. It is US-78's.
+**Ready to accept by hash, and landed in neither tree.** Drafted 2026-12-24 from the two files at `cyanrip@74559fc9`, each byte-identical to Platterpus's copy at `platterpus@aa4bd85b` by `tools/seam-sync-check.py --fetch`:
 
-## Why
+- `PROTOCOL.md` v13: sha256 `130557b9…d0899445`, 2,103 lines;
+- `seam-rules.md` v11: `2bda4e67…04fedef`, 451 lines.
 
-`PROTOCOL.md`'s *Declaring N* paragraphs, from v10 to v13, say neither side declares N until both gates implement it, then end *"vN governs from round M"*. `seam-rules.md`'s history copies the round: *"v11 binds from round 46"*. When the protocol steps, a round's first laps cannot follow both. Round 44's laps 1 and 2 followed the round. Round 46's laps 1 and 2 followed *Declaring 13*, and our lap 3 S13 then faulted them by the round (our lap 7 S4 and S5). Both gates now read a lap's versions from the protocol it declares (our lap 5 S5, their lap 6 S5).
+`OWNERSHIP.md` stays v5 and `seam-commands.md` stays at `dc5a8a51…`. Neither tree's copy changes until both sides accept these two by hash, in a lap, as v13 was. When they land, this folder goes and US-78 closes.
 
-## Two ways to write it
+## Where each part comes from
 
-**(A) As our lap 7 S6 proposed: amend each sentence where it stands.** Four sentences in `PROTOCOL.md` and three in `seam-rules.md`'s history change:
+- **US-78's three parts**, agreed: our round 46 lap 7 S6 proposed them, and Platterpus's lap 8 S3 took form (B), one new section and no edit to an earlier one. The other form, amending seven sentences where they stand, is in this file's history at `cyanrip@74559fc9`.
+- **One build in both closing laps**, built on both sides and not yet a shared rule: our round 47 lap 3 S4 and S5, `2977c075`, and Platterpus's `4a2b42cd` (their R422).
 
-| File | Where | Now | Becomes |
-|---|---|---|---|
-| `PROTOCOL.md` | §18, *Declaring 10* | v10 governs from round 42, and `seam-rules.md` v9 and `OWNERSHIP.md` v4 with it. | round 42's laps declare 10 once both gates implement it, and a lap is read under the protocol it declares, with `seam-rules.md` v9 and `OWNERSHIP.md` v4 under 10. |
-| `PROTOCOL.md` | §19, *Declaring 11* | v11 governs from round 44, and `seam-rules.md` v10 with it. | round 44's laps declare 11 once both gates implement it, and a lap is read under the protocol it declares, with `seam-rules.md` v10 under 11. |
-| `PROTOCOL.md` | §20, *Declaring 12* | v12 governs from round 45. | round 45's laps declare 12 once both gates implement it, and a lap is read under the protocol it declares. |
-| `PROTOCOL.md` | §21, *Declaring 13* | v13 governs from round 46. | round 46's laps declare 13 once both gates implement it, and a lap is read under the protocol it declares. |
-| `seam-rules.md` | history, v9 | v9 binds from round 42, as PROTOCOL v10 §18 says. | v9 binds a lap that declares protocol 10, which names it. |
-| `seam-rules.md` | history, v10 | v10 binds from round 44, as PROTOCOL v11 §19 says. | v10 binds a lap that declares protocol 11 or 12, which name it. |
-| `seam-rules.md` | history, v11 | v11 binds from round 46, as PROTOCOL v13 §21 says. | v11 binds a lap that declares protocol 13, which names it. |
+Kinds: **(a)** text already agreed in a lap, in its words; **(b)** mechanical; **(c)** a rule both gates run, written down for the first time; **(d)** drafted here, for Platterpus to accept or amend.
 
-**(B) Recommended: state the rule once, and leave the earlier sections as written.** v13 §21 says it *"edits no file already sent and no word of §10 to §20"*, and every version since v10 has kept that habit. A new `PROTOCOL.md` section says, in v14's own *Changes* section:
+## PROTOCOL.md, v13 to v14
 
-> **A lap is read under the protocol it declares.** Its `SEAM-RULES-VERSION` and `OWNERSHIP-VERSION` are the versions that protocol names, in its *"The versions vN names"* sentence. Each *"vN governs from round M"* in §18 to §21 means that round M's laps declare N once both gates implement it, as that section's *Declaring N* says; until then they declare the protocol before it, with the versions it names. Round 44's laps 1 and 2 declared protocol 10 with `seam-rules.md` v10, which v10 does not name; they stay as filed, records of the round's reading before this rule.
+| # | Where | What | Source | Kind |
+|---|---|---|---|---|
+| P1 | line 1 | `v13` becomes `v14` | | b |
+| P2 | §5, after *"refusing without a reason"* | the paragraph *"Both closing laps name one build (v14)"* | our round 47 lap 3 S5 | c |
+| P3 | §8, after C51 | *Rows added in v14*, C52 and C53 | the same, and what both gates' tests hold | c |
+| P4 | the end | §22, *Changes in v14*: its first bullet on P2 and P3, and its second in our draft (B)'s words | our round 46 lap 7 S6; their lap 8 S3 | a, d |
 
-And `seam-rules.md`'s history gains, under its next version:
+Two of P4's sentences are ours to have checked: *"the only one of the 39 rounds"*, counted by both sides, and v12's sentence that it did not make a gate cross-check one closing file against the other, which is §20's last list.
 
-> **The version a lap binds is the one its declared protocol names** (`PROTOCOL.md` v14). Each *"vK binds from round M"* above means the laps of round M that declare the protocol naming vK.
+## seam-rules.md, v11 to v12
 
-## The third part
-
-`seam-rules.md` §5's example reads `SEAM-RULES-VERSION: 11`, as our round 46 lap 5 S6 agreed and Platterpus's lap 6 S11 read. It is fenced, so no reader takes it as a lap's line meanwhile.
+| # | Where | What | Source | Kind |
+|---|---|---|---|---|
+| R1 | line 21 | version 11 becomes 12 | | b |
+| R2 | §5's example | `SEAM-RULES-VERSION: 10` becomes `12` | our round 46 lap 5 S6 asked for 11, the version then; at v12 the same reason gives 12 | d |
+| R3 | the history's end | v12's paragraph, in (B)'s words | their round 46 lap 8 S3 | a |
 
 ## What it does not do
 
-It changes no check: both gates already run the rule (our `tools/seam-check.py`, their `scripts/handshake.py`). It adds no field and edits no sent lap. In either form `PROTOCOL.md` and `seam-rules.md` each step a version, since the §5 example alone changes `seam-rules.md`; `OWNERSHIP.md` does not change.
+It adds no field, edits no sent lap, and changes no check either gate runs today. Round 47 closes under v13. Round 48's laps declare 14 once both gates implement it.
+
+## Hashes
+
+| File | v14 sha256 | Lines |
+|---|---|---|
+| `PROTOCOL.md` | `3b11ae1de990b072e65ea7064c823519498f474f8a3072b027387ece2474eb37` | 2,160 |
+| `seam-rules.md` | `12c50cf12bb8eb249a1545047b81ad5e479908e9a6a640f6baad2a2252415a0a` | 458 |
