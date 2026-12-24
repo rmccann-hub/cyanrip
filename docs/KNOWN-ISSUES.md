@@ -49,6 +49,12 @@ say "probably" without saying what would settle it.
 
 ### A sub-channel pregap reads differently between rips, and the log states one value
 
+**Where it stands, 2026-12-24.** The reference disc's track 9, which this entry
+opened on, is settled on this drive: `.40` decided it in all 197 logs of its first
+run, at 95 frames (the end of this entry). What stays open is the four-disc set's
+tracks below, whose pregaps read differently between rips and which `.40` has not
+read yet. Round 47's whole Full acceptance run asks for that set.
+
 **Found 2026-10-07, reading the run on `.21`** (`docs/rig-2026-10-07-ca3f3ea/`),
 and as old as the filed record: section P3 ripped track 1 twice, minutes apart,
 and one `Gaps:` list says `94 frame pregap in track 9` and the other `95`.

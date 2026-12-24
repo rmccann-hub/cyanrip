@@ -24,6 +24,9 @@ A pair qualifies only when all of these hold:
 **None qualifies yet.**
 - **`.37` with 0.7.133.** Its `--lock-tray` never held the tray on the owner's drive (HW-26), a defect `.38` fixes.
 - **`.38` with 0.7.135.** Its Full acceptance run of 2026-12-12 ended with 2 `fail` and 335 `blocked` steps on Platterpus's script (`docs/rig-2026-12-12-6366c07/`, point 1).
+- **`.39` with 0.7.138.** Its Full acceptance run of 2026-12-19 ran to its end with 3 `fail`, 1 `error` and 1 `blocked` step, none of them `.39`'s (`docs/rig-2026-12-19-b01dfff/`).
+
+**Next to be asked:** `.40` with 0.7.141, once round 47's whole Full acceptance run is filed. The one-disc run of 2026-12-23 does not count (point 1 above).
 
 ## How one is made
 
