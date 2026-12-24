@@ -13,8 +13,10 @@ also say what became of the parity row, and this fails until it does.
 
 Only the last column is read, since the others may tell a row's history in
 words ("HW-6 ... left OPEN-ITEMS"). An id is the shape OPEN-ITEMS gives its
-rows, letters, a hyphen and a number, taken from that file's own first
-column, never from a list here.
+rows, letters, a hyphen and a number, its letters taken from that file's own
+first column and from its note on ids (*"`US-n` is ours"*), never from a list
+here: with the column alone, closing the last row of a kind would stop the
+check reading that kind, just when a stale citation of it is likeliest.
 
 THE TABLE IS RE-CHECKED FOR EVERY RELEASE: its *Checked for release* line
 must name `meson.build`'s version, so the commit that sets a new version
@@ -33,6 +35,7 @@ import sys
 ROOT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else \
     pathlib.Path(__file__).resolve().parent.parent
 ID = re.compile(r"^\| ([A-Z]{2,3}-\d+) \|")
+KIND = re.compile(r"`([A-Z]{2,3})-n`")
 
 
 def cells(line):
@@ -45,8 +48,8 @@ def cells(line):
 def check(parity_text, items_text):
     """(problems, rows read, ids read)."""
     open_ids = {m.group(1) for m in map(ID.match, items_text.splitlines()) if m}
-    prefixes = {i.split("-")[0] for i in open_ids}
-    if not prefixes:
+    prefixes = {i.split("-")[0] for i in open_ids} | set(KIND.findall(items_text))
+    if not prefixes or not open_ids:
         return ["docs/OPEN-ITEMS.md: no row ids read, so nothing can be checked"], 0, 0
     cited = re.compile(r"\b(" + "|".join(sorted(prefixes)) + r")-\d+\b")
     problems, rows, ids = [], 0, 0
@@ -105,17 +108,21 @@ def main():
     planted = meson.replace(f"'{v[0]}'", f"'{v[0]}9'", 1) if len(v) == 1 else meson
     if not checked_for(parity, planted):
         problems.append("the release check did not fire on a version the line does not name")
-    # The check must be able to fire: the same table against OPEN-ITEMS with
-    # one cited row removed fails on exactly that row.
-    some = re.search(r"\b([A-Z]{2,3}-\d+)\b", "\n".join(
-        (cells(l) or [""])[-1] for l in parity.splitlines() if cells(l)))
-    if not some:
-        problems.append("docs/eac-parity.md: no row cites an open item, so the check never fired")
-    else:
-        drop = "\n".join(l for l in items.splitlines() if not l.startswith(f"| {some.group(1)} |"))
-        planted, _, _ = check(parity, drop)
-        if not any(some.group(1) in p for p in planted):
-            problems.append(f"the check did not fire with {some.group(1)} removed from OPEN-ITEMS")
+    # The check must be able to fire, on each kind of id OPEN-ITEMS names: a
+    # row tracked in one that is not open. Planted, not borrowed from the
+    # table: from 2026-12-24 no row of ours waits on an open item, and a check
+    # needing one to prove itself would have asked for one to be kept.
+    last = max((l for l in parity.splitlines() if l.startswith("| ") and
+                (cells(l) or [""])[-1] not in ("", "Tracked in")), key=len, default="")
+    kinds = sorted(set(KIND.findall(items)))
+    if not last or not kinds:
+        problems.append("nothing to plant: no parity row read, or OPEN-ITEMS "
+                        "no longer says what each kind of id is")
+    for kind in kinds:
+        planted, _, _ = check(parity.replace(
+            last, last.rstrip()[:-1] + f"; {kind}-9999 |", 1), items)
+        if not any(f"{kind}-9999" in p for p in planted):
+            problems.append(f"the check did not fire on a row tracked in {kind}-9999")
     if rows < 5:
         problems.append(f"docs/eac-parity.md: {rows} row(s) read; the table has more")
     for p in problems:
@@ -123,6 +130,7 @@ def main():
     if problems:
         return 1
     print(f"parity rows: {rows} row(s) read, {ids} open item(s) cited, each a row of OPEN-ITEMS; "
+          f"fires on a closed item of each kind ({', '.join(kinds)}); "
           f"checked for release {CHECKED.findall(parity)[0]}, meson.build's version")
     return 0
 

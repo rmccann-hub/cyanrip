@@ -53,7 +53,7 @@
      | 2026-12-12 | 14x | 10 of 19 | 0 of 12 |
 
    - **The A/B, at 40x.** `compare-accuracy` (L2049) reads track 3 right in 0 of 4 under `.37` and 0 of 4 under `.38`; on 2026-12-12, at 14x, it was 4 of 4 each.
-   - **The first `C96464AB` on file.** Across all bundled logs, track 5 read it 13 times in 25, the first time on file. Track 3 read `59D352DD` 4 times in 42.
+   - **`C96464AB` in 13 of track 5's 25 reads,** across all bundled logs. **Corrected 2026-12-24:** this point called it the first on file, and it is not: the runs of 2026-11-24, 11-25 and 11-26 read it too (`docs/rig-2026-11-25-1280aa4/`). Track 3 read `59D352DD` 4 times in 42.
    - **So the two tracks swap with the drive's state.** That the state causes it, rather than something that moves with it, is still not established.
 7. **Track 9's pregap is decided at 40x and not at 14x (HW-31).**
    - **The counts.** Of the reference disc's logs, those at 40x give `95 frame pregap in track 9` in 31 and leave it undecided in 2; those at 14x leave it undecided in all 4.

@@ -646,6 +646,10 @@ test('CLAUDE.md within its cap', python,
 ## ledger, the evidence manifest and the round table (the owner, 2026-12-12).
 test('Checkpoint record', python,
      args: [ files('checkpoints.py') ])
+## Living documents that quote a release, a run or a schema, held to the file
+## that decides it (the owner, 2026-12-23).
+test('Living documents are current', python,
+     args: [ files('living_docs.py') ])
 ## A burn writes a disc (the owner, 2026-11-11, in Platterpus's round 39 lap 4
 ## S10): no living text of ours calls a read one; the records keep their words.
 test('Burn means writing a disc', python,
@@ -868,8 +872,9 @@ test('Settled facts', python, args: [ files('../tools/check-settled.py') ],
 ## docs/upstream/issues-to-file.md names the upstream commit its links were
 ## resolved against, and --check renders against that commit, so a clone
 ## whose `master` is stale gives CI's answer; on 2026-11-02 it did not, twice.
-## Run on a view of this repository with refs of its own. 10 s alone, so not
-## meson's 30 s default in a parallel run.
+## Run on a view of this repository with refs of its own. The comments the
+## unfiled reports go in are held to GitHub's limit and to one each. 23 s alone,
+## so not meson's 30 s default in a parallel run.
 test('Upstream issues file is pinned to its master', python,
      args: [ files('upstream_issues.py') ],
      timeout: 120)

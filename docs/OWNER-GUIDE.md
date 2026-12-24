@@ -27,12 +27,17 @@ The script only copies. It never moves or deletes the app's log or its
 drive-speed history, so the history keeps building from test to test, which is
 how Platterpus compares one test's read-speed cap with the last.
 
-## Before a test: check the builds
+## Before a test: get the right pair
 
-1. In a terminal, run `~/.local/bin/cyanrip --version`.
-2. It prints a `cyanrip` version with `+platterpus.` in it. Give it to the
-   session if the session asked for a particular build; a test on the wrong
-   build is a test of the wrong thing.
+1. In Platterpus, open **Help → Check for updates…** and install what it offers.
+   Do it on the day: a Full acceptance run stops in its first seconds when a
+   newer release of either program is out.
+2. Open **Settings → Change cyanrip build…**. The build the test needs is already
+   selected. Click **Install**. While a round is open it is marked as a build
+   under test, which is what the run is for.
+3. Check it with **Help → About Platterpus…**: its *Installed* line and its
+   *Build under test* line show the same commit. If a session asks for the
+   version, `~/.local/bin/cyanrip --version` in a terminal prints it.
 
 ## Each test
 
@@ -71,10 +76,16 @@ writes nothing.
 
 ## The Full acceptance run
 
-Platterpus's whole **Full acceptance** test is the run a round closes on. Round
-46's was the run of 2026-12-19, which took 14 h 34 min on Platterpus 0.7.138
+Platterpus's whole **Full acceptance** test is the run a round closes on.
+
+**Choose *Full acceptance*, not *Full acceptance, one disc*.** The second is the
+part on the disc you start with, about 12 hours, and its report says it is not
+evidence, so no round closes on it. It is still filed and read, as the runs of
+2026-12-10, 12-18, 12-22 and 12-23 were. Run it only when a session asks for it.
+
+Round 46's was the run of 2026-12-19, which took 14 h 34 min on Platterpus 0.7.138
 (`docs/rig-2026-12-19-b01dfff/`). The next is round 47's, and it is longer:
-0.7.139's in-app help puts it at about **18 to 28 hours** at this rig's recorded
+0.7.141's in-app help puts it at about **18 to 28 hours** at this rig's recorded
 speed with every kind of disc, about an hour more while a newer cyanrip build is
 being tested, plus the time you take to change discs and the damaged disc's
 reads. Start it first thing in the day, after the drive has sat idle overnight.
@@ -94,8 +105,9 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
 5. Put the reference disc back when the run asks for it. That is your last disc
    change.
 6. A few minutes later it may ask you to press the drive's eject button once.
-   Press it, then click **I pressed the eject button**. Nothing is lost if
-   nobody does.
+   Press it, then click **I pressed the eject button**. Nothing in the run is
+   lost if nobody does, but what the drive's lock says after a press is still
+   to be seen (`OPEN-ITEMS.md` HW-32 and PP-21).
 
 Then leave it. It ends by itself, and leaves one bundle.
 
@@ -104,8 +116,8 @@ same list, with the reference disc in: when it asks, close the script console
 with its own close button (the X), not Esc. Round 46 needed it, and it ran on
 2026-12-22 (`docs/rig-2026-12-22b-console/`). *Full acceptance, one disc* ends
 with the same step, some 12 hours in, and with nobody there it finishes the rip
-and logs `PP-13 NOT RUN`, as it did on 2026-12-18 and 2026-12-22. When a session
-asks for this step, run the two-minute test.
+and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22 and 12-23. Round 47
+does not need it. When a session asks for this step, run the two-minute test.
 
 ## When something goes wrong
 
@@ -119,19 +131,22 @@ asks for this step, run the two-minute test.
 
 ## Sources
 
-What this guide says about Platterpus is read from their release 0.7.139,
-`platterpus@362d392db79bc045cf9557d293b2aeb03cf2a7b5`:
+What this guide says about Platterpus is read from their release 0.7.141,
+`platterpus@12fe1075f8b69775622c51635d07e8f135942fb6`:
+- **Getting the right pair:** `src/platterpus/rig_scripts/fullacceptance.txt:101`
+  to `:112`, and the stop on an older pair, `:404` to `:421`.
 - **Tools → Run tests…, the session folder under `~/platterpus-rig/`, the
   sleep hold, and the one bundle in `~/platterpus-rig/bundles/`:** their
-  in-app help, `src/platterpus/help_content.py:792` to `:803`, and the folders'
+  in-app help, `src/platterpus/help_content.py:792` to `:804`, and the folders'
   names, `src/platterpus/paths.py:128` and `:129`.
 - **Help → Report a problem → Open the folder of files to send, and each bundle
   carrying the app log:** `src/platterpus/help_content.py:755` to `:760`.
 - **The Full acceptance run's length, its disc needs and the order of your
-  turns:** `src/platterpus/help_content.py:814` to `:846`.
+  turns, and what the one-disc run is:** `src/platterpus/help_content.py:814` to
+  `:846`.
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
 - **The eject-button step and its *I pressed the eject button*:**
-  `src/platterpus/uiscript/locked_eject.py:95` to `:100`.
+  `src/platterpus/uiscript/locked_eject.py:109` to `:115`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.

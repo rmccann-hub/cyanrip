@@ -1,10 +1,10 @@
 # 40 upstream issues for cyanreg/cyanrip, ready to paste
 
-**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `d0e7e894cbaa5d8e`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
+**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `10195009ce126445`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
 
 **Links were resolved against upstream's `master` at `648b1dd`**, our mirror's tip when this was rendered: a commit it reaches links to upstream, and any other commit our history reaches links to the fork. `--check` renders against that commit, not against what a clone's `master` holds, so every clone holding it gives the same answer; `git fetch origin master` brings it.
 
-**Items 1 to 23 were filed on 2026-10-16**, by the operator, as one issue combining them in the order of importance below: <https://github.com/cyanreg/cyanrip/issues/167>. That link is the operator's word; this file's generator does not read upstream's tracker. An item asked for as an issue of its own is pasted from here. **Items 24 to 40 are not filed yet**: they go to the same issue as a comment, or each as an issue of its own, as the operator decides.
+**Items 1 to 23 were filed on 2026-10-16**, by the operator, as one issue combining them in the order of importance below: <https://github.com/cyanreg/cyanrip/issues/167>. That link is the operator's word; this file's generator does not read upstream's tracker. An item asked for as an issue of its own is pasted from here. **Items 24 to 40 are not filed yet**: they go to the same issue as 2 comments, each a file here whose whole text is pasted: `comment-items-24-to-32.md`, `comment-items-33-to-40.md`. One comment cannot hold them all: GitHub takes 65,536 characters.
 
 **How to file.** For each item: open <https://github.com/cyanreg/cyanrip/issues/new>, paste the **Title** line into the title box and everything between the two `BODY` markers into the body. File them in order: item 5 refers to item 4, so once item 4 is filed you can replace *"item 4 of this set"* in item 5 with its issue link. Before filing, a quick search of upstream's open issues for each title's key words avoids a duplicate; this list was not checked against their tracker.
 
@@ -1797,8 +1797,7 @@ and the log file says `AccurateRip:    error`. The second path prints the
 same, with `An unknown option was passed in to libcurl`, and its log file says
 `AccurateRip:    disabled`. Both rip the two tracks and exit 0.
 
-**What the fork did:** its `.36`, agreed with its consumer, Platterpus, in
-the fork's round 43 (lap 1 S26 and S27), changes both paths.
+**What the fork did:** its `.36` changes both paths.
 [`55bd3235`](https://github.com/rmccann-hub/cyanrip/commit/55bd3235) ("Print a failed AccurateRip lookup on one line, with no lone !")
 prints the message on one line, and [`7a318ecb`](https://github.com/rmccann-hub/cyanrip/commit/7a318ecb) ("Log AccurateRip as error when
 its Content-Type cannot be read") sets the status on the second path. Run the

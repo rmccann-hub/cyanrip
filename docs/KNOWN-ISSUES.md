@@ -49,6 +49,12 @@ say "probably" without saying what would settle it.
 
 ### A sub-channel pregap reads differently between rips, and the log states one value
 
+**Where it stands, 2026-12-24.** The reference disc's track 9, which this entry
+opened on, is settled on this drive: `.40` decided it in all 197 logs of its first
+run, at 95 frames (the end of this entry). What stays open is the four-disc set's
+tracks below, whose pregaps read differently between rips and which `.40` has not
+read yet. Round 47's whole Full acceptance run asks for that set.
+
 **Found 2026-10-07, reading the run on `.21`** (`docs/rig-2026-10-07-ca3f3ea/`),
 and as old as the filed record: section P3 ripped track 1 twice, minutes apart,
 and one `Gaps:` list says `94 frame pregap in track 9` and the other `95`.
@@ -840,6 +846,69 @@ restored (it needs `cdio_get_device_fd()`, which is not in libcdio 2.1.0 —
 verified against the installed headers *and* the `.so` export table).
 
 ---
+
+## What this rig's drive does, measured, and no code here changes
+
+Each was a row of `docs/OPEN-ITEMS.md`, *Needs a drive*, and closed as measured,
+with what is still not known said here. The row's whole text, run by run, is at the
+commit each entry names.
+
+### The SATA link resets on some C2 reads, and is not why reads differ (HW-24, closed 2026-12-24)
+
+**Thirteen link resets are on file**, 2026-12-05 to 2026-12-22, and all thirteen are one
+thing: a READ CD asking for C2 pointers (`--read-c2`), in the reference disc's track 3,
+LBA 31171 to 49148. Each of the ten from 2026-12-12 on falls on the sector our record
+says the drive refused, within 1.5 s. No reading on file shows the link slowed after.
+
+**They do not explain a read that differs.** In the one-disc runs of 2026-12-10 and
+2026-12-23 there was no reset and no refused C2 read, and in the second track 3 still
+read 28 different ways in 89 reads (`docs/rig-2026-12-23-9559c6f/`, points 6 and 8).
+That was the row's question: rule the link out before putting a difference down to
+the disc.
+
+**What is not known** is why a C2 read there makes the link reset. Reseating the drive's end
+of both cables on 2026-12-09 did not stop it; whether the motherboard's end was
+reseated is not recorded. It bears on `--read-c2` alone. The hourly drops off the link
+relayed on 2026-12-01, from a capture of 2026-11-20 to 21, have not been seen in any
+filed run.
+
+**Still watched, with nobody asked to:** `tools/read-run.py`'s `KERNEL` section lays each reset
+in a run's kernel log against the read our record refused. The row, at
+`1a79d0c3:docs/OPEN-ITEMS.md`.
+
+### Tracks 3 and 5 of the reference disc read differently with the drive's read-speed cap (HW-25, closed 2026-12-24)
+
+**The drive declares a cap of 14x at some times and 40x at others, and the two tracks swap with it.**
+AccurateRip matches track 3 as `59D352DD` and track 5 as `C96464AB`. How often each was
+read right, as each run's README counts it (some count a chase's reads and some only a
+rip's, so compare within a row and not the rows' sizes; *alone* is single-track rips):
+
+| Run | Cap | Track 3 right | Track 5 right |
+|---|---|---|---|
+| 2026-11-10 to 11-24, and 12-01 | 14x | 28% to 53% of a run's reads | 0% to 2% |
+| 2026-11-25 and 11-26 | 40x | 3 of 126, 0 of 158 | 10 of 50, 16 of 39 |
+| 2026-12-04 | 14x | 15 of 56 | 0 of 136 |
+| 2026-12-08 | 14x | 18 of 34 | 0 of 135 |
+| 2026-12-12, bundled reads | 14x | 11 of 40 | 0 of 23 |
+| 2026-12-13, alone | 40x | 0 of 16 | 6 of 11 |
+| 2026-12-13, alone | 14x | 2 of 3 | none read |
+| 2026-12-14, alone | 14x | 9 of 25 | 0 of 17 |
+| 2026-12-18, alone | 14x | 11 of 21 | 0 of 16 |
+| 2026-12-19 | 14x | 18 of 40 | 1 of 136 |
+| 2026-12-22 | 14x | 39 of 83 | 1 of 187 |
+| 2026-12-23 | 14x | 32 of 89 | 0 of 164 |
+
+**Not established: that the cap causes it,** rather than something that moves with it, and
+what sets the cap. No command of ours or Platterpus's is known to: a suspend, a reboot
+and a power-off left it at 14x (`docs/rig-2026-12-05b-census-restarts/`), and it has
+moved on its own inside one 20 s run. So nobody can ask for a run at 40x, which is
+what the row waited on, though the runs of 2026-11-25, 11-26 and 2026-12-13 are three.
+
+**What a rip says of it is right in either state:** a track whose reads disagree is
+logged as such, and no read is called correct without a match. **Still watched:**
+`tools/read-run.py`'s `SPEED CAP` section gives each record's cap at both its ends and
+`tools/cross-rip.py` counts the reads, for every run filed; Platterpus's R255 keeps
+looking for what moves it. The row, run by run, at `1a79d0c3:docs/OPEN-ITEMS.md`.
 
 ## Open, joint — belongs to the seam, not to one side
 

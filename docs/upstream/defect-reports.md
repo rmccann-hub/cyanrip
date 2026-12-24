@@ -1478,8 +1478,7 @@ and the log file says `AccurateRip:    error`. The second path prints the
 same, with `An unknown option was passed in to libcurl`, and its log file says
 `AccurateRip:    disabled`. Both rip the two tracks and exit 0.
 
-**What the fork did:** its `.36`, agreed with its consumer, Platterpus, in
-the fork's round 43 (lap 1 S26 and S27), changes both paths.
+**What the fork did:** its `.36` changes both paths.
 `55bd3235` ("Print a failed AccurateRip lookup on one line, with no lone !")
 prints the message on one line, and `7a318ecb` ("Log AccurateRip as error when
 its Content-Type cannot be read") sets the status on the second path. Run the
