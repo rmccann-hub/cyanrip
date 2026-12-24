@@ -36,6 +36,12 @@ so the real refs are never touched:
     committed file;
   * a file naming a commit the clone lacks fails `--check` with how to get it,
     and a file naming none fails it as stale.
+
+The reports not yet filed go to the filed issue as comments, one file each
+(`--comments`), and on 2026-12-24 one comment of all of them was 86,000
+characters where GitHub takes 65,536. So each comment file is held to that
+limit, the files together hold each unfiled report once, a missing or edited
+one fails `--check`, and a comment that would be over the limit is not written.
 """
 
 import os
@@ -175,6 +181,60 @@ elif not seen:
 else:
     print(f"ok   every commit ID longer than seven characters is linked "
           f"({seen} distinct)")
+
+# The comments: GitHub's limit is 65,536 characters, written here and not
+# read from the generator, so that raising its constant cannot pass.
+comments = sorted(FILE.parent.glob("comment-items-*.md"))
+held = []
+for p in comments:
+    text = p.read_text(encoding="utf-8")
+    held += [int(n) for n in re.findall(r"(?m)^## (\d+)\. ", text)]
+    if len(text) > 65536:
+        fail(f"{p.name} is {len(text)} characters; GitHub takes 65,536")
+    if re.search(r"\breport \d", text):
+        fail(f"{p.name} calls an item a report, a number upstream never saw")
+unfiled = re.search(r"\*\*Items (\d+) to (\d+) are not filed yet\*\*", have)
+want = list(range(int(unfiled.group(1)), int(unfiled.group(2)) + 1)) \
+    if unfiled else None
+if not want or sorted(held) != want:
+    fail(f"the comments hold items {held}, and the file says {want} are "
+         "not filed")
+else:
+    print(f"ok   {len(comments)} comments, each under 65,536 characters, hold "
+          f"items {want[0]} to {want[-1]} once each")
+with tempfile.TemporaryDirectory(prefix="upstream-comments-") as tmp:
+    tmp = pathlib.Path(tmp)
+    for p in [FILE, *comments]:
+        (tmp / p.name).write_bytes(p.read_bytes())
+    good = gen("--check", str(tmp / FILE.name)).returncode
+    first = tmp / comments[0].name
+    first.write_text(first.read_text(encoding="utf-8") + "x", encoding="utf-8")
+    edited = gen("--check", str(tmp / FILE.name))
+    first.unlink()
+    missing = gen("--check", str(tmp / FILE.name))
+    if good != 0 or any(r.returncode != 1 or first.name not in r.stderr
+                        for r in (edited, missing)):
+        fail(f"--check on a copy exits {good}, on one with an edited comment "
+             f"{edited.returncode}, on one missing it {missing.returncode}; "
+             "want 0, 1, 1, the last two naming the file")
+    else:
+        print("ok   an edited comment and a missing one each fail --check")
+    small = tmp / "small.py"
+    src, n = re.subn(r"(?m)^COMMENT_LIMIT = 65536$", "COMMENT_LIMIT = 40000",
+                     TOOL.read_text(encoding="utf-8"))
+    src = src.replace("pathlib.Path(__file__).resolve().parent.parent",
+                      f"pathlib.Path({str(ROOT)!r})")
+    small.write_text(src, encoding="utf-8")
+    out = tmp / "out"
+    out.mkdir()
+    r = subprocess.run([sys.executable, str(small), "--comments", str(out)],
+                       capture_output=True, text=True, encoding="utf-8")
+    if n != 1 or r.returncode == 0 or "split it in COMMENTS" not in r.stderr \
+            or list(out.iterdir()):
+        fail(f"a comment over the limit was not refused: exit {r.returncode}, "
+             f"{sorted(x.name for x in out.iterdir())}\n{r.stderr}")
+    else:
+        print("ok   a comment over the limit is refused, and none is written")
 
 if failures:
     print(f"{failures} failure(s)")
