@@ -876,6 +876,40 @@ filed run.
 in a run's kernel log against the read our record refused. The row, at
 `1a79d0c3:docs/OPEN-ITEMS.md`.
 
+### Tracks 3 and 5 of the reference disc read differently with the drive's read-speed cap (HW-25, closed 2026-12-24)
+
+**The drive declares a cap of 14x at some times and 40x at others, and the two tracks swap with it.**
+AccurateRip matches track 3 as `59D352DD` and track 5 as `C96464AB`. How often each was
+read right, as each run's README counts it (some count a chase's reads and some only a
+rip's, so compare within a row and not the rows' sizes; *alone* is single-track rips):
+
+| Run | Cap | Track 3 right | Track 5 right |
+|---|---|---|---|
+| 2026-11-10 to 11-24, and 12-01 | 14x | 28% to 53% of a run's reads | 0% to 2% |
+| 2026-11-25 and 11-26 | 40x | 3 of 126, 0 of 158 | 10 of 50, 16 of 39 |
+| 2026-12-04 | 14x | 15 of 56 | 0 of 136 |
+| 2026-12-08 | 14x | 18 of 34 | 0 of 135 |
+| 2026-12-12, bundled reads | 14x | 11 of 40 | 0 of 23 |
+| 2026-12-13, alone | 40x | 0 of 16 | 6 of 11 |
+| 2026-12-13, alone | 14x | 2 of 3 | none read |
+| 2026-12-14, alone | 14x | 9 of 25 | 0 of 17 |
+| 2026-12-18, alone | 14x | 11 of 21 | 0 of 16 |
+| 2026-12-19 | 14x | 18 of 40 | 1 of 136 |
+| 2026-12-22 | 14x | 39 of 83 | 1 of 187 |
+| 2026-12-23 | 14x | 32 of 89 | 0 of 164 |
+
+**Not established: that the cap causes it,** rather than something that moves with it, and
+what sets the cap. No command of ours or Platterpus's is known to: a suspend, a reboot
+and a power-off left it at 14x (`docs/rig-2026-12-05b-census-restarts/`), and it has
+moved on its own inside one 20 s run. So nobody can ask for a run at 40x, which is
+what the row waited on, though the runs of 2026-11-25, 11-26 and 2026-12-13 are three.
+
+**What a rip says of it is right in either state:** a track whose reads disagree is
+logged as such, and no read is called correct without a match. **Still watched:**
+`tools/read-run.py`'s `SPEED CAP` section gives each record's cap at both its ends and
+`tools/cross-rip.py` counts the reads, for every run filed; Platterpus's R255 keeps
+looking for what moves it. The row, run by run, at `1a79d0c3:docs/OPEN-ITEMS.md`.
+
 ## Open, joint — belongs to the seam, not to one side
 
 *The four shared documents: three known gaps* and *A superseded track's read time*, both closed, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
