@@ -112,8 +112,8 @@ that is relayed, not read. Reports 1 to 28 had a check row in
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs
 the same day, each run against upstream's tree and ours, 32 its own
 the same day, 33 its own on 2026-11-17, and 34 and 35 theirs on 2026-11-26;
-36 to 38, drafted on 2026-12-02, and 39, drafted on 2026-12-09, have none
-yet.
+36 to 39 theirs on 2026-12-24, the day they were filed, each run on a build of
+`648b1dd` when it was drafted; and 40 its own on 2026-12-19.
 
 **Retire when** a report's check fails against a synced `origin/master`: upstream
 has changed that code. At that sync, read upstream's fix, keep one, and delete
