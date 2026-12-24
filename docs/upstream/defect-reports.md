@@ -6,7 +6,8 @@ That is the operator's word: this file's author could not open it, since this se
 an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
-from 2026-10-19 to 2026-12-19, are not filed yet.** All forty are
+from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
+the operator's word again. All forty are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this

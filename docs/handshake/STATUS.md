@@ -4,12 +4,12 @@ STATUS-NEWEST-LAP: round-47-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 47, OPEN, on our lap 3, sent under our owner's standing word of 2026-11-03; it reviews +platterpus.40, built at 9559c6f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.40 with your 0.7.141, or a release of yours after it where a defect found before the run needs one (lap 1 S23, as your lap 2 S16 amends it); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declare protocol 13
-STATUS-LAPS: newest sent round-47-lap-03.md (ours), round-47-lap-02.md (theirs); next 4 (theirs) carrying your answer to the shared texts v14 drafted whole in docs/handshake/draft-shared-v14/, by hash, and to our lap 3's S5, which we ask for before our owner's Full acceptance run and not after it, your reading of the run following once it is filed; held none
+STATUS-LAPS: newest sent round-47-lap-03.md (ours), round-47-lap-02.md (theirs); next 4 (theirs) carrying your reading of our owner's Full acceptance run once it is filed, your answer to our lap 3's S5, and your acceptance of the shared texts v14, protocol v14 at 3b11ae1d and seam-rules v12 at 12c50cf1 in docs/handshake/draft-shared-v14/, as your standing status says; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
 STATUS-RELEASE-NEXT: +platterpus.41, not built: what round 48 agrees, or what round 47's run finds; +platterpus.40 is on the beta channel from 2026-12-23, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, GitHub having given that job no runner on its sources in two tries (push run 51254349173), for round 47 to close on; +platterpus.39, the pin round 46 approved, is on stable from 2026-12-23; pins b01dfff, reviews +platterpus.40
 STATUS-RUN-NEXT: +platterpus.40 with 0.7.141; waiting on our owner's Full acceptance run of that released pair, +platterpus.40 on beta from 2026-12-23 and your 0.7.141 at 12fe1075, which takes about 18 to 28 hours by your 0.7.141's help; our owner's one-disc run of that pair of 2026-12-23 (docs/rig-2026-12-23-9559c6f/) is filed and is not evidence toward a close, no step failed in it, and it shows track 9's pregap decided in every +platterpus.40 log and Lock at exit: printed as held and not read, NOT held waiting on a press of the drive's button; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a disc or a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-24 holds one row, HW-32, Lock at exit: after the tray opens under the lock, the rest of what +platterpus.40 adds having run on 2026-12-23; the rest of HW-1 to HW-31 are closed, each by a run, by your census of our owner's discs, or as not reachable on this rig (round 44 lap 1 S33), HW-24, the drive's SATA link, on 2026-12-24 by the runs with no reset in them, and HW-25, tracks 3 and 5 against the drive's read-speed cap, the same day as measured, since nothing known sets the cap (both in docs/KNOWN-ISSUES.md)
-STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: our operator filed reports 1 to 23 on 2026-10-16 as upstream issue 167, in the order of importance docs/upstream/issues-to-file.md suggests, and reports 24 to 40, drafted from 2026-10-19 to 2026-12-19, go to that issue as two comments of our operator's, docs/upstream/comment-items-24-to-32.md and comment-items-33-to-40.md, since one would pass GitHub's limit; three more defects found here and in upstream's code are drafted in round 44 as items 36 to 38 (round 44 lap 1 S28); a reply asking for a pull request or an issue of its own goes to our operator, who files it (docs/OPEN-ITEMS.md OW-8, which UP-5 to UP-7 joined as items 36 to 38 on 2026-12-02, item 39 on 2026-12-09 and item 40 on 2026-12-19); our operator held them until +platterpus.37 shipped, which it did on 2026-12-03
+STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: all forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; a reply asking for a pull request or an issue of its own goes to our operator, who files it
 
 **The block above is the proposal's D6, and it is checked, not trusted**
 (`sc_status_block_is_current()`): the round and its state against the release
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-24: round 47 open on our lap 3, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; it closes on our owner's Full acceptance run of that pair; round 46 closed `GO`/`GO` the same day, approving `.39` at `b01dfff`, on stable; your lap 4 is next, and need not wait for the run
+## Now — rewritten 2026-12-24: round 47 open on our lap 3, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; it closes on our owner's Full acceptance run of that pair; round 46 closed `GO`/`GO` the same day, approving `.39` at `b01dfff`, on stable; your lap 4 is next, with your reading of the run
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -535,13 +535,11 @@ Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
 commit on 2026-12-23, and `tools/upstream-delta.py` is how to check again.
-**Forty defects this fork found in upstream's code are drafted; the
-first twenty-three are filed there, as upstream issue 167**, by our operator
-on 2026-10-16, and 24 to 40 wait for our operator to add them as two comments
-(`docs/OPEN-ITEMS.md` OW-8). The fork had report 33's defect too, and part
+**All forty defects this fork found in upstream's code are filed there, on
+upstream issue 167**, by our operator: 1 to 23 on 2026-10-16, and 24 to 40 on
+2026-12-24 as two comments. The fork had report 33's defect too, and part
 of report 34's; `.36` fixes both, as each report now says.
-The issue's existence is our operator's word: this session cannot open
-upstream's tracker.
+Both are our operator's word: this session cannot open upstream's tracker.
 
 ## Earlier states of this file are in git history, not here
 
