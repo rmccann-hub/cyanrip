@@ -646,6 +646,10 @@ test('CLAUDE.md within its cap', python,
 ## ledger, the evidence manifest and the round table (the owner, 2026-12-12).
 test('Checkpoint record', python,
      args: [ files('checkpoints.py') ])
+## Living documents that quote a release, a run or a schema, held to the file
+## that decides it (the owner, 2026-12-23).
+test('Living documents are current', python,
+     args: [ files('living_docs.py') ])
 ## A burn writes a disc (the owner, 2026-11-11, in Platterpus's round 39 lap 4
 ## S10): no living text of ours calls a read one; the records keep their words.
 test('Burn means writing a disc', python,

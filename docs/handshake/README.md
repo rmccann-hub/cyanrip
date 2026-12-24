@@ -609,6 +609,21 @@ It takes seconds; the full suite takes far longer. The block's shapes are
 build>; waiting on …|ready`, and a consumer build not yet released is named
 from the consumer's own status.
 
+### Keeping the living documents current
+
+A living document goes stale at an event, not on a date, so read these again in
+the pull request that carries the event. Where a row has a dagger (†),
+`tests/living_docs.py` compares the release, row or number it names and fails until
+it is changed; whether the rest was read again, no check can tell.
+
+| When | Read again |
+|---|---|
+| A release of ours is published | `README.md`'s *Reporting additions* and options; `docs/KNOWN-ISSUES.md`, for a defect it fixes; `docs/SETTLED.md`'s current schema † |
+| A release of ours moves to stable | `docs/CHECKPOINTS.md`: a row, or why it does not qualify † |
+| Platterpus publishes a release the owner will run | `docs/OWNER-GUIDE.md`: every file it cites, read at that release's tag, and the Full acceptance run's length † |
+| A run is filed | `docs/OPEN-ITEMS.md`'s *Needs a drive* rows, `docs/KNOWN-ISSUES.md`'s entries the run bears on, and the owner guide where it names the last run |
+| A shared text changes version | every living sentence that gives the old version: `git grep -n 'PROTOCOL.md. v13'`, with the old number |
+
 ### Regenerating the golden reference and the interrupted sample
 
 After any lap file changes, since the `Handshake:` line moves with it, or any
