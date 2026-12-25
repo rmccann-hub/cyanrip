@@ -44,25 +44,29 @@ how Platterpus compares one test's read-speed cap with the last.
 1. Put in the disc the test names. Most tests use the **reference disc**, The
    Police, *Every Breath You Take: The Classics*. The damaged disc is the
    18-track one.
-2. In Platterpus, open **Tools → Run tests…**, choose the test, and click
-   **Run**.
-3. Leave the disc alone unless the console asks you to change it, and leave the
+2. Open Platterpus and **wait until it knows the disc**. If *Pick a MusicBrainz
+   release* opens, choose the album and click **Pick this release**; any row
+   will do, since the test picks again for itself. Go on once the track titles
+   are listed. A test started before that can lose the disc and stop: the run
+   of 2026-12-25 did, 11 minutes in (`docs/rig-2026-12-25-9559c6f/`).
+3. Open **Tools → Run tests…**, choose the test, and click **Run**.
+4. Leave the disc alone unless the console asks you to change it, and leave the
    PC awake. The app holds off sleep and the screen lock while a test runs.
-4. Follow any line in the console that starts with `>>>`: it is the test
+5. Follow any line in the console that starts with `>>>`: it is the test
    asking you to do something by hand. When it asks you to press the eject
    button on the front of the drive, press it once, then click **I pressed the
    eject button** in the console, which may sit behind other windows. Say in
-   step 8 whether the tray opened.
-5. Wait for **DONE**, or for the window saying the run stopped early.
-6. Open the test's bundle folder: in Platterpus, **Help → Report a problem →
+   step 9 whether the tray opened.
+6. Wait for **DONE**, or for the window saying the run stopped early.
+7. Open the test's bundle folder: in Platterpus, **Help → Report a problem →
    Open the folder of files to send** opens `~/platterpus-rig/bundles/`. The
    newest file there, named for the test and the time it started (for example
    `platterpusFull20261219t130318z.tar.gz`), is this test's bundle.
-7. Upload that one file to the cyanrip session and to the Platterpus session.
+8. Upload that one file to the cyanrip session and to the Platterpus session.
    If the test left no bundle, run `~/platterpus-gather.sh` instead: it prints
    `UPLOAD THIS ONE FILE:` and a path under `~/platterpus-send/`, and opens that
    folder; upload that file.
-8. Beside the upload, write a line or two: which discs went in, anything you
+9. Beside the upload, write a line or two: which discs went in, anything you
    did by hand, and anything odd you saw or heard. A session cannot know what
    happened at the PC unless you say.
 
@@ -92,7 +96,8 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
 
 **Your turns come first.** Stay for its first hour or two:
 
-1. Put in the reference disc, and start **Full acceptance** as in *Each test*.
+1. Put in the reference disc, open Platterpus, answer the album window and wait
+   for the track titles. Only then start **Full acceptance**, as in *Each test*.
 2. About two minutes in, the tray opens and the test window says what the run
    still wants: a disc MusicBrainz does not know, a CD-R you burned, a scratched
    or damaged disc, and two discs from the same set. Put in any disc you have,
@@ -122,7 +127,7 @@ does not need it. When a session asks for this step, run the two-minute test.
 
 ## When something goes wrong
 
-- **The test stopped early, or the window was closed by mistake:** run step 6
+- **The test stopped early, or the window was closed by mistake:** run step 7
   anyway and say what happened when you upload. A stopped test still teaches
   something.
 - **The gather script says 0 test sessions:** it packs only sessions started
@@ -147,6 +152,10 @@ What this guide says about Platterpus is read from their release 0.7.141,
   `:846`.
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
+- **The album window, *Pick a MusicBrainz release*:** its title,
+  `src/platterpus/ui/release_picker.py:95`, and *Pick this release*, from a
+  picture of it in the bundle of 2026-12-25. That a test closes it by mistake:
+  `src/platterpus/uiscript/runner.py:1775`.
 - **The eject-button step and its *I pressed the eject button*:**
   `src/platterpus/uiscript/locked_eject.py:109` to `:115`, and a tray that opened
   being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:985`
