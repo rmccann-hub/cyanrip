@@ -1,0 +1,51 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+2f83bef583bf6134404adf2bc7159bb2d217e06327f870b698b11965542ad94f  DIAGNOSTICS.txt
+cfbe4dfdb66de6f83f305531aa1455f936733f7bfac1242f0712ea37459bb0dd  MANIFEST.txt
+3d356a0cda3798dff5777ed44dafdbd68ab3156ec97c06bf7fbd3b20d30a240a  RIPLOGS.txt
+f497330974c1703b020df5d73b2a6943a453d397794963c6b00bb57c51a924bf  SOURCES.txt
+f0f101f96132bb3318ff7eb66521d1fda0da0bce0f43a5eacf1bbc9a6ea4c5ab  UNGRADED.txt
+0353f035f2fc52bf9587ded233188587ebb0ee151a1acc85cf8bb3e3a118bfcc  WINDOWS-TO-FRONT.txt
+9a32879e964aa4cad7fbf0bf671e97e3f0ec9b7153d0b6de26402691e9e7f8e6  drive-report.txt
+e8187124d79a31a177f746e7b86086d24b99140a1729bed334a0f46466569297  session/artifacts/02platterpus/log.txt
+5dc32c77e7a61bd3e47f7826a7fb33423995f222b211af695af0e05869b56242  session/artifacts/03platterpus/drive-speed-history.jsonl
+b14616bbaa7c737ebb4a0e52ed12f6d87d2a948a698441845d04d691b66e0447  session/artifacts/04platterpus/run-section-times.jsonl
+6e9cbf6fba8df79b343b6efa65af67c0e07b2409f154a73115ae6603d8887568  session/artifacts/05platterpus/drivesetuppioneerbdrwbdr209d20261224t020249z.json
+5ddfa314e8661928252d2a3031f4d926fc43b46482099613db955770cfa70be0  session/run/report.json
+d240b16541c471f78ae43ce38ea19959875ad81fac3e76c88452ecc0dfb5a839  session/run/transcript.txt
+d240b16541c471f78ae43ce38ea19959875ad81fac3e76c88452ecc0dfb5a839  session/transcript.txt
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+743ed895cb06146fd2c57e573e4314f14f60661a81cf24c8d3584fd40f28064f  (not filed) COMPONENTS.json
+c97c59e1d1d814d1e1b241b4cbcaeae847c184827fccf34582a7dd414ff704de  (not filed) SETTINGS.json
+5f73df1e21095bf8a3d65666757255e0cc9c4e5706c19c3814300ec5045b7f39  (not filed) drive-speed-history.svg
+c2b5a8e9ea8e5235f9c2264d08e8ff513b2e5e391cd1aaebb89197e62c43afba  (not filed) session/artifacts/06platterpus/config.toml
+e881ea5a88bdade61693836dfb30925ffa182b5118a6092a7714923bac4763d9  (not filed) session/run/dialogdependencies-1-Dependency-check-complete.png
+6914ea6b5984e26ed552cc27632331c41653caf16a273c6e19e0f78914ff6719  (not filed) session/run/dialogdependencies-2-Settings.png
+4643642225048ada960c73d4806ff4228f5d2dfb0e359eccd1576e87cec00e31  (not filed) session/run/dialogdependencies-3-Edit-script.png
+db0da02be979ce224fbce181c5cb66e5bc596f39f9ade95499e4f10859e464c2  (not filed) session/run/dialogdependencies.png
+1098d77b7e49eb01476f30bb2812c1e01de94142c305e69ba4da692b7fd89d8b  (not filed) session/run/dialogdiagnostics-1-Diagnostics.png
+6914ea6b5984e26ed552cc27632331c41653caf16a273c6e19e0f78914ff6719  (not filed) session/run/dialogdiagnostics-2-Settings.png
+f8312d5b4df1c5b93f44edf3df2ee840379a956720ed68379a74488abc78a128  (not filed) session/run/dialogdiagnostics-3-Edit-script.png
+db0da02be979ce224fbce181c5cb66e5bc596f39f9ade95499e4f10859e464c2  (not filed) session/run/dialogdiagnostics.png
+32eee0aeeb8f041fafa275059910dbe2600a7af5eada45605e6feb7553e418f9  (not filed) session/run/dialogdrive-1-Pick-a-MusicBrainz-release.png
+0af5d2cfac8455264ba04039549ce872252f14a3e0aa79bfd49489948a868f04  (not filed) session/run/dialogdrive-2-Edit-script.png
+98a555a881e139ce7aa2d0a3026ede3ad15c9d922d2b5c43bf91e76685b8347b  (not filed) session/run/dialogdrive-3-Set-up-drive.png
+bb70946aa8b1c70a88119c385af5f6907b86b9c651dc949e638f7bf7818e2f11  (not filed) session/run/dialogdrive.png
+98a555a881e139ce7aa2d0a3026ede3ad15c9d922d2b5c43bf91e76685b8347b  (not filed) session/run/dialogsettings-1-Set-up-drive.png
+6914ea6b5984e26ed552cc27632331c41653caf16a273c6e19e0f78914ff6719  (not filed) session/run/dialogsettings-2-Settings.png
+a91fe9965909ecf67c86953763df21efa87e11dccb2d84f98c622884342a36bb  (not filed) session/run/dialogsettings-3-Edit-script.png
+bb70946aa8b1c70a88119c385af5f6907b86b9c651dc949e638f7bf7818e2f11  (not filed) session/run/dialogsettings.png
+6914ea6b5984e26ed552cc27632331c41653caf16a273c6e19e0f78914ff6719  (not filed) session/run/dialogsettingsok-1-Settings.png
+6914ea6b5984e26ed552cc27632331c41653caf16a273c6e19e0f78914ff6719  (not filed) session/run/dialogsettingsok-2-Settings.png
+c61641259af9fad3a50a5b801e3c1975ebab090790ff662cdc9e95c5e6bc3db9  (not filed) session/run/dialogsettingsok-3-Edit-script.png
+db0da02be979ce224fbce181c5cb66e5bc596f39f9ade95499e4f10859e464c2  (not filed) session/run/dialogsettingsok.png
+
+# The archive as delivered.
+84f5ec12b35c9d0e6eff25fafec23dbee399ed7ec63225e60d42117b6c704ca8  (not filed) ddd8954a-platterpusFull20261225t045332z.tar.gz
