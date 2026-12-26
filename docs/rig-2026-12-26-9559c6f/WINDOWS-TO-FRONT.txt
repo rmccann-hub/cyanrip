@@ -1,0 +1,12 @@
+Windows of Platterpus that came forward while windows must not take focus (TASKS R346, R414). 'activated': it took the keyboard from another program, with no click or key in it first. 'refocused': Platterpus already had the keyboard, which moved between its own windows. 'shown': it appeared. 'lowered': it was put under the program in front. Times are UTC.
+
+2026-12-26T14:48:36Z  refocused  ScriptConsoleDialog: 'Edit script'
+2026-12-26T14:49:40Z  shown      RunNoticeWindow: 'Your turn'
+2026-12-26T14:49:40Z  lowered    RunNoticeWindow: 'Your turn'
+2026-12-26T14:50:25Z  activated  ScriptConsoleDialog: 'Edit script'
+2026-12-26T14:50:28Z  shown      MainWindow: 'Platterpus 0.7.141'
+2026-12-26T14:50:28Z  shown      ScriptConsoleDialog: 'Edit script'
+2026-12-26T14:50:28Z  shown      RunNoticeWindow: 'Your turn'
+2026-12-26T14:50:28Z  lowered    MainWindow: 'Platterpus 0.7.141'
+2026-12-26T14:50:28Z  lowered    ScriptConsoleDialog: 'Edit script'
+2026-12-26T14:50:28Z  lowered    RunNoticeWindow: 'Your turn'

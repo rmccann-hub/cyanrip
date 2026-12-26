@@ -1,0 +1,37 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+4cd736524ef2d91b55d07577f3f5bd7b8dc6faff825a2976b6710e540eca347b  DIAGNOSTICS.txt
+9e3fc78b06043db13b4fa1e88374fa042b9aa274df5193d1fd9e0b1d4d1a3c23  MANIFEST.txt
+57a071f29fb139bca3c24f20b446412dd5d918c6abf45f4b4bb0c5d2fde3faf3  RIPLOGS.txt
+4b869d4e774b7e6f5c64bab712b3fc4bcaed88fa519a09ad78364b4177222fff  SOURCES.txt
+7b32c144f65b7a248241195f1f0513343da729254ed86d2a96d337ab8df9d1ea  UNGRADED.txt
+346c071975079ac35d1fffc6831e4b4dcf7adba787ec0754a39c3e77151266e9  WINDOWS-TO-FRONT.txt
+3de04e9210a83c6700b63118bfb79a6d7fcc0069f951fb4ccaec2a25a76c6e48  album/drive button 20261226t144836 platterpus-fork-g9559c6f (EAC-compatible).log
+53c398ac8bcc12291dca932f51474c3691bc728447cd0c27eceb5bf06f58f1ec  album/drive button 20261226t144836 platterpus-fork-g9559c6f.cue
+14e3ec414aa41bffaf49fc2f02a6745504371b2f445a1972a984d4603a47f1fc  album/drive button 20261226t144836 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+47e4156ed473df696e1262c1ac850d3420f4485b3d4f2c32f07cac2bf500f8f0  drive-report.txt
+0713fb83c2b9ac5615919fc60b7562fd161373a6724e4fde29ab57b1c0f643df  ripperdiagnostics/cyanrip-diagnostics-20261226T144840Z.json
+06d2e6a68d803190efdd75b7db973e738c390582b49b4794556d43a920969856  session/artifacts/02platterpus/log.txt
+6eb0198ec607e83eaf29fa9b85727021caad6601389e9717413c99b4fff1e150  session/artifacts/05platterpus/drive-speed-history.jsonl
+cd3c3e78f6e5e685cb4c00b53c37a7fbef9da08022e0492b8f3132d6cf7722fa  session/artifacts/06platterpus/run-section-times.jsonl
+6e9cbf6fba8df79b343b6efa65af67c0e07b2409f154a73115ae6603d8887568  session/artifacts/07platterpus/drivesetuppioneerbdrwbdr209d20261224t020249z.json
+e919d0b79d89f2d30078a2ecc26457991c71ea06ecbb50e54fbd42988164325f  session/run/report.json
+bae6148f96c685e1e9cdf2509a687347bfcfe94ccbfc388bb1d32b1127ac53e6  session/run/transcript.txt
+bae6148f96c685e1e9cdf2509a687347bfcfe94ccbfc388bb1d32b1127ac53e6  session/transcript.txt
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+4e92f28f6aabe907f815745b2cf8eb27e5e20d8c10cc35844ac6a84495f3dc87  (not filed) COMPONENTS.json
+1793e3b8a76e3e31286c6557a59bec386a858336b6f336a34b6da9d7d5337540  (not filed) SETTINGS.json
+6736c9a4e873c9841ffe4393abf93f875dfe26d34dd9c4e9fe1ae9548ecea970  (not filed) album/drive button 20261226t144836 platterpus-fork-g9559c6f.platterpus.json
+bfcb7a4a80eb227f27962b392775a7bd8c580711e371dc736af2828fa45cc7c5  (not filed) drive-speed-history.svg
+c2b5a8e9ea8e5235f9c2264d08e8ff513b2e5e391cd1aaebb89197e62c43afba  (not filed) session/artifacts/08platterpus/config.toml
+
+# The archive as delivered.
+81ff1ba91594ab71f135a8ac7840570e66af841c7b77efcc723feef76f5b91cc  (not filed) b3861755-platterpusFiledrivebuttontest20261226t144836z.tar.gz
