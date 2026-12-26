@@ -15,7 +15,7 @@
 - **Filed,** 595 files, and a `SHA256SUMS` in each of the three parts:
   - the bundle's 183: 76 `--diagnostics` records, 45 cyanrip logs and their 45 CUE sheets, 3 EAC-compatible logs, `repeat rip 5`'s securing pass, chase file and addendum, the app's log, the drive-speed history and 9 files more;
   - the recovered folder's 410: 203 records, 52 cyanrip logs and their 52 CUE sheets, 43 EAC-compatible logs, 59 text files, among them 10 securing passes, 5 chase files and 7 addenda, and the rig check's `argv-probe.json`;
-  - the transcript, with 312 home-folder paths masked (filed sha256 `87e8cd58f1a6…`, whole in `owner/SHA256SUMS`), and the kernel's lines as sent.
+  - the transcript, with 312 home-folder paths masked (filed sha256 `87e8cd58549c…`, whole in `owner/SHA256SUMS`), and the kernel's lines as sent.
 - **Not filed,** 55, each with its hash in the `SHA256SUMS` of its part: 9 of the bundle's and 46 of the recovered folder's, 44 of them `.platterpus.json` reports and 2 CTDB submissions.
 
 **Checks.**
