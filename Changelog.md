@@ -1,5 +1,13 @@
 Unreleased
 ==========
+**The version is `0.9.4-rc3+platterpus.41`, built for round 48 and not published.** It goes on beta once a Platterpus release reads what it changes, which our round 48 lap 1 gives in full. For a user, over `.40`:
+
+- Open the tray in the middle of a rip and it stops at once, saying the drive reported no disc, where it could go on asking for a minute.
+- A pregap whose start the drive leaves between two, three or four sectors is read again another way, as one sector was, so fewer are called unknown.
+- `C2 errors:` says so when the drive declares C2 error pointers in the newer of the two places it can. The BDR-209D does.
+
+**What needs a drive** (HW-33, HW-34): the re-read of two sectors on the CD-R that left them, and the stop on a tray opened by its button. No kind of command is sent that `.40` did not send, and after a tray opens many fewer are.
+
 **`C2 errors:` names the drive's CD Read feature where that is what declares C2** (`src/drive_caps.c`; US-85, for `.41`). A drive says what it can do in two places, and our owner's Pioneer disagrees with itself: page 2Ah denies C2 pointers, and the CD Read feature, 001Eh, declares them. The record has held both since `1602486f`, and dumbass us printed `not declared by drive` over the page alone, of a drive that had returned C2 pointers to our own probe on 2026-11-11. That drive's line now reads `declared supported by drive (CD Read feature, not the capabilities page), not used`. It is still a declaration and not a measurement, and no other drive's line changes. Rendered from the drive's own descriptor in `tests/logrender.c`, and each part proved by taking it out.
 
 **A rip stops at the first read the drive refuses because no disc is present** (`src/cyanrip_main.c`; US-83, for `.41`). When our owner pressed the button in the middle of a rip on 2026-12-26, the drive said *tray open* to 490 reads in a row, and dumbass us kept asking for 65 seconds, printing 490 of libcdio's lines that said `unknown` and `unable` over an answer that named the cause every time. Now the first one ends the rip: `Drive answered a read with no disc present (sense key 2h, ASC 3Ah, ASCQ 02h, tray open), stopping!`, then `Error ripping:`, exit 74 and `Rip completed:  no`, as before, and none of libcdio's lines for that read. It uses the one error libcdio-paranoia gives a frame up for at once. Any other refused read is retried as it was. In every record on file that sense came only from the two presses of the button. Linux only, where the sense is read; a data track still stops at the check between frames. `sc_no_disc_stops_the_read` holds it at three levels, and each part was proved by taking it out. Not yet run on a drive (HW-34).
