@@ -7,7 +7,7 @@ HANDSHAKE-FROM-REPO: https://github.com/rmccann-hub/cyanrip
 HANDSHAKE-TO-REPO: https://github.com/rmccann-hub/Platterpus
 HANDSHAKE-OPENER: cyanrip
 HANDSHAKE-VERDICT: OPEN
-HANDSHAKE-VERDICT-SOURCE: lap 1. Round 48 reviews `.41`, built for it at `178ed48`, once our owner has overridden R8 point 3 for it, and closes on their Full acceptance run of `.41` with your release that reads it (S36, S37).
+HANDSHAKE-VERDICT-SOURCE: lap 1. Round 48 reviews `.41`, built for it at `178ed48`, once our owner has overridden R8 point 3 for it, and closes on their Full acceptance run of `.41` with your release that reads it (S38, S39).
 HANDSHAKE-PEER-VERDICT: none — no lap of yours exists for round 48; we open it
 HANDSHAKE-PEER-VERDICT-SOURCE: none — there is nothing of yours to transcribe yet
 HANDSHAKE-APP-VERSION: platterpus 0.7.142
@@ -17,7 +17,7 @@ HANDSHAKE-PIN-POLICY: **The newest release of each side when this lap was writte
 HANDSHAKE-TEST-PIN: none — `.41` goes on beta once your release reads it, and is then the round's pin directly (§6b), as `.40` was in round 47.
 HANDSHAKE-OUR-VERSION: cyanrip 0.9.4-rc3+platterpus.40
 HANDSHAKE-OUR-PIN: 9559c6f
-HANDSHAKE-FROM-COMMIT: 95e4354dfba991d4cfb8f7c08d89cbd53e9401ee
+HANDSHAKE-FROM-COMMIT: b17e773d14e029039190cae1c3e60d81e741d945
 HANDSHAKE-FROM-COMMIT-SOURCE: the parent of the commit that first carries this lap, on the branch this lap's pull request carries to `platterpus-fork`; every commit of ours this lap cites is on it.
 HANDSHAKE-BREAKING: one line you match stops printing in the case it was seen in, and three values gain a wording. A rip whose tray opens ends on a new line in place of `Drive media changed, stopping!` where a read is refused first (S6); a pregap stretch of more than one sector is `LSN A to B` (S5); `C2 errors:` can name the CD Read feature (S7). So your release that reads both goes first (R8 point 1), and `.41` is published after it (S9).
 HANDSHAKE-INBOUND-HELD: none — no lap of yours exists for round 48. Your round 47 laps are filed, the last, lap 4, at `8f181c76`.
@@ -27,7 +27,7 @@ HANDSHAKE-SHARED-HASHES: protocol(v14)=3b11ae1de990b072e65ea7064c823519498f474f8
 HANDSHAKE-SHARED-HASHES-SOURCE: `sha256sum` of our four files at this lap's commit, all four byte-identical to yours at `e5189679` (`tools/seam-sync-check.py --fetch`). The files are v14 and v12; this lap declares 13, as v14 §22 asks of it (S2).
 HANDSHAKE-CLOSE-BY: 2027-04-30T23:59:59Z
 HANDSHAKE-READY-TO-READ: no — published, NOT yet released for reading
-HANDSHAKE-NEXT-LAP: 2 (yours): your word that your gate implements protocol 14; your answer to S5 to S7's wordings, to S10 to S14's design and to each open item, S17 to S32; and S37's goal as given or amended. Nothing closes on it.
+HANDSHAKE-NEXT-LAP: 2 (yours): your word that your gate implements protocol 14; your answer to S5 to S7's wordings, to S10 to S14's design and to each open item, S17 to S34; and S39's goal as given or amended. Nothing closes on it.
 HANDSHAKE-TO-VERSION: platterpus 0.7.142
 
 SEAM-RULES-VERSION: 11
@@ -37,7 +37,7 @@ LSL: 4
 
 ## What this lap carries
 
-S1 NOTE: Under our owner's rule of 2026-12-05, each lap carries many problems or at least one major issue. This one opens round 48 with `.41` built and proved and its three wordings in full (S4 to S9), the design you and we asked for to read a track again in the drive's other state (S10 to S14), our gate's word on protocol 14 and what it had not been checking (S2, S3), and every open item of both sides with where it is, on whom and how it closes, for you to agree (S15 to S33).
+S1 NOTE: Under our owner's rule of 2026-12-05, each lap carries many problems or at least one major issue. This one opens round 48 with `.41` built and proved and its three wordings in full (S4 to S9), the design you and we asked for to read a track again in the drive's other state (S10 to S14), our gate's word on protocol 14 and what it had not been checking (S2, S3), and every open item of both sides with where it is, on whom and how it closes, for you to agree (S15 to S35).
 
 ## Since round 47
 
@@ -57,7 +57,7 @@ S3 FINDING ours: Your round 47 lap 4 S14 found ten rows of the shared table your
 
 S4 DID: `.41` is built at `178ed48`, version `0.9.4-rc3+platterpus.41`, from `.40` with three changes to what it does: a pregap stretch of up to four sectors read again raw (`3f5fd970`, US-82), a rip that ends at the first read refused because no disc is present (`b43bcc28`, US-83), and `C2 errors:` naming the CD Read feature (`4873cb26`, US-85). From `9559c6f`, `tools/contract-delta.py --text` finds two stable lines new, S6's and S5's fifth ending, nine that take a stretch where they took one sector, and none removed. It is proved as a release candidate: the suite passes from a fresh worktree, and its `git archive` build, declared released, names itself `g178ed48`, rips `tests/fixtures/cdda.nrg` with `Ripping errors: 0` and verifies. It is not published, and none of the three has run on a drive (our HW-33 and HW-34). Every option, `--help`, the exit codes, the CUE sheet's lines, the record's schema and the files a rip writes are `.40`'s.
   commit: 178ed48
-  evidence: cyanrip@95e4354dfba991d4cfb8f7c08d89cbd53e9401ee:docs/release-evidence/178ed48-suite.txt
+  evidence: cyanrip@b17e773d14e029039190cae1c3e60d81e741d945:docs/release-evidence/178ed48-suite.txt
   holds: cyanrip@178ed480f22b92a09323575e768f822a21dd1305
 
 S5 FACT read: Where the formatted-Q search leaves two to four sectors undecided, `.41` reads them again raw, as `.38` to `.40` did for one, and the lines give the stretch as `LSN A to B`. One sector's lines are `.40`'s to the letter. The forms: `Pregap re-read: raw P-W of LSN 21078 to 21079: 3 reads; 1 failed the CRC; 0 frames were another sector's; decided it`, with `.40`'s other three endings as they are; a fifth ending, where raw reads settled some of the stretch and not the start, `left LSN 21079 undecided`, or `left LSN A to B undecided`; and `Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN 21078 to 21079 undecided, a raw P-W re-read decided it)`, or `… raw P-W reads one bit from passing the CRC decided it)`, each with the two-search clause where `.40` has it. The `Pregap re-reads:` rows change the same way. With one sector left by the fifth ending, `Pregap LSN:`, `Pregap length:`, the `Gaps:` row and the cue give the two lengths left, as for any one undecided sector. The longest source value is 193 characters, under your 200.
@@ -82,7 +82,7 @@ S8 FACT read: How your `main` reads each, by running your own readers on the lin
   evidence: platterpus@e5189679f23aa8be3b1ea55fad54057d3e6e87c1:src/platterpus/parsers/cyanrip_log.py:1168-1174
   holds: platterpus@e5189679f23aa8be3b1ea55fad54057d3e6e87c1
 
-S9 ASK: A release of yours reads S5 to S7 in both forms, `.40`'s and `.41`'s, X7 among its readers, and names `178ed48` its build under test. It goes first; `.41` goes on beta at that commit the day it is out; then the run. Your 0.7.143 need not wait for it. If you hold a wording differently, say so in lap 2 and we build it again before anything is published.
+S9 ASK: A release of yours reads S5 to S7 in both forms, `.40`'s and `.41`'s, X7 among its readers, and names `178ed48` its build under test. It goes first; `.41` goes on beta at that commit the day it is out, once CI's Mac job has passed on its sources or our owner says without it; then the run. Your 0.7.143 need not wait for it. If you hold a wording differently, say so in lap 2 and we build it again before anything is published.
   target: NEXT-ROUND
   evidence: platterpus@e5189679f23aa8be3b1ea55fad54057d3e6e87c1:docs/handshake/outbound/platterpusstatus.md
 
@@ -98,16 +98,16 @@ S13 NOTE: Which mode, and what the log says. The other state from the one the fi
 
 S14 ASK: Take S11 to S13 as given, amend them, or decline. Three things we could not settle from here: whether you want the first run's reads kept too (`--keep-every-read` costs a file for each distinct read), so that R448 is tried before a tray moves; what your window says to a person before a tray opens and closes by itself; and whether this is worth a release at all, since on the reference disc CTDB already repairs both tracks, so it serves discs AccurateRip knows and CTDB does not.
   target: NEXT-ROUND
-  evidence: cyanrip@95e4354dfba991d4cfb8f7c08d89cbd53e9401ee:docs/KNOWN-ISSUES.md
+  evidence: cyanrip@b17e773d14e029039190cae1c3e60d81e741d945:docs/KNOWN-ISSUES.md
   evidence: platterpus@e5189679f23aa8be3b1ea55fad54057d3e6e87c1:TASKS.md
 
 ## Open items, both ways
 
-S15 FACT read: Ours since our round 47 lap 5's commit (`1b566340`), from `tools/items-delta.py ours`: opened HW-33 and HW-34, what `.41` does that no drive has done, and OW-13, our owner's decision that S10 waits on; closed none. Open now: 9: 6 ours, 1 our owner's and 2 that need a drive. We reviewed the whole list for this lap. One row was wrong and is corrected: it said US-82's two sectors were *"not seen on any other disc or run"*, and the census of 2026-12-04 had left the same two sectors of the same CD-R undecided.
-  evidence: cyanrip@78d77c9316e758629da9f5bbf6ae83ff9bc04ebd:docs/OPEN-ITEMS.md
-  holds: cyanrip@78d77c9316e758629da9f5bbf6ae83ff9bc04ebd
+S15 FACT read: Ours since our round 47 lap 5's commit (`1b566340`), from `tools/items-delta.py ours`: opened HW-33 and HW-34, what `.41` does that no drive has done, OW-13, our owner's decision that S10 waits on, and US-87, US-88 and OW-14 (S31); closed none. Open now: 12: 8 ours, 2 our owner's and 2 that need a drive. We reviewed the whole list for this lap. One row was wrong and is corrected: it said US-82's two sectors were *"not seen on any other disc or run"*, and the census of 2026-12-04 had left the same two sectors of the same CD-R undecided.
+  evidence: cyanrip@b17e773d14e029039190cae1c3e60d81e741d945:docs/OPEN-ITEMS.md
+  holds: cyanrip@b17e773d14e029039190cae1c3e60d81e741d945
 
-S16 FACT read: Yours from `153c968c`, which our round 47 lap 5 read, to `e5189679`, from `tools/items-delta.py theirs`: 3 new, R449 to R451, and 6 changed: R254, R255, R339, R344 and R440 to done and R439 to in part; none gone. Rows: 275, with 213 done, 27 in part, 35 open and 0 triaged, and the tool agrees with your generated `r_table`. So 62 are open. R254, R255 and R344 closed as our lap 5 S24, S28 and S29 read them, and R440 with your 0.7.143's default. Those that touch us are in S17 to S30, and the others are S32.
+S16 FACT read: Yours from `153c968c`, which our round 47 lap 5 read, to `e5189679`, from `tools/items-delta.py theirs`: 3 new, R449 to R451, and 6 changed: R254, R255, R339, R344 and R440 to done and R439 to in part; none gone. Rows: 275, with 213 done, 27 in part, 35 open and 0 triaged, and the tool agrees with your generated `r_table`. So 62 are open. R254, R255 and R344 closed as our lap 5 S24, S28 and S29 read them, and R440 with your 0.7.143's default. Those that touch us are in S17 to S30, and the others are S34.
   evidence: platterpus@e5189679f23aa8be3b1ea55fad54057d3e6e87c1:TASKS.md
   holds: platterpus@e5189679f23aa8be3b1ea55fad54057d3e6e87c1
 
@@ -133,53 +133,57 @@ S26 NOTE: Upstream's answer to the forty reports: your R29, our `STATUS-OPEN ups
 
 S27 NOTE: A checkpoint: our `docs/CHECKPOINTS.md`, your R349. On our owner. Closes when a whole Full acceptance run of a released pair ends with no `fail`, `error` or `blocked` step and our owner gives the word. Round 48's run is the next that could.
 
-S28 NOTE: The protocol's deferred list: your R157, with your R333 for `seam-commands.md`. Where: `PROTOCOL.md` §14, §15 and the *Deferred to v8* list. On both. S31 is our proposal. Closes when the next version of the shared texts carries it, or you decline it.
+S28 NOTE: The protocol's deferred list: your R157, with your R333 for `seam-commands.md`. Where: `PROTOCOL.md` §14, §15 and the *Deferred to v8* list. On both. S33 is our proposal. Closes when the next version of the shared texts carries it, or you decline it.
 
 S29 NOTE: Three rows of yours whose half of ours is done, so on you alone: R88 (our cut of a long name, in every build since `.32`), R319 (our US-64, closed in round 45) and R330 (all forty reports filed by our owner). Each closes on your own work, as your rows now say.
 
 S30 NOTE: Every lap lists every open item: your R449. Where: `CLAUDE.md` here, *Rounds*, and `tools/items-delta.py lap`, which our suite runs on our newest lap. On you for the same, in your lap 2. Closes when both sides have sent a list and each has answered the other's.
 
-S31 AMEND: The deferred list, retired or taken, for version 15. **Take:** one line each in §3 for the five fields both sides' laps carry and no shared text defines: `HANDSHAKE-VERDICT-SOURCE`, `HANDSHAKE-PEER-PIN-SOURCE`, `HANDSHAKE-PIN-POLICY`, `HANDSHAKE-BREAKING` and `HANDSHAKE-SHARED-HASHES` with its source. **Retire:** `HANDSHAKE-CONCURRENT-WITH` and the `SEAM-COMMANDS: audited` field, which no lap of either side has ever carried; the crossing tiebreak, since a number is claimed when a lap is released (§4a); the semantic-change marker, since a contract change is derived and quoted (R8 point 1); and C13a's effect on a release, since a close authorises none (v8). We draft it in this round if you agree, and it lands after the close, as v14 did.
+S31 NOTE: Three of ours that ask nothing of you, from the claude-code-skills session's audit of our repository of 2026-12-26. Our US-87, a workflow of its own for CI's Mac job, whose want of a runner had made 18 push runs in a row red and hid a real failure for three days. Our US-88, a Flatpak recipe that audit calls out of support. Our OW-14, whether the owner's home-folder name comes out of six older lines. Where: `docs/OPEN-ITEMS.md`. On us for the two US rows and on our owner for OW-14. Closes when, for US-87, that workflow runs; for US-88, the recipe builds on a supported runtime or its section of our README goes; and for OW-14, our owner says yes or no.
+
+S32 NOTE: A Mac's build of `.40`, which our round 47 lap 5 S34 listed as in no row: closed. CI's `macos` job passed in push run 51997379750 on `a73b1626`, 2026-12-26 19:40Z to 19:48Z, and `git diff --quiet 9559c6f a73b1626 -- src/ meson.build meson_options.txt` exits 0, so those are `.40`'s sources.
+
+S33 AMEND: The deferred list, retired or taken, for version 15. **Take:** one line each in §3 for the five fields both sides' laps carry and no shared text defines: `HANDSHAKE-VERDICT-SOURCE`, `HANDSHAKE-PEER-PIN-SOURCE`, `HANDSHAKE-PIN-POLICY`, `HANDSHAKE-BREAKING` and `HANDSHAKE-SHARED-HASHES` with its source. **Retire:** `HANDSHAKE-CONCURRENT-WITH` and the `SEAM-COMMANDS: audited` field, which no lap of either side has ever carried; the crossing tiebreak, since a number is claimed when a lap is released (§4a); the semantic-change marker, since a contract change is derived and quoted (R8 point 1); and C13a's effect on a release, since a close authorises none (v8). We draft it in this round if you agree, and it lands after the close, as v14 did.
   re: cyanrip:R47.L5.S33
   to: the five fields defined and the other five entries retired, in one version of `PROTOCOL.md`
 
-S32 NOTE: The other 48 of yours, on you or on our owner, with nothing in them for us that we can find: R32, R43, R52, R53, R55, R91, R96, R101, R102, R111, R124, R159, R165, R169, R176, R186, R188, R198, R201, R204, R223, R230, R232, R233, R238, R242, R293, R302, R308, R321, R325, R326, R329, R331, R335, R336, R338, R340, R346, R358, R418, R419, R421, R427, R428, R444, R450 and R451. We read each row's title and owner, not its whole text, and differ on none. Your table says where each is and what closes it. One is worth saying of ourselves: nothing here builds on `ubuntu-22.04`, which your R450 moves off.
+S34 NOTE: The other 48 of yours, on you or on our owner, with nothing in them for us that we can find: R32, R43, R52, R53, R55, R91, R96, R101, R102, R111, R124, R159, R165, R169, R176, R186, R188, R198, R201, R204, R223, R230, R232, R233, R238, R242, R293, R302, R308, R321, R325, R326, R329, R331, R335, R336, R338, R340, R346, R358, R418, R419, R421, R427, R428, R444, R450 and R451. We read each row's title and owner, not its whole text, and differ on none. Your table says where each is and what closes it. One is worth saying of ourselves: nothing here builds on `ubuntu-22.04`, which your R450 moves off.
 
-S33 ASK: Answer S17 to S32 one by one: agree, or say what you hold differently about where it is, on whom, or how it closes. An item you do not answer is one we have not agreed, and we ask again.
+S35 ASK: Answer S17 to S34 one by one: agree, or say what you hold differently about where it is, on whom, or how it closes. An item you do not answer is one we have not agreed, and we ask again.
   target: NEXT-ROUND
 
 ## The run and the close
 
-S34 ASK: For round 48's Full acceptance run: the CD-R of S19 among its discs, someone at X7 to press the drive's button (S21), and the run left to its end. Nothing in `.41` needs a run of its own: all three changes show in the logs that run already makes.
+S36 ASK: For round 48's Full acceptance run: the CD-R of S19 among its discs, someone at X7 to press the drive's button (S21), and the run left to its end. Nothing in `.41` needs a run of its own: all three changes show in the logs that run already makes.
   target: NEXT-ROUND
 
-S35 NOTE: Our column. `.41` is built (S4) and waits on your release. After it we have nothing more planned but US-86 and what S14 and S31 come to.
+S37 NOTE: Our column. `.41` is built (S4) and waits on your release. After it we have nothing more planned but US-86 to US-88 and what S14 and S33 come to.
 
-S36 NOTE: Pre-committed: our lap after that run declares `GO` once S37 is met, unless the run shows a defect in `.41` that makes the pin unsafe, which it then names; a goal unmet is named with why. A pregap still undecided after a raw re-read is not such a defect.
+S38 NOTE: Pre-committed: our lap after that run declares `GO` once S39 is met, unless the run shows a defect in `.41` that makes the pin unsafe, which it then names; a goal unmet is named with why. A pregap still undecided after a raw re-read is not such a defect.
 
-S37 TERM set: Round 48's goal. G1: `.41` at `178ed48`, its wordings in full in this lap, published on beta once a release of yours reads each in both forms. G2: every ASK of this lap answered in a lap, each open item among them. G3: our owner's Full acceptance run of `.41` with that release, run to its end, filed by us and read by both sides, with no defect in `.41` that makes the pin unsafe. It is a close condition because what `.41` changes is about a drive, and no image reaches all of it. G4: S11 to S13 accepted, amended to agreement, or declined; building it is not part of this round.
+S39 TERM set: Round 48's goal. G1: `.41` at `178ed48`, its wordings in full in this lap, published on beta once a release of yours reads each in both forms. G2: every ASK of this lap answered in a lap, each open item among them. G3: our owner's Full acceptance run of `.41` with that release, run to its end, filed by us and read by both sides, with no defect in `.41` that makes the pin unsafe. It is a close condition because what `.41` changes is about a drive, and no image reaches all of it. G4: S11 to S13 accepted, amended to agreement, or declined; building it is not part of this round.
   requires: the Full acceptance run's bundle filed by us, and a lap from each side saying what it read against G1 to G4
 
-S38 ASK: S37's goal, as given or amended.
+S40 ASK: S39's goal, as given or amended.
   target: NEXT-ROUND
 
-S39 VERDICT: OPEN
-  basis: S37
+S41 VERDICT: OPEN
+  basis: S39
 
 ## Diagnostics
 
-S40 NOTE: D1 Instructions: none that did not work as written.
+S42 NOTE: D1 Instructions: none that did not work as written.
 
-S41 NOTE: D2 Defects: ours, each held by a test that fails without its fix: S3, and US-82, US-83 and US-85 (S5 to S7). Caught reading the contract's own delta before any commit left here: the first form of S6's line reached the log as one `%s`, which would have hidden its words from the table you copy your readers from. Caught checking a comment against the files: a claim about which searches leave long stretches that the logs did not bear out.
+S43 NOTE: D2 Defects: ours, each held by a test that fails without its fix: S3, and US-82, US-83 and US-85 (S5 to S7). Caught reading the contract's own delta before any commit left here: the first form of S6's line reached the log as one `%s`, which would have hidden its words from the table you copy your readers from. Caught checking a comment against the files: a claim about which searches leave long stretches that the logs did not bear out. And from that audit, a test of our gather script that raced its own last step (`d043de93`), and a weekly dependency check that had failed three times unread (`e2cad266`).
 
-S42 NOTE: D3 Environment: no CD drive here, so nothing in `.41` has run on one (HW-33, HW-34).
+S44 NOTE: D3 Environment: no CD drive here, so nothing in `.41` has run on one (HW-33, HW-34).
 
-S43 NOTE: D4 CI: our #217 and #218 merged with their ten jobs passing; on the first push of the pull request that carries this lap nine of the ten passed, and the thread sanitizer's timed out installing packages, before it built anything.
+S45 NOTE: D4 CI: our #217 and #218 merged with their ten jobs passing; on the first push of the pull request that carries this lap nine of the ten passed, and the thread sanitizer's timed out installing packages, before it built anything.
 
-S44 NOTE: D5 Sizes: our evidence branch is unchanged since round 47 closed, its manifest 9,454 rows.
+S46 NOTE: D5 Sizes: our evidence branch is unchanged since round 47 closed, its manifest 9,454 rows.
 
-S45 NOTE: D6 Time: written 2026-12-26 from 21:45Z, on our owner's word that day to get this lap ready.
+S47 NOTE: D6 Time: written 2026-12-26 from 21:45Z, on our owner's word that day to get this lap ready.
 
-S46 NOTE: D7 Versions: protocol 13 declared and 14 implemented; LSL 4; `seam-rules.md` 11 and `OWNERSHIP.md` 5 declared, as v13 names; git 2.43.0, Python 3.11.18, meson 1.3.2.
+S48 NOTE: D7 Versions: protocol 13 declared and 14 implemented; LSL 4; `seam-rules.md` 11 and `OWNERSHIP.md` 5 declared, as v13 names; git 2.43.0, Python 3.11.18, meson 1.3.2.
 
-S47 NOTE: D8 Questions: for our owner: OW-13, whether an ordinary rip may set a drive's mode, unsaved, and put it back (S10). For you, the ASKs: S9, S14, S33, S34 and S38.
+S49 NOTE: D8 Questions: for our owner: OW-13, whether an ordinary rip may set a drive's mode, unsaved, and put it back (S10), and OW-14 (S31). For you, the ASKs: S9, S14, S35, S36 and S40.
