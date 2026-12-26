@@ -39,7 +39,7 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 |---|---|---|
 | `basename` | `tools/platterpus-gather.sh` | the gather script: names each session folder, and the test bundles it takes |
 | `bash` | `tests/ingest_bundle.py`, `tests/mingw_build.py`, `tests/platterpus_gather.py`, `tests/workflows.py` and 1 more | runs the Windows build script's functions, and CI's static-analysis step as Actions does, their builds stubbed, to check where each stops; runs the gather script, which needs Bash 4.4 or later for `mapfile -d`, as our owner does, on a home folder built by its test, and, on Linux, to file the send file it packs |
-| `cat` | `tools/platterpus-gather.sh` | the gather script: reads when it last ran, from `~/platterpus-send/.last-gather` |
+| `cat` | `tools/platterpus-gather.sh` | the gather script: reads when it last ran, from `~/Downloads/output-gather/.last-gather` |
 | `cd-paranoia` | `tools/rig-check.py` | on the rig only: the cache size the probe is measured against |
 | `cdparanoia` | `tools/rig-check.py` | on the rig only: the same, under its older name |
 | `clang` | `tests/hardening_probe.py` | links a probe to learn whether it ignores an argument, then sets up a scratch build with it to check the hardening flags survive; skipped where it is missing |
@@ -53,7 +53,7 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 | `gcov` | `tools/coverage-summary.py` | coverage |
 | `git` | `tests/build_tag.py`, `tests/burn_means_writing.py`, `tests/checkpoints.py`, `tests/commit_subjects.py` and 32 more | reads history: lap commits, ledger publication dates, contract and upstream deltas; builds the scratch repositories tests run on |
 | `meson` | `tests/hardening_probe.py`, `tools/sanitize-run.py` | configures the instrumented and mutated builds |
-| `mkdir` | `tools/platterpus-gather.sh` | the gather script: makes `~/platterpus-send` and the folders of the send file |
+| `mkdir` | `tools/platterpus-gather.sh` | the gather script: makes `~/Downloads/output-gather` and the folders of the send file |
 | `mktemp` | `tools/platterpus-gather.sh` | the gather script: the temporary folder it packs in |
 | `mv` | `tools/platterpus-gather.sh` | the gather script: moves the SHA256SUMS it wrote into the folder it packs |
 | `ninja` | `tools/sanitize-run.py` | builds them |
@@ -65,11 +65,12 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 | `sh` | `tests/build_tag.py`, `tests/session_hook.py` | runs the session-start hook on scratch repositories, as Claude Code runs it, and the build's own tag script |
 | `sha256sum` | `tools/platterpus-gather.sh` | the gather script: a SHA256SUMS of every file it packs |
 | `sort` | `tools/platterpus-gather.sh` | the gather script: orders that SHA256SUMS by path |
-| `tar` | `tools/platterpus-gather.sh` | the gather script: packs the one send file, `~/platterpus-send/send-<time>.tar.gz` |
+| `systemd-inhibit` | `tools/speed-state-test.py` | the two-state test: keeps the rig awake while it reads, where it is installed |
+| `tar` | `tools/platterpus-gather.sh` | the gather script: packs the one send file, `~/Downloads/output-gather/send-<time>.tar.gz` |
 | `valgrind` | `tests/rip_images.py`, `tests/valgrind_rip.py` | memcheck over one rip of the basic image, which sees inside the libraries as built; over the refusal of a track end libcdio cannot place, for the teardown no line reports; and over two reads no output shows: AccurateRip's error buffer and -f's scan of its buffer |
 | `wc` | `tools/platterpus-gather.sh` | the gather script: counts the text files it took from a session with no test bundle |
 | `xargs` | `tests/mingw_build.py` | asked its version: that check needs GNU xargs, which the script runs, as MSYS2 has |
-| `xdg-open` | `tools/platterpus-gather.sh` | the gather script: opens `~/platterpus-send` on the rig's desktop, where it is installed |
+| `xdg-open` | `tools/platterpus-gather.sh`, `tools/speed-state-test.py` | the gather script and the two-state test: opens the folder each wrote, on the rig's desktop, where it is installed |
 
 ## Continuous integration
 

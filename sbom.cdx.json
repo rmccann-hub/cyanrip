@@ -392,6 +392,10 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-systemd-inhibit",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-tar",
           "value": "True"
         },
@@ -985,7 +989,7 @@
       "bom-ref": "run:cat",
       "name": "cat",
       "scope": "excluded",
-      "description": "the gather script: reads when it last ran, from `~/platterpus-send/.last-gather`",
+      "description": "the gather script: reads when it last ran, from `~/Downloads/output-gather/.last-gather`",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1335,7 +1339,7 @@
       "bom-ref": "run:mkdir",
       "name": "mkdir",
       "scope": "excluded",
-      "description": "the gather script: makes `~/platterpus-send` and the folders of the send file",
+      "description": "the gather script: makes `~/Downloads/output-gather` and the folders of the send file",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1492,10 +1496,23 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:systemd-inhibit",
+      "name": "systemd-inhibit",
+      "scope": "excluded",
+      "description": "the two-state test: keeps the rig awake while it reads, where it is installed",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/speed-state-test.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:tar",
       "name": "tar",
       "scope": "excluded",
-      "description": "the gather script: packs the one send file, `~/platterpus-send/send-<time>.tar.gz`",
+      "description": "the gather script: packs the one send file, `~/Downloads/output-gather/send-<time>.tar.gz`",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1551,11 +1568,15 @@
       "bom-ref": "run:xdg-open",
       "name": "xdg-open",
       "scope": "excluded",
-      "description": "the gather script: opens `~/platterpus-send` on the rig's desktop, where it is installed",
+      "description": "the gather script and the two-state test: opens the folder each wrote, on the rig's desktop, where it is installed",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
           "value": "tools/platterpus-gather.sh"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/speed-state-test.py"
         }
       ]
     }
@@ -1758,5 +1779,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:798e4cdb-2266-50b9-8a1e-bcbe9af921b9"
+  "serialNumber": "urn:uuid:cddf4bc4-4803-5077-b5f4-10cdfcb8d6c8"
 }

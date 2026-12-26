@@ -682,6 +682,11 @@ test('Owner guide matches the gather script', python,
 ## coreutils and findutils, as on CI's macOS.
 test('Gather script packs one send file', python,
      args: [ files('platterpus_gather.py') ])
+## The two-state test, the other script our owner runs: it changes a setting of
+## their drive, so what it sends and what it leaves behind are checked against a
+## drive simulated here. Skipped where there is no /proc, as on CI's macOS.
+test('Two-state test leaves the drive as it was', python,
+     args: [ files('speed_state_test.py') ])
 
 ## And the table the probe publishes, in the shared docs/seam-commands.md §7,
 ## bounded by its generated-block delimiters so the check never reads prose the

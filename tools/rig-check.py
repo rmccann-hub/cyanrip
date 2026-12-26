@@ -607,7 +607,11 @@ def main():
     # dropped another directory straight into the operator's home, and the
     # operator has asked both projects twice to stop doing that. The path is
     # still printed, still the thing to tar up, and now deletable in one go.
-    out = args.out or Path.home() / "cyanrip-rig-checks" / f"seam-check-{stamp}"
+    #
+    # In Downloads, in a folder named for what made it, since 2026-12-26: the
+    # owner's rule for every test's files. It was `~/cyanrip-rig-checks/`.
+    out = args.out or (Path.home() / "Downloads" / "output-rig-check"
+                       / f"seam-check-{stamp}")
     out.mkdir(parents=True, exist_ok=True)
     print(f"cyanrip rig check -- output in {out}\n")
 

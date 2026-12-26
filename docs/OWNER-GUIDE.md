@@ -14,11 +14,11 @@ The gather script below is for a test that leaves no bundle.
 1. Open a terminal.
 2. Run:
 
-       curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/platterpus-gather.sh -o ~/platterpus-gather.sh && chmod +x ~/platterpus-gather.sh
+       mkdir -p ~/Downloads/output-gather && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/platterpus-gather.sh -o ~/Downloads/output-gather/platterpus-gather.sh && chmod +x ~/Downloads/output-gather/platterpus-gather.sh
 
 3. Check it is the script this guide describes:
 
-       echo "3508911522eae3e17d6484504214b78ed20fa2801caab2037458624d349a4c72  $HOME/platterpus-gather.sh" | sha256sum -c
+       echo "9ca63f78610554d6895974df8350b61d6d20ed4b422846564bf12b275798964e  $HOME/Downloads/output-gather/platterpus-gather.sh" | sha256sum -c
 
    It prints `OK`. If it prints `FAILED`, do not run it; say so to the
    session, which gives you the right one.
@@ -66,9 +66,10 @@ how Platterpus compares one test's read-speed cap with the last.
    newest file there, named for the test and the time it started (for example
    `platterpusFull20261219t130318z.tar.gz`), is this test's bundle.
 8. Upload that one file to the cyanrip session and to the Platterpus session.
-   If the test left no bundle, run `~/platterpus-gather.sh` instead: it prints
-   `UPLOAD THIS ONE FILE:` and a path under `~/platterpus-send/`, and opens that
-   folder; upload that file.
+   If the test left no bundle, run
+   `~/Downloads/output-gather/platterpus-gather.sh` instead: it prints
+   `UPLOAD THIS ONE FILE:` and a path in that same folder, and opens the folder;
+   upload that file.
 9. Beside the upload, write a line or two: which discs went in, anything you
    did by hand, and anything odd you saw or heard. A session cannot know what
    happened at the PC unless you say.
@@ -128,6 +129,38 @@ with the same step, some 12 hours in, and with nobody there it finishes the rip
 and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22 and 12-23. Round 47
 does not need it. When a session asks for this step, run the two-minute test.
 
+## The two-state test, an hour or 20 minutes, and nobody needed
+
+It answers one question: can the drive read tracks 3 and 5 of the reference disc
+right more often when its speed state is chosen for them? The drive's Quiet Mode
+at each load chooses it (`docs/rig-2026-12-26b-quietmode/`). The test changes
+that mode without saving it, sets it back at the end, and says that it did.
+
+1. Close Platterpus. Put the reference disc in and close the tray.
+2. Open a terminal and run:
+
+       mkdir -p ~/Downloads/output-speed-states && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/speed-state-test.py -o ~/Downloads/output-speed-states/speed-state-test.py && python3 ~/Downloads/output-speed-states/speed-state-test.py
+
+   That takes about an hour. For a first look in about 20 minutes, add
+   ` --rounds 1` to the end of the line.
+3. Leave it. The tray opens and closes by itself seven times, or three in the
+   short one: keep the space in front of it clear. The test keeps the PC awake.
+4. When it prints `UPLOAD THIS ONE FILE:`, upload that file. It is in
+   `~/Downloads/output-speed-states/`, beside the script, and is all it leaves.
+5. To stop it early, press Ctrl+C once in the terminal and wait. It still sets
+   the mode back and makes the file.
+
+## Where test files go
+
+In `~/Downloads/`, in a folder named `output-` and the test: your rule of
+2026-12-26. Anything a session gives you to run follows it. Platterpus still uses
+`~/platterpus-rig/`, which is its own to move.
+
+**If you installed the gather script before that day,** delete
+`~/platterpus-gather.sh`, install it again by the steps at the top, run it once,
+and then delete `~/platterpus-send/`. The new one reads from the old folder when
+it last ran, so nothing is packed twice.
+
 ## When something goes wrong
 
 - **The test stopped early, or the window was closed by mistake:** run step 7
@@ -135,7 +168,7 @@ does not need it. When a session asks for this step, run the two-minute test.
   something.
 - **The gather script says 0 test sessions:** it packs only sessions started
   since it last ran. Run the test first, then the script.
-- **No `~/platterpus-send` folder opened:** the file is still there; the path
+- **No `~/Downloads/output-gather` folder opened:** the file is still there; the path
   is the line the script printed.
 
 ## Sources

@@ -913,11 +913,23 @@ rip's, so compare within a row and not the rows' sizes; *alone* is single-track 
 | 2026-12-23 | 14x | 32 of 89 | 0 of 164 |
 | 2026-12-25b | 14x | 35 of 70 | 0 of 137 |
 
-**Not established: that the cap causes it,** rather than something that moves with it, and
-what sets the cap. No command of ours or Platterpus's is known to: a suspend, a reboot
-and a power-off left it at 14x (`docs/rig-2026-12-05b-census-restarts/`), and it has
-moved on its own inside one 20 s run. So nobody can ask for a run at 40x, which is
-what the row waited on, though the runs of 2026-11-25, 11-26 and 2026-12-13 are three.
+**What chooses it at a load: the drive's Quiet Mode, 14 loads of 14** (our owner's own
+tests, 2026-12-26, `docs/rig-2026-12-26b-quietmode/`). Loaded in Quiet or Persistent Quiet
+the drive declared 40x, 8 of 8; loaded in Performance or Standard, 14x, 6 of 6. The mode can
+be set without saving it, without root, and it takes a reload to matter. **So a run at 40x
+can be asked for,** where this entry said until that day that nobody could.
+
+**The names mislead.** Declaring 40x the drive read the disc's outer edge at 8.6x, and declaring
+14x at 13.0x, a plain forward read: "40x" is the state that starts slow. Our lines say what the
+drive declares, *not measured*, and that stands.
+
+**Not established:** why so many of our own runs read 14x when the drive was in Quiet in all 216
+settings replies on file. The state falls while a disc is in, 4 times in the 2,115 records that hold
+it at both ends, and never rose; when and why is not known. A suspend, a reboot and a power-off left it at
+14x (`docs/rig-2026-12-05b-census-restarts/`). Nor is it established that the state causes the
+difference in the two tracks, rather than something that moves with it. **Asked of the drive:**
+`tools/speed-state-test.py` rips both tracks with the state chosen, 12 reads of each in each
+(`docs/OWNER-GUIDE.md`, *The two-state test*; US-84).
 
 **What a rip says of it is right in either state:** a track whose reads disagree is
 logged as such, and no read is called correct without a match. **Still watched:**

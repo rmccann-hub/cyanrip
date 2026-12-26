@@ -151,7 +151,7 @@ real_home = pathlib.Path(os.environ.get("HOME", "/nonexistent"))
 
 def real_state():
     """What the script would have touched in the real home: its send folder."""
-    send = real_home / "platterpus-send"
+    send = real_home / "Downloads" / "output-gather"
     return sorted(os.listdir(send)) if send.is_dir() else None
 
 
@@ -215,7 +215,20 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
     env = dict(os.environ, HOME=str(home), TMPDIR=str(tmp),
                PATH=f"{stub}{os.pathsep}{os.environ.get('PATH', '')}",
                XDG_OPEN_LOG=str(opened))
-    send = home / "platterpus-send"
+    send = home / "Downloads" / "output-gather"
+
+    # --- a mark from before 2026-12-26, when the folder was ~/platterpus-send,
+    # is carried over, so nothing already sent is packed again; tried on a home
+    # of its own, which nothing below reads
+    moved = d / "moved"
+    (moved / "platterpus-send").mkdir(parents=True)
+    build(moved, HOME_FILES)
+    (moved / "platterpus-send" / ".last-gather").write_text(
+        "20990101t000000z\n", encoding="utf-8")
+    rc, out, err = gather(moved, tmp, dict(env, HOME=str(moved)))
+    check(rc == 0 and "Packed 0 test session(s)" in out,
+          f"the old folder's mark is carried over: {rc} {out.strip()[-120:]}")
+    opened.unlink(missing_ok=True)
 
     # --- the first run: no mark, so it looks back 24 hours
     rc, out, err = gather(home, tmp, env)
@@ -224,7 +237,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
                   out, re.M)
     first = m.group(2) if m else None
     check(m is not None and m.group(1) == str(send / f"send-{first}.tar.gz"),
-          f"it names one send file in ~/platterpus-send: "
+          f"it names one send file in ~/Downloads/output-gather: "
           f"{m.group(1) if m else out[-200:]}")
     check(sorted(os.listdir(send)) == [".last-gather", f"send-{first}.tar.gz"]
           and (send / ".last-gather").read_text(encoding="utf-8")
@@ -276,7 +289,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
         time.sleep(0.1)
     check(opened.exists()
           and opened.read_text(encoding="utf-8") == f"{send}\n",
-          "it opens ~/platterpus-send with xdg-open, stubbed here")
+          "it opens ~/Downloads/output-gather with xdg-open, stubbed here")
 
     # --- the second run, after its mark: only what came since
     while stamp(datetime.datetime.now(datetime.timezone.utc)) <= first:
@@ -306,7 +319,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
           f"and the app's files again: {got}, {summary(out)}")
 
 check(real_state() == before_real,
-      f"the real home's ~/platterpus-send is as it was: {real_state()}")
+      f"the real home's ~/Downloads/output-gather is as it was: {real_state()}")
 
 if fails:
     print(f"{fails} check(s) failed")
