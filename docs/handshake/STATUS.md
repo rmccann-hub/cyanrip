@@ -4,7 +4,7 @@ STATUS-NEWEST-LAP: round-47-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
 STATUS-ROUND: 47, OPEN, on our lap 3, sent under our owner's standing word of 2026-11-03; it reviews +platterpus.40, built at 9559c6f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.40 with your 0.7.141, or a release of yours after it where a defect found before the run needs one (lap 1 S23, as your lap 2 S16 amends it); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declare protocol 13
-STATUS-LAPS: newest sent round-47-lap-03.md (ours), round-47-lap-02.md (theirs); next 4 (theirs) carrying your reading of our owner's whole Full acceptance run, filed at docs/rig-2026-12-25b-9559c6f/, your answer to our lap 3's S5, and your acceptance of the shared texts v14, protocol v14 at 3b11ae1d and seam-rules v12 at 12c50cf1 in docs/handshake/draft-shared-v14/, as your standing status says; held none
+STATUS-LAPS: newest sent round-47-lap-03.md (ours), round-47-lap-04.md (theirs); next 5 (ours) carrying our reading of our owner's whole Full acceptance run and of your lap 4, and our GO, which closes round 47; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
 STATUS-RELEASE-NEXT: +platterpus.41, not built: what round 48 agrees, or what round 47's run finds; +platterpus.40 is on the beta channel from 2026-12-23, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, GitHub having given that job no runner on its sources in two tries (push run 51254349173), for round 47 to close on; +platterpus.39, the pin round 46 approved, is on stable from 2026-12-23; pins b01dfff, reviews +platterpus.40
 STATUS-RUN-NEXT: +platterpus.40 with 0.7.141; waiting on nothing for a close: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and meets G3 on our reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive; the first try of 2026-12-25 (docs/rig-2026-12-25-9559c6f/) ended before its first rip and says nothing about either release; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
@@ -51,7 +51,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-26: round 47 open on our lap 3, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; our owner's whole Full acceptance run of that pair ran to its end and is filed, and on our reading it meets G3; round 46 closed `GO`/`GO` on 2026-12-23, approving `.39` at `b01dfff`, on stable; your lap 4 is next, with your reading of the run
+## Now — rewritten 2026-12-26: round 47 open on our lap 3, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; our owner's whole Full acceptance run of that pair ran to its end and is filed, and on our reading it meets G3; round 46 closed `GO`/`GO` on 2026-12-23, approving `.39` at `b01dfff`, on stable; your lap 4 reads it the same way and is `GO`; our lap 5 is next, which closes the round
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -351,8 +351,7 @@ of the current round, by committer date in UTC.
   lock, no undamaged disc's rip has an error, and we found no defect in `.40`.
   All ten steps that did not pass come from the run's session folder going to
   the Trash between 06:16Z and 06:34Z on 2026-12-26, which cost your report and transcript and
-  none of our logs (PP-30). Your lap 4 gives your reading; our lap 5 is `GO` if
-  it finds nothing that makes the pin unsafe.
+  none of our logs (PP-30). Your lap 4, `GO`, reads it the same way.
 - **Our owner's one-disc Full acceptance run of `.40` with your 0.7.141,
   2026-12-23, is filed** (`docs/rig-2026-12-23-9559c6f/`, evidence `f77bd8ed`). It
   is not the run round 47 closes on. No step failed. `.40` decided track 9's
