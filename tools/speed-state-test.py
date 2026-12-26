@@ -22,7 +22,8 @@ The rig's BDR-209D declares a top read speed of 14x or of 40x. On the reference
 disc track 3 reads right far more often in the first and track 5 almost only in
 the second (docs/KNOWN-ISSUES.md, HW-25). On 2026-12-26 our owner found what
 chooses it: the drive's Quiet Mode when the disc is loaded
-(docs/rig-2026-12-26b-quietmode/). Nobody has ripped with it chosen. This does.
+(docs/rig-2026-12-26b-quietmode/). This rips with it chosen. It ran on the rig that
+afternoon, and the same entry gives what it found.
 
 For each of three rounds it sets Persistent Quiet, reloads the disc and reads
 the tracks four times, then the same in Performance, turning the order round
