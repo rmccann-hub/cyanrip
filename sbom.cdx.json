@@ -201,11 +201,11 @@
         },
         {
           "name": "cyanrip-fork:ci-action",
-          "value": "astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d (v10.4.0)"
+          "value": "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 (v10.4.2)"
         },
         {
           "name": "cyanrip-fork:ci-action",
-          "value": "msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c (v2.34.0)"
+          "value": "msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e (v2.35.0)"
         },
         {
           "name": "cyanrip-fork:ci-pinned-clone",
@@ -237,7 +237,7 @@
         },
         {
           "name": "cyanrip-fork:ci-uv",
-          "value": "0.13.10"
+          "value": "0.14.0"
         },
         {
           "name": "cyanrip-fork:ci-python",
@@ -1779,5 +1779,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:2f7fae45-486c-58fd-9277-3f1167b87e4d"
+  "serialNumber": "urn:uuid:2eed2f99-2a77-58a1-8df0-d50d5d89c052"
 }
