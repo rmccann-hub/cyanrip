@@ -13,6 +13,15 @@ what is new, what closed, what changed, and what stands open now.
     items-delta.py ours BASE HEAD           our rows between two of our commits
     items-delta.py theirs PEER BASE HEAD    their rows between two of theirs,
                                             PEER being a clone of Platterpus
+    items-delta.py lap LAP [--peer PEER]    that a lap of ours lists them all
+
+`lap` is our owner's rule of 2026-12-26: *"every lap should check for open
+items, where they are, who is responcible, and how we close them, and get an
+agreement from the other side, every time, for all open items."* A lap of ours
+has a section headed *Open items*; each row of our list at the lap's
+HANDSHAKE-FROM-COMMIT is a statement there that says On whom it is and what it
+Closes on; and one ASK there asks the other side to agree. With PEER, each row
+of theirs not done at origin/main (or --at) is named there too.
 
 A row is found by its first column alone, `| US-74 |` or `| R359 |`; the ids
 are each file's own, never a list here. Both commits are read with `git show`,
@@ -175,6 +184,51 @@ def report_theirs(repo, base, head):
     return out, True
 
 
+def lap_problems(text, ours, theirs):
+    """What a lap's *Open items* section leaves out: `ours` and `theirs` are
+    the ids it must hold, `theirs` None where no clone of theirs was given."""
+    m = re.search(r"^## Open items\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not m:
+        return ["it has no section headed `## Open items`"]
+    statements = re.split(r"(?m)^(?=S\d+ )", m.group(1))
+    out = []
+
+    def named(rid, s):
+        return re.search(rf"(?<![\w-]){re.escape(rid)}(?![\w-])", s)
+    for rid in sorted(ours, key=key):
+        rows = [s for s in statements if named(rid, s) and "Closes " in s]
+        if not rows:
+            out.append(f"{rid} is open and no statement there says what it `Closes` on")
+        elif not any(re.search(r"\bOn (us|you|both|our owner|your owner|upstream|GitHub)\b", s) for s in rows):
+            out.append(f"{rid}'s statement does not say `On` whom it is")
+    out += [f"{rid} is open in their list and not named there"
+            for rid in sorted(theirs or (), key=key) if not named(rid, m.group(1))]
+    if not any(re.match(r"S\d+ ASK\b.*\bagree", s, re.S) for s in statements):
+        out.append("no ASK there asks the other side to agree")
+    return out
+
+
+def report_lap(repo, path, peer, at):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    m = re.search(r"^HANDSHAKE-FROM-COMMIT: (\w{7,40})$", text, re.M)
+    if not m:
+        sys.exit(f"items-delta: {path} names no HANDSHAKE-FROM-COMMIT")
+    ours = ours_rows(show(repo, m.group(1), "docs/OPEN-ITEMS.md"))
+    theirs = None
+    if peer:
+        rows = theirs_rows(show(peer, at, "TASKS.md"))
+        if not rows:
+            sys.exit(f"items-delta: no row read from TASKS.md at {at}")
+        theirs = {r for r, (state, _) in rows.items() if state != "done"}
+    bad = lap_problems(text, ours, theirs)
+    out = [f"{path}: {b}" for b in bad]
+    out.append(f"{path}: {len(ours)} open row(s) of ours at {m.group(1)}, "
+               + (f"{len(theirs)} of theirs at {at}" if peer else "theirs not looked at, for want of --peer")
+               + f"; {len(bad)} problem(s)")
+    return out, not bad
+
+
 def key(rid):
     p, n = re.match(r"([A-Z]+)-?(\d+)", rid).groups()
     return (p, int(n))
@@ -191,8 +245,15 @@ def main():
     t.add_argument("peer")
     t.add_argument("base")
     t.add_argument("head")
+    w = sub.add_parser("lap", help="that a lap of ours lists every open item, both sides'")
+    w.add_argument("lap")
+    w.add_argument("--peer", help="a clone of Platterpus")
+    w.add_argument("--at", default="origin/main", help="their commit (origin/main)")
+    w.add_argument("--repo", default=".")
     a = ap.parse_args()
-    if a.side == "ours":
+    if a.side == "lap":
+        lines, agreed = report_lap(a.repo, a.lap, a.peer, a.at)
+    elif a.side == "ours":
         lines, agreed = report_ours(a.repo, a.base, a.head), True
     else:
         lines, agreed = report_theirs(a.peer, a.base, a.head)

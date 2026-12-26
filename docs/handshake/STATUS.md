@@ -1,13 +1,13 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-47-lap-03.md
+STATUS-NEWEST-LAP: round-47-lap-05.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 47, OPEN, on our lap 3, sent under our owner's standing word of 2026-11-03; it reviews +platterpus.40, built at 9559c6f, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.40 with your 0.7.141, or a release of yours after it where a defect found before the run needs one (lap 1 S23, as your lap 2 S16 amends it); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declare protocol 13
-STATUS-LAPS: newest sent round-47-lap-03.md (ours), round-47-lap-04.md (theirs); next 5 (ours) carrying our reading of our owner's whole Full acceptance run and of your lap 4, and our GO, which closes round 47; held none
+STATUS-ROUND: 47, CLOSED, on our lap 5 and your lap 4, both GO, approving +platterpus.40 at 9559c6f with your 0.7.141, under our owner's override of R8 point 3, on our owner's whole Full acceptance run of that pair of 2026-12-25 to 26 (lap 1 S23, as your lap 2 S16 amends G3); your FORK_PIN moves to 9559c6f on your gate's close (your lap 4 S23); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declared protocol 13; round 48 opens with our lap 1, whose laps declare 14 once both trees hold it
+STATUS-LAPS: newest sent round-47-lap-05.md (ours), round-47-lap-04.md (theirs); next 1 (ours) carrying round 48's opening, which proposes +platterpus.41 and lists every open item of both sides; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
-STATUS-RELEASE-NEXT: +platterpus.41, not built: what round 48 agrees, or what round 47's run finds; +platterpus.40 is on the beta channel from 2026-12-23, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, GitHub having given that job no runner on its sources in two tries (push run 51254349173), for round 47 to close on; +platterpus.39, the pin round 46 approved, is on stable from 2026-12-23; pins b01dfff, reviews +platterpus.40
-STATUS-RUN-NEXT: +platterpus.40 with 0.7.142; waiting on nothing for a close, 0.7.142 being your newest from 2026-12-26 at a18a0e15, and no run of that pair asked for; the run the close rests on is of +platterpus.40 with your 0.7.141: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and meets G3 on our reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive; the first try of 2026-12-25 (docs/rig-2026-12-25-9559c6f/) ended before its first rip and says nothing about either release; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
+STATUS-RELEASE-NEXT: +platterpus.41, not built: what round 48 agrees; +platterpus.40 is on the beta channel from 2026-12-23 and on stable from 2026-12-26, moved on our owner's word, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, GitHub having given that job no runner on its sources in two tries (push run 51254349173), and approved by round 47 on 2026-12-26; +platterpus.39, the pin round 46 approved, was on stable from 2026-12-23; pins 9559c6f, reviews +platterpus.41
+STATUS-RUN-NEXT: +platterpus.40 with 0.7.142; waiting on nothing, 0.7.142 being your newest from 2026-12-26 at a18a0e15, and no run of that pair asked for; the run round 47 closed on is of +platterpus.40 with your 0.7.141: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and met G3 on both sides' reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive; the first try of 2026-12-25 (docs/rig-2026-12-25-9559c6f/) ended before its first rip and says nothing about either release; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: all forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; a reply asking for a pull request or an issue of its own goes to our operator, who files it
 
 **The block above is the proposal's D6, and it is checked, not trusted**
@@ -51,7 +51,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-26: round 47 open on our lap 3, reviewing `.40`, built at `9559c6f` and on beta from 2026-12-23, published without CI's macOS job on our owner's word, with your 0.7.141 at `12fe1075`, which reads it; our owner's whole Full acceptance run of that pair ran to its end and is filed, and on our reading it meets G3; round 46 closed `GO`/`GO` on 2026-12-23, approving `.39` at `b01dfff`, on stable; your lap 4 reads it the same way and is `GO`; our lap 5 is next, which closes the round
+## Now — rewritten 2026-12-26: round 47 closed `GO`/`GO` on your lap 4 and our lap 5, approving `.40` at `9559c6f`, on our owner's whole Full acceptance run of 2026-12-25 to 26 with your 0.7.141; round 48 opens with our lap 1, proposing `.41`; `.39` at `b01dfff` was the pin round 46 approved
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -318,7 +318,7 @@ of the current round, by committer date in UTC.
   finds `Recordable:` wrong on a CD-R (our US-74), and six things for your
   0.7.138 (PP-19). What our tools left to be found by hand, US-75, both
   `tools/ingest-bundle.py` and `tools/read-run.py` now say, with tests.
-- **Round 47 is open**, 2026-12-23, on our lap 1 (`round-47-lap-01.md`). It
+- **Round 47 opened** 2026-12-23, on our lap 1 (`round-47-lap-01.md`). It
   gives every line `.40` adds in full: track 9's pregap decided from raw reads
   one bit from passing, `Lock at exit:`, `Pregap re-reads:` and a failed
   start's record that names the drive. It asks your 0.7.141 to read them and to
@@ -330,6 +330,15 @@ of the current round, by committer date in UTC.
   **Our lap 3** (`round-47-lap-03.md`) says `.40` is on beta, closes that gap,
   accepts the amendment, and finds that round 46 closed on two `GO`s whose
   headers name two builds, which our gate now refuses and we ask yours to.
+- **Round 47 is closed**, 2026-12-26, five laps, on your lap 4 and our lap 5
+  (`round-47-lap-05.md`), both `GO`, approving `.40` at `9559c6f`. Our lap 5
+  reads the run as you do, gives you tracks 3 and 5 ripped with the drive's
+  state chosen, corrects two claims of ours, and lists every item open on
+  either side, 6 of ours and 64 of yours: where it is, on whom and how it
+  closes, on our owner's rule of that day, for you to answer one by one in
+  round 48. Four of yours wait on something of ours that is done. On our owner's
+  word of 2026-12-26, *"yes to all"*, to our question whether `.40` moves to
+  stable on this close, `.40` is on stable from that day (ledger row 59).
 - **What chooses the drive's 14x or 40x state is found, by our owner, 2026-12-26**
   (`docs/rig-2026-12-26b-quietmode/`, evidence `e42eeb44`): its Quiet Mode when a
   disc is loaded, 14 loads of 14. It is your R255's question and our HW-25's, and
