@@ -758,6 +758,6 @@ the image suite makes it. The suite's flags are `-N -A -U -s 0 -P 0`.
 ### What has run on a drive
 
 `docs/OPEN-ITEMS.md`, *Needs a drive*, the one list since 2026-11-16;
-`CLAUDE.md` and `STATUS.md`'s `hardware-unverified` line point to it. This file listed three "open hardware
+`CLAUDE.md` points to it, and so does `STATUS.md`'s `hardware-unverified` line while it holds a row. This file listed three "open hardware
 gates" until 2026-10-13: two had closed in August, and the third cited `-k`,
 which is retired.

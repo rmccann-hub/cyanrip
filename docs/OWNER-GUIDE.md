@@ -115,27 +115,10 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
 6. A few minutes later it may ask you to press the drive's eject button once.
    Press it, then click **I pressed the eject button**. **If the tray opens,
    leave it open:** the test looks for that, and closes it itself. Nothing in the
-   run is lost if nobody presses it, but what the drive's lock says after a press
-   is still to be seen, and *The drive's button, five minutes* below gets it
-   without a test (`OPEN-ITEMS.md` HW-32).
+   run is lost if nobody presses it. The tray did open on 2026-12-26, and the log
+   said the lock was not held (`docs/rig-2026-12-26-9559c6f/`).
 
 Then leave it. It ends by itself, and leaves one bundle.
-
-## The drive's button, five minutes
-
-Asked for from 2026-12-26: nobody pressed the button in either Full acceptance
-run of `.40`, so no log yet says what the drive's lock comes to after a press.
-
-1. Put the reference disc in, open Platterpus, and wait for the track titles.
-2. Start an ordinary rip of it. No test is needed.
-3. After about a minute, press the button on the front of the drive once.
-4. Wait two minutes and touch nothing. If the tray opened, leave it open until
-   the rip has stopped; an error in the window is expected then.
-5. If the tray stayed shut, cancel the rip, or let it finish.
-6. Choose **Help → Report a problem → Open the folder of files to send**, and
-   upload the newest file whose name starts with `platterpusReportbundle`, with
-   a line saying whether the tray opened. If the newest one is older than the
-   rip, say so instead: a session will say what to send.
 
 **Close the console mid-rip** is a separate test of about two minutes, in the
 same list, with the reference disc in: when it asks, close the script console
