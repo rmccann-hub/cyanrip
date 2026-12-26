@@ -330,6 +330,11 @@ of the current round, by committer date in UTC.
   **Our lap 3** (`round-47-lap-03.md`) says `.40` is on beta, closes that gap,
   accepts the amendment, and finds that round 46 closed on two `GO`s whose
   headers name two builds, which our gate now refuses and we ask yours to.
+- **What chooses the drive's 14x or 40x state is found, by our owner, 2026-12-26**
+  (`docs/rig-2026-12-26b-quietmode/`, evidence `e42eeb44`): its Quiet Mode when a
+  disc is loaded, 14 loads of 14. It is your R255's question and our HW-25's, and
+  corrects our *"nobody can ask for a run at 40x"*. Whether a rip can use it is
+  the two-state test's to say (US-84).
 - **Our owner pressed the drive's button under `.40`'s lock, 2026-12-26**
   (`docs/rig-2026-12-26-9559c6f/`, evidence `64d380d6`), in a ten-minute script of
   ours built from your X7. The tray opened, as on 2026-12-19, and the log says
@@ -508,7 +513,7 @@ of the current round, by committer date in UTC.
 | second of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, a second time, 2026-11-26 from 00:58:46Z**, 17 rips: the first run's verdict step for step, pass 531, fail 8, unreachable 128, every failure your `expect-album-audit` on `-- NOT a released build` (R43-13). All 17 logs verify and end `Ripping errors: 0`. Track 3 differs: no read of 158, 112 of them your re-reads of it alone, is matched by AccurateRip v1 or v2, so your CTDB repair rewrote it in all seven whole-disc rips; `--reread-until-accuraterip` kept track 5's `C96464AB` in all 7 of its loops. Filed at `ebedeac` (`docs/rig-2026-11-26-1280aa4/`) |
 | first of round 43 | **`.35` with Platterpus 0.7.130, Full, the reference disc, 2026-11-25 from 20:24:17Z**, round 43's run, 17 rips: pass 531, fail 8, unreachable 128, so it did not pass. Every failure is your `expect-album-audit` on `-- NOT a released build`: the binary on the rig was built without `-Ddeclare_released=true`, which your production target withholds (R43-13), where round 42's 42 `.35` logs say `released build`. 127 of the 128 unreachable steps are the A/B sections, skipped because your pin and build under test are both `1280aa4`, and the 128th is the offset refusal this drive cannot reach. All 17 logs verify and end `Ripping errors: 0` and `Read stalls:    none`; section F verifies 13 tracks from reads and track 3 by your labeled CTDB repair; repeat rips 2 and 3 verify all 14 from the drive's reads; `--reread-until-accuraterip` kept `C96464AB` for track 5 in 5 of 8 repeat loops; track 9's pregap is undecided in 4 of 24 `Gaps:` lists. Filed on our evidence branch at `6451c5c` (`docs/rig-2026-11-25-1280aa4/`) |
 | before | **`.35` with Platterpus 0.7.129, Full, the reference disc, twice: 2026-11-23 from 23:49:48Z and 2026-11-24 from 09:38:25Z**, round 42's runs, each with 29 rips; the first pass 647, fail 2, unreachable 1, and the second pass 650, fail 1, unreachable 1, every failure your `expect-ctdb whole` on track 5's minority CTDB match. All 68 logs verify and end `Ripping errors: 0`; all 56 `.35` logs print `Disc MCN:       none (libcdio returned none)`. Each run's section F rip verifies 13 tracks from the read and track 5 by your labeled CTDB repair, as round 41's did, and the second run's repeat rip 4 verifies all 14 from the drive's reads, its securing pass keeping `C96464AB` for track 5 over three reads of `E0036697`. Filed on our evidence branch at `fa045e5` (`docs/rig-2026-11-23-1280aa4/`, from the session and rip folders, the bundle being pruned) and `c55c217` (`docs/rig-2026-11-24-1280aa4/`, from the bundle and rip folders) |
-| next | None is asked of our owner before round 47 closes |
+| next | None is asked of our owner before round 47 closes. Whenever it suits them, **the two-state test** (`tools/speed-state-test.py`, about an hour): tracks 3 and 5 with the drive's 14x or 40x state chosen by its Quiet Mode, unsaved (US-84) |
 
 Every earlier run is a `docs/rig-*` folder with its own README.
 
