@@ -724,8 +724,9 @@ A release moves to stable only once a round has approved it, and only on our
 owner's word: `.35` on 2026-11-25 (`23b9fb05`), `.37` on 2026-12-07, on
 *"Yes, move stable to .37 (Recommended)"*, relayed in Platterpus's round 44
 lap 10 S11, `.38` on 2026-12-14, on *"yes, move stable to .38 when round
-45 closes"*, and `.39` on 2026-12-23, on *"Yes, move .39 to stable
-(Recommended)"*. Nothing is built: the commit is the one already published on beta.
+45 closes"*, `.39` on 2026-12-23, on *"Yes, move .39 to stable
+(Recommended)"*, and `.40` on 2026-12-26, on *"yes to all"* to four questions, this
+move on the close among them. Nothing is built: the commit is the one already published on beta.
 
 1. File the closing lap first, so `tools/release-gate.py` reads the round
    closed and the manifest's `round_closed` follows.
