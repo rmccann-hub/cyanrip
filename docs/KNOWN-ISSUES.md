@@ -925,6 +925,21 @@ logged as such, and no read is called correct without a match. **Still watched:*
 `tools/cross-rip.py` counts the reads, for every run filed; Platterpus's R255 keeps
 looking for what moves it. The row, run by run, at `1a79d0c3:docs/OPEN-ITEMS.md`.
 
+### The drive's own button opens the tray under `--lock-tray` (HW-26, HW-32, closed 2026-12-26)
+
+**Two presses of two opened the tray under a lock the log reports held,** 2026-12-19
+(`docs/rig-2026-12-19-b01dfff/`, point 5) and 2026-12-26 (`docs/rig-2026-12-26-9559c6f/`).
+The software eject X7 sends while a rip reads was refused on 2026-12-19, 12-23 and 12-25. What fits is
+udev's rule for the button (`60-cdrom_id.rules`), which unlocks the drive and then opens it;
+no run shows that it is what acted. So on this host the flag guards against software and not
+against a hand. **From `.40` the log says so where it happens:** `Lock at exit:   NOT held (the
+drive's lock state read unlocked before cyanrip released it)`, seen on the drive on 2026-12-26,
+page 2Ah agreeing.
+
+**The stop after it can take a minute** (US-83, for `.41`): on 2026-12-26 the drive refused 490
+reads as *tray open* over 65 s before cyanrip, which asks about the disc between frames,
+stopped. The rip ends as a failure, with no track claimed.
+
 ### Track 1 of the reference disc reads wrong the same way now and then, with nothing reported
 
 **`64CA69D1` in place of `B0D122E7`, once in each of four runs:** 2026-09-28, 2026-11-17,
