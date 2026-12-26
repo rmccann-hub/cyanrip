@@ -65,11 +65,12 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 | `sh` | `tests/build_tag.py`, `tests/session_hook.py` | runs the session-start hook on scratch repositories, as Claude Code runs it, and the build's own tag script |
 | `sha256sum` | `tools/platterpus-gather.sh` | the gather script: a SHA256SUMS of every file it packs |
 | `sort` | `tools/platterpus-gather.sh` | the gather script: orders that SHA256SUMS by path |
+| `systemd-inhibit` | `tools/speed-state-test.py` | the two-state test: keeps the rig awake while it reads, where it is installed |
 | `tar` | `tools/platterpus-gather.sh` | the gather script: packs the one send file, `~/Downloads/output-gather/send-<time>.tar.gz` |
 | `valgrind` | `tests/rip_images.py`, `tests/valgrind_rip.py` | memcheck over one rip of the basic image, which sees inside the libraries as built; over the refusal of a track end libcdio cannot place, for the teardown no line reports; and over two reads no output shows: AccurateRip's error buffer and -f's scan of its buffer |
 | `wc` | `tools/platterpus-gather.sh` | the gather script: counts the text files it took from a session with no test bundle |
 | `xargs` | `tests/mingw_build.py` | asked its version: that check needs GNU xargs, which the script runs, as MSYS2 has |
-| `xdg-open` | `tools/platterpus-gather.sh` | the gather script: opens `~/Downloads/output-gather` on the rig's desktop, where it is installed |
+| `xdg-open` | `tools/platterpus-gather.sh`, `tools/speed-state-test.py` | the gather script and the two-state test: opens the folder each wrote, on the rig's desktop, where it is installed |
 
 ## Continuous integration
 

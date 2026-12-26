@@ -52,7 +52,8 @@ elif checks[0] != want:
 # Each script the guide downloads: from the branch a consumer builds from, a
 # file of this tree, and saved in Downloads in an output- folder, our owner's
 # rule of 2026-12-26 for anything a test puts on their PC.
-WANT = {"tools/platterpus-gather.sh": "output-gather"}
+WANT = {"tools/platterpus-gather.sh": "output-gather",
+        "tools/speed-state-test.py": "output-speed-states"}
 urls = re.findall(r"https://raw\.githubusercontent\.com/rmccann-hub/cyanrip/"
                   r"([^/\s]+)/(\S+) -o (\S+)", guide)
 if {path for _, path, _ in urls} != set(WANT) or len(urls) != len(WANT):

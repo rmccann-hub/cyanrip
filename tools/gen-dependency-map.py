@@ -182,8 +182,10 @@ PROGRAMS = {
            "`~/Downloads/output-gather/send-<time>.tar.gz`",
     "wc": "the gather script: counts the text files it took from a session "
           "with no test bundle",
-    "xdg-open": "the gather script: opens `~/Downloads/output-gather` on the "
-                "rig's desktop, where it is installed",
+    "systemd-inhibit": "the two-state test: keeps the rig awake while it "
+                       "reads, where it is installed",
+    "xdg-open": "the gather script and the two-state test: opens the folder "
+                "each wrote, on the rig's desktop, where it is installed",
 }
 
 # Every http(s) literal in src/, keyed by host. The KEYS must equal what

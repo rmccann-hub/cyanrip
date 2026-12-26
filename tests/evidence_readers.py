@@ -73,6 +73,8 @@ ALLOWED = {
                                    "temporary repository for HR-2's cases"),
     "tests/personal_details.py": (2, "its docstring, naming its scope: rig "
                                      "and outside-review folders"),
+    "tests/speed_state_test.py": (1, "its docstring, naming the drive logs "
+                                     "its simulated drive follows"),
     "tests/spool.c": (1, "a comment naming the run its case came from"),
     "tests/rip_images.py": (5, "two prefix tests on folders listed by "
                                "tools/evidence.py, and three docstrings"),
@@ -86,6 +88,8 @@ ALLOWED = {
                              "read through an overlay of tools/evidence.py, "
                              "and a docstring naming the run whose reading "
                              "by hand it now does (US-75)"),
+    "tools/speed-state-test.py": (1, "its docstring, naming the drive logs "
+                                     "it acts on"),
 }
 # SETTLED rows that re-check a fact against run evidence. tools/check-settled.py
 # runs each through tools/evidence.py, so a moved file is read from the

@@ -392,6 +392,10 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-systemd-inhibit",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-tar",
           "value": "True"
         },
@@ -1492,6 +1496,19 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:systemd-inhibit",
+      "name": "systemd-inhibit",
+      "scope": "excluded",
+      "description": "the two-state test: keeps the rig awake while it reads, where it is installed",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/speed-state-test.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:tar",
       "name": "tar",
       "scope": "excluded",
@@ -1551,11 +1568,15 @@
       "bom-ref": "run:xdg-open",
       "name": "xdg-open",
       "scope": "excluded",
-      "description": "the gather script: opens `~/Downloads/output-gather` on the rig's desktop, where it is installed",
+      "description": "the gather script and the two-state test: opens the folder each wrote, on the rig's desktop, where it is installed",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
           "value": "tools/platterpus-gather.sh"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/speed-state-test.py"
         }
       ]
     }
@@ -1758,5 +1779,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:515e02b3-a5b4-57ea-929e-61cba01c284e"
+  "serialNumber": "urn:uuid:cddf4bc4-4803-5077-b5f4-10cdfcb8d6c8"
 }
