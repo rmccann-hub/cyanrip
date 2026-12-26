@@ -19,9 +19,9 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.41 (platterpus-fork-gb5be292)
+cyanrip 0.9.4-rc3+platterpus.41 (platterpus-fork-g014f6de)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
-Handshake:      round 47 lap 5 closed, verdict GO -- NOT a released build
+Handshake:      round 48 lap 1 OPEN, verdict OPEN (draft — lap not released for reading) -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.21
                 (reported by the caller, not verified by cyanrip)
@@ -73,13 +73,17 @@ Tracks:
 
 Repeating ripping (0 out of 199 matches for current checksum D36D9296)
 
+Repeating ripping (1 out of 199 matches for current checksum D36D9296)
+
+Repeating ripping (2 out of 199 matches for current checksum D36D9296)
+
 Stopping, ripping incomplete!
 Album integrated loudness (R128): unknown (no audio track finished)
 Album loudness range (R128):      unknown (no audio track finished)
 Album sample peak level:          unknown (no audio track finished)
 Album true peak level:            unknown (no audio track finished)
 Paranoia status counts:
-  READ:          27
+  READ:          47
 
 Ripping errors: 0
 Encoder errors: not applicable; no whole track was encoded
@@ -88,5 +92,5 @@ Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
 Output folder:  o
-Ripping finished at 2026-12-26T22:19:08+00:00
-Log FUN512: Y_341vm1WcxlQAADVhwbuwVP4Qp4URHP.zeiqBWbgzrXz4zEUpLLhNBtX8eeFpYZL9bwBB9hfn_cFVC008PNSA
+Ripping finished at 2026-12-26T22:29:10+00:00
+Log FUN512: CJGBxrOmOa3CO3QxCMDKj.UohkCG1zXFe_MPrMx9VmSioAasXS.Hgs2Dmo4n3ZjI2.zLb5l7Uz2AgFjze6zL4Q
