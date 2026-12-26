@@ -4396,12 +4396,15 @@ def sc_cache_table_matches_the_transcripts():
     # the bundle Platterpus's app writes for an in-app --run-script run keeps
     # the script's under scriptrun/ (round 42's Full runs of 2026-11-23 and
     # 24), and a probe line there needs its row as much as one in the harness's.
+    # A run that could not write its own is filed with the one the owner saved
+    # from the app's window, under owner/ (2026-12-25b).
     for folder in store.folders():
         if not folder.startswith("docs/rig-"):
             continue
         names = store.files(folder)
         t = next((f"{folder}/{rel}" for rel in
-                  ("session/transcript.txt", "scriptrun/transcript.txt")
+                  ("session/transcript.txt", "scriptrun/transcript.txt",
+                   "owner/platterpus-transcript.txt")
                   if f"{folder}/{rel}" in names), None)
         if t is None:
             continue
