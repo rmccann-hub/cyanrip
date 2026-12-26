@@ -912,24 +912,59 @@ rip's, so compare within a row and not the rows' sizes; *alone* is single-track 
 | 2026-12-22 | 14x | 39 of 83 | 1 of 187 |
 | 2026-12-23 | 14x | 32 of 89 | 0 of 164 |
 | 2026-12-25b | 14x | 35 of 70 | 0 of 137 |
+| 2026-12-26c, Performance chosen | 14x | 3 of 12 | 0 of 12 |
+| 2026-12-26c, Persistent Quiet chosen | 40x, slow | 0 of 12 | 12 of 12 |
 
 **What chooses it at a load: the drive's Quiet Mode, 14 loads of 14** (our owner's own
-tests, 2026-12-26, `docs/rig-2026-12-26b-quietmode/`). Loaded in Quiet or Persistent Quiet
-the drive declared 40x, 8 of 8; loaded in Performance or Standard, 14x, 6 of 6. The mode can
-be set without saving it, without root, and it takes a reload to matter. **So a run at 40x
-can be asked for,** where this entry said until that day that nobody could.
+tests, 2026-12-26, `docs/rig-2026-12-26b-quietmode/`), and 6 of 6 in ours that afternoon.
+Loaded in Quiet or Persistent Quiet the drive declared 40x, 11 of 11; loaded in Performance
+or Standard, 14x, 9 of 9. The mode can be set without saving it, without root, and it takes
+a reload to matter. **So a run at 40x can be asked for,** where this entry said until that
+day that nobody could.
 
-**The names mislead.** Declaring 40x the drive read the disc's outer edge at 8.6x, and declaring
-14x at 13.0x, a plain forward read: "40x" is the state that starts slow. Our lines say what the
-drive declares, *not measured*, and that stands.
+**And the choice decides track 5** (`docs/rig-2026-12-26c-9559c6f/`, evidence `ffaf8c0e`, our
+owner's run of `tools/speed-state-test.py`, 24 rips over six loads in turned order): right in
+12 of 12 reads when loaded in Persistent Quiet, in 0 of 12 when loaded in Performance. Track 3
+came right only in Performance, 3 of 12, as the table leads one to expect; that run alone is
+too small to show it. Whether it is the speed that does it, or something else the mode
+changes, the drive does not say.
+
+**The damage is a few seconds long, and agreeing reads can all be wrong.** Every wrong read
+of that run differs from the right one in one to three one-second blocks: track 5 only in
+second 144, track 3 in 244, 245, 251 and 252. At 40x second 251 gave one and the same wrong
+value in 11 reads of 12. Nor is it proof when both states agree: on the reads filed before,
+`66F3AA7F`, the commonest wrong value of second 144 at 14x, came at 40x too, 27 times.
+
+**The names mislead, and "40x" is two behaviors** (found by our owner's other session on
+2026-12-26, and checked here on every record filed that read a track once):
+
+| Declared | Rip speed | Track 3 right | Track 5 right | Mode, where a record holds it |
+|---|---|---|---|---|
+| 14x, filed before | about 3x | 216 of 619 | 2 of 1,334 | Quiet |
+| 40x, filed before | 5.9x to 7.8x | 4 of 354 | 13 of 40 | Quiet |
+| 40x, Persistent Quiet | 2.0x to 2.3x | 0 of 12 | 12 of 12 | Persistent Quiet |
+
+The capabilities page and GET PERFORMANCE give the same bytes in both kinds of 40x, so only a
+timed read tells them apart. What fits is Pioneer's help, as that session quotes it: in Quiet
+"The drive will adjust its spinning speed depending on the situation", and in Persistent Quiet
+it "will keep spinning in low speed". Slower is not better or worse by itself: track 5 came
+right at the slowest, almost never in the middle and a third of the time at the fastest. Our
+lines say what the drive declares, *not measured*, and that stands.
+
+**The right copy can be there when no read is right.** In Persistent Quiet no read of track 3
+matched, and yet its 12 reads hold every second of it right at least once: of the 16 ways to
+combine the seconds they disagree on, exactly one has the checksum AccurateRip matches, by
+`crc32_combine` over `block_crcs`. For track 5 at 14x none does. Taking the commonest value
+of each second gives a wrong track 3 in both states, and stopping at the first two reads that
+agree would have kept a wrong read after 8 loads of 12, counting each track. Only a database
+match of the whole track says which is right.
 
 **Not established:** why so many of our own runs read 14x when the drive was in Quiet in all 216
 settings replies on file. The state falls while a disc is in, 4 times in the 2,115 records that hold
 it at both ends, and never rose; when and why is not known. A suspend, a reboot and a power-off left it at
-14x (`docs/rig-2026-12-05b-census-restarts/`). Nor is it established that the state causes the
-difference in the two tracks, rather than something that moves with it. **Asked of the drive:**
-`tools/speed-state-test.py` rips both tracks with the state chosen, 12 reads of each in each
-(`docs/OWNER-GUIDE.md`, *The two-state test*; US-84).
+14x (`docs/rig-2026-12-05b-census-restarts/`). Nor has anyone timed Quiet for longer than
+five seconds after a load, to see it speed up. **What a rip should do with it** is US-84, for
+round 48.
 
 **What a rip says of it is right in either state:** a track whose reads disagree is
 logged as such, and no read is called correct without a match. **Still watched:**

@@ -7138,6 +7138,9 @@ def sc_filed_rig_is_mappable():
         if name in exempt:
             print(f"note: filed_rig_is_mappable: {name} not checked: {exempt[name]}")
             continue
+        if f"docs/{name}/SHA256SUMS.as-sent" in store.files(f"docs/{name}"):
+            _sent_names_hold(store, f"docs/{name}", unfetched)
+            continue
         _mapping_holds(store, f"docs/{name}", unfetched)
     _evidence_unfetched("filed_rig_is_mappable", unfetched)
     for name, why in exempt.items():
@@ -7147,6 +7150,25 @@ def sc_filed_rig_is_mappable():
         elif readme.exists() and "| filed here | as delivered" in readme.read_text(encoding="utf-8"):
             fail(f"filed_rig_is_mappable: {name} now carries a mapping, so its "
                  f"exemption ({why}) is stale")
+
+
+def _sent_names_hold(store, folder, unfetched):
+    """A filing that kept every name as delivered has nothing to map, and holds
+    the sender's own hash list instead (rig-2026-12-26c-9559c6f, the first): each
+    log under rips/ is in it, by its path, with the hash it was sent with."""
+    data = _read_evidence(store, f"{folder}/SHA256SUMS.as-sent", unfetched)
+    if data is None:
+        return
+    sent = dict(reversed(line.split("  ", 1)) for line in data.decode("utf-8").splitlines())
+    logs = {p[len(folder) + 1:] for p in store.files(f"{folder}/rips") if p.endswith(".log")}
+    want = {p for p in sent if p.startswith("rips/") and p.endswith(".log")}
+    if not logs or logs != want:
+        fail(f"{folder}: {len(logs)} logs filed under rips/, {len(want)} sent, and they "
+             f"differ in {sorted(logs ^ want)[:3]}")
+    for p in sorted(logs & want):
+        data = _read_evidence(store, f"{folder}/{p}", unfetched)
+        if data is not None and hashlib.sha256(data).hexdigest() != sent[p]:
+            fail(f"{folder}/{p} is not the file its sender hashed")
 
 
 def _mapping_holds(store, folder, unfetched):

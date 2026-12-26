@@ -132,27 +132,6 @@ with the same step, some 12 hours in, and with nobody there it finishes the rip
 and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22 and 12-23. Round 47
 does not need it. When a session asks for this step, run the two-minute test.
 
-## The two-state test, an hour or 20 minutes, and nobody needed
-
-It answers one question: can the drive read tracks 3 and 5 of the reference disc
-right more often when its speed state is chosen for them? The drive's Quiet Mode
-at each load chooses it (`docs/rig-2026-12-26b-quietmode/`). The test changes
-that mode without saving it, sets it back at the end, and says that it did.
-
-1. Close Platterpus. Put the reference disc in and close the tray.
-2. Open a terminal and run:
-
-       mkdir -p ~/Downloads/output-speed-states && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/speed-state-test.py -o ~/Downloads/output-speed-states/speed-state-test.py && python3 ~/Downloads/output-speed-states/speed-state-test.py
-
-   That takes about an hour. For a first look in about 20 minutes, add
-   ` --rounds 1` to the end of the line.
-3. Leave it. The tray opens and closes by itself seven times, or three in the
-   short one: keep the space in front of it clear. The test keeps the PC awake.
-4. When it prints `UPLOAD THIS ONE FILE:`, upload that file. It is in
-   `~/Downloads/output-speed-states/`, beside the script, and is all it leaves.
-5. To stop it early, press Ctrl+C once in the terminal and wait. It still sets
-   the mode back and makes the file.
-
 ## Where test files go
 
 In `~/Downloads/`, in a folder named `output-` and the test: your rule of

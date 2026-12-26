@@ -22,19 +22,22 @@ The rig's BDR-209D declares a top read speed of 14x or of 40x. On the reference
 disc track 3 reads right far more often in the first and track 5 almost only in
 the second (docs/KNOWN-ISSUES.md, HW-25). On 2026-12-26 our owner found what
 chooses it: the drive's Quiet Mode when the disc is loaded
-(docs/rig-2026-12-26b-quietmode/). Nobody has ripped with it chosen. This does.
+(docs/rig-2026-12-26b-quietmode/). This rips with it chosen. It ran on the rig that
+afternoon, and the same entry gives what it found.
 
 For each of three rounds it sets Persistent Quiet, reloads the disc and reads
 the tracks four times, then the same in Performance, turning the order round
 each time. The tray opens and closes by itself, seven times in all, and nobody
-is needed. It takes about an hour on the rig, or 20 minutes with --rounds 1.
+is needed. It took 92 minutes on the rig; --rounds 1 takes about 30.
 
     python3 speed-state-test.py
 
 PERSISTENT QUIET, AND NOT QUIET, for the 40x state: both gave it in every load
 of that day, and Quiet is the mode every fall from 40x to 14x on file happened
-in, each in the first look at the disc after a load. Pioneer's help says Quiet
-"adjusts to the situation" and Persistent Quiet "stays at low speed". Whichever
+in, each in the first look at the disc after a load. Pioneer's help says that in
+Quiet "The drive will adjust its spinning speed depending on the situation", and
+that in Persistent Quiet it "will keep spinning in low speed". They are not one
+state: the rips filed before at 40x ran three times as fast as these. Whichever
 state a rip had is read from its own record, and a rip in which it moved is
 counted with neither.
 
@@ -442,7 +445,7 @@ def main(argv=None, drive=None, sleep=time.sleep):
     folder = args.out / f"speed-states-{stamp}"
     folder.mkdir(parents=True)
     log, rows, ended = Log(folder / "speed-state-test.txt"), [], "finished"
-    log.say(f"started {stamp}. About {20 * args.rounds} minutes. The tray opens and closes by itself: keep it clear.")
+    log.say(f"started {stamp}. About {30 * args.rounds} minutes. The tray opens and closes by itself: keep it clear.")
 
     def stop(number, _frame):
         raise Stop(f"stopped by {signal.Signals(number).name}")
