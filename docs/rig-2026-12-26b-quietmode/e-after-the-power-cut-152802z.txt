@@ -1,0 +1,12 @@
+BDR-209D tests: after, 20261226T152802Z, Linux 7.3.9-ogc1.1.fc45.x86_64, firmware 1.51, serial masked: yes
+
+===== After the power cut =====
+PC running for 1.7 minutes
+Linux recorded this top speed when it first found the drive: 40x
+  quiet mode now:    Quiet (02)
+  quiet mode saved:  Quiet (02)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+  cap before the disc is asked anything: 40x
+  disc: ready; cap 40x; counters: [24608, 861867, 12, 9, 20641, 3, 1, 5, 209]
+  FORGOTTEN: the drive went back to its saved mode, as it should

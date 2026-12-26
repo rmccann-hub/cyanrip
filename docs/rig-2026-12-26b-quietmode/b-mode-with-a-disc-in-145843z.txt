@@ -1,0 +1,39 @@
+BDR-209D check v2: quiet, 20261226T145843Z, Linux 7.3.9-ogc1.1.fc45.x86_64, firmware 1.51, serial masked: yes
+
+===== Quiet mode test: nothing is saved to the drive =====
+Starting mode
+  quiet mode now:    Quiet (02)
+  quiet mode saved:  Quiet (02)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+  measured: inner 6.2x, outer 13.0x
+  declared read speed: max 14.0x, current 14.0x
+
+Trying Performance, unsaved: BB 00 00 00 FE 00 00 00 00 00 81 00
+  quiet mode now Performance (01), saved Quiet (02): TOOK EFFECT
+  other bytes that changed: none
+  measured: inner 6.2x, outer 13.0x
+  declared read speed: max 14.0x, current 14.0x
+
+Trying Standard (quiet off), unsaved: BB 00 00 00 FE 00 00 00 00 00 80 00
+  quiet mode now Standard (quiet off) (00), saved Quiet (02): TOOK EFFECT
+  other bytes that changed: none
+  measured: inner 6.2x, outer 13.0x
+  declared read speed: max 14.0x, current 14.0x
+
+Trying Persistent Quiet, unsaved: BB 00 00 00 FE 00 00 00 00 00 83 00
+  quiet mode now Persistent Quiet (03), saved Quiet (02): TOOK EFFECT
+  other bytes that changed: none
+  measured: inner 6.2x, outer 13.0x
+  declared read speed: max 14.0x, current 14.0x
+
+Putting Quiet back: BB 00 00 00 FE 00 00 00 00 00 82 00
+  quiet mode now:    Quiet (02)
+  quiet mode saved:  Quiet (02)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+  RESTORED: settings page is identical to the start
+
+Timing once more in the starting mode
+  measured: inner 6.2x, outer 13.0x
+  declared read speed: max 14.0x, current 14.0x

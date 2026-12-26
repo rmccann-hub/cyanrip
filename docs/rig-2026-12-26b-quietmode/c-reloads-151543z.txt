@@ -1,0 +1,155 @@
+BDR-209D tests: speed, 20261226T151543Z, Linux 7.3.9-ogc1.1.fc45.x86_64, firmware 1.51, serial masked: yes
+
+===== What moves the read-speed cap? The tray will open and close by itself =====
+Linux recorded this top speed when it first found the drive: 40x
+
+At the start
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 14x; each second: 5.0 13.0 13.0 13.0 13.0
+  counters: [24608, 861861, 12, 9, 20635, 3, 1, 5, 196]
+
+Round 1 of 3, Quiet, then reload: BB 00 00 00 FE 00 00 00 00 00 82 00
+  tray open: cap 126x, mode Quiet (02)
+  disc ready 8.8 seconds after closing
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.6 8.6 8.3 8.6
+  counters: [24608, 861865, 12, 9, 20639, 3, 1, 5, 197]
+  mode kept through the reload: yes
+
+Round 1 of 3, Performance, then reload: BB 00 00 00 FE 00 00 00 00 00 81 00
+  tray open: cap 126x, mode Performance (01)
+  disc ready 11.9 seconds after closing
+  mode Performance (01), saved Quiet (02), byte 0 ff; cap 14x; each second: 6.1 12.6 13.0 13.0 13.0
+  counters: [24608, 861865, 12, 9, 20639, 3, 1, 5, 198]
+  mode kept through the reload: yes
+
+Round 1 of 3, Standard (quiet off), then reload: BB 00 00 00 FE 00 00 00 00 00 80 00
+  tray open: cap 126x, mode Standard (quiet off) (00)
+  disc ready 12.0 seconds after closing
+  mode Standard (quiet off) (00), saved Quiet (02), byte 0 ff; cap 14x; each second: 5.8 13.0 13.0 13.0 13.0
+  counters: [24608, 861865, 12, 9, 20639, 3, 1, 5, 199]
+  mode kept through the reload: yes
+
+Round 1 of 3, Persistent Quiet, then reload: BB 00 00 00 FE 00 00 00 00 00 83 00
+  tray open: cap 126x, mode Persistent Quiet (03)
+  disc ready 8.8 seconds after closing
+  mode Persistent Quiet (03), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.3 8.6 8.6 8.6
+  counters: [24608, 861865, 12, 9, 20639, 3, 1, 5, 200]
+  mode kept through the reload: yes
+
+Round 2 of 3, Quiet, then reload: BB 00 00 00 FE 00 00 00 00 00 82 00
+  tray open: cap 126x, mode Quiet (02)
+  disc ready 8.9 seconds after closing
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.6 8.6 8.6 8.6
+  counters: [24608, 861865, 12, 9, 20639, 3, 1, 5, 201]
+  mode kept through the reload: yes
+
+Round 2 of 3, Performance, then reload: BB 00 00 00 FE 00 00 00 00 00 81 00
+  tray open: cap 126x, mode Performance (01)
+  disc ready 11.9 seconds after closing
+  mode Performance (01), saved Quiet (02), byte 0 ff; cap 14x; each second: 6.1 13.0 13.0 13.0 13.0
+  counters: [24608, 861865, 12, 9, 20639, 3, 1, 5, 202]
+  mode kept through the reload: yes
+
+Round 2 of 3, Standard (quiet off), then reload: BB 00 00 00 FE 00 00 00 00 00 80 00
+  tray open: cap 126x, mode Standard (quiet off) (00)
+  disc ready 11.8 seconds after closing
+  mode Standard (quiet off) (00), saved Quiet (02), byte 0 ff; cap 14x; each second: 5.8 13.0 13.0 13.0 13.0
+  counters: [24608, 861866, 12, 9, 20640, 3, 1, 5, 203]
+  mode kept through the reload: yes
+
+Round 2 of 3, Persistent Quiet, then reload: BB 00 00 00 FE 00 00 00 00 00 83 00
+  tray open: cap 126x, mode Persistent Quiet (03)
+  disc ready 8.0 seconds after closing
+  mode Persistent Quiet (03), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.6 8.6 8.6 8.6
+  counters: [24608, 861866, 12, 9, 20640, 3, 1, 5, 204]
+  mode kept through the reload: yes
+
+Round 3 of 3, Quiet, then reload: BB 00 00 00 FE 00 00 00 00 00 82 00
+  tray open: cap 126x, mode Quiet (02)
+  disc ready 8.8 seconds after closing
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.6 8.6 8.6 8.6
+  counters: [24608, 861866, 12, 9, 20640, 3, 1, 5, 205]
+  mode kept through the reload: yes
+
+Round 3 of 3, Performance, then reload: BB 00 00 00 FE 00 00 00 00 00 81 00
+  tray open: cap 126x, mode Performance (01)
+  disc ready 10.4 seconds after closing
+  mode Performance (01), saved Quiet (02), byte 0 ff; cap 14x; each second: 5.8 13.0 13.0 13.0 13.0
+  counters: [24608, 861866, 12, 9, 20640, 3, 1, 5, 206]
+  mode kept through the reload: yes
+
+Round 3 of 3, Standard (quiet off), then reload: BB 00 00 00 FE 00 00 00 00 00 80 00
+  tray open: cap 126x, mode Standard (quiet off) (00)
+  disc ready 11.1 seconds after closing
+  mode Standard (quiet off) (00), saved Quiet (02), byte 0 ff; cap 14x; each second: 5.4 13.0 13.0 13.0 13.0
+  counters: [24608, 861866, 12, 9, 20640, 3, 1, 5, 207]
+  mode kept through the reload: yes
+
+Round 3 of 3, Persistent Quiet, then reload: BB 00 00 00 FE 00 00 00 00 00 83 00
+  tray open: cap 126x, mode Persistent Quiet (03)
+  disc ready 8.9 seconds after closing
+  mode Persistent Quiet (03), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.3 8.6 8.6 8.6
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+  mode kept through the reload: yes
+
+Back to Quiet: BB 00 00 00 FE 00 00 00 00 00 82 00
+
+Standard speed command, 4x: BB 00 02 C2 FF FF 00 00 00 00 00 00
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 40x; each second: 5.0 8.6 8.6 8.6 8.6
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+
+Standard speed command, 40x: BB 00 1B 90 FF FF 00 00 00 00 00 00
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 40x; each second: 7.6 8.6 8.6 8.6 6.5
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+
+Standard speed command, the drive's best: BB 00 FF FF FF FF 00 00 00 00 00 00
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 14x; each second: 11.9 13.0 13.0 13.0 13.0
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+
+Spin down: 1B 00 00 00 00 00
+
+Spin up: 1B 00 00 00 01 00
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 14x; each second: 8.3 13.0 13.0 13.0 13.0
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+
+Speed limit on, unsaved: BB 04 00 00 00 00 00 00 00 00 82 00
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 14x; each second: 8.3 12.6 13.0 13.0 13.0
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+
+Speed limit off, unsaved: BB 04 FF FF 00 00 00 00 00 00 82 00
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 14x; each second: 8.3 13.0 12.6 13.0 13.0
+  counters: [24608, 861867, 12, 9, 20640, 3, 1, 5, 208]
+
+Last reload
+  tray open: cap 126x, mode Quiet (02)
+  disc ready 7.3 seconds after closing
+  mode Quiet (02), saved Quiet (02), byte 0 ff; cap 40x; each second: 2.9 8.6 8.6 8.6 8.6
+  counters: [24608, 861867, 12, 9, 20641, 3, 1, 5, 209]
+
+Full speed again: BB 00 FF FF FF FF 00 00 00 00 00 00
+
+Speed limit off again: BB 04 FF FF 00 00 00 00 00 00 82 00
+
+Putting Quiet back: BB 00 00 00 FE 00 00 00 00 00 82 00
+  RESTORED: settings page is identical to the start
+
+step                         mode  cap    fastest second
+start                        02    14x    13.0x
+reload in Quiet              02    40x    8.6x
+reload in Performance        01    14x    13.0x
+reload in Standard (quiet off) 00    14x    13.0x
+reload in Persistent Quiet   03    40x    8.6x
+reload in Quiet              02    40x    8.6x
+reload in Performance        01    14x    13.0x
+reload in Standard (quiet off) 00    14x    13.0x
+reload in Persistent Quiet   03    40x    8.6x
+reload in Quiet              02    40x    8.6x
+reload in Performance        01    14x    13.0x
+reload in Standard (quiet off) 00    14x    13.0x
+reload in Persistent Quiet   03    40x    8.6x
+asked for 4x                 02    40x    8.6x
+asked for 40x                02    40x    8.6x
+asked for the drive's best   02    14x    13.0x
+spun down and up             02    14x    13.0x
+limit on                     02    14x    13.0x
+limit off                    02    14x    13.0x
+last reload                  02    40x    8.6x

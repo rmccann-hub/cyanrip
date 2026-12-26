@@ -1,0 +1,19 @@
+BDR-209D tests: save, 20261226T152818Z, Linux 7.3.9-ogc1.1.fc45.x86_64, firmware 1.51, serial masked: yes
+
+===== Does saving work? One save, then the old value saved back =====
+  quiet mode now:    Quiet (02)
+  quiet mode saved:  Quiet (02)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+
+Saving Performance: BB 00 00 00 FE 00 00 00 00 00 C1 00
+  quiet mode now:    Performance (01)
+  quiet mode saved:  Performance (01)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+  SAVING WORKS
+
+Saving Quiet back: BB 00 00 00 FE 00 00 00 00 00 C2 00
+
+Putting Quiet back: BB 00 00 00 FE 00 00 00 00 00 82 00
+  RESTORED: settings page is identical to the start

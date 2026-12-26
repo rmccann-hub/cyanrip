@@ -1,0 +1,17 @@
+BDR-209D tests: before, 20261226T152145Z, Linux 7.3.9-ogc1.1.fc45.x86_64, firmware 1.51, serial masked: yes
+
+===== Before the power cut =====
+  quiet mode now:    Quiet (02)
+  quiet mode saved:  Quiet (02)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+  cap 40x; counters: [24608, 861867, 12, 9, 20641, 3, 1, 5, 209]
+
+Setting Performance, unsaved: BB 00 00 00 FE 00 00 00 00 00 81 00
+  quiet mode now:    Performance (01)
+  quiet mode saved:  Quiet (02)
+  PureRead support:  NO (00)
+  bytes 0/1 ff ff, 4/5 ff ff, 11h ff, 1Ch/1Dh 00 00, 2Bh/2Dh 00 00, 31h 00
+
+Now shut the PC down and unplug it for 30 seconds. Leave the disc in the drive.
+Start it again, then run this script with: after
