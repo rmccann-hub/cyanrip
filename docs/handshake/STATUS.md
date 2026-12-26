@@ -334,7 +334,7 @@ of the current round, by committer date in UTC.
   (`round-47-lap-05.md`), both `GO`, approving `.40` at `9559c6f`. Our lap 5
   reads the run as you do, gives you tracks 3 and 5 ripped with the drive's
   state chosen, corrects two claims of ours, and lists every item open on
-  either side, 6 of ours and 62 of yours: where it is, on whom and how it
+  either side, 6 of ours and 64 of yours: where it is, on whom and how it
   closes, on our owner's rule of that day, for you to answer one by one in
   round 48. Four of yours wait on something of ours that is done. On our owner's
   word of 2026-12-26, *"yes to all"*, to our question whether `.40` moves to
