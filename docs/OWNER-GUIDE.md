@@ -47,14 +47,16 @@ how Platterpus compares one test's read-speed cap with the last.
 2. Open Platterpus and **wait until it knows the disc**. If *Pick a MusicBrainz
    release* opens, choose the album and click **Pick this release**; any row
    will do, since the test picks again for itself. Go on once the track titles
-   are listed. A test started before that can lose the disc and stop: the run
-   of 2026-12-25 did, 11 minutes in (`docs/rig-2026-12-25-9559c6f/`).
+   are listed. A test started before that lost the disc and stopped on
+   2026-12-25, 11 minutes in (`docs/rig-2026-12-25-9559c6f/`); from Platterpus
+   0.7.142 the test waits for the disc by itself.
 3. Open **Tools → Run tests…**, choose the test, and click **Run**.
 4. Leave the disc alone unless the console asks you to change it, and leave the
    PC awake. The app holds off sleep and the screen lock while a test runs.
    Leave the test's folder under `~/platterpus-rig/` alone too, until step 8 is
    done: on 2026-12-26 it went to the Trash with four hours left to read, and
    the test could not write its own report (`docs/rig-2026-12-25b-9559c6f/`).
+   From Platterpus 0.7.142 a test whose folder goes says so and makes it again.
 5. Follow any line in the console that starts with `>>>`: it is the test
    asking you to do something by hand. When it asks you to press the eject
    button on the front of the drive, press it once, then click **I pressed the
@@ -91,10 +93,11 @@ part on the disc you start with, about 12 hours, and its report says it is not
 evidence, so no round closes on it. It is still filed and read, as the runs of
 2026-12-10, 12-18, 12-22 and 12-23 were. Run it only when a session asks for it.
 
-Round 46's was the run of 2026-12-19, which took 14 h 34 min on Platterpus 0.7.138
-(`docs/rig-2026-12-19-b01dfff/`). The next is round 47's, and it is longer:
-0.7.141's in-app help puts it at about **18 to 28 hours** at this rig's recorded
-speed with every kind of disc, about an hour more while a newer cyanrip build is
+Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
+0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). No round waits on one now.
+For the next, 0.7.142's in-app help puts it at about **5 to 17 hours** at this rig's
+recorded speed with every kind of disc, says the rig's last four runs on one disc
+alone took 11½ to 12½ hours, and adds about an hour while a newer cyanrip build is
 being tested, plus the time you take to change discs and the damaged disc's
 reads. Start it first thing in the day, after the drive has sat idle overnight.
 
@@ -173,28 +176,28 @@ it last ran, so nothing is packed twice.
 
 ## Sources
 
-What this guide says about Platterpus is read from their release 0.7.141,
-`platterpus@12fe1075f8b69775622c51635d07e8f135942fb6`:
+What this guide says about Platterpus is read from their release 0.7.142,
+`platterpus@a18a0e15bda3e0ef8f893f1e854bcf3e8bf6ed38`:
 - **Getting the right pair:** `src/platterpus/rig_scripts/fullacceptance.txt:101`
-  to `:112`, and the stop on an older pair, `:404` to `:421`.
+  to `:112`, and the stop on an older pair, `:402` to `:421`.
 - **Tools → Run tests…, the session folder under `~/platterpus-rig/`, the
   sleep hold, and the one bundle in `~/platterpus-rig/bundles/`:** their
-  in-app help, `src/platterpus/help_content.py:792` to `:804`, and the folders'
+  in-app help, `src/platterpus/help_content.py:809` to `:821`, and the folders'
   names, `src/platterpus/paths.py:128` and `:129`.
 - **Help → Report a problem → Open the folder of files to send, and each bundle
-  carrying the app log:** `src/platterpus/help_content.py:755` to `:760`.
+  carrying the app log:** `src/platterpus/help_content.py:772` to `:777`.
 - **The Full acceptance run's length, its disc needs and the order of your
-  turns, and what the one-disc run is:** `src/platterpus/help_content.py:814` to
-  `:846`.
+  turns, and what the one-disc run is:** `src/platterpus/help_content.py:831` to
+  `:867`.
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
 - **The album window, *Pick a MusicBrainz release*:** its title,
   `src/platterpus/ui/release_picker.py:95`, and *Pick this release*, from a
-  picture of it in the bundle of 2026-12-25. That a test closes it by mistake:
-  `src/platterpus/uiscript/runner.py:1775`.
+  picture of it in the bundle of 2026-12-25. That a test now waits for the disc:
+  `src/platterpus/rig_scripts/fullacceptance.txt:600` to `:616`.
 - **The eject-button step and its *I pressed the eject button*:**
-  `src/platterpus/uiscript/locked_eject.py:109` to `:115`, and a tray that opened
-  being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:985`
-  to `:987`.
+  `src/platterpus/uiscript/locked_eject.py:109` to `:116`, and a tray that opened
+  being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:986`
+  to `:988`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.

@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Platterpus 0.7.142 is out, and the owner guide is read from it** (`a18a0e15`, 2026-12-26). It closes PP-29, a test that waits for the disc before it opens a window, and PP-30, a run that notices its folder has gone and makes it again, so nothing here waits on Platterpus. Its help puts the Full acceptance run at 5 to 17 hours where 0.7.141's said 18 to 28; ours took 18 h 40 min, about five of them waiting for discs. US-78's two shared texts are accepted by hash and land once the round is closed. US-86 is new: read their test files from the folder they are moving to, before they move. 6 rows are open.
+
 **Correction: the README of the run of 2026-12-25b printed a hash no file has.** Dumbass us gave our owner's transcript the sha256 `87e8cd58f1a6…`; the file, its row in the manifest and Platterpus's own copy all say `87e8cd58549c…`. The first eight digits were read and the last four were not. Platterpus found it by comparing (their round 47 lap 4 S19).
 
 **Platterpus's round 47 lap 4 is filed, and it is `GO`** (`docs/handshake/inbound/round-47-lap-04.md`, byte for byte from their `main`, 26,447 bytes, sha256 `fe8bc589…`). It reads our owner's whole Full acceptance run as we do: nothing in it is against `.40`. Every count in it about our logs was checked against the files, and all hold. It accepts the shared texts' version 14 by hash, and it caught dumbass us printing a hash that no file of ours has.
