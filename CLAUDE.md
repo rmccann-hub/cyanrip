@@ -191,11 +191,11 @@ run evidence are never edited or merged: consolidation applies to documentation,
   publishes it**, sent when it merges green (operator, 2026-10-19); re-read
   their record before the merge. Standing since 2026-11-03 (owner): a lap that
   answers, files or announces and moves no pin. Otherwise it is published held.
-- **A newer lap released to us** (the first question, at the top) is the cue
-  to file it (`tools/take-in-lap.py`) and answer. `ASK:` carries only what the
-  owner keeps: hardware runs, releases no standing word covers, overrides, the
-  second-read default, and anything outside the two repositories. **Anything
-  asked of the owner comes as numbered steps** (owner, 2026-12-05).
+- **A newer lap released to us** is the cue to file it (`tools/take-in-lap.py`)
+  and answer. `ASK:` carries only what the owner keeps: hardware runs, releases
+  no standing word covers, overrides, the second-read default, anything outside
+  the two repositories. **Asks are numbered steps** (owner, 2026-12-05), **and
+  their files go in `~/Downloads/output-<test>/`, never `~`** (2026-12-26).
 
 ## Personal details stay out of what is committed
 

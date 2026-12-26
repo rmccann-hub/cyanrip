@@ -156,7 +156,7 @@ PROGRAMS = {
     "basename": "the gather script: names each session folder, and the test "
                 "bundles it takes",
     "cat": "the gather script: reads when it last ran, from "
-           "`~/platterpus-send/.last-gather`",
+           "`~/Downloads/output-gather/.last-gather`",
     "cp": "the gather script: copies each session's test bundle or text "
           "files, the app's log and the drive-speed history, moving nothing; "
           "`--parents` needs GNU cp",
@@ -167,7 +167,7 @@ PROGRAMS = {
             "files and the bundles the app saved since it last ran; "
             "`-printf` needs GNU find, so its test asks find whether it is "
             "GNU's",
-    "mkdir": "the gather script: makes `~/platterpus-send` and the "
+    "mkdir": "the gather script: makes `~/Downloads/output-gather` and the "
              "folders of the send file",
     "mktemp": "the gather script: the temporary folder it packs in",
     "mv": "the gather script: moves the SHA256SUMS it wrote into the folder "
@@ -179,10 +179,10 @@ PROGRAMS = {
     "sha256sum": "the gather script: a SHA256SUMS of every file it packs",
     "sort": "the gather script: orders that SHA256SUMS by path",
     "tar": "the gather script: packs the one send file, "
-           "`~/platterpus-send/send-<time>.tar.gz`",
+           "`~/Downloads/output-gather/send-<time>.tar.gz`",
     "wc": "the gather script: counts the text files it took from a session "
           "with no test bundle",
-    "xdg-open": "the gather script: opens `~/platterpus-send` on the "
+    "xdg-open": "the gather script: opens `~/Downloads/output-gather` on the "
                 "rig's desktop, where it is installed",
 }
 

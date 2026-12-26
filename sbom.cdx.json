@@ -985,7 +985,7 @@
       "bom-ref": "run:cat",
       "name": "cat",
       "scope": "excluded",
-      "description": "the gather script: reads when it last ran, from `~/platterpus-send/.last-gather`",
+      "description": "the gather script: reads when it last ran, from `~/Downloads/output-gather/.last-gather`",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1335,7 +1335,7 @@
       "bom-ref": "run:mkdir",
       "name": "mkdir",
       "scope": "excluded",
-      "description": "the gather script: makes `~/platterpus-send` and the folders of the send file",
+      "description": "the gather script: makes `~/Downloads/output-gather` and the folders of the send file",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1495,7 +1495,7 @@
       "bom-ref": "run:tar",
       "name": "tar",
       "scope": "excluded",
-      "description": "the gather script: packs the one send file, `~/platterpus-send/send-<time>.tar.gz`",
+      "description": "the gather script: packs the one send file, `~/Downloads/output-gather/send-<time>.tar.gz`",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1551,7 +1551,7 @@
       "bom-ref": "run:xdg-open",
       "name": "xdg-open",
       "scope": "excluded",
-      "description": "the gather script: opens `~/platterpus-send` on the rig's desktop, where it is installed",
+      "description": "the gather script: opens `~/Downloads/output-gather` on the rig's desktop, where it is installed",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1758,5 +1758,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:798e4cdb-2266-50b9-8a1e-bcbe9af921b9"
+  "serialNumber": "urn:uuid:515e02b3-a5b4-57ea-929e-61cba01c284e"
 }

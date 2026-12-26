@@ -17,7 +17,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 #
 # platterpus-gather.sh: packs everything from the Platterpus tests run since
-# the last time it ran into ONE file, ~/platterpus-send/send-<time>.tar.gz.
+# the last time it ran into ONE file,
+# ~/Downloads/output-gather/send-<time>.tar.gz.
 #
 # What goes in:
 #   - each test session folder started since the last gather: its bundle if
@@ -33,10 +34,15 @@ set -euo pipefail
 
 rig="$HOME/platterpus-rig"
 data="$HOME/.local/share/platterpus"
-out="$HOME/platterpus-send"
+# In Downloads, in a folder named for what made it: our owner's rule of
+# 2026-12-26, "i want to keep my shit clean". It was ~/platterpus-send before.
+out="$HOME/Downloads/output-gather"
 mark="$out/.last-gather"
 
 mkdir -p "$out"
+if [ ! -f "$mark" ] && [ -f "$HOME/platterpus-send/.last-gather" ]; then
+    cp -p "$HOME/platterpus-send/.last-gather" "$mark"
+fi
 now=$(date -u +%Y%m%dt%H%M%Sz)
 if [ -f "$mark" ]; then
     since=$(cat "$mark")
