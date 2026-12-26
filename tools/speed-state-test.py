@@ -28,7 +28,7 @@ afternoon, and the same entry gives what it found.
 For each of three rounds it sets Persistent Quiet, reloads the disc and reads
 the tracks four times, then the same in Performance, turning the order round
 each time. The tray opens and closes by itself, seven times in all, and nobody
-is needed. It takes about an hour on the rig, or 20 minutes with --rounds 1.
+is needed. It took 92 minutes on the rig; --rounds 1 takes about 30.
 
     python3 speed-state-test.py
 
@@ -445,7 +445,7 @@ def main(argv=None, drive=None, sleep=time.sleep):
     folder = args.out / f"speed-states-{stamp}"
     folder.mkdir(parents=True)
     log, rows, ended = Log(folder / "speed-state-test.txt"), [], "finished"
-    log.say(f"started {stamp}. About {20 * args.rounds} minutes. The tray opens and closes by itself: keep it clear.")
+    log.say(f"started {stamp}. About {30 * args.rounds} minutes. The tray opens and closes by itself: keep it clear.")
 
     def stop(number, _frame):
         raise Stop(f"stopped by {signal.Signals(number).name}")
