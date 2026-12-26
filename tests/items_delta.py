@@ -10,6 +10,7 @@ checked not to be printed.
 """
 
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -104,6 +105,53 @@ with tempfile.TemporaryDirectory() as d:
     rc, out = run("ours", "nosuchcommit", "HEAD", "--repo", str(ours))
     check(rc != 0 and "cannot read docs/OPEN-ITEMS.md at nosuchcommit" in out,
           "a commit that does not resolve is refused, not read as empty")
+
+    # A LAP LISTS EVERY OPEN ITEM (our owner, 2026-12-26). `ours` holds US-1,
+    # HW-3 and US-9 open at its newest commit; `theirs` R2, R3, R4, R6 and R7,
+    # with R1 and R5 done.
+    head = git(ours, "rev-parse", "HEAD")
+    whole = (f"HANDSHAKE-FROM-COMMIT: {head}\n\n## What this lap carries\n\nS1 NOTE: US-1.\n\n"
+             "## Open items, both ways\n\n"
+             "S2 NOTE: Kept: our US-1. Where: x. On us. Closes when y. Agreed.\n\n"
+             "S3 NOTE: Moved: our HW-3, your R2. On our owner. Closes when y.\n\n"
+             "S4 NOTE: Opened: our US-9. On you. Closes when y.\n\n"
+             "S5 NOTE: The rest of yours: R3, R4, R6 and R7.\n\n"
+             "S6 ASK: Answer S2 to S5: agree, or say what differs.\n  target: NEXT-ROUND\n\n"
+             "## Diagnostics\n\nS7 NOTE: US-9 and R4 again.\n")
+    lap = pathlib.Path(d) / "lap.md"
+
+    def listed(text, *more):
+        lap.write_text(text, encoding="utf-8")
+        return run("lap", str(lap), "--repo", str(ours), *more)
+    peer = ("--peer", str(theirs), "--at", good)
+    rc, out = listed(whole, *peer)
+    check(rc == 0 and "3 open row(s) of ours" in out and "5 of theirs" in out and "0 problem(s)" in out,
+          f"a lap that lists both sides' open items passes: {out}")
+    rc, out = listed(whole)
+    check(rc == 0 and "theirs not looked at, for want of --peer" in out,
+          f"without a clone of theirs it says theirs was not looked at: {out}")
+    for was, now, said in (
+            ("our US-1. Where", "our US-10. Where", "US-1 is open and no statement there"),
+            ("On our owner. Closes when y.", "On our owner.", "HW-3 is open and no statement there says what it `Closes` on"),
+            ("On you. Closes", "Closes", "US-9's statement does not say `On` whom it is"),
+            ("R3, R4, R6", "R3, R6", "R4 is open in their list and not named there"),
+            ("S6 ASK: Answer", "S6 NOTE: Answer", "no ASK there asks the other side to agree"),
+            ("## Open items, both ways", "## Items, both ways", "no section headed `## Open items`")):
+        check(whole.count(was) == 1, f"{was!r} is in the lap once")
+        rc, out = listed(whole.replace(was, now), *peer)
+        check(rc == 1 and said in out and "1 problem(s)" in out, f"{now!r} is refused: {out}")
+
+# Our own newest lap, from the first the rule meets. Theirs is not here to read:
+# the handshake README's *Writing our lap, held* runs this with --peer.
+laps = sorted((int(m[1]), int(m[2]), f) for f in (ROOT / "docs" / "handshake").glob("round-*-lap-*.md")
+              if (m := re.fullmatch(r"round-(\d+)-lap-(\d+)\.md", f.name)))
+check(len(laps) > 100, f"our laps were found: {len(laps)}")
+newest = laps[-1]
+if newest[:2] < (47, 5):
+    print(f"note: {newest[2].name} was sent before our owner's rule of 2026-12-26, so it is not checked")
+else:
+    rc, out = run("lap", str(newest[2]), "--repo", str(ROOT))
+    check(rc == 0, f"our newest lap lists every open item of ours: {out}")
 
 print("items delta: every check passed" if not fails else f"{fails} check(s) failed")
 sys.exit(1 if fails else 0)

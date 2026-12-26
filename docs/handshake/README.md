@@ -411,11 +411,24 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `meson test -C build 'Handshake wire conformance'` checks R6's pre-commit, and
   fails on any file of ours the gate refuses (C29, C46), except those pinned in
   `tests/handshake_wire.py` (round 32's lap 5, under C46).
-- **An `## Items` section** (our owner, 2026-12-16: *"report open, closes, etc, item
-  to them"*): `tools/items-delta.py ours <the merge of our last lap> HEAD` and
-  `tools/items-delta.py theirs <their clone> <their last lap's commit> <their
-  main>`, each line from the tool, never by hand; what we find open in their
-  domain goes as a FINDING or an ASK. **And our column of the road to finished**,
+- **An `## Open items` section, in every lap, with every item open on either
+  side** (our owner, 2026-12-26: *"every lap should check for open items, where
+  they are, who is responcible, and how we close them, and get an agreement from
+  the other side, every time, for all open items"*):
+  - what moved since our last lap, from `tools/items-delta.py ours <the commit
+    our last lap read> HEAD` and `tools/items-delta.py theirs <their clone>
+    <their commit our last lap read> <their main>`, never by hand;
+  - each row of `docs/OPEN-ITEMS.md` as a statement of its own: *Where* it is,
+    *On* whom, what it *Closes* on, and whether the other side has agreed;
+  - each open row of their `TASKS.md` by its id, read before it is listed: one
+    that touches us as a statement, the rest together. A row waiting on
+    something already done is the usual find: four of 62 on the first reading;
+  - an ACCEPT or AMEND for each item of their last list, and an ASK that they
+    answer ours one by one. An item not answered is not agreed, and is asked
+    again in the next lap.
+  `python3 tools/items-delta.py lap <lap> --peer <their clone>` refuses a lap
+  that leaves one out, and the suite's *Items delta* holds our own rows. What we
+  find open in their domain goes as a FINDING or an ASK. **And our column of the road to finished**,
   which Platterpus holds in its `TASKS.md` roadmap section (round 46 lap 1 S36).
 - Then the golden reference, `STATUS.md` and a Changelog paragraph, all below;
   the suite; a pull request.

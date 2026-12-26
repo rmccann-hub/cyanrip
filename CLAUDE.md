@@ -146,21 +146,21 @@ is a version both sides ship, never a local edit.
 ## Rounds
 
 A round decides one pin and must converge (round 7 took 39 laps).
-- Close conditions are fixed in lap 1 and cannot grow; a finding needing no
-  drive, no code of theirs and no operator's decision is fixed within the round.
-  An agreed pin does not move without the operator's word. Pre-commit to the
-  close: *"our next lap is `GO` unless X"*.
-- No acknowledgement laps: **each lap carries many problems or at least one
-  major issue** (owner, 2026-12-05). Findings go in commits and the
-  Changelog. **But an answer is not a settlement** (operator, 2026-09-30): ask
-  for missing reasons.
+- Close conditions are fixed in lap 1 and cannot grow; a finding needing no drive, no
+  code of theirs and no operator's decision is fixed within the round. An agreed pin moves
+  only on the operator's word. Pre-commit to the close: *"our next lap is `GO` unless X"*.
+- No acknowledgement laps: **each lap carries many problems or one major issue**
+  (owner, 2026-12-05); findings go in commits and the Changelog. **But an answer
+  is not a settlement** (operator, 2026-09-30): ask for missing reasons.
+- **Every lap lists every open item of both sides, where it is, on whom and how it
+  closes, and asks the other to agree** (owner, 2026-12-26; `tools/items-delta.py
+  lap`): an item left out waits on nobody.
 - **Give what you know, wait for the test** (operator, 2026-10-15): a lap goes
   once it carries something established, naming what only the run can settle.
 - A close needs both verdicts, both versions and pins, and `HANDSHAKE-TESTED`;
   transcribe their declared verdict, never read prose as a `GO`.
 
-`SETTLED.md` and `STATUS.md` are rewritten in place. Laps, filed statuses and
-run evidence are never edited or merged: consolidation applies to documentation, never to evidence.
+`SETTLED.md` and `STATUS.md` are rewritten in place; laps, filed statuses and evidence never are.
 
 ## The operator, and Platterpus
 
