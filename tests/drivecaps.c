@@ -914,6 +914,31 @@ int main(void)
         }
     }
 
+    /* The stop for a read answered with no disc present (US-83): only sense
+     * key 2 with ASC 3Ah, in either of SPC's formats, the tray named where
+     * the ASCQ names it, and every near miss left alone */
+    {
+        const struct { uint8_t sense[18]; int len, want; const char *tray; } cases[] = {
+            { { 0x70, 0, 0x02, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x3a, 0x02 }, 18, 2, ", tray open" },
+            { { 0xf0, 0, 0x02, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x3a, 0x01 }, 18, 1, ", tray closed" },
+            { { 0x72, 0x02, 0x3a, 0x00 }, 8, 0, "" },
+            { { 0x70, 0, 0x02, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x04, 0x01 }, 18, -1, "" }, /* becoming ready */
+            { { 0x70, 0, 0x06, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x28, 0x00 }, 18, -1, "" }, /* medium changed */
+            { { 0x70, 0, 0x03, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x11, 0x00 }, 18, -1, "" }, /* unrecovered read */
+            { { 0x70, 0, 0x05, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x3a, 0x02 }, 18, -1, "" }, /* another key */
+            { { 0x70, 0, 0x02, 0, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0x3a, 0x02 }, 13, -1, "" }, /* cut short */
+            { { 0 }, 0, -1, "" },
+        };
+        for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+            const int got = crip_no_disc_ascq(cases[i].sense, cases[i].len);
+            if (got != cases[i].want || strcmp(crip_no_disc_tray(got), cases[i].tray)) {
+                printf("FAIL: no disc %zu gives %i \"%s\", want %i \"%s\"\n", i, got,
+                       crip_no_disc_tray(got), cases[i].want, cases[i].tray);
+                fails++;
+            }
+        }
+    }
+
     if (fails)
         printf("%i check(s) failed\n", fails);
     else

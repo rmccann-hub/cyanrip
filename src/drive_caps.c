@@ -210,6 +210,20 @@ int crip_sense_codes(const uint8_t *sense, int sense_len, int *key, int *asc, in
     return 0;
 }
 
+int crip_no_disc_ascq(const uint8_t *sense, int sense_len)
+{
+    int key, asc, ascq;
+
+    if (!crip_sense_codes(sense, sense_len, &key, &asc, &ascq) || key != 0x02 || asc != 0x3a)
+        return -1;
+    return ascq;
+}
+
+const char *crip_no_disc_tray(int ascq)
+{
+    return ascq == 0x01 ? ", tray closed" : ascq == 0x02 ? ", tray open" : "";
+}
+
 const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
                                 enum CripSenseRead sense_read,
                                 const uint8_t *sense, int sense_len,

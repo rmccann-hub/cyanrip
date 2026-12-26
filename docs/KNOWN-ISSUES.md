@@ -991,9 +991,13 @@ against a hand. **From `.40` the log says so where it happens:** `Lock at exit: 
 drive's lock state read unlocked before cyanrip released it)`, seen on the drive on 2026-12-26,
 page 2Ah agreeing.
 
-**The stop after it can take a minute** (US-83, for `.41`): on 2026-12-26 the drive refused 490
-reads as *tray open* over 65 s before cyanrip, which asks about the disc between frames,
-stopped. The rip ends as a failure, with no track claimed.
+**The stop after it could take a minute** (US-83, fixed for `.41`): on 2026-12-26 the drive
+refused 490 reads as *tray open* over 65 s before cyanrip, which asks about the disc between
+frames, stopped. The rip ended as a failure, with no track claimed. `.41` stops at the first read
+the drive answers with sense key 2, ASC `3Ah`, medium not present, and gives that answer as the
+reason. In every record on file only the two presses of the button, on 2026-12-19 and
+2026-12-26, drew that sense. A data track's reads, and every read on a platform other than
+Linux, where the sense is not read, still stop at the check between frames.
 
 ### Track 1 of the reference disc reads wrong the same way now and then, with nothing reported
 

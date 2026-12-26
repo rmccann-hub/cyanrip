@@ -1283,6 +1283,7 @@ rip_scenarios = [
     'contract_progress_row',
     'drive_speed_line',
     'media_query_failed',
+    'no_disc_stops_the_read',
     'offset_silence',
     'contract_cdtext_row',
     'cue_rem_keys',

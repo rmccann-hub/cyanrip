@@ -268,6 +268,16 @@ enum CripSenseRead {
  * long enough to hold them: returns 1, or 0 with the three left alone. */
 int crip_sense_codes(const uint8_t *sense, int sense_len, int *key, int *asc, int *ascq);
 
+/* THE DRIVE ANSWERING A READ WITH "THERE IS NO DISC" (US-83, `.41`): sense key
+ * 2, NOT READY, with ASC 3Ah, MEDIUM NOT PRESENT, which an opened tray gives
+ * every read (ASCQ 02h; docs/rig-2026-12-26-9559c6f/, point 4). Returns that
+ * sense's ASCQ, 0 to 255, or -1 for any other sense. It is the drive's
+ * answer: the disc may be lying on the tray. crip_no_disc_tray() is what the
+ * line says of the tray: SPC's TRAY CLOSED for ASCQ 01h, TRAY OPEN for 02h,
+ * and nothing for any other. */
+int crip_no_disc_ascq(const uint8_t *sense, int sense_len);
+const char *crip_no_disc_tray(int ascq);
+
 /* `rc_text` is libcdio's cdio_driver_errmsg() for the return, used only when
  * no sense data names the drive's answer. */
 const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
