@@ -34,8 +34,10 @@ is needed. It takes about an hour on the rig, or 20 minutes with --rounds 1.
 
 PERSISTENT QUIET, AND NOT QUIET, for the 40x state: both gave it in every load
 of that day, and Quiet is the mode every fall from 40x to 14x on file happened
-in, each in the first look at the disc after a load. Pioneer's help says Quiet
-"adjusts to the situation" and Persistent Quiet "stays at low speed". Whichever
+in, each in the first look at the disc after a load. Pioneer's help says that in
+Quiet "The drive will adjust its spinning speed depending on the situation", and
+that in Persistent Quiet it "will keep spinning in low speed". They are not one
+state: the rips filed before at 40x ran three times as fast as these. Whichever
 state a rip had is read from its own record, and a rip in which it moved is
 counted with neither.
 

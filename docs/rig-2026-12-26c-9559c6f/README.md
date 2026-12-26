@@ -40,7 +40,7 @@
 
 4. **Reads that agree can all be wrong.** At 40x second 251 of track 3 gave one wrong value, `3CA470BA`, in all 11 of its wrong reads, over three loads. The commonest checksum of track 3 was a wrong one in both states: `47EF524E`, 6 of 12, at 40x, and `3D8FCF0C`, 4 of 12, at 14x. Repeats would have settled on either; only the database tells.
 5. **The log says nothing about the 33 wrong reads but the mismatch.** All 48 end `read with no error reported`, with no skip and no read error, as the drive and paranoia reported none.
-6. **The state named 40x is the slower one here too:** track 3 took 139 to 142 s against 96 to 99 s at 14x, and track 5 104 to 109 s against 74 to 79 s.
+6. **At 40x the drive ripped slower than at 14x here:** track 3 took 139 to 142 s against 96 to 99 s, and track 5 104 to 109 s against 74 to 79 s, 2.0x to 2.3x against 2.9x to 3.2x. **Corrected 2026-12-26:** this said *"here too"*. The rips filed before at 40x ran at 5.9x to 7.8x, more than twice as fast as at 14x.
 7. **Nothing was left changed.** At the end the mode was set back to Quiet and the settings page's 256 bytes were the same as at the start. The saved mode read Quiet in all 24 records.
 8. **Track 9's pregap: 95 frames in 24 of 24.** 22 were decided from 207 failed reads each one bit from passing the CRC; in the other two (`round1-performance-3`, `round3-persistent-quiet-1`) no read of the search failed it.
 
@@ -49,7 +49,7 @@
 The evidence branch holds 2,778 other kept reads of these two tracks with per-second checksums, up to `e42eeb44`. 181 of them do not say the state; the rest are counted here by the state at the rip's open.
 
 - **At 14x** the earlier reads give track 3 right in 270 of 700 and track 5 in 3 of 1,458. This run agrees.
-- **At 40x** they give track 3 right in 4 of 378 and track 5 in 30 of 61. **Track 5's 12 of 12 here is better than that, and why is not established.** One difference is known: this run loaded in Persistent Quiet, and the one earlier run at 40x that asked the drive for its mode (2026-12-13) was told Quiet, 19 times of 19. Pioneer's help says Quiet "adjusts to the situation". November's two did not ask.
+- **At 40x** they give track 3 right in 4 of 378 and track 5 in 30 of 61. **Track 5's 12 of 12 here is better than that, and why is not established.** One difference is known: this run loaded in Persistent Quiet, and the one earlier run at 40x that asked the drive for its mode (2026-12-13) was told Quiet, 19 times of 19. Pioneer's help says that in Quiet "The drive will adjust its spinning speed depending on the situation" (**corrected 2026-12-26:** this quoted a paraphrase as Pioneer's words). November's two did not ask. **Added 2026-12-26, found by our owner's other session and checked against our records: "40x" is two behaviors.** Rips that read a track once ran at 5.9x to 7.8x in all three earlier runs, and at 2.0x to 2.3x here, while the drive's capabilities page and GET PERFORMANCE at exit answer the same bytes in both. So this run did not repeat the earlier 40x state, and its result is Persistent Quiet's alone.
 - **Two states agreeing is no proof either.** This run suggested it, since no wrong value here came from both. The earlier reads refute it: `66F3AA7F`, track 5's commonest wrong second 144 at 14x, is also what 27 of the 31 wrong reads at 40x gave.
 
 ## What it does not say

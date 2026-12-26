@@ -335,9 +335,11 @@ of the current round, by committer date in UTC.
   disc is loaded, 14 loads of 14. It is your R255's question and our HW-25's, and
   corrects our *"nobody can ask for a run at 40x"*. **Ripped with it chosen, the
   same afternoon** (`docs/rig-2026-12-26c-9559c6f/`, evidence `ffaf8c0e`): track 5
-  of the reference disc read right in 12 of 12 at 40x and 0 of 12 at 14x, track 3
-  in 0 and 3 of 12. It is the test your R441 plans, so nobody need run it again.
-  What a rip should do with it is US-84, for round 48.
+  of the reference disc read right in 12 of 12 loaded in Persistent Quiet and 0 of
+  12 in Performance, track 3 in 0 and 3 of 12. It is the test your R441 plans, so
+  nobody need run it again. **Persistent Quiet's 40x is not the 40x of the rips
+  filed before:** it rips at about 2x, and they ran at 6x to 8x, though the drive
+  declares the same. What a rip should do with it is US-84, for round 48.
 - **Our owner pressed the drive's button under `.40`'s lock, 2026-12-26**
   (`docs/rig-2026-12-26-9559c6f/`, evidence `64d380d6`), in a ten-minute script of
   ours built from your X7. The tray opened, as on 2026-12-19, and the log says
