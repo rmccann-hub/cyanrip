@@ -11,7 +11,10 @@ who owns it, and the next step.
 - **A row leaves when its item closes,** in the commit that closes it, and the
   Changelog says so. A row that turns out not to be closed comes back.
 - **The whole list is reviewed before each round's opening lap** (the owner's
-  word of 2026-11-16). Last full review: 2026-12-24, on our owner's word to close as much as can
+  word of 2026-11-16), **and every lap lists it whole, with Platterpus's, for the
+  other side to agree** (the owner's word of 2026-12-26; `tools/items-delta.py lap`).
+  Last full review: 2026-12-26, for our round 47 lap 5, whose S19 to S34 give all six
+  rows and Platterpus's 62; before it, 2026-12-24, on our owner's word to close as much as can
   close before round 47 does, which took nine rows to six; the runs of 2026-12-25 and 26 left five, our owner's drive tests of 2026-12-26 opened two, Platterpus's 0.7.142 closed two, and their lap 4 opened one; before it,
   2026-12-23, for round 47's opening
   lap, whose *Our open items* section names every row then open; before it,
