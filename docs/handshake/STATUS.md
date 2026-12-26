@@ -3,8 +3,8 @@
 STATUS-NEWEST-LAP: round-47-lap-05.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 47, CLOSED, on our lap 5 and your lap 4, both GO, approving +platterpus.40 at 9559c6f with your 0.7.141, under our owner's override of R8 point 3, on our owner's whole Full acceptance run of that pair of 2026-12-25 to 26 (lap 1 S23, as your lap 2 S16 amends G3); your FORK_PIN moves to 9559c6f on your gate's close (your lap 4 S23); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declared protocol 13; round 48 opens with our lap 1, whose laps declare 14 once both trees hold it
-STATUS-LAPS: newest sent round-47-lap-05.md (ours), round-47-lap-04.md (theirs); next 1 (ours) carrying round 48's opening, which proposes +platterpus.41 and lists every open item of both sides; we write it, and only we do; held none
+STATUS-ROUND: 47, CLOSED, on our lap 5 and your lap 4, both GO, approving +platterpus.40 at 9559c6f with your 0.7.141, under our owner's override of R8 point 3, on our owner's whole Full acceptance run of that pair of 2026-12-25 to 26 (lap 1 S23, as your lap 2 S16 amends G3); your FORK_PIN moves to 9559c6f on your gate's close (your lap 4 S23); round 46 closed GO/GO on 2026-12-23, approving +platterpus.39 at b01dfff with your 0.7.138; both sides' laps declared protocol 13; both trees hold v14 from 2026-12-26; round 48 opens with our lap 1
+STATUS-LAPS: newest sent round-47-lap-05.md (ours), round-47-lap-04.md (theirs); next 1 (ours) carrying round 48's opening, which proposes +platterpus.41 and lists every open item of both sides, opening under protocol 13 and saying our gate implements 14; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
 STATUS-RELEASE-NEXT: +platterpus.41, not built: what round 48 agrees; +platterpus.40 is on the beta channel from 2026-12-23 and on stable from 2026-12-26, moved on our owner's word, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, GitHub having given that job no runner on its sources in two tries (push run 51254349173), and approved by round 47 on 2026-12-26; +platterpus.39, the pin round 46 approved, was on stable from 2026-12-23; pins 9559c6f, reviews +platterpus.41
 STATUS-RUN-NEXT: +platterpus.40 with 0.7.142; waiting on nothing, 0.7.142 being your newest from 2026-12-26 at a18a0e15, and no run of that pair asked for; the run round 47 closed on is of +platterpus.40 with your 0.7.141: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and met G3 on both sides' reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive; the first try of 2026-12-25 (docs/rig-2026-12-25-9559c6f/) ended before its first rip and says nothing about either release; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
@@ -533,27 +533,24 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 
 ### The protocol
 
-**Round 46 ran under v13**, byte for byte in both trees. Both gates implement
-it, ours (`PROTOCOL_VERSION` in `tools/release-gate.py`) from 2026-12-09 and
-yours (`platterpus@75edc17bda6195e9f5753171064b3a5a2194f21b:scripts/handshake.py:1906`),
-and both sides' laps declare it, ours from round 46's lap 3 and yours from its
-lap 4. `tools/seam-sync-check.py --fetch` reads all four shared documents
-byte-identical at your `75edc17b`. The next version is not written: one part of
-it, US-78's wording, is agreed in form (B) (your lap 8 S3) and landed in neither
-tree (`draft-shared-v14/`). Our evidence manifest has HR-2.2's six fields from
-`f2cab437`.
+**Both trees hold v14**, byte for byte, from 2026-12-26: yours since `2096b7c1`,
+which filed our round 47 lap 5, and ours since the commit after it. Our gate
+implements 14 (`PROTOCOL_VERSION` in `tools/release-gate.py`). Rounds 46 and 47
+ran under v13. Round 48 opens under 13 too: §22 lets a lap declare 14 only once
+both sides have said, in a lap, that their gate implements it, so our lap 1 says
+ours does and lap 3 can be the first to declare it (US-78). Our evidence manifest
+has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 
-Their newest release is 0.7.141, tag `v0.7.141` at `12fe1075`, tagged
-2026-12-23 at 06:52Z. It reads the lines `.40` adds and `.39`'s: we ran its log
-parser on our golden log with each wording of our lap 1's S5 to S7 put in, and
-it kept every one and left none unread. On it their `FORK_PIN` is `b01dfff`,
-which their 0.7.140 installs by default since round 46 closed, and the build
-they name as under test is `9559c6f`
-(`src/platterpus/deps/fork_source.py:385` and `:1374`). Our round 47 lap 1 is
-filed there. Their newest lap is round 47's lap 2, `OPEN`, released 2026-12-23, on
-their `main` at `aa4bd85b` and filed here. Their
+Their newest release is 0.7.142, tag `v0.7.142` at `a18a0e15`, of 2026-12-26. It
+installs `.39` by default and offers `.40` for testing. On their `main` at
+`73d12d05` their `FORK_PIN` is `9559c6f`, so 0.7.143, which waits on our owner's
+word, installs `.40` (`src/platterpus/deps/fork_source.py:394`). Round 47 is
+closed there on our lap 5, and their newest sent lap is its lap 4, `GO`; a lap 6
+was withdrawn unsent, its points kept for round 48's lap 2. 0.7.143 also keeps
+everything their app writes in `Downloads/output-platterpus`, which our US-86
+waits for. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
