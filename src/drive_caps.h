@@ -263,6 +263,11 @@ enum CripSenseRead {
     CRIP_SENSE_READ_PRESENT,  /* sense[0..sense_len) is what it returned */
     CRIP_SENSE_READ_NOT_ASKED /* not asked on this platform (cyanrip_main.c) */
 };
+/* A sense key, ASC and ASCQ, read from sense data in the two formats SPC
+ * defines (response code 70h or 71h, fixed; 72h or 73h, descriptor) when it is
+ * long enough to hold them: returns 1, or 0 with the three left alone. */
+int crip_sense_codes(const uint8_t *sense, int sense_len, int *key, int *asc, int *ascq);
+
 /* `rc_text` is libcdio's cdio_driver_errmsg() for the return, used only when
  * no sense data names the drive's answer. */
 const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,

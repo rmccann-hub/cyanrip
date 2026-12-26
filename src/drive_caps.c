@@ -191,6 +191,25 @@ const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2)
               : "not declared by drive (capabilities page, not measured)";
 }
 
+int crip_sense_codes(const uint8_t *sense, int sense_len, int *key, int *asc, int *ascq)
+{
+    const int code = sense && sense_len > 0 ? sense[0] & 0x7f : -1;
+
+    if ((code == 0x70 || code == 0x71) && sense_len >= 14) {
+        *key = sense[2] & 0x0f;
+        *asc = sense[12];
+        *ascq = sense[13];
+        return 1;
+    }
+    if ((code == 0x72 || code == 0x73) && sense_len >= 4) {
+        *key = sense[1] & 0x0f;
+        *asc = sense[2];
+        *ascq = sense[3];
+        return 1;
+    }
+    return 0;
+}
+
 const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
                                 enum CripSenseRead sense_read,
                                 const uint8_t *sense, int sense_len,
@@ -219,13 +238,10 @@ const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
     /* The drive answered only when sense data came back. SPC's two formats
      * give its key, ASC and ASCQ; any other is given as its bytes. */
     if (sense_read == CRIP_SENSE_READ_PRESENT && sense && sense_len > 0) {
-        const int code = sense[0] & 0x7f;
-        if ((code == 0x70 || code == 0x71) && sense_len >= 14) {
+        int key, asc, ascq;
+        if (crip_sense_codes(sense, sense_len, &key, &asc, &ascq)) {
             snprintf(buf, size, "not held: the drive refused it (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
-                     sense[2] & 0x0f, sense[12], sense[13]);
-        } else if ((code == 0x72 || code == 0x73) && sense_len >= 4) {
-            snprintf(buf, size, "not held: the drive refused it (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
-                     sense[1] & 0x0f, sense[2], sense[3]);
+                     key, asc, ascq);
         } else {
             int n = snprintf(buf, size, "not held: the drive refused it (sense");
             for (int i = 0; i < sense_len && n > 0 && (size_t)n < size; i++)
@@ -266,13 +282,10 @@ const char *crip_stop_disc_text(char *buf, size_t size, enum CripStopDisc state,
 
     /* As crip_tray_lock_text(): the drive answered only when sense came back */
     if (sense_read == CRIP_SENSE_READ_PRESENT && sense && sense_len > 0) {
-        const int code = sense[0] & 0x7f;
-        if ((code == 0x70 || code == 0x71) && sense_len >= 14) {
+        int key, asc, ascq;
+        if (crip_sense_codes(sense, sense_len, &key, &asc, &ascq)) {
             snprintf(buf, size, "sent at exit and refused by the drive (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
-                     sense[2] & 0x0f, sense[12], sense[13]);
-        } else if ((code == 0x72 || code == 0x73) && sense_len >= 4) {
-            snprintf(buf, size, "sent at exit and refused by the drive (sense key %Xh, ASC %02Xh, ASCQ %02Xh)",
-                     sense[1] & 0x0f, sense[2], sense[3]);
+                     key, asc, ascq);
         } else {
             int n = snprintf(buf, size, "sent at exit and refused by the drive (sense");
             for (int i = 0; i < sense_len && n > 0 && (size_t)n < size; i++)
