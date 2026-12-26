@@ -1703,6 +1703,7 @@ void cyanrip_log_start_report(cyanrip_ctx *ctx)
                 crip_c2_text(ctx->is_image,
                              !!(ctx->rcap & CDIO_DRIVE_CAP_ERROR),
                              !!(ctx->rcap & CDIO_DRIVE_CAP_READ_C2_ERRS),
+                             crip_c2_feature(&ctx->drive_configuration),
                              ctx->read_c2_active));
     cyanrip_log(ctx, 0, "Accurate stream: %s\n", crip_accurate_stream_text(ctx->accurate_stream));
     /* --measure-accurate-stream only: what reading the disc found, under the

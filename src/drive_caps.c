@@ -179,7 +179,8 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
     return buf;
 }
 
-const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2)
+const char *crip_c2_text(int is_image, int caps_failed, int c2, int feature_c2,
+                         int read_c2)
 {
     if (read_c2)
         return "read with each sector (--read-c2); positions in the --diagnostics record";
@@ -187,8 +188,11 @@ const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2)
         return "unknown (capabilities query failed)";
     if (is_image)
         return "unknown (image)";
-    return c2 ? "declared supported by drive (capabilities page), not used"
-              : "not declared by drive (capabilities page, not measured)";
+    if (c2)
+        return "declared supported by drive (capabilities page), not used";
+    return feature_c2 ?
+           "declared supported by drive (CD Read feature, not the capabilities page), not used" :
+           "not declared by drive (capabilities page, not measured)";
 }
 
 int crip_sense_codes(const uint8_t *sense, int sense_len, int *key, int *asc, int *ascq)
@@ -747,6 +751,16 @@ int crip_feature_take(const uint8_t *buf, size_t len, unsigned code,
         off += whole;
     }
     return 0;
+}
+
+int crip_c2_feature(const CripReply *configuration)
+{
+    CripDeclared f = { 0 };
+
+    return configuration->answered &&
+           crip_feature_take(configuration->bytes, configuration->nb_bytes,
+                             CRIP_FEATURE_CD_READ, &f) &&
+           f.nb_bytes >= 5 && !!(f.bytes[4] & 0x02);
 }
 
 /* The table. One row so far; a row is added only with its source, and only

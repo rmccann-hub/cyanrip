@@ -1365,6 +1365,37 @@ static void test_pregap_rawpw_stretch(void)
     }
 }
 
+/* The header's `C2 errors:` on a drive whose page 2Ah denies C2 and whose CD
+ * Read feature declares it, as the BDR-209D's do (US-85): the descriptor is
+ * that drive's, 001E090403000000, in a reply of its own header and nothing
+ * else. With no reply it reads as it did. No image reaches either. */
+static void test_c2_from_the_feature(void)
+{
+    static const uint8_t conf[16] = { 0, 0, 0, 12, 0, 0, 0, 0x08,
+                                      0x00, 0x1e, 0x09, 0x04, 0x03, 0, 0, 0 };
+    for (int answered = 0; answered < 2; answered++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cdrom_drive_t *drive = calloc(1, sizeof(*drive)); /* names no model */
+        if (!drive) {
+            printf("FAIL: out of memory\n");
+            exit(1);
+        }
+        ctx->drive = drive;
+        ctx->settings.dev_path = "/dev/sr0";
+        ctx->drive_configuration.answered = answered;
+        ctx->drive_configuration.nb_bytes = sizeof(conf);
+        memcpy(ctx->drive_configuration.bytes, conf, sizeof(conf));
+        cyanrip_log_start_report(ctx);
+        expect_line(drain(ctx), answered ?
+                    "C2 errors:      declared supported by drive (CD Read feature, not the "
+                    "capabilities page), not used" :
+                    "C2 errors:      not declared by drive (capabilities page, not measured)",
+                    "C2 from the feature");
+        free(drive);
+        free_ctx(ctx);
+    }
+}
+
 /* The two disc-level blocks after `Gaps:`, for tracks ripped or not: every
  * searched track's record, the search's own ending in it, then, only where a
  * raw P-W re-read ran, those tracks' re-reads, word for word as each track's
@@ -2890,6 +2921,7 @@ int main(void)
     test_pregap_undecided();
     test_pregap_rawpw();
     test_pregap_rawpw_stretch();
+    test_c2_from_the_feature();
     test_pregap_searches();
     test_cue_undecided_pregap();
     test_merged_pregap_counts_to_index_01();

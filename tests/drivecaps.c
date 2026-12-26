@@ -80,14 +80,24 @@ static void expect_speed(int speed, int is_image, int failed, const char *want)
     }
 }
 
-static void expect_c2(int is_image, int caps_failed, int c2, const char *want)
+static void expect_c2_feature(int is_image, int caps_failed, int c2, int feature_c2,
+                              const char *want)
 {
-    const char *got = crip_c2_text(is_image, caps_failed, c2, 0);
+    const char *got = crip_c2_text(is_image, caps_failed, c2, feature_c2, 0);
     if (strcmp(got, want)) {
-        printf("FAIL: image %i, caps failed %i, C2 %i reads \"%s\", want \"%s\"\n",
-               is_image, caps_failed, c2, got, want);
+        printf("FAIL: image %i, caps failed %i, C2 %i, feature %i reads \"%s\", want \"%s\"\n",
+               is_image, caps_failed, c2, feature_c2, got, want);
         fails++;
     }
+}
+
+/* Whatever the CD Read feature says (US-85), but where the page answered and
+ * denies C2, which the feature then decides */
+static void expect_c2(int is_image, int caps_failed, int c2, const char *want)
+{
+    expect_c2_feature(is_image, caps_failed, c2, 0, want);
+    if (is_image || caps_failed || c2)
+        expect_c2_feature(is_image, caps_failed, c2, 1, want);
 }
 
 /* `Tray lock:` (--lock-tray, our round 44 lap 3 S18): each arm, the drive's
@@ -175,6 +185,8 @@ int main(void)
     expect_speed(48, 1, 0, "default (disc image, 48x not applied)");
     expect_c2(0, 0, 1, "declared supported by drive (capabilities page), not used");
     expect_c2(0, 0, 0, "not declared by drive (capabilities page, not measured)");
+    expect_c2_feature(0, 0, 0, 1, "declared supported by drive (CD Read feature, not the "
+                      "capabilities page), not used");
     /* An image has no capabilities page: whatever libcdio's image driver
      * fills in, the line says so (on cdda.nrg it said "unsupported by
      * drive", where there is no drive) */
@@ -189,14 +201,13 @@ int main(void)
     expect_c2(0, 1, 0, "unknown (capabilities query failed)");
     expect_c2(0, 1, 1, "unknown (capabilities query failed)");
     /* --read-c2 in effect (our round 44 lap 3 S17), whatever the page says */
-    for (int caps_failed = 0; caps_failed < 2; caps_failed++)
-        for (int c2 = 0; c2 < 2; c2++)
-            if (strcmp(crip_c2_text(0, caps_failed, c2, 1), "read with each "
-                       "sector (--read-c2); positions in the --diagnostics record")) {
-                printf("FAIL: --read-c2's C2 errors: reads \"%s\"\n",
-                       crip_c2_text(0, caps_failed, c2, 1));
-                fails++;
-            }
+    for (int k = 0; k < 8; k++)
+        if (strcmp(crip_c2_text(0, k & 1, k >> 1 & 1, k >> 2, 1), "read with each "
+                   "sector (--read-c2); positions in the --diagnostics record")) {
+            printf("FAIL: --read-c2's C2 errors: reads \"%s\"\n",
+                   crip_c2_text(0, k & 1, k >> 1 & 1, k >> 2, 1));
+            fails++;
+        }
 
     /* `Tray lock:`: held, an image, and a refusal with each sense form */
     expect_tray(CRIP_TRAY_LOCK_HELD, CRIP_SENSE_READ_NONE, NULL, NULL,
@@ -511,6 +522,24 @@ int main(void)
         expect_taken("feature 001Eh beyond the declared length",
                      crip_feature_take(c, 8 + 12 + 4, CRIP_FEATURE_CD_READ, &d), &d,
                      0, 0, NULL, 0);
+
+        /* Its C2 Flags bit, in the descriptor above and in the two either side
+         * of the BDR-209D's, 001E090403000000 (its record of 2026-12-26):
+         * CD-Text alone, the drive's own, and nothing without the feature */
+        const struct { uint8_t byte4; int answered, len, want; } c2[] = {
+            { 0x82, 1, 28, 1 }, { 0x03, 1, 28, 1 }, { 0x02, 1, 28, 1 }, { 0x01, 1, 28, 0 },
+            { 0x81, 1, 28, 0 }, { 0x03, 0, 28, 0 }, { 0x03, 1, 24, 0 },
+        };
+        for (size_t i = 0; i < sizeof(c2) / sizeof(c2[0]); i++) {
+            CripReply r = { .answered = c2[i].answered, .nb_bytes = c2[i].len };
+            memcpy(r.bytes, c, sizeof(c));
+            r.bytes[8 + 12 + 4] = c2[i].byte4;
+            if (crip_c2_feature(&r) != c2[i].want) {
+                printf("FAIL: C2 Flags of byte %02X, answered %i, %i bytes: %i, want %i\n",
+                       c2[i].byte4, c2[i].answered, c2[i].len, crip_c2_feature(&r), c2[i].want);
+                fails++;
+            }
+        }
         memset(&d, 0, sizeof(d));
         c[3] = 8 + 12 - 4;                   /* the header ends before it */
         expect_taken("feature 001Eh past the header's length",
