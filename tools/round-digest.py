@@ -195,8 +195,9 @@ def matches_exclude(path, exclude):
     return False
 
 
-def survey(round_no, exclude=()):
-    """Per-FILE verdicts: (path, line-or-None, reason).
+def survey(round_no, exclude=(), files=None):
+    """Per-FILE verdicts: (path, line-or-None, reason), over `files`, or over
+    every file candidates() finds.
 
     `line` is the "<lap>\\t<from>\\t<sha>" string when the file is enumerated,
     None otherwise, and `reason` says which it was and why. This exists because
@@ -206,7 +207,7 @@ def survey(round_no, exclude=()):
     exhaustive search over subsets to ask the question at all.
     """
     out = []
-    for path in candidates():
+    for path in candidates() if files is None else files:
         if matches_exclude(path, exclude):
             out.append((path, None, "excluded by --exclude"))
             continue
@@ -240,7 +241,7 @@ def why_not_a_lap(raw):
     return ", ".join(bits) if bits else "unknown"
 
 
-def lap_lines(round_no, exclude=()):
+def lap_lines(round_no, exclude=(), files=None):
     """One "<lap>\\t<from>\\t<sha>" line per lap file of this round we hold.
 
     Both directories: ours and inbound/. The digest covers the record, and the
@@ -248,7 +249,7 @@ def lap_lines(round_no, exclude=()):
     alike. A digest over only our own outbox would agree with itself forever,
     which is the defect this replaces.
     """
-    rows = survey(round_no, exclude)
+    rows = survey(round_no, exclude, files)
     out = [line for _, line, _ in rows if line is not None]
 
     # An exclusion that matched nothing is a MANUFACTURED MISMATCH, and it is
@@ -310,8 +311,8 @@ def digest_of_lines(lines):
     return hashlib.sha256(blob).hexdigest()[:16]
 
 
-def digest(round_no, exclude=()):
-    lines = lap_lines(round_no, exclude)
+def digest(round_no, exclude=(), files=None):
+    lines = lap_lines(round_no, exclude, files)
     return digest_of_lines(lines), len(lines), lines
 
 
@@ -386,8 +387,9 @@ def declared_digest(text):
     return "unparsed" if LOOKS_VALUED_RE.match(head) else None
 
 
-def check_lap(path):
-    """Re-derive the HANDSHAKE-ROUND-DIGEST a lap file declares.
+def check_lap(path, files=None):
+    """Re-derive the HANDSHAKE-ROUND-DIGEST a lap file declares, from `files`,
+    the record it was written over, or from every file candidates() finds.
 
     Returns (status, declared, computed, excluded) where status is one of
     "match", "mismatch", "undeclared", "unparsed", "not-a-lap".
@@ -451,11 +453,11 @@ def check_lap(path):
     # dropped and nothing is ambiguous. Round 14 crossed at laps 2, 13, 16
     # and 18.
     drop = []
-    for p in candidates():
+    for p in candidates() if files is None else files:
         got = is_a_lap(p.read_bytes().decode("utf-8", errors="replace"))
         if got and int(got[0]) == int(rnd) and int(got[1]) >= int(lap):
             drop.append(str(p))
-    d, n, _ = digest(int(rnd), drop)
+    d, n, _ = digest(int(rnd), drop, files)
     return ("match" if (d, n) == declared else "mismatch",
             declared, (d, n), sorted(drop))
 

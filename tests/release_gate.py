@@ -2738,7 +2738,7 @@ def test_a_standing_status_is_never_counted_as_a_lap():
             "HANDSHAKE-PIN: aaaaaaa\n"
             "HANDSHAKE-FROM-REPO: https://example.invalid/a\n"
             "HANDSHAKE-FROM-COMMIT: aaaaaaa\n"
-            "HANDSHAKE-TO-REPO: https://example.invalid/b\n"
+            "HANDSHAKE-TO-REPO: https://github.com/rmccann-hub/Platterpus\n"
             "HANDSHAKE-TO-VERSION: platterpus 0.6.23\n"
             "HANDSHAKE-INBOUND-HELD: none\n")
     (d / "round-12-lap-03.md").write_text(ours, encoding="utf-8")
@@ -3056,7 +3056,7 @@ def test_the_gate_reads_a_twice_declared_lap_as_ambiguous_not_as_the_parseable_o
             "HANDSHAKE-PIN: aaaaaaa\n"
             "HANDSHAKE-FROM-REPO: https://example.invalid/a\n"
             "HANDSHAKE-FROM-COMMIT: aaaaaaa\n"
-            "HANDSHAKE-TO-REPO: https://example.invalid/b\n"
+            "HANDSHAKE-TO-REPO: https://github.com/rmccann-hub/Platterpus\n"
             "HANDSHAKE-TO-VERSION: platterpus 0.6.23\n"
             "HANDSHAKE-INBOUND-HELD: none\n")
 
@@ -3869,6 +3869,171 @@ def test_two_goes_naming_two_builds_do_not_close():
     check(differ == [46], f"rounds whose two GOs name two builds: {differ}, not [46]")
 
 
+def _recorded_pair(mutate=None, number=47):
+    """Round `number` as four laps, ours and theirs in turn, closed by our lap 3
+    and their lap 4, each closing lap declaring the digest its record gives.
+    `mutate(texts, digests)` changes the texts, by lap number, after the digests
+    are taken. Returns (the round, what check() prints)."""
+    ours, theirs = (t.replace("round-30", f"round-{number}")
+                    .replace("HANDSHAKE-ROUND: 30", f"HANDSHAKE-ROUND: {number}")
+                    for t in _v12_pair())
+    ours, n = re.subn(r"(?m)^HANDSHAKE-PIN:.*$", "HANDSHAKE-PIN: b01dfff", ours)
+    check(n == 1, f"our fixture declares {n} pins, not one")
+    theirs = re.sub(r"(?m)^HANDSHAKE-VERDICT:",
+                    "HANDSHAKE-PIN: b01dfff\nHANDSHAKE-TO-REPO: "
+                    "https://github.com/rmccann-hub/cyanrip\nHANDSHAKE-VERDICT:", theirs)
+    early = "HANDSHAKE-ROUND: {}\nHANDSHAKE-LAP: {}\nHANDSHAKE-FROM: {}\n\nlap {}\n"
+    texts = {1: early.format(number, 1, "cyanrip-fork", 1),
+             2: early.format(number, 2, "platterpus", 2), 3: ours, 4: theirs}
+    who = {1: "cyanrip-fork", 2: "platterpus", 3: "cyanrip-fork", 4: "platterpus"}
+
+    def digest(laps):
+        return rdg.digest_of_lines(
+            [f"{k}\t{who[k]}\t{hashlib.sha256(texts[k].encode()).hexdigest()}"
+             for k in laps])
+
+    def declare(k, value, count):
+        texts[k] = texts[k].replace(
+            "HANDSHAKE-VERDICT:", f"HANDSHAKE-ROUND-DIGEST: sha256/16 = {value} over "
+            f"{count} lap(s)\nHANDSHAKE-VERDICT:", 1)
+    declare(3, digest((1, 2)), 2)
+    declare(4, digest((1, 2, 3)), 3)
+    if mutate:
+        mutate(texts, digest)
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / "inbound").mkdir()
+    for k, text in texts.items():
+        (d / ("inbound" if k % 2 == 0 else ".") / f"round-{number}-lap-{k:02}.md"
+         ).write_text(text, encoding="utf-8")
+    lp, = rg.load_rounds(d)
+    return lp, " ".join(rg.check([lp])[1])
+
+
+def _redeclare(k, value, count):
+    return lambda texts: texts.__setitem__(k, re.sub(
+        r"(?m)^HANDSHAKE-ROUND-DIGEST:.*$",
+        f"HANDSHAKE-ROUND-DIGEST: sha256/16 = {value} over {count} lap(s)", texts[k]))
+
+
+def test_a_close_over_two_records_is_refused():
+    """Covers: C21, C22, C35, C36
+
+    Until 2026-12-26 the gate read HANDSHAKE-ROUND-DIGEST and never used it, so
+    a round closed on two laps whose digests reproduced from nothing. Four rows
+    were claimed by tests of round-digest.py alone (Platterpus's round 47 lap 4
+    S14 asked for each row's case to be fed to the gate). THE CONTROLS: the same
+    four laps, each digest recomputed leaving out the lap that carries it, close;
+    and round 19, before the boundary both gates grade from, closes either way.
+    """
+    lp, said = _recorded_pair()
+    check(lp.closed, f"a round whose two digests reproduce did not close: {said}")
+    check([a[1] for a in lp.record_answers] == ["match", "match"],
+          f"the control's digests were not both recomputed: {lp.record_answers}")
+
+    def theirs_lost_a_lap(texts, digest):      # they never got our lap 1
+        _redeclare(4, digest((2, 3)), 2)(texts)
+
+    def ours_counts_itself(texts, digest):     # C35
+        _redeclare(3, digest((1, 2, 3)), 3)(texts)
+
+    def theirs_leaves_out_ours(texts, digest):  # C36: leaves out our newest too
+        _redeclare(4, digest((1, 2)), 2)(texts)
+
+    def a_lap_changed(texts, digest):          # the bytes held are not those hashed
+        texts[2] += "one more line\n"
+    for what, mutate, lap_named in (
+            ("C21, a lap one side lacks", theirs_lost_a_lap, "round-47-lap-04.md"),
+            ("C21, a lap whose bytes changed", a_lap_changed, "round-47-lap-03.md"),
+            ("C35, a digest that counts its own lap", ours_counts_itself, "round-47-lap-03.md"),
+            ("C36, a digest leaving out the reader's lap", theirs_leaves_out_ours,
+             "round-47-lap-04.md")):
+        lp, said = _recorded_pair(mutate)
+        check(not lp.closed, f"{what}: the round closed")
+        # C22: refuse, naming both digests.
+        declared = [a[2][0] for a in lp.record_answers if a[1] == "mismatch"]
+        given = [a[3][0] for a in lp.record_answers if a[1] == "mismatch"]
+        check("RECONCILE" in said and lap_named in said and declared
+              and all(x in said for x in declared + given),
+              f"{what}: the refusal does not name the lap and both digests: {said}")
+    lp, said = _recorded_pair(theirs_lost_a_lap, number=19)
+    check(not lp.record_answers and "RECONCILE" not in said,
+          f"the rule reached back to round 19: {said}")
+
+
+def test_a_lap_addressed_to_another_repository_closes_nothing():
+    """Covers: C26
+
+    A lap whose HANDSHAKE-TO-REPO names a third repository may be read and
+    stored and not acted on. This gate read the field, for C25, and closed on
+    such a lap until 2026-12-26. THE CONTROLS: the same lap addressed to us, and
+    to us in the three other spellings a repository's address has, closes.
+    """
+    to = "HANDSHAKE-TO-REPO: https://github.com/rmccann-hub/cyanrip"
+    for spelled in (to, to + ".git", to + "/", to.replace("rmccann-hub/c", "RMcCann-Hub/C")):
+        def respell(texts, digest, s=spelled):
+            check(texts[4].count(to + "\n") == 1, "their lap 4 carries one address")
+            texts[4] = texts[4].replace(to + "\n", s + "\n")
+        lp, said = _recorded_pair(respell)
+        check(lp.closed, f"a lap addressed to us as {spelled!r} did not close: {said}")
+    for k, was, other in ((4, to, "https://github.com/someone/cyanrip"),
+                          (3, "HANDSHAKE-TO-REPO: https://github.com/rmccann-hub/Platterpus",
+                           "https://github.com/cyanreg/cyanrip")):
+        def readdress(texts, digest, k=k, was=was, other=other):
+            check(texts[k].count(was) == 1, f"lap {k} carries one address")
+            texts[k] = texts[k].replace(was, f"HANDSHAKE-TO-REPO: {other}")
+            if k == 3:
+                _redeclare(4, digest((1, 2, 3)), 3)(texts)
+        lp, said = _recorded_pair(readdress)
+        check(not lp.closed and f"round-47-lap-0{k}.md" in said and other in said
+              and "C26" in said,
+              f"lap {k} is addressed to {other}, and the round closed or the "
+              f"refusal does not say so: {said}")
+
+
+def test_an_empty_record_permits_nothing():
+    """Covers: C14
+
+    The gate itself, run: the row was tested by asking the loader for a list.
+    THE CONTROL: one closed round in the same folder permits a release.
+    """
+    import contextlib
+    import io
+
+    def run(files):
+        d = pathlib.Path(tempfile.mkdtemp())
+        for name, body in files.items():
+            (d / name).write_text(body, encoding="utf-8")
+        was, argv = rg.HANDSHAKE_DIR, sys.argv
+        said = io.StringIO()
+        try:
+            rg.HANDSHAKE_DIR, sys.argv = d, ["release-gate.py", "--release-gate"]
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+                return rg.main(), said.getvalue()
+        finally:
+            rg.HANDSHAKE_DIR, sys.argv = was, argv
+    code, said = run({"round-9.md": GO})
+    check(code == 0 and "Release allowed" in said, f"one closed round: {code}, {said}")
+    code, said = run({})
+    check(code != 0 and "no round files found" in said,
+          f"an empty record permitted a release: {code}, {said}")
+
+
+def test_a_trial_build_does_not_stand_in_for_the_agreed_one():
+    """Covers: C18
+
+    The row allows a HANDSHAKE-TEST-PIN beside a valid close and says it must not
+    be mistaken for HANDSHAKE-PIN. Fed both ways: with both, the round closes;
+    with the trial build alone, nothing was agreed.
+    """
+    both = GO.replace("HANDSHAKE-PIN: bbb2222",
+                      "HANDSHAKE-PIN: bbb2222\nHANDSHAKE-TEST-PIN: ccc3333")
+    ok, probs = gate({"round-9.md": both})
+    check(ok, f"a close beside a trial build was refused: {probs}")
+    ok, probs = gate({"round-9.md": both.replace("HANDSHAKE-PIN: bbb2222\n", "")})
+    check(not ok and any("HANDSHAKE-PIN" in p for p in probs),
+          f"a trial build was taken for the agreed one: {probs}")
+
+
 def test_v8_requires_inbound_observed_on_a_file_declaring_8():
     """Covers: C47
 
@@ -4292,9 +4457,43 @@ def test_our_go_laps_carry_the_ledger():
                      f"of ours at protocol 6 or later lacking the ledger")
 
 
+# EACH ROW'S CASE CHANGES THE GATE'S ANSWER, watched and not claimed. A docstring
+# saying "Covers: C22" is satisfied by a test that never asks the gate, and four
+# rows were: their tests asked round-digest.py, and the gate closed a round on
+# two laps whose digests reproduced from nothing (Platterpus's round 47 lap 4
+# S14, 2026-12-26). So every answer the gate gives while a row's tests run is
+# recorded, and a row whose tests saw it only allow, or only refuse, fails.
+answers = []
+
+
+def _watched(name, allowed):
+    real = getattr(rg, name)
+
+    def ask(*args, **kwargs):
+        got = real(*args, **kwargs)
+        answers.extend(allowed(got))
+        return got
+    setattr(rg, name, ask)
+
+
+_watched("check", lambda got: [bool(got[0]) if len(got) == 2 and not isinstance(got[0], list)
+                               else not got[0]])
+_watched("load_rounds", lambda got: [bool(r.closed) for r in got])
+_watched("version_refusal", lambda got: [got is None])
+_watched("main", lambda got: [got == 0])
+seen_by_row = {}
 for name, fn in sorted(globals().items()):
     if name.startswith("test_") and callable(fn):
+        answers.clear()
         fn()
+        covers = re.search(r"Covers:([^\n]*)", fn.__doc__ or "")
+        for row in re.findall(r"\bC\d+[a-z]?\b", covers.group(1) if covers else ""):
+            seen_by_row.setdefault(row, set()).update(answers)
+check(len(seen_by_row) >= 54, f"only {len(seen_by_row)} rows were watched")
+for row, seen in sorted(seen_by_row.items(), key=lambda kv: int(re.sub(r"\D", "", kv[0]))):
+    check(seen == {True, False},
+          f"{row}: the gate's answer never changed while its tests ran; it "
+          f"{'only allowed' if seen == {True} else 'only refused' if seen else 'was never asked'}")
 
 if failures:
     print(f"{failures} check(s) failed", file=sys.stderr)
