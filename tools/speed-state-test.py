@@ -24,12 +24,19 @@ the second (docs/KNOWN-ISSUES.md, HW-25). On 2026-12-26 our owner found what
 chooses it: the drive's Quiet Mode when the disc is loaded
 (docs/rig-2026-12-26b-quietmode/). Nobody has ripped with it chosen. This does.
 
-For each of three rounds it sets Quiet, reloads the disc and reads the tracks
-four times, then the same in Performance, turning the order round each time.
-The tray opens and closes by itself, seven times in all, and nobody is needed.
-It takes about an hour on the rig.
+For each of three rounds it sets Persistent Quiet, reloads the disc and reads
+the tracks four times, then the same in Performance, turning the order round
+each time. The tray opens and closes by itself, seven times in all, and nobody
+is needed. It takes about an hour on the rig, or 20 minutes with --rounds 1.
 
     python3 speed-state-test.py
+
+PERSISTENT QUIET, AND NOT QUIET, for the 40x state: both gave it in every load
+of that day, and Quiet is the mode every fall from 40x to 14x on file happened
+in, each in the first look at the disc after a load. Pioneer's help says Quiet
+"adjusts to the situation" and Persistent Quiet "stays at low speed". Whichever
+state a rip had is read from its own record, and a rip in which it moved is
+counted with neither.
 
 WHAT IT SENDS, all of it in ALLOWED below, and anything else is refused before
 it reaches the drive: four commands that only ask, the tray's unlock, open and
@@ -64,10 +71,10 @@ import sys
 import tarfile
 import time
 
-QUIET, PERFORMANCE = 2, 1
+STAYS_QUIET, PERFORMANCE = 3, 1
 MODES = {0: "Standard", 1: "Performance", 2: "Quiet", 3: "Persistent Quiet"}
 # The state each mode gave in every load of 2026-12-26.
-EXPECTED = {QUIET: 40, PERFORMANCE: 14}
+EXPECTED = {STAYS_QUIET: 40, PERFORMANCE: 14}
 
 TEST_UNIT_READY = bytes(6)
 INQUIRY = bytes([0x12, 0, 0, 0, 0x60, 0])
@@ -353,7 +360,7 @@ def run(drive, args, folder, log, rows, sleep=time.sleep):
     rips.mkdir()
     try:
         for n in range(1, args.rounds + 1):
-            for mode in (QUIET, PERFORMANCE) if n % 2 else (PERFORMANCE, QUIET):
+            for mode in (STAYS_QUIET, PERFORMANCE) if n % 2 else (PERFORMANCE, STAYS_QUIET):
                 change_mode(drive, mode)
                 reload_disc(drive, sleep)
                 state = declared(drive)
@@ -361,7 +368,7 @@ def run(drive, args, folder, log, rows, sleep=time.sleep):
                 log.say(f"round {n} of {args.rounds}: loaded in {MODES[mode]}, declares {state}x"
                         + ("" if state == EXPECTED[mode] else f", where {EXPECTED[mode]}x was expected"))
                 for i in range(1, args.reads + 1):
-                    name = f"{folder.name}-round{n}-{MODES[mode].lower()}-{i}"
+                    name = f"{folder.name}-round{n}-{MODES[mode].lower().replace(' ', '-')}-{i}"
                     code = rip([args.cyanrip, "-N", "-U", "-W", "-d", args.device, "-s",
                                 str(args.offset), "-o", "flac", "-r", "5", "-l", args.tracks,
                                 "-D", name, "--read-vendor-settings", "--diagnostics",
@@ -435,7 +442,7 @@ def main(argv=None, drive=None, sleep=time.sleep):
     folder = args.out / f"speed-states-{stamp}"
     folder.mkdir(parents=True)
     log, rows, ended = Log(folder / "speed-state-test.txt"), [], "finished"
-    log.say(f"started {stamp}. About an hour. The tray opens and closes by itself: keep it clear.")
+    log.say(f"started {stamp}. About {20 * args.rounds} minutes. The tray opens and closes by itself: keep it clear.")
 
     def stop(number, _frame):
         raise Stop(f"stopped by {signal.Signals(number).name}")

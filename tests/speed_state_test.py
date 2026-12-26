@@ -231,7 +231,7 @@ with tempfile.TemporaryDirectory() as td:
               "a command is asked again after a UNIT ATTENTION, and its reply is cut to what came")
 
     code, drive, files, got, text = case(tmp, "whole")
-    check(code == 0 and drive.loads == [2, 1, 1, 2, 2, 1, 2],
+    check(code == 0 and drive.loads == [3, 1, 1, 3, 3, 1, 2],
           f"a whole run loads each mode three times, in turned order, then its own once more: {drive.loads}")
     check(as_it_began(drive) and "the same as at the start" in text, "the drive ends as it began")
     check(len(files) == 1, f"one file is left in the output folder: {files}")
@@ -249,7 +249,7 @@ with tempfile.TemporaryDirectory() as td:
                     ["5", "14x", "12", "0", "12"], ["5", "40x", "12", "12", "1"]],
           f"each track is counted under the state its record holds: {table}")
 
-    code, drive, files, got, text = case(tmp, "falls", {"STUB_FALLS": "round1-quiet-2"})
+    code, drive, files, got, text = case(tmp, "falls", {"STUB_FALLS": "round1-persistent-quiet-2"})
     check(code == 0 and "not counted: 2 read(s) whose state moved" in text,
           "a rip whose state fell is counted with neither")
 
