@@ -1,0 +1,753 @@
+# Filed here: each file's hash as filed. A file whose
+# personal details were replaced (tools/redact.py) says so
+# under it, with the bundle's hash of it, so the delivery
+# still verifies against the archive below.
+abd1f64c7f3dcf9a3c06e8d7aa50645202d3a54f9533525c828faa984070421d  ./platterpustestsession20261225t153622z/evidence/run/cacheprobe2099.txt
+a8734043d8ed3a9f8edcb757a81fa959ca3b0d12188707b590e26a609619ea98  ./platterpustestsession20261225t153622z/evidence/run/cacheprobe2099log.txt
+d20f921dd6397cd0e58fc8406c6839c32966386a47c0332993aac620d4548566  ./platterpustestsession20261225t153622z/evidence/run/installripper2330.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 618b0331f0c87bf30a3f7cf8e91d6a0470325b2d8f542ec726b266c4b80fae01
+7007ba824b2cd39e94d754ccd9c053453f943f56422fbab92ddbf32c717acbf3  ./platterpustestsession20261225t153622z/evidence/run/installripper2337.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 96aeb74ab6fed3b8130d8cf6671b76b17e1f7c9a1cdb37b6bbff2b23eeea88e3
+9a77e946f4e756f01bb345c43be92f3a1af1acdc45abde64177a883bc1d925ed  ./platterpustestsession20261225t153622z/evidence/run/installripper2344.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were c6f69d093ff282ad4256c82fd1f6fd0cef545c5cb633571d84c9a48f89099fee
+246d09c2b94f068804759804aa41fe2ab66a0932fda557acdc62b162f246b26d  ./platterpustestsession20261225t153622z/evidence/run/installripper2351.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 7f73252bfc33a98311153cc877fd801b2058289af011cb506af8620ef39190e0
+ab735f484d6bb5434587701a0eea317b2e6256ca66755e6ff18469bd18c64c08  ./platterpustestsession20261225t153622z/evidence/run/installripper2359.txt
+#   redacted: 3 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were c01cf4e6346e6fbbf6036084c3d3cd3c4b5368e82b7c0ef277103a93e58cda48
+4405f75f3b13a250d34d8b7b4c6900198c65c2fd57db538aa7ec04c8bd472028  ./platterpustestsession20261225t153622z/evidence/run/installripper2441.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were bf5c0455ca082067976c902361eb25d331c949cd48adfd896a069620577ae78c
+914164f9ab871dbb8958ebf9210719f0e8a21e5e8831ef1a4c6a5a75732ab215  ./platterpustestsession20261225t153622z/evidence/run/installripper2448.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were aafe205b299c85929242f596804ae98f991751960f11af2bcabb28fa6545d36a
+ef83b2c87578af006937649923355c59e506c0bf347395279dd924e7008775d4  ./platterpustestsession20261225t153622z/evidence/run/installripper2461.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 9d1792479d8a1f6ceb965cb2c79e76d31213f91d231a1b315b59124505206ce4
+01d87463bb28193b686676515eebb880db8e3b91c689c606709c6e8ac3c423e9  ./platterpustestsession20261225t153622z/evidence/run/installripper2474.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 30438a58370255a9d30d6d77d9ab1d3eadb7b562f26d150600cf92bd489a5656
+36f9ae403d583897695a6edb3f713fd38d877f2de610ff0a9b4bb12f847712de  ./platterpustestsession20261225t153622z/evidence/run/installripper2487.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 6fa5c52c1db982ba3cb4c9a4e503a1b2babf751c7b97d5c170fca40cb0d3210e
+94923c582fd4b0cf1dca7f5d193ef88f80216beee4beb4157a5b550ceb4a7184  ./platterpustestsession20261225t153622z/evidence/run/installripper2495.txt
+#   redacted: 11 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 5eeb74518d4a69d5e37fa598fd57fbb175b5e2b52c92269697fc63fbfbef7bf0
+63d120aaf09ef751f0f1de8e668734874737f2c5911df89d9c612334617b6b85  ./platterpustestsession20261225t153622z/evidence/run/kerneldisc1.txt
+63d120aaf09ef751f0f1de8e668734874737f2c5911df89d9c612334617b6b85  ./platterpustestsession20261225t153622z/evidence/run/kerneldisc2.txt
+63d120aaf09ef751f0f1de8e668734874737f2c5911df89d9c612334617b6b85  ./platterpustestsession20261225t153622z/evidence/run/kerneldisc3.txt
+d363567143e340a7b463394e9dd7954501c655e3decf0dae1dbc99d73dabca2d  ./platterpustestsession20261225t153622z/evidence/run/kerneldisc4.txt
+d363567143e340a7b463394e9dd7954501c655e3decf0dae1dbc99d73dabca2d  ./platterpustestsession20261225t153622z/evidence/run/kerneldiscsdone.txt
+d363567143e340a7b463394e9dd7954501c655e3decf0dae1dbc99d73dabca2d  ./platterpustestsession20261225t153622z/evidence/run/kerneldrivecapdamaged.txt
+d363567143e340a7b463394e9dd7954501c655e3decf0dae1dbc99d73dabca2d  ./platterpustestsession20261225t153622z/evidence/run/kernelemptytray.txt
+2546618a54a64b525b52ed7f48a8365132cb4a8d8538f672035b0f07b2e2b379  ./platterpustestsession20261225t153622z/evidence/run/rig-check/MANIFEST.txt
+#   redacted: 14 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were bd8e5a0af444665f3dc3f0bc8246a92ef1dd18971602a46dea6aa8462a774633
+5ba1f793d890b5b799e8787262f9c62c46f60e11d0ffd4719a97de4c4fcac31a  ./platterpustestsession20261225t153622z/evidence/run/rig-check/argv-probe-output.txt
+#   redacted: 2 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were b3716ea2abe2c8bdbf0d5c59d2b560f97cfedd9f72598c654c9ca959ff07d7e0
+f3f56e96f1fb7698c9aaeaadfdc0b5ade48f0f858b3a9318ffb873c3cc062941  ./platterpustestsession20261225t153622z/evidence/run/rig-check/argv-probe.json
+#   redacted: 1 home path(s), 0 hostname(s), 0 name(s), 0 drive serial(s); the bundle's bytes were 63fd718b0e443a167f5585cca3218bcef13ef01b4cf783059714a163c1f6f6b2
+ba2c3981b3d68369a7396e55bbaf8c71877d41a6209b68ee277998852dfe8b19  ./platterpustestsession20261225t153622z/evidence/run/rig-check/ripper-version.txt
+1705615f290a67d0d919157968a1fb06e5e99a9b572c9dc1a2c85065fb4bc7b5  ./platterpustestsession20261225t153622z/evidence/run/tags0860.txt
+7c00770c44e5a0e9b8903c8e94720817c7aed30550c11bece46bef1fde8b0b0b  ./platterpustestsession20261225t153622z/evidence/run/tags1175.txt
+c9bea54d1b4de2afd67afdd4bedd6d96ed88c27dc9b27a804b7d105acec8cb3a  ./platterpustestsession20261225t153622z/evidence/run/tags1251.txt
+93483aaca89b0fc6955012a072a23b3a30800cc92db81fc2ebda19dffadb969d  ./platterpustestsession20261225t153622z/evidence/run/tags1293.txt
+06ac1a24d6607024e387114e818f2b399ee390aab0b4bc617f513e447dff7a1a  ./platterpustestsession20261225t153622z/evidence/run/tags1432.txt
+d7c7d5945e870c877160c6e61a6e3a6acc533dd8de6cfad81c26a10c1a761e7b  ./platterpustestsession20261225t153622z/evidence/run/tags1662.txt
+7f49297f26582fe3a8d41898109db5214987eed3852766c66a420334ccc9c9d5  ./platterpustestsession20261225t153622z/evidence/run/tags1690.txt
+6d16af1f15b6bf8269bee97b7bbc53888d8515c40d624601b6764a66099a5339  ./platterpustestsession20261225t153622z/evidence/run/tags1718.txt
+e2f4b18eb3e9c8c1ba275ee8136fb7ea2a15e473978b92dbb24d6abfa9c5c7f1  ./platterpustestsession20261225t153622z/evidence/run/tags1749.txt
+db1e3f73c8011f10c62a1a9fb6dd40ae93bc19570391f20e56511100d1d14672  ./platterpustestsession20261225t153622z/evidence/run/tags1769.txt
+2d6006586e7de0b55151aba9a356bfe33fe40fd2d473df27b27256936533cfe0  ./platterpustestsession20261225t153622z/evidence/run/tags1789.txt
+e3db654c0f828500876f3b3ab9ee5296da27feaca87983a59bf2248190d89ec4  ./platterpustestsession20261225t153622z/evidence/run/tags1809.txt
+ab0597fc0fde7594c3ff525100976adb596382df7503589ce36ef78719229df4  ./platterpustestsession20261225t153622z/evidence/run/tags1829.txt
+5d745c80004c4b34a5b7e297856f5c20fa90623ddc568338f59efcbb078aaf08  ./platterpustestsession20261225t153622z/evidence/run/tags2009.txt
+82ce3e221d679fc9e1e9ead7f6ed267dfed5595c2a56dffdd928d929a680144d  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 3/Roots Music∶ An American Journey CD3 (EAC-compatible).log
+6d424ad52793e1198d1b4f0c7c232801c89a5df43bad26547d5b11903b2c21b6  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 3/Roots Music∶ An American Journey CD3.cue
+b88319f1dc61d74b564d66a7ee695fe77ff051e2299a88c7668e44b1f5b28dd0  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 3/Roots Music∶ An American Journey CD3.log
+#   -Y on the bundle's bytes: verifies
+51a4f85a3ea8e0d1d9a591829ff4c3cf40b49cb89529e3fb0cb336dbbff6c6f8  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 4/Roots Music∶ An American Journey CD4 (EAC-compatible).log
+53e20ee6b0aaf7deee0fd5b51e8a7376c014b3604c5f51ae6c5e15713c2084d6  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 4/Roots Music∶ An American Journey CD4.cue
+f7eb2080d11fa90fd5412d8c1ac95ca78ee6cf1f3b13453428d62dc4a024678b  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 4/Roots Music∶ An American Journey CD4.log
+#   -Y on the bundle's bytes: verifies
+cb52123148dd4f94daf55dded071f172748c42e4286d565c7d163bac4f95b013  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/burned disc 20261225t153622 platterpus-fork-g9559c6f/burned disc 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+c00fe5b94402b8e75ee8dfe0584937faee8fce98d041776c930359523f2224e5  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/burned disc 20261225t153622 platterpus-fork-g9559c6f/burned disc 20261225t153622 platterpus-fork-g9559c6f.cue
+6981c6f23055dc1a3425f51adc82040f69b252e7b2608dee2797a53e0bed1f00  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/burned disc 20261225t153622 platterpus-fork-g9559c6f/burned disc 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+75a6799890f7dd4d98f94ab0a643daa965afdfb4b5be523d509a60cae9d4a084  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/burned disc 20261225t153622 platterpus-fork-g9559c6f/burned disc 20261225t153622 platterpus-fork-g9559c6f.platterpus-addendum.txt
+99ff391860a9ca9fd5cb74a705b95a4112e962cb5222513874999cb61f251fc6  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/burned disc 20261225t153622 platterpus-fork-g9559c6f/burned disc 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+cdecea473ca9135fb9d90e734d3656a1c1065c386581539864ff687335ec113f  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/cancel me 20261225t153622 platterpus-fork-g9559c6f/cancel me 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+d82b9db4160df22977cdde34e8333020d6fac4caa043cee8c730f2a24f1df7ba  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/cancel me 20261225t153622 platterpus-fork-g9559c6f/cancel me 20261225t153622 platterpus-fork-g9559c6f.cue
+e8bd0b01f621babd4f69cf14abc26a920e56a1d35e76bcadf36e53958a4c3c62  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/cancel me 20261225t153622 platterpus-fork-g9559c6f/cancel me 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+7e39cf9cbd911f570b2a6de1b60b5fdfe25b74ddea50ef8de5cf0e50542d5fa7  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f (2)/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+993fe387ba94f63baa8a4bfe6cd30c54dfb1266158ae8c1bdfeb52eaac6a37c1  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f (2)/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.cue
+54f1e4c5bb2081bba13a15eb75db5571408e33960c9dd6d866d529595b43a073  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f (2)/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+d46497c48786823eb7764190b451fba1d657d0d86e142f042cad096f27a746c6  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+e406cdc5fd22a794e519c13f4bdd0b59edbb3bbdb7f8e432db908f80a81718ad  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.cue
+ba5d9817542d9f1273dafeff0792f2a033a2d8317c5087e7b6ba77d34a4f843b  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+c8ae7775bc2f7181650a0092145e3efa5c0bd581e85bd0c0d2a5d0bae6f4ed0a  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.platterpus-addendum.txt
+45ec9aba9e151e1ee7d25b7fa10aa9f3a242a3326bfe2abbc737b6eb10fb11b3  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+ba2a6f0996c6986bea4e4638ed5fe2764c0ca0420cf6c28b258c1112bbc03638  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.platterpus-verified-read.txt
+#   -Y on the bundle's bytes: 15 of 15 signed section(s) verify
+3d4734c40c4bc87bb21bea9d768033fbf63aa86d25f0877512f7ff29a446bd5f  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/overwrite answers 20261225t153622 platterpus-fork-g9559c6f/overwrite answers 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+319a87973c6b134215767f2d3ebbbaa6be91f7ebcf6237d3b8f79a81af330ef9  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/overwrite answers 20261225t153622 platterpus-fork-g9559c6f/overwrite answers 20261225t153622 platterpus-fork-g9559c6f.cue
+fcac5df31b1f25996c5994f8d8028de03ffe7995886183765c8f8c4aeae7a60c  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/overwrite answers 20261225t153622 platterpus-fork-g9559c6f/overwrite answers 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+27ce3d6f3abc264af064c7886b87e4480b38358dd01b2b3ae53ec950047fe45d  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/securing cancel 20261225t153622 platterpus-fork-g9559c6f/securing cancel 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+05a9287b591cef74d2bdd3f789cd6d87f281d62fb0ee9ce1c5f265e9d8c2f8ee  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/securing cancel 20261225t153622 platterpus-fork-g9559c6f/securing cancel 20261225t153622 platterpus-fork-g9559c6f.cue
+03de7e62e86c7ec240bc2b8080a3e7890aba83f6dd3b0efca965645c59a6d2e7  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/securing cancel 20261225t153622 platterpus-fork-g9559c6f/securing cancel 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+13242d4d8a271f66e0f97c690b632175316f2a142a02bc9173983d3bb9d9b4d7  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/securing cancel 20261225t153622 platterpus-fork-g9559c6f/securing cancel 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+d14c29e5c6fe606286e1f2b694047d1ecec1205c001a99644f7d0978fef85342  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/unknown disc 20261225t153622 platterpus-fork-g9559c6f/unknown disc 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+81d1010e15a98fffacd962f139f8e800eb24cd0ffa544f6b33c7441fabcde35f  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/unknown disc 20261225t153622 platterpus-fork-g9559c6f/unknown disc 20261225t153622 platterpus-fork-g9559c6f.cue
+32f8af8dee01a0f44e2b5d02eae7b05804999801742a12acb773060dd9562614  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/unknown disc 20261225t153622 platterpus-fork-g9559c6f/unknown disc 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+54f822ac5dc3928e4748754c628d3711a93554380fd2314132d3691cb60d4ba5  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/unknown disc 20261225t153622 platterpus-fork-g9559c6f/unknown disc 20261225t153622 platterpus-fork-g9559c6f.platterpus-addendum.txt
+b4af98ff297461cff02913465a57d37f1c2097255905d78c4b99dffb7d1c7920  ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/unknown disc 20261225t153622 platterpus-fork-g9559c6f/unknown disc 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+3d8a6b62d8b91cc10378ccb3259053cabc259c84cd4788d7fbaacdb801f02faa  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A1 20261225t153622 platterpus-fork-gb01dfff/accuracy A1 20261225t153622 platterpus-fork-gb01dfff (EAC-compatible).log
+e11b67659e46eb987e47333cf8074c58ebb0a2f36279e410c420ddccc5b269f0  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A1 20261225t153622 platterpus-fork-gb01dfff/accuracy A1 20261225t153622 platterpus-fork-gb01dfff.cue
+af74dc7c8257071299182c8451ae799d8305e8b928035cdeb75157ab9b755184  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A1 20261225t153622 platterpus-fork-gb01dfff/accuracy A1 20261225t153622 platterpus-fork-gb01dfff.log
+#   -Y on the bundle's bytes: verifies
+c789a4cbd2201da921719834e02cb905496b31e4d6652cec05070f6bc9ba77dc  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A2 20261225t153622 platterpus-fork-gb01dfff/accuracy A2 20261225t153622 platterpus-fork-gb01dfff (EAC-compatible).log
+e62fd45ba7f071f8d327918cbd7244b256f52bcc01922345b3e70647ff16e175  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A2 20261225t153622 platterpus-fork-gb01dfff/accuracy A2 20261225t153622 platterpus-fork-gb01dfff.cue
+fba37211cd2ea87230128df0d92ef7bafd757eccf586c47798461dd47c4bd638  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A2 20261225t153622 platterpus-fork-gb01dfff/accuracy A2 20261225t153622 platterpus-fork-gb01dfff.log
+#   -Y on the bundle's bytes: verifies
+51ff81ef8dbb5bcdc1d7568d7eee16a28b49aa55aa8b508f5e34d86352aa443e  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A3 20261225t153622 platterpus-fork-gb01dfff/accuracy A3 20261225t153622 platterpus-fork-gb01dfff (EAC-compatible).log
+9e1fb05face937ef2946a150c16605807fca7990f00f8877461fa0f22698521f  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A3 20261225t153622 platterpus-fork-gb01dfff/accuracy A3 20261225t153622 platterpus-fork-gb01dfff.cue
+80b56121d36c0c4e3212c620628e4e3fbdf9ef3828d9e16942f5a48a16aab6dd  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A3 20261225t153622 platterpus-fork-gb01dfff/accuracy A3 20261225t153622 platterpus-fork-gb01dfff.log
+#   -Y on the bundle's bytes: verifies
+b8dfc836759e4633fb7b181472b4bf721429d5c1699d85aa3bccbb127ae48e9a  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A4 20261225t153622 platterpus-fork-gb01dfff/accuracy A4 20261225t153622 platterpus-fork-gb01dfff (EAC-compatible).log
+a293f254378135d83d5c9a507bb8054620af1d79331d540f088e7f48d8b251ad  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A4 20261225t153622 platterpus-fork-gb01dfff/accuracy A4 20261225t153622 platterpus-fork-gb01dfff.cue
+e3777f35bb45be63a75ce40eff4fcff7ea73758c01f502cd20aaeb7a103340fd  ./platterpustestsession20261225t153622z/rips/The Police/accuracy A4 20261225t153622 platterpus-fork-gb01dfff/accuracy A4 20261225t153622 platterpus-fork-gb01dfff.log
+#   -Y on the bundle's bytes: verifies
+94aa236555520d9f95dc53ec62bf3be353f4d62496e5a3e6497657ee01e98e6d  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B1 20261225t153622 platterpus-fork-g9559c6f/accuracy B1 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+c3ba1437a08beb7ddc87c85b6c01b0db50be921d8146c8f1908029750610f25a  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B1 20261225t153622 platterpus-fork-g9559c6f/accuracy B1 20261225t153622 platterpus-fork-g9559c6f.cue
+fdaf0edaa394bfb544f22141395b8de9d45cf6eb71a5e58e402c8ce68ad13a66  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B1 20261225t153622 platterpus-fork-g9559c6f/accuracy B1 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+8829182d15dcb8503f0693423513517cf4c48bfbc7f62ad051d399dbb7a1a1e0  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B2 20261225t153622 platterpus-fork-g9559c6f/accuracy B2 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+15c5ea7e3e8bf266b3d2222fa1d1cbaa60f5d763351d0790a6309eda4705ea34  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B2 20261225t153622 platterpus-fork-g9559c6f/accuracy B2 20261225t153622 platterpus-fork-g9559c6f.cue
+d553f4a2fec3f104a70019944ca6cc7243d2a49bb1be6176ab44697ee1fc04fc  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B2 20261225t153622 platterpus-fork-g9559c6f/accuracy B2 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+a16b095047491df24fb0f8b4593b1238fdf1ffed4f0b02abda8b863f39e4e0d5  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B3 20261225t153622 platterpus-fork-g9559c6f/accuracy B3 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+ac4f80483ca6213134675be3bbf3a56487282904ad2ed02513db229d42f3278f  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B3 20261225t153622 platterpus-fork-g9559c6f/accuracy B3 20261225t153622 platterpus-fork-g9559c6f.cue
+c4cc8f4ea261ef7d526e0561ad010cbb90c3997ccf7890dba9386940a51f9aef  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B3 20261225t153622 platterpus-fork-g9559c6f/accuracy B3 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+682afdaa70a2aa9b31326ba20ff85089b200440c9a49046e8e3dfe6aa1749348  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B4 20261225t153622 platterpus-fork-g9559c6f/accuracy B4 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+4183d7c1544efec0431d350b47d15a752eff99e23efe0e10d806a45be3ce636e  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B4 20261225t153622 platterpus-fork-g9559c6f/accuracy B4 20261225t153622 platterpus-fork-g9559c6f.cue
+a749b348c3d9d460d5e957ff99a85783e689640fe2caa73f280248e0de71c068  ./platterpustestsession20261225t153622z/rips/The Police/accuracy B4 20261225t153622 platterpus-fork-g9559c6f/accuracy B4 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+b900e9ecc63efa6c9922e0aa53b66bd8cb0666ee419b4114d1c9c677a9ae18f0  ./platterpustestsession20261225t153622z/rips/The Police/after cancel 20261225t153622 platterpus-fork-g9559c6f/after cancel 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+14bde505086a5d3553c814399ffebfa59097bd27a74d83d281b72923d1791163  ./platterpustestsession20261225t153622z/rips/The Police/after cancel 20261225t153622 platterpus-fork-g9559c6f/after cancel 20261225t153622 platterpus-fork-g9559c6f.cue
+9ed384d6c0a1b768d567584d2b1ecf0818d4354866da5af2aa84e2c2c33e1656  ./platterpustestsession20261225t153622z/rips/The Police/after cancel 20261225t153622 platterpus-fork-g9559c6f/after cancel 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+407e7f296b99eb0799c7bad43803c07209162fee3677411e766c5a475eaa8d59  ./platterpustestsession20261225t153622z/rips/The Police/derived aac 20261225t153622 platterpus-fork-g9559c6f/derived aac 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+293b21bbe01723e37ab9e7c28f897a960dc1429d25949ba4a2aced9fdfd8d7c7  ./platterpustestsession20261225t153622z/rips/The Police/derived aac 20261225t153622 platterpus-fork-g9559c6f/derived aac 20261225t153622 platterpus-fork-g9559c6f.cue
+06eae37ad7b51f4c5738e618f4bd04c1e25afc68521e1d31918b7895c7703a79  ./platterpustestsession20261225t153622z/rips/The Police/derived aac 20261225t153622 platterpus-fork-g9559c6f/derived aac 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+4174e06542c20ace739cd147e256d0d1c35a8454d37e99dca35a9f253d9cb7e7  ./platterpustestsession20261225t153622z/rips/The Police/derived aiff 20261225t153622 platterpus-fork-g9559c6f/derived aiff 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+2db6a1df5baca29189ca4ebd6518addef0616d2bd7239bb5c9da73a380ca249b  ./platterpustestsession20261225t153622z/rips/The Police/derived aiff 20261225t153622 platterpus-fork-g9559c6f/derived aiff 20261225t153622 platterpus-fork-g9559c6f.cue
+fa50762b845e1d11c668711907e33cb8db3afd4c57b9def3baec5cbd04d5c565  ./platterpustestsession20261225t153622z/rips/The Police/derived aiff 20261225t153622 platterpus-fork-g9559c6f/derived aiff 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+cc71f52769d2706febdb68e94db59f0e21656f23ac8d8f5d0f4035f0508fb908  ./platterpustestsession20261225t153622z/rips/The Police/derived alac 20261225t153622 platterpus-fork-g9559c6f/derived alac 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+115eb766ee893328d47bea4c29145649b82a0d844e1b9694089ae980ea86df9f  ./platterpustestsession20261225t153622z/rips/The Police/derived alac 20261225t153622 platterpus-fork-g9559c6f/derived alac 20261225t153622 platterpus-fork-g9559c6f.cue
+e1553c90442407b9b860fe8a4e14f7f203f00c01b1d9cece9f9e09bb07fc3b50  ./platterpustestsession20261225t153622z/rips/The Police/derived alac 20261225t153622 platterpus-fork-g9559c6f/derived alac 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+1ff752ff87802c2afd4cd1d8745b4ebf0abff2aafd6d168be46e33cfde0aa639  ./platterpustestsession20261225t153622z/rips/The Police/derived mp3 20261225t153622 platterpus-fork-g9559c6f/derived mp3 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+6a035a9d153e1189931cae4c7a293d7d6d0f2582af4d6c56cbf56d260b9491f9  ./platterpustestsession20261225t153622z/rips/The Police/derived mp3 20261225t153622 platterpus-fork-g9559c6f/derived mp3 20261225t153622 platterpus-fork-g9559c6f.cue
+94d1e86526cc0a377c04c3a88e2abd8e83a19acb696ec56a02e87ca5afd3212d  ./platterpustestsession20261225t153622z/rips/The Police/derived mp3 20261225t153622 platterpus-fork-g9559c6f/derived mp3 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+b6fa54f42c1b4891fd7caf8492d3b3bd001b8152618dfd3d67f3c40b8e5b920c  ./platterpustestsession20261225t153622z/rips/The Police/derived opus 20261225t153622 platterpus-fork-g9559c6f/derived opus 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+2eba1ecea7a917720a0fae3dbed8ef83a78c8c8bb17b7ad067294ecb8b507b5b  ./platterpustestsession20261225t153622z/rips/The Police/derived opus 20261225t153622 platterpus-fork-g9559c6f/derived opus 20261225t153622 platterpus-fork-g9559c6f.cue
+b4909fe52dcbff580712f7d4f3f9bea8ade0052180a0d96040921fad27d0b8c8  ./platterpustestsession20261225t153622z/rips/The Police/derived opus 20261225t153622 platterpus-fork-g9559c6f/derived opus 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+7f57954d89a5d40c4f58f4d8aa47e7244f96aa07cddecbf2170cc5104ac9b434  ./platterpustestsession20261225t153622z/rips/The Police/derived vorbis 20261225t153622 platterpus-fork-g9559c6f/derived vorbis 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+de98ce8e91ecdf1ecd62e2c25f8ebaf4369896dc986736e509cbd5b3b61e4415  ./platterpustestsession20261225t153622z/rips/The Police/derived vorbis 20261225t153622 platterpus-fork-g9559c6f/derived vorbis 20261225t153622 platterpus-fork-g9559c6f.cue
+c1cf9e529b8018e6d0c694e1cfad8bc5eb2c6c1b1edd2f74d0d1500ec4f870d4  ./platterpustestsession20261225t153622z/rips/The Police/derived vorbis 20261225t153622 platterpus-fork-g9559c6f/derived vorbis 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+a241b110bcd2f00aa85f52eee7cd3c5e1dc07a9ffeb26015e38dd06e90dc21d1  ./platterpustestsession20261225t153622z/rips/The Police/derived wav 20261225t153622 platterpus-fork-g9559c6f/derived wav 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+55157d7e7af1bc5f2f9d298983291f30121d78301d051fe28ae7ebffedbabb4b  ./platterpustestsession20261225t153622z/rips/The Police/derived wav 20261225t153622 platterpus-fork-g9559c6f/derived wav 20261225t153622 platterpus-fork-g9559c6f.cue
+da2ec4fa54e6956466697c9bbbf7823318d7515f1a77feed6025505fda462ff6  ./platterpustestsession20261225t153622z/rips/The Police/derived wav 20261225t153622 platterpus-fork-g9559c6f/derived wav 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+17052ae58050be756e7c29451f5a37ecbf014397dd39e59f5d5b72c3070f8a91  ./platterpustestsession20261225t153622z/rips/The Police/derived wavpack 20261225t153622 platterpus-fork-g9559c6f/derived wavpack 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+790f65867fc13e3d7440b6831e95cd9fbd477aa3ea4c240009ebc38e6a00c1e5  ./platterpustestsession20261225t153622z/rips/The Police/derived wavpack 20261225t153622 platterpus-fork-g9559c6f/derived wavpack 20261225t153622 platterpus-fork-g9559c6f.cue
+f8e698d167e572ab33b0e06841edbb99bc98eae95bae6a75a6b9aa71bb93d804  ./platterpustestsession20261225t153622z/rips/The Police/derived wavpack 20261225t153622 platterpus-fork-g9559c6f/derived wavpack 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+81c68a9707bf91c3c81903eec014a55a5f4cd21291d2b451474cf3238f4dc079  ./platterpustestsession20261225t153622z/rips/The Police/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+c9798722fb435f4d975bdb7d9a0037cd7a85d29a26fc3810fd5e4a68f980c515  ./platterpustestsession20261225t153622z/rips/The Police/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f.cue
+c4ff600c7f95e26d7cc39a95b2d717465b913ff9337ea7ef74b0308eeabe3887  ./platterpustestsession20261225t153622z/rips/The Police/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+ee45ac06c2e6739a7ba5d1d2498d2518368ce570f312b64399cfdbf9cbbb3180  ./platterpustestsession20261225t153622z/rips/The Police/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f.platterpus-addendum.txt
+9eb698f096f6166ed9071d456bdb29e403550e3943e9db76006163e60732f4f5  ./platterpustestsession20261225t153622z/rips/The Police/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+3e1ddefe6dbcf2801ad0479e0db360daf68b6b02fa6b88b5e7159222b79789c0  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+a16c0818a6d0efd36c11f4a73f82e1e05151945739b0142c082b2f220ae5c5d2  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f.cue
+b6b85dc110842f0f3f1cb664e2009fe88e2fe9235d2cdccc2a5dffb63a9abc98  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+b60579d965437121e9d57e30be5306e63eecc1bc71e9d42789336e74ddab9778  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+424b3f8961681ed489f970fe5d59c0402c0a666b42cecae8797a569a36f1b403  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f.platterpus-verified-read.txt
+#   -Y on the bundle's bytes: 15 of 15 signed section(s) verify
+0058c08c5393726583f302ee11d8c83f782bf2afd1861d554c0919840b6d2eb5  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+07f2ba795c634c16e7fa074b5721df7801365b9ae5460d3b6ebac5ae04c32bd6  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f.cue
+fa9dbe0b213ff24e509cfbb70c71cb9c65048dbcc22fdcfc8c87554a27f6b654  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+94eacd8fc243cd3b092c6f8fd3bebe80bffeddd88ecdcf5decf9762e43836370  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+3525b3f65843e04e9a154878c8fbd0a42ba42e390c96d66223f927c7c247a9e5  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f.platterpus-verified-read.txt
+#   -Y on the bundle's bytes: 15 of 15 signed section(s) verify
+ce5c10df6ce4c76aaf5144ffcf215a09b0f069dfb3d7673f4ba7bd869bc5da8d  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+41b48043cb4bc84187e41b02d43ee4c9c7df471b48da98724c67a94bfd87b781  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f.cue
+0b6b631167d9c4ff87e8692c57f7c48a69041ae7e6c33ed4e2f83a787a94e7bc  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+8b9af242f6a06e60bcd9401faed65fddbc525ab2789a2f24e00547267bfdf39b  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f.platterpus-addendum.txt
+0b0ba694ea6d27e985a33c845f6ec5b6c9f1b0baf3235e104a010f6df19d9d94  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+5652d2501f5d366328674c7f9be81f855665b2209455b534b5f28a6c3959099d  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f.platterpus-verified-read.txt
+#   -Y on the bundle's bytes: 15 of 15 signed section(s) verify
+369bf7dce7ffd3f9d83b4ccfd408a113c338a607a7f8521497b2d8434ee51148  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 4 20261225t153622 platterpus-fork-g9559c6f/repeat rip 4 20261225t153622 platterpus-fork-g9559c6f.cue
+68e7f01102481f6c3c9750e0a277a76284cb0d542f32790017ec543119e53cf3  ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 4 20261225t153622 platterpus-fork-g9559c6f/repeat rip 4 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+e85be381919c6708c264fd5f98ebfe7969cd68d887129cf1785052b3bb86d4e0  ./platterpustestsession20261225t153622z/rips/The Police/second reader 20261225t153622 platterpus-fork-g9559c6f/second reader 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+d501cd28a53d56da1604a91fa167fea083f8df832ea55d9a3df8a9a58efa4d59  ./platterpustestsession20261225t153622z/rips/The Police/second reader 20261225t153622 platterpus-fork-g9559c6f/second reader 20261225t153622 platterpus-fork-g9559c6f.cue
+5c1ea89dcd8a7cd18bd49c85f2a0df608abf0b71358d9978421e31220be51ff4  ./platterpustestsession20261225t153622z/rips/The Police/second reader 20261225t153622 platterpus-fork-g9559c6f/second reader 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+573cb7c96439f80d086fe87cf2c022e23842998019bde8c5216d8c8c7fa49e13  ./platterpustestsession20261225t153622z/rips/The Police/secure reread 20261225t153622 platterpus-fork-g9559c6f/secure reread 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+79127a798483d056f00370f034b7dc5098ffcd9dd315ddbab318d524797d2b75  ./platterpustestsession20261225t153622z/rips/The Police/secure reread 20261225t153622 platterpus-fork-g9559c6f/secure reread 20261225t153622 platterpus-fork-g9559c6f.cue
+8dc158b969af5a1dbff05f681869410ce9677ae3b42069c31598e0ff2a6f370e  ./platterpustestsession20261225t153622z/rips/The Police/secure reread 20261225t153622 platterpus-fork-g9559c6f/secure reread 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+034cd56f768defdf6b17f68fbcc55634498882b59ab642d7ca891ae9113d735a  ./platterpustestsession20261225t153622z/rips/The Police/secure reread 20261225t153622 platterpus-fork-g9559c6f/secure reread 20261225t153622 platterpus-fork-g9559c6f.platterpus-addendum.txt
+31f2fb341637673b65bdd4e7d4d62035488d079b767431d9fb5d7901f6695055  ./platterpustestsession20261225t153622z/rips/The Police/secure reread 20261225t153622 platterpus-fork-g9559c6f/secure reread 20261225t153622 platterpus-fork-g9559c6f.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+25384a265f343fd4733ff1705c218470647d311edb53a5cb9f3fd0020d6cec57  ./platterpustestsession20261225t153622z/rips/The Police/sigterm after read 20261225t153622 platterpus-fork-g9559c6f/sigterm after read 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+8a1cc5341a1a638fbf3b8ccba98ec58b9088cac765abbfc69193a49062979756  ./platterpustestsession20261225t153622z/rips/The Police/sigterm after read 20261225t153622 platterpus-fork-g9559c6f/sigterm after read 20261225t153622 platterpus-fork-g9559c6f.cue
+9dfd679d70c6682b19934a95965016e579b2ede446d9b2c219975136085acc9e  ./platterpustestsession20261225t153622z/rips/The Police/sigterm after read 20261225t153622 platterpus-fork-g9559c6f/sigterm after read 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+187385c35c182e14781e15886aeed8c762ac2f3a6d8cb634571e76ec3dde34d0  ./platterpustestsession20261225t153622z/rips/The Police/sigterm opening 20261225t153622 platterpus-fork-g9559c6f/sigterm opening 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+2568976115f9e3ffb5a29dacf9450710143785395de93fa7f0d7e5860436e240  ./platterpustestsession20261225t153622z/rips/The Police/sigterm opening 20261225t153622 platterpus-fork-g9559c6f/sigterm opening 20261225t153622 platterpus-fork-g9559c6f.cue
+d51c42bc55dc820074d84527e6a3af0e3a3438d144c8a0ee84ee894ae065a7a7  ./platterpustestsession20261225t153622z/rips/The Police/sigterm opening 20261225t153622 platterpus-fork-g9559c6f/sigterm opening 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+1630996e4ad09cf15e288e2e1a84da0912753290e601dc7fb64a1617852cc4b8  ./platterpustestsession20261225t153622z/rips/The Police/sigterm reread 20261225t153622 platterpus-fork-g9559c6f/sigterm reread 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+6c93b79dcbe34ecec474c176043c51d1964754c0433ee67ff0985235b97ec31f  ./platterpustestsession20261225t153622z/rips/The Police/sigterm reread 20261225t153622 platterpus-fork-g9559c6f/sigterm reread 20261225t153622 platterpus-fork-g9559c6f.cue
+91a2dd5c8eb2c497d1ea91c85fe1bea67c2fd6c75a2151ea442377107e9f3f12  ./platterpustestsession20261225t153622z/rips/The Police/sigterm reread 20261225t153622 platterpus-fork-g9559c6f/sigterm reread 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+8fc1bdcffb1de483d9ecec85d9f90f463991045fa4beb53144c1fe8927be0d8a  ./platterpustestsession20261225t153622z/rips/The Police/timing A1 20261225t153622 platterpus-fork-gb01dfff/timing A1 20261225t153622 platterpus-fork-gb01dfff (EAC-compatible).log
+d94279682d2acf2886f7662214240eb15c555a07e0527f9277ac47d9eceac34b  ./platterpustestsession20261225t153622z/rips/The Police/timing A1 20261225t153622 platterpus-fork-gb01dfff/timing A1 20261225t153622 platterpus-fork-gb01dfff.cue
+6b1f18fae0a19308fc464e8fc1c77c2d22ee26571abb522b515ae8cf50883859  ./platterpustestsession20261225t153622z/rips/The Police/timing A1 20261225t153622 platterpus-fork-gb01dfff/timing A1 20261225t153622 platterpus-fork-gb01dfff.log
+#   -Y on the bundle's bytes: verifies
+997aed67657cda2765a1847cde3ae2705c863fb4307fb115555cb499fd30fb69  ./platterpustestsession20261225t153622z/rips/The Police/timing A2 20261225t153622 platterpus-fork-gb01dfff/timing A2 20261225t153622 platterpus-fork-gb01dfff (EAC-compatible).log
+eeb5672589b1579008f736b4eaf979e2dc7b2d38ff7b6f2e4f91fd07989276cd  ./platterpustestsession20261225t153622z/rips/The Police/timing A2 20261225t153622 platterpus-fork-gb01dfff/timing A2 20261225t153622 platterpus-fork-gb01dfff.cue
+0987a33d7ddf4087fecc0af4ef6e6b841deeb23cfee308cd662e763ae2e9c5e1  ./platterpustestsession20261225t153622z/rips/The Police/timing A2 20261225t153622 platterpus-fork-gb01dfff/timing A2 20261225t153622 platterpus-fork-gb01dfff.log
+#   -Y on the bundle's bytes: verifies
+7cf6bc6bd3c764dfad164b1afe5086b11dccf85951871cda9f869f218267f3fc  ./platterpustestsession20261225t153622z/rips/The Police/timing B1 20261225t153622 platterpus-fork-g9559c6f/timing B1 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+3b1514626af9369a719455d467f95cef5a83c57bde0673f302a08262515be455  ./platterpustestsession20261225t153622z/rips/The Police/timing B1 20261225t153622 platterpus-fork-g9559c6f/timing B1 20261225t153622 platterpus-fork-g9559c6f.cue
+6b6894125ecda4a366030c7377816e4a16a0b8851a0f92ad534d79c199bb11c2  ./platterpustestsession20261225t153622z/rips/The Police/timing B1 20261225t153622 platterpus-fork-g9559c6f/timing B1 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+42af5e9e2ed47cb38010bed8f5375063e1a32611c608a787b99133daed98977e  ./platterpustestsession20261225t153622z/rips/The Police/timing B2 20261225t153622 platterpus-fork-g9559c6f/timing B2 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+4d5a11648b7295544ac6ad2e9662da9a9f6d8a4a25065f24699c4c143dbf725a  ./platterpustestsession20261225t153622z/rips/The Police/timing B2 20261225t153622 platterpus-fork-g9559c6f/timing B2 20261225t153622 platterpus-fork-g9559c6f.cue
+46132df023a348af511a706c2a3d1e3e779c39f819d8ffbd79cb138bfd34fd15  ./platterpustestsession20261225t153622z/rips/The Police/timing B2 20261225t153622 platterpus-fork-g9559c6f/timing B2 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+8b033a44c33d3934ef0d4f0739d6aa7948baa281cd0369963d2ceccea2b48e57  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1 (EAC-compatible).log
+a14ede2e06888521085568aa5546d4d59eb2208dc820b211951911539bd8c8c2  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1.cue
+43fc34b66d4998c532a12c4abf0dc00d4918c1ffc27a4bc77d78ccc19566ac6c  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1.log
+#   -Y on the bundle's bytes: verifies
+81616aaadf11c159260c4c2112b8c2058c85d7da8b176afe734cbaa194074015  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1.platterpus-addendum.txt
+b3792501ed8b32b51bf967963a8f50a24077691464b28aa50af7cac6bc1779d1  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1.platterpus-securing-pass.txt
+#   -Y on the bundle's bytes: verifies
+297215ca9cac4dfe5054f32ffb8ef1cdcca2d8dc280e8514d36cc191542fcf3b  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1.platterpus-verified-read.txt
+#   -Y on the bundle's bytes: 65 of 65 signed section(s) verify
+de0a863c14565292070edbfb3d878a94179f6d8b1b3c05ae6d6f061c0f26f365  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f CD1 (EAC-compatible).log
+e5d43180997a6d1e7b02fbbfce557e57b27c56c36b5e95d3a30055024f2252ae  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f CD1.cue
+f9999538fc8fed32b173c933dc1348f192901d38d9ddc4a53a916f2bd9ed0bcc  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f CD1.log
+#   -Y on the bundle's bytes: verifies
+87db1c0addbbe124d9045f346b18c448c31acdfaa6fdc15579118aab08cd950d  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged stop track 20261225t153622 platterpus-fork-g9559c6f/damaged stop track 20261225t153622 platterpus-fork-g9559c6f CD1 (EAC-compatible).log
+30f1a4b3bc7a7039d63fa1f7795db0e8537b171a0b687bc886bbd83cb3f264d6  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged stop track 20261225t153622 platterpus-fork-g9559c6f/damaged stop track 20261225t153622 platterpus-fork-g9559c6f CD1.cue
+65fa4f4b905e05c91f2a1264ac13a6ad5ea342bb918e2a034e494e2ca1617f8e  ./platterpustestsession20261225t153622z/rips/Various Artists/damaged stop track 20261225t153622 platterpus-fork-g9559c6f/damaged stop track 20261225t153622 platterpus-fork-g9559c6f CD1.log
+#   -Y on the bundle's bytes: verifies
+f866bc2e1d84e9c0b227877291a877b941b830bdfc4b96bcbadbb11984d856cf  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T153712Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 3d1a834b9e9b52d7b3d24b0f28eff1a2fb7c7c0a336c7bfcf7e6e6396e573524
+fcb9cb687ee32b9c53b22a07c882d9ad1e6d279957a0467b4ca8a6fcf0d7c45f  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T153729Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 203c4e0396624e330ce875ee0ee238b2e3cd5b53f097cb2182d29d61cdda7e4a
+78eabea3af9184adc3b2a9e51fdaa5b2ac3a929210403665b296a9842d20cf39  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T154005Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 49963c85d8e2dfa48dd68e3db1ef09f7dbc1828b05ecea1673b412395b6333b8
+1d765acfdbfebbe870df135236e7ce223dd3491e3000a1e4abf07dd400c86409  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T154037Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b1ecf202d76b588ab5d201100d8c39c8b29d04e32eeb98cc9232c9186d8007ce
+653326228721b63d3c5ee9b785105e72f334130badc904f62a299aa846e6d38f  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T154430Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were aca437965881b7d7bbe4aa120ef3d597f4a8eea62a9bebe96a761041a04e9b61
+a866cea68221223be6383d5b1b4eb1bf86dd44aef2b6847918ab5ae171993967  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T154454Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 10bb7afdcc3714669a2091a2b58e29486ab811cf39e365277b28ba8b6afdc703
+c90fd91662ab0f81880a9bbbaf4fc8e06a1859bebf5f79c910bbe10fcc068a23  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T154918Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d9ec50e1cbbe8f82214998b9788192a09595de7b53b2edd97e8eb82976580955
+765beb4a139e8cdae793cc840217dc910b55fa23e53e48d9df77c564b2e78fd3  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T154951Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 67b831f810680f6a701535b739265baae277e4b498ad649ad594626d7deffc53
+a22ac15645d3159a53ab9ab1d252640e096c3cede8b165c1185ad47bc7e30b9a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T155128Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 8a32f32a38a1d4cde5886a719bdbe8d1b1d34f0800a6f647bb22a413d690e988
+15a719d7028cf4f5b5c2efbfe710f548d1bdefe6bcd22c89de09fec4ffd931cc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T155558Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were da9de0d34535231530c2d017c7e32640ad165078f7fb3914088e7c3c6557bd81
+4f6ab3cdd078f484cbd9cb86ee8b8985f800471492a00306926b9bfe53234ca8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T155656Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 56f8e00e6e606b191715bc246789edf000340c2705d4520c05c54a282762ccdb
+d12b592e69478fd5d4a6c860d77a0ab438fe8efa2959b7fdf821c1d4413417b5  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T155947Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b3c880abdd21af7c39a4d62e3539815e0158311d262fee04560d57e93eb65b49
+937d90622faa6f3ee9cc3c03a2f59f6e8c8e7b1c1be0d77df0904fe8f5a340e1  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T160046Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c00f1bbaa6ba3f9310cf8f592c5e61fb3177dceda065ec0b826fb91818a5c755
+523be4c8cf9dc12fd9f78a9da7f2ec7648816934383bc8f49adc3b2b7e858847  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T160520Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f86a00202147e352f5423ef68817a43fc5ff1446301264be43e924eeec49a24a
+57e14adf537f2f5f9938a961cf1498197be3356b8874284dc89b1dc8ef6bf7f2  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T160609Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 009691eee24304e6730e633955878d477fecc030e4a1f243b1d7d7533bd9cbf6
+4cc2b0ca1f5efe39a663deb13ed336f349c9311d4af17c709f3260edb8d93454  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T160648Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6da514ac1052bbbbe0c4534420e5b7dafd44644b49ad37533af3d26143289260
+06517a40f44d011b48c6e026f643a1ca6d9a95bd8b0f806894a4624817e9505d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T160719Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 040cca2abb658d329f5f1e52e7e88b873205e3eccd9def559819b1fc4dbee6e7
+51f1b398f5e26541f74598dfbf074096a241e50e012086cc428d2ceda8382583  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T160757Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were fcdd9520a21fe5bf0d960d03e5828d05f97564bc3ef7719c0f553547640187ae
+c9e7bf593e8ac744c2cf2c3b8f6e2161b60c417622782895c6f278dc308d09d3  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T161437Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d0c004a917dd877c5c2c67a22c3bd31d1969be1747ca23227450f37a06dce0e2
+012e89a791ccae9543eb3b785e7761aa6c8749c16c66073216900d2c36abf0e3  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T161513Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 43b2d8c4730abf3162ef220fc303059449647500fcab66724d0cf679dd079601
+528184b513322bbfa85ee209d6b827811149e30bd233400273c5e55173e1b2d6  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T161626Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 9bdf01827c898d46ba9b8155d0a21395e6cba516589227d9af59fc12e680ab50
+8342eec90ed3f30c26156090f992cd3dd67315579f3b73ed8eff8b42033dba48  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T161707Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 89a307833eb5142b12585cb6197c7020a07968e070c399f7e7350882aa0998ed
+c4dfb1a1b9a5dab273bc9ab55b62143e45c99e0879c099d721fa8e62666cec8a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T165424Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ddff6199667c13dcab2334eebc9c255fb688018275e0458dc2cf5cd2b8a26e74
+1fec57e3ed52665f32a1e4744fd454eaaf595c7c95f8c60a16acf1b57c35c2aa  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T171725Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 40a2867259d75fb73ac0412da6fd9ab8ab3bf4e7f5665d3010a89c9ad9367e67
+b31b0941df4a88392cd537d537926d631ca677813d767637f20bc7501d8d5679  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T171820Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d6408650de5e7fba18745da85511b93762c1d635a254c03f406d5126a9c2a168
+6a4d011cbf2b5e1b4f6b8d4c36fe4d5ef95870197a3d8b87d43cca3768ebec2f  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T171910Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 90f8a63f1548a499d2d6b54447a52a19169c667cff1ad4af53950d49d0757f64
+cd412a51257fbf61f3510ef40e3087c534825ddfd01955fd7d7b44d8dfdcbfd0  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T171949Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 57c2c38fb0bd58f35cb38004c0ba4ad3e4d799f2cdec45bc1dee8ef025647927
+d8f5125ba9ea5ce388c12202a9d78c7742d190197aba53f64fdec92224c59f45  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172039Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e2e22698eea509bee2f39a28c488cba516f663ffd1d1438262d62c3089b4dd14
+ee2bfa721f528f109f34d3b96c8382df06bf0d0ffbdd767bcb64fd51da9a5c8e  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172124Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were fc994536591f6079212b6808a935f672c3dda4551a24ec1996e8026e402c30f3
+879b937cc02c6aad26fb9666c81ff52de01ba52fb8f878e5612bb3155e39b2e5  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172221Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 3e07514e4f31017e1cc17b528b09c81e22ddba1c0bf99d03c287aaffd720b315
+229a39d08ed92c0b85ad198ca16bf714e2e67a65fd557fb7fb1c001716b2dfcb  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172312Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 85084816cc6f04bb87fc97f03cc6570dc8f59c3f96d0f5664173ddb020a4c320
+66ac6bc6f6a19868abb93303afed2593e71cafc888bc5881105fb66490840f8d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172400Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 928dc7622b198f3964de099c2a3857e4c2d52de3b3d8534b4f0b9b240aca6019
+08d112c856de68032350f47988e539ce64f53fd725d1095c4226b9247a1f4b51  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172445Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 122218d721bd478cf6d74a2c51c4c75958deafaf4b28b4383d4decd8e3aa1589
+5696d362a3354616ab400bddc04bae5e260d7c5bf3e6a5741aa13f911292e334  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172529Z-chase-t12.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 66cc2bf63610a0cb7d7016ccb63ce2d18548b4e450bc71d406fa3ed96e7f7479
+84bbc3dbb1ae3bbb54681654cc18aa87aee96ee05683534ca90a477d9f38565b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172626Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were cd1732e2b2746acb0dbf184b91117414cfd61bfe14b90f12a7d201b6a9d4decb
+e590c9ef478044b9129d637a43ee91b41d4c28d251bdd075cafc55e0ad90f257  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172728Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ae77eaf21d9f52c4de58b0104dea58613d8ac1dac81faf75165778f094465d5e
+aab09910c49e6ecaac6819707c4ce22228d865847d5070d2191526337e8a5a57  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172820Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 669d8c28901e14a0cacbe5e6ae9abdb8473d8081efdaeecd2180ff2c50e63bb5
+6f1e9c7c8964e0110460ef5d363733d6fc48af59860b3bc936c62e2c4a02ac37  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T172911Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f62f92a922f7a05d051d181715f809d52544c1156e9dcdc05dda71d843adb888
+f725b6b724e21e79c3eb61a373d6d726d24db12da2fbb2cb546557dd9f60f1d6  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173000Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c28efa6356f2de0e3f6c495a5d40db02bd9ff64500b3b068c2b3985ea4bec5a8
+58e6e4d2f0a0fbd15108cccc0be69a7d16b6ba5988d24a21cd3e2053d2a246dc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173103Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 8133510e4f148da78932e8b92a288012b5a534f86804c94a20bf6ae4c502dd47
+fe8fbe4cdc92956aa222cc829c698cd96303de669f4e38a1ed1af039f048b98b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173204Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 23fc66ed77a1093e31ff1f057259644410fcbe342ee79babf750c7e76118b376
+dbdb30bf0ec13b409b5d7945207084c3699715f59c35281122f4299f258f65e2  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173254Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 4ec03dbc0b94a74d4d465e02497244732aa87816d0ddb92cd1f10347f2acacce
+8b58a3d59be2c4463407afc106031017308226c2d0af50ea56c376bc2063998b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173349Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c7b86f7b22f1d257f3c340c61b426470cd4e2a5418500b3abc80669f26c75b65
+0f8c6f71a2f3c91b3906f3804900d2699887736acaf268b0c3461a748e1175d9  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173449Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 5445704224085477da391971e29f28b512811758e4554c844f0f68ef845364bc
+20e610a30333bec203d451bf936ac3874121c59ae135d3b3f805fbaacf57bf8a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173541Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were da7d488c0fb95940527bb7e9d1b3b61c32ee9871e3b2afd1c011163b1110cb76
+6bd373356c17ec000b1e2d022708428168c617460b2ed2351581e143387ecb65  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173630Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 66e5f1ae95ac9f084ce447dc4ab158ee12deb8a3fc530d2f8656b94d0b266ec6
+ef143bd0d15f31e62adec84f14e579e2975e577e5b5745b4b58c7f2ca051da87  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173738Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d812c795db05139f050945b66f21e2701c655cd549d0fc25dd8dbb2c6ede33ea
+9d72f07d78bc6d183e76564c4d20de148daf707e88e5496d347ff952b4f2f991  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173827Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 584eac539ec6a5bf58f14a1600a1082e982e1b79b04a7db50b3fe3a109699c3c
+73b79b7d4febaa88cf0201525bb0ffb919bfb17887a368164bbeccc0f2b86875  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T173924Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f1fd8961d25f58ad8b64d5f838b8bc6fdafbccbeda762ad4f4b33ae920b0b35f
+8875a6dcbfbdc07aa3deeeceee8d1e7dec4eceac0526194435db58fb57898955  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174026Z-chase-t13.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 8c66ba19072293d48ad4f4dfca27656fd32d9ac5216326cab01f27804f030cc0
+999d90679f39d57985b3d09e2f7b97199c7ad8199b140ea7ec4bb42469126a11  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174120Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a401d69852d99069cabed12d57d859930477e51125a625870b51ed380b9158b8
+08d61d2b28c806fc684eded31ef59fb5b70e8b689640e266d47ab6dfaf498d55  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174239Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a2c67cd67bdb1d8c85e6e3413ca6554109e3a651e5446d3f46f4688e02bb22f8
+e475cabb977ffc8c119ec99ae0fc77939f469a689335c618adf6480a6221f896  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174355Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were bb8aaedc016db05400184b187f12e33aaecbab6b9affdaee0d4faa1c5faacccc
+2065a3efa2a9c29d5b2552d8d78fbe9f0e4b2b5f506b6539ed059165f4717cd7  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174512Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d659acf5b9d1410fcc6b1e0f44fe30c033b1da136783858e24c4a58b3336afeb
+46f1273ed7465d213d7e799f19b2c81cb761cb3d5c4d93fb2736250b609fc4db  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174632Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 5a8e1fc648d9bce80a5b1b110a91b7aef9b5b207c4b4e0c1d2821565cef3d4b1
+cafdd9d65ba350ef79355e8001209fb5a661e0c6afb8c5d615c17439f7f04712  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174751Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 9d9b00b9f601c71daa7eca624434ec73889b46f223fac4495eccd88f876fb7ae
+5fb67bc56868be4145c79e9ac694f43d225bebb7f87a223895e26d53db64057d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T174912Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were bf73048b55f88df10b5e22ec39be541c391ee06ac4acfafecfafa702446834c5
+0562bcf5d8a5f9abd9328925a8ef41bf7e67600e5deea2c4c3e64560a7c0a8d4  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175033Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 843c84b3c12e087ba4f0d4de4316c89f9d5051c07f271a55f96084e58d12841d
+ce23b65a78649c61b2ec006c77a5dd6b3adba33e2728408aeaad884be9669af6  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175147Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 65498aaf0a810b01e141cf07e29da55b93ccda491f1543c6ce695911521a8ad5
+b646992adf30ea57afb4aabb728c08fb49e9220141b69238789a49fafe9149b7  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175301Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 721aabd995e0f0ad878406d08899e865f8497e21f76a09d83d3af3912b6b0765
+998d67fb5a2ad25ca9220860d2cdbb8b2b54aa139a53db6976fbf345004113b1  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175421Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 7ade398950dca8f05989edc6564fe7d423dbf0f284150071ae75ce939dd6fe9e
+17d4f1ad450df6f5e14c77ba65b5cfee332caf7132513257b331715b81b6e3bc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175538Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 9f2066b5457a5c4f91147c3351d051e7109b6814ac1956ac1196605c202c7a46
+12e93aa70b83023c17ab0ee086eec8173c836ad6210f73d59b73c4b1bb5eb9b3  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175655Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 1e807b392a327b5fea068f808d095e0da0b56dbd74807d07447c7fce60667596
+10f290440909b941dc176419d6f3f5b3c361d1b6b68bb833dc4c0fc300df7d97  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175815Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ff6324174268b2d4ee9691afdfbc86b0225077638ff116b87c5471177659af07
+8871f312b46032adef50aef6733e6aa7aaf6fd04451b202bf30bad500129f45b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T175931Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 3ad33c469be34c94ff3e01269a05f86a86873cf0c710e12fecd5b2ff5bc9c089
+f909f81a9027055fcb940d4a1c2c3d07ee29bd83f25684de0bfeaa2212bee620  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180047Z-chase-t14.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were efad2ca758cc9398390016f0f1a9470110937003afc377845fa4c6188791957c
+a76c767ed2e0a8e70432a834c01ff0b96ac27c71a27818e6f6da56850c55aa58  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180204Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 41ec049deb18bae8da6b94eb16e68c80d7cd47287d66fcd4d56cbdb7c2500bfc
+6c3a4f8a62d839565cfd13a748997afda2d53162e1e725eed30074e5fc6de340  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180313Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c9ea4f0484ca03c5837b3b90a8a3cf16d644470034d77c34425600019f3c9baf
+5dad818d6fec59d81a0e924f2160768f08bc87d8192de3ab68bfd2fca177bc5f  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180422Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 155ef806fa7e61acb92f6732c19adeb158a86feb1e86ec8bd5ec4ba8fa720b77
+ecb9cd95f080bc9c1a2c85b9f967092fd2eea54c8c4bf76de64ae0e1bd94e6aa  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180531Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6c43a10e5641aecbf6892ba9a8328d7c695635b860010795494c752079f68803
+c255ea3105e3b62fb5c3f09ec47c05b4625a3484cabfb408ebb8d2f7996991ad  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180641Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were becd8b38598e0ca793e2e0126184c7d2547519f42a8e5c2a92b243ee64224266
+00ac7a8f75f50e615a8aeb9cdf0ace2ebdb4e514127851a114f693d40a33402e  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180750Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 3e347bcf6acbba386ef7bae68682589557b7944f86c840609430a6650b8d615f
+761b3b66a4ecbc42497a40ac0aa7a622ae94a2c13e703c3021ba510e9f1c77e9  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T180904Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 46fe430e2dc3962f965b9315b34035da03522702d6e6159ed9096d4c7860f775
+ba9789e294d9cd01fb4fb3fc5231f59be7d93aa6354f2b3e3b1197dd05ff959c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181021Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 71e1fe5f7de31dc9b363d6ecefbb9a7069090f959a7f636c42daa64e2a4554dc
+22868109533f563a7ec04bd3aeb7fdebced50a22c42ee65956d8b14aba14848b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181130Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 97dfda11196c9922355f16c3d184a6fc45c63929e2c204076cc633bb0d177322
+e0ded4350f1b1802d6a7481d4ea02cef5b9fbef8dbad4ee00b170b9ee161668d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181246Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 16fb060af435ab0fa70b5903f7fc50bd39151ce8d2540e7eee6c55d4071b80e0
+8aa2b6eb7102d5caa30b21ea71fdd3feb755ad60d1bd08e6561ad1fc88852b3b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181400Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 758c1023c7072d61052ad8ade1b74e1519963340b7fcedece3901703a7860a94
+0b44aef22e56f87786b879a251ae75345ac76393b5a6ff5438e00641ab18850d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181522Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were eee562f44220a2556f4b5d37b30f10d3935677d9ee4aeef8a22d9a18d775e491
+35eb1e9bfd98ffd53ed27bc586ad19e35f53e2654e9b3c8af80247009caeb8d2  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181630Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were eb39dd9c8cfff1aff0d9eeab8dbd0441ef114f33f858263128c883cac8fb9d2b
+750732db59aa75fa59bbc517fe0f9aae78251215800d79ded782e830e9fac557  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181743Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a9b4e9c9edd5e0135206f1d7d8bc216fe7c361950243a24437c21b4b154fef04
+33c1b2033fc926067277e74c72632829c3d88795d3a339b4363cdfa8e082215c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T181858Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a35f01fcc5cd195bed5f6de00b54c7ef02d6e7b57d661bd2056b349db6d8237e
+d43b4d6dd24906a6e616ec68280b5a5a1ed18a8e55e93941e7091e13e79c07bc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T182013Z-chase-t15.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 5df7a92c1413b850f965ff44f9933aa1d3b76df664fdc1ab28b99eb628d9bb49
+f4f4cedcbde8d08310ca6d1830345bc0d65c8621b174a5d16dd2b5c0220e0e36  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T182123Z-chase-t17.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b543f238fb9659029b1f965d1e843d4b47f5545d883c0e986efb197938098f1d
+6deadf3e1b796147f54e7986835e689f98613d49c89787779e09895b4974edbb  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T182207Z-chase-t17.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 59d148c344e600c8c0bfce52b8cba02073565fa6f9240e565a3e59d8c31032a0
+f092d5efad02a6c5e03e53311cff2a94520520a9d86842eed4e3fdfd7ceb479d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T182545Z-chase-t17.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 2cebe7d56a14f19558a2ecd8a97b4e3d41549430825820f77a0b892730d6dcf6
+77cdfcd87595622328091a038a283606403d36e5b4ebe97428a9e3669d7694b8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T182659Z-chase-t17.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f9189b063d0190129fa486c3efb4d92e5e5bec4e345a9754b6b683c512a8a5a3
+6a19dc176df1ac0efcf189859c3ae8fe24d778700f9ddafa18e5def9f1ac10c2  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T183402Z-chase-t17.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 0596cd43b820fcc6dcd59c64c3f874c96fd781002d88a7e18ad6dbfbeb41e40c
+de2807de896f0a27e0f456af1b9e4abd35f1b49143e05058c106cfcede3945b0  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T183448Z-chase-t17.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 7eb3509c17559d5d4f181ce66e648f47661e42657feddf837d3fe9562a906288
+f2bc565dfcccf959583e5408e6f9569708aa47ec87a41a338cbfe4703983cc7e  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T184103Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 64be22272b730a35edff7e0fd0a86ec52f6e120fbe378400d7e55e15bda68a8e
+555c6d9f7fc4b1fc46ed5e9136baab8b692f3545de39b332fe86550ad289bab8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T233207Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 87c9873066dc88b58df6fee70ca6a2a28f3dddd4c3eeb2fe8bea81f36f01ea01
+38013522f930ac9c9a81e3ec2bf5cf79b20cf6c857fd413a75a44e5aee1ad30b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T233227Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b712fd5320724c22198f0c0d290d91b56a491b4d850f9a846e512e29c069caeb
+81532b0e28da70f6bee7ca1df806a5feb40618b05cedd618380e935f0bb6f97b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T233641Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 368a33001aa3ccd99f089ad97df0dc2ce6aaf8450bdbecaeddc7a664ee04bba0
+bbe7f410b1aff47569d4362769699cb3eeedbb4ce6b851f3648c8c035357d9c4  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T234158Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b703c89d5dc91ede58b54c2b7388777d9c348875d789aeaeec016026ea390fda
+639f76466fe12e795b112960a4ff812d8a00586f48033b0bed509532b228a4dc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T234217Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b166b0fc0d7a5c5c08fbdb285579d706da171fae791494c9926e3c73bd74a1c6
+760a1a5d3aa73f21d06c962bc1060e95f9f3d9a719620962cafe611167f37c9c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261225T235927Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 8bdf0a49365bba4ff8303cb9648c1590f6f381ea9e9e3a4ab0564bbeaee17b16
+2768575f270561221b02dd930100edbdbacbf62d63b997720ead946ea7f57ec9  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T001445Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 594819e14fe90e2cc5b8b7de72120705e3dda2b86d49d00d9bf45e1bb2f9c181
+428369ebbe94446dcd9e68086831cd211827a30404b2033dcc42bb85bb23038c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T001609Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 34de564f6fe4781ae3c3c4a334b666f32e9508163b687f522edb5bb19a06cb78
+d32d0923bee45e373cbfeebb721be8ea82fab4b8b09b7a46ad3f5b1b4df4912a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T001731Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 016736ff5fa19a0b4821bc740167ca3949e59b5292024b86ed9d8f1645682eb1
+60a0da37e415870d3e42f3c9f5add0e4ec3f7756095cd450f13e87475e7f1a36  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T001857Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were bcc5de2eccf4b92e35489bf07fcf4f246ffd109bddc8f9d59d2c0da20f0d2261
+3b3234f0f1e1f77081e1986cfc5e2ec5cb49a3b1e598d6fab9215ee60a46149d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002022Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b2cf65b27e3f68683d4dc7dbb3cbb92690b73c81ebd44767f2c06caf0a6874a8
+d426ef5624c9d7b20869e2eff7b28e0cb7d9cf89a5d888b4cf4d5d165d960f36  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002144Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 1df04bbc374bdf0122557ae93509ec9c09dfb165a280a73f9fac06ed37d76221
+6608c08be2bb30e226b07b6ae9afe103f6a07e5850d2093484a313ae462c5574  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002311Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f1d48b1a7d0054624b3b18eff3bd5eee76a7810f580e6d11f29bb91fad7dff24
+bdb3b52a30cf92e1375ab13ed209b9874ac18319a2b2df54ae6053e03b240033  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002434Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 7c3dc1217daf5fe2f643fac419ad6a280c29bdd260c583e95f3c565958fcbd8f
+65c3a0b5873ab5f8527a459767c30fcfc5ac9a0a90916c75cb204a43ba8df0b9  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002558Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 71d5d993c5378dbabf4c8fc95e5eb2dfee487164c9f06c0cd74cf32d7da2e15c
+cf6b1a054f8cffa254a1ee0dac85165f353f8bc2fb74d08adbe670e3cb93e11b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002719Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e61355547936c247327ca8bed1b461d05b838fc663a9f956d3191113fb813b2e
+0e1d104f58a0b2d2154744cb9e6d3a29b2e41ccf46b77c4ef27f3a9d9c90d610  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T002845Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were dfbf77245ce5b9a1fe7c0d84ec51b641925eec8298e6189f300f9d514b54365e
+47ba2a17c56793d437ff8c331b3f823b9f1f2612679deb9f9d60d7cb23634baa  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T003009Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f792e5eb13bbacc8d27593e824f6f2a25d1eabab66e2e7a9d6931873926fd960
+0e6f7e933569f8ca12e2f79b9790266660f4a7ed2345c0405b8acc1177d03be9  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T003132Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 709cda9852b820c32cd71f6091a4e1bf3dc5d77e50bdee7180222bb92cf7db01
+717b0a9db9a91ff44ec06fa5c3166b03ccac10e04413325c68362e832c2e0175  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T003255Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 4b8b0b56a74fbe4382a48328ddee5ac018469655bdf60c2265fa1b5a816649e8
+27d9f8b7edf6a42eb10e89122ee35db9eff3af5ea60bc97be9300fee340b5d25  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T003417Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were da152fbc1b84246bd2ee0e703eb6800f55837a6735cca2ebf6c6222f5e15d795
+d2b54b734b5a2d9e0e2087b71e6c2178e9c81c5f4ac6c6097f4cf5e2f89a9cce  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T003719Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 015ca183e79230e86b74356c7360998182e2f1eaeadfeae8bdbd58f90aed6cc0
+7d43d051cc8c33d9724ace8195f66a88e158ced53af803c7dead2f6a929ffbcf  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T004004Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b0e3bf751d0f4683f432c13b2fa2532de4758088f8fe1c84e68064357bfadb3e
+75c5fd78047700f223cf60eb8be24c7f1072b813513e115deba07378ce506752  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T004139Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e0d3d4de6743ef1707105d5e06bf08915b485cae8f09f73b37d19d8b759bfbbf
+efca5623aab4ea942cad6da6ece89338ef655a4181429047304058de50e38b9e  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T004315Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a02ee55c19589f0d7120639502d3aa7d2e996472b70aad31d3475f6ea3f29f9e
+e80a9767bd994fa9040ff76ad99012dff62e00a13e98842eb4352d20a1eb446b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T004442Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 77096f494faaf5cf37ff57f04b42e8dc225e26bfb8aae5165881a51c5b7083b7
+38bbc4c0a294aed85ffa46caeff7e1aba671ecf6f5ca6f7bfe77f0b50e649683  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T004456Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 34501a14a0029386017eefacce2ae40e97539a835d0281a4509053912e9de65b
+7607d931ba3cdb6fcdd2fdeec4cc587401b704e8777c3ba264dc5cdcff1dc9a5  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T004625Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 18180843d6a602283a4bdc0d2b1676c95a6557f281742bfd9fcd39347eeb0802
+2ca10fdefade6d9d304d936fffd5469bdef74ecd66b45367fda058bb1cca1fd2  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T005227Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b164f7c51d70e081e54cf48536fc0dfc0d7eca123941f82a6b0cdea6242b2f19
+1b99361cddefd361e2b136d95e5d58d97183f51bafa782f201f060bd3b831abc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T005513Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were aa2eb7ca51088ac30fe5c1dd1327c31dd74da1b31960b0fe03140a39cf55c5ff
+405a8295ad3342d98787c053de147b269462b03ec44195e9b51ac9f025fdf8f4  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T005536Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ec6e51b0103e6d6f0456daf32531bf8ac5ca2b91de4e1732ccf4a1062eb6df82
+e78366cdd01aa8291f68497084545826b4205c21692b5dc130a0ef7c5b7bf5d0  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T005712Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 0e5870f810e8705f71d83a3071107f212714d613c0df80b1b0511c18b7cc52ee
+8e35e56c7dfe2760d0099a9b5faf3475543c1fda6900872fddf3e939053f0d56  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T005841Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6b53d56e1126e2905f9cfe34fbb614e3a20bb22be342ae44b87924d76d9814e9
+3acf59c4092d6dce942171bf99ddf1fdd5ce7e70993a0cefd7db4900742c1663  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T005913Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c796c68d7f094e2ab03384d2d2f3556c1ef1b95074217af7e339cb7fd1a52211
+e11a17a5055a3a254bce5b60c5ce7e7e842eabd7d484d93466e6501263065f6a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T010424Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 2e09aa157eef3afea56cb9a068dd8afad43cc4707a4b8776a5cd4e8c8b586e14
+0d8ae6bbc94368106bbdc45e67c1f155f1f56d53570846de8fa3a68a7184da93  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T010602Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 10dab0f42826f67337405a6aff35b7bc3220b696adab6558f1440268623f570b
+3c8340e8e4cfb9dd9bc5f47517d800e6f9f6368e422eb28e6cac1efe3bdeedfe  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T010856Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ade22d773a476284c8a1ed7fb4fe6b15bcdd65ed31cc8eebae519768e320b60a
+12f4936e13d4470820d9819947bc0d0777aad0e588332b9076a4d07f0c8c2c04  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T011143Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d2db968812f383f7f9999fc848168d72dda23843881fc3c1eb1c07cf8c2b5788
+7e46d94ee50c2c2874a9a1ecc4d7ddbab22bd7f06d2a3cdfa98738bca4a7c308  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T011430Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 968ac7e332b373a6d65684be00316fab95484458c5295b5279fc7c37f22580a2
+c34885b6c13971aeb873e3d7b908ecd18e910be2c5d7dfcb7ad9a498c693a053  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T011608Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6beff1fdba56cd944bdbc6b83085b206ea1c06434979af1dab39a6d6a36a930e
+e852df2d79fcfab6f6c3bfa45223c935fcc1887511df997ff846d27d52583dbc  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T011748Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 3f24990b781ef4fdfb8d9e0952733310f6d2df46595cdb1bf6e77150c3aeafe1
+b0f16d4c2206f754126c5262a21e274bd09da13963fc7d55e8f05f651d4524c2  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T011929Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e79f369f17f3f92d5be0827a8e289da81bf4059ad8a6f4c08af1b0e15f9b6d2d
+76ff8b63937505f7bc526624d091c4dcf70d819ddb92f2f820ed9ccfe83e2beb  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T012110Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e7bfe6efaed07e7d43436112e0413a5d507878a2dc1f05fe3271be249894b328
+813020bfa40fbebe5777778edbc7f941efa8d006fec5de23044f928eace268b4  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T012324Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 0d088a93f8d4416dfbc478bda532b77fa91e0b52989e99c3cf6462b474056ca8
+398d5061291fa89d4a76e516b33d24c35bf89b56cf8c1cf7af1d49ac82a98819  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T022011Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were df7718a022de2f29c507effe45b5cf1e8d581c1285d8cde08e5cd46a9e5fe3fb
+223e98594478cc08420352f6bcdfe86a308596eba7e7d83e3e713356d92f2f7c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T024026Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a82ba65f3cb0709a294494ba88ae405bc274cb23a0a0e17331bc30c64d8ee002
+395d177ca65344912ae168a9808627f3288c6186ad43280a15233bc5a83b04a8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T024038Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6cf6da2d3cbc111ea8e23a8b98ce6b6f02a102ff5d7e4f060b12bd5bc0e9fdd0
+e05ece1b3b27ace49dc1aca94ee6f31eaf7402ed884c0e42a8c372143e4f80fe  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T024208Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 91d54989ac4b5f305f58dc1a4de40d0ae3cfb35a19b9abe45f7f460e87ab1195
+a5b0aa1891782614e3842a9e0ca08bda0d31d54ab364ff981a5ba4b7674ce1ad  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T024352Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a06c0856d5db1690659a9d306db250e7b44576f4bbe82e7fcf56c4d4a5db8613
+04681d088206ec024b6909f63c6dcf669c6cf2220665320748c3c0d4d2d849eb  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T024828Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d2d78054dbdc2bf3cf1fe96f73135a40e40f651b752e3bee04e7bac3346d18b8
+569df00255a91b4b1355bdb29a94a886ee5c631fded0c27352692fcd8c314610  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T025306Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 7cf613faa51bfb265213c8cc4f08716c701084accd3c77336ae44b68f8954e11
+ebd77f635061d1b6bad985ecdbd57d4e764d97b46ab028a56eefeaeb84865340  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T025745Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 729b7b5f3b68b563d41008c76729bdc4d9ca4a33fb0f1d7bcc2a9a036495a4c3
+66fa20ce9ef61852bd7ca70b015f70b585ea9347a0ab51cd3bc2a2112d01cc50  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T030228Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 8c6cf49360c48b91c7e43f6a376f3714d40e493d5491505baa583ffce7212ea5
+91455930c31427338d59589913fd295376fcd38af53641b6318dbe5d7cae020a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T030435Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 322e515738115537c176c24f285a7f9e01b0dd32cc658a5e0abc2bd0f68b8ee5
+ef8999a0f39609848d019c63f9dd0e0f879ca75d80e799e264ca5182a42f8b37  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T030635Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b09c2b520ba6cb57c3d10d2792bf2a138512dfc3e825752e8d57053f9ff745c3
+a1511bec864d2790e2bc4a45d8074e07354740657cfe83a5e3bcbde0bf28b113  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T030845Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 61b05a53a979b3bae629aeb511b1a162fa21ea6abbd91f64a370c02e156940a3
+2b86ad5178147e02c2f5564ff47d17a656382d6b598de0a22565cbb6f29cff39  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T031040Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 947c2c75a4256c40ced646ee54fbd102a60e6531a065c7d732f10b95f3ae894b
+7941bb09fe9488561ee3af3c34287ae4cb80c0a8f144ac5cf4509ecf0fb52451  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T031248Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 9dd093f7b6b1275536680b84604f5674e5c8de1a23f692df58065d41e42ea607
+cf013353551e5c167d310ba278cc40ba862118536f7ba54877f0ed4d033e0de6  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T031447Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a3e432e883bea28e4b49fb8d96d0fc638a51ca2533051c84288d977e85ec44ad
+28251ae9273f22a78c2be0ff3b974c80524c779cf78e53c869ff3789fe79c5bd  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T031654Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 03e1de2104f4a2be1d35e7adad44b47c29ba9233725376666dbf65dcd6792fa3
+8b084c82aff04d3c669c06816b77206aea617b87dd7948c78a34f59771a0128c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T034904Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ea5fa36571834028ed366406da05efecb02052fe2283eba5780adff5da9339a5
+e8f91e20702314ba247105e01ec129692e4cbf9277215eb03868a58f7ec2125b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T035057Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 081bae0a6390ac7b592feb8e56cad3613e21c1b5f738c53706ac382e0424a8af
+224dbf136f7d13d6b06cb0e30f7080caca45be7bd13560f2053e200672c23c87  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T035223Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6a9ee0c877b3a46f461d5f91098c69c50c6661d90957c1b0e64187a60c21d607
+d9345837bbfd2d97068c17cf4fea0054bd464543586a09b49e1ebcf1a57e319b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T040937Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b6fa9abcef23dd6b5f006679e1264e365e7a410b4121e305db4d0614b2198928
+61b4f0d03135f8e1ffe1bfa9ef01fc84cefd5e9477477cf702fa813243fb0c34  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T041554Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 140a3cb99267417cd37ae4c08f15d8a1e085a40b633cffb17a7d863b709ea160
+a269946e37dff9b80543b5610ee59dda77fd2453de209d696cff0cd96e0957d8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T041718Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 4542f9e79f589bf2b49f0fa16e7cbd582e2fb1d1919d5ebdfa94496f5019aa57
+9233fd3cfe0e33426f547468eb9d853b01281a21c2adb38644dc1e0379274ceb  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T041844Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 09d524edb2fcf8db9c30c3055cf95ffc5844f592220ac3680ebf4752d95bb524
+c2cfa5822abb7cb20686eb56169dfda1291d54b38250ed5c6c25fe3494eca0a1  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042009Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 63b5ddbc1112f59a61d837cca7a708dae9b61368752d7d977b22bcff7ef2416d
+2a7ba05e5a092b9676445eddb8b6347e614ac39204d0e7eb9447fb6fea5abf6d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042134Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 55583356af5d1c3188098c8c82ef47ac6fd8401ea8bb820efa2b1cba4a783e14
+1bbdeee9b4814a49ba154f61a9b0b9ca894d1676f82d3cdc72cbb32693eee139  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042256Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e26e177a1391a2b28bb195c1cb5c98d105f8a0664ca8bf7bdac8880f1a561365
+dbd873706b725d8fadda75bfb9f88641204627a611c5c754be016cb76ed2b3cb  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042419Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were e09eacd9a294ab25274616ebec25e178797e18b97fb0a1c41bcc0eeb74b473e7
+d642789f583fb733a5435942d4f688f7842974568f5474ebbce37f1f8ee7a329  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042542Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ec8538d4632568bd541c3b702be92a0b96434c2b082cd97e6796f813f441aecc
+47c4bdd15c100c93fb8bb89b031f466bd82f1dc7559c579522367d9b4b9f2031  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042706Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f9999bfe1ec370c316a974aee239f38c8ee622b571ca700ede8fa07f9aa529df
+f4e0b1c21ba743be5580434244e246960d3f65c23aa93f3bcdc689b6de859a4b  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042829Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were dab1c401b5c23453bd5f5507648c105e876a88e0cc7a40080c9b58a97980de06
+62bcaee20ff77c6a83bffd982438271f0607e1608d3db0e9ae216074a4c0b644  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T042954Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b6b1a0fad600b4f143a71ce45e562de0e9c18efa6a1775b18cb96695d3106e62
+2a6084f7d785cec9db9296a817c82bbf9c413f3055e10b725fefadabce11a653  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T043116Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b39f668d4281921b9c91a2ea2818fa1e2c6bc7ba3f501a8ae6dae5eed54c0313
+de159660fbaa4e6d2ddf82312c2f3f67c65c620ff065b1e1e0e93c378fa6cc52  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T043239Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ec13afe34903a701822454c3c26279ea3967479ae9cb683eeb6c4285f0407606
+66d8909aa71a75cc2db48c395ea715a170937aa2d6074c612c567d32a7136823  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T043404Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 74249d00e84bc1f26547d0a55ab9ca813709dca06ab9f0d40cbaeeec93bb17a2
+ff8069cdb1faa6d82e76e9abcc56e84faa96c478d282f2bfb73f78492b6202c4  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T043527Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 419231f60ff242a2675f0661fc1ef5d40770c299fdf39749284d915da119b6d8
+604f01bf0d4e37082e7021541da2bd0a92e56e008b1e68929ca52827d94c1f4c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T043813Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 081fe0e4a77fd07e5f3b58989a49d35b63d55db4bc4f68de51a7e408652e9678
+2fd6ea46939b779f502a3735f854318ee2d90d9ff72a2fda9c0d85d4459f610f  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T045526Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c025c21c66e70c632e6a1027d02b2e2bb9dff970709f54800383d1a3a471daee
+d3543b98643461d2fd564c181ad68b6b400923ad1b0688cd643b5a9353275b98  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T050149Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a979624433993f999729683e72c250ff5ccf5ec5ac9bbc4f4a4131f4d5f1539a
+b3dfc0ee40e008a023d2c86d9ec19c4ce0c05d248dbe22ee046d595a0bd594e3  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T050312Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 6f7413c9c52b50d4942980ec0c6c72aa36dcc34005b5ad59ed12f502ddfd630d
+33b70f19d2a700e9a612ba45269de78f7ddc3c004a83cdcb90179fc2838f7457  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T050436Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 3b45d172e03b87b33b4ee0c25af828684b85dcbd657ae9949187aa55b8d1237a
+be9cd7a6e42d17826f9b8138ac891fe22f703d051f6d2b16692649b7037677ef  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T050559Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 8424129938a05626a052c2fcd5917e6fcc1454bc6eca3852b9d2661ae2d5252d
+ab35e0528e8a05788d4231c988ee9cd7a8a1524a10e1c3e1142112993ecf1c93  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T050723Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 81cf53ebf90c6cce6ad397a5f0d546a6814a6d95ba6aecf1ff7b640463654785
+33509122bfb6f4e78a5fd25bcc6b7de2a3a80cf2251e19c66335e85cea5e2b21  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T050848Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were d427976ce28b49e7a06ec47110251d2f17b887b62eafa5e50e65f35eb2bff276
+90592b1c638df9909017c81f461754da0be5917bb98ffe755000c15f77f26d9c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051013Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 80abf9539c209c12f23bf8abf69d3815822cb9377954b5ff8f7017f1cca9a03f
+a9363311c4e52cd56e1c41e3a1f8e35781fe88e82a5adc9787be579f8fd1968a  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051139Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 9e835487f4243fc466502fa6ca1fae93187e4cf445ceaabdc2dabe9ebd3e1e81
+5ba176b3f4009f1dda47dec2b8afeebfa96de110d71bbc967c70db777a5d8f1d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051302Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were dd18d11b21f1d9f8da79ee0fcd3b6a6b64322e986eaed17fd53555268a0f2453
+c75bfb34e92faface6cd09852b2ecca4163a1a65053131337be765e40efa81fe  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051425Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c1aed8e473f3e50bd90b7c3284fff9765c104a94ba0acaa0dd238e4507feeb95
+1ae8192c4dc7d868f0b0e359ae42a6b79a0f75b7aaa2414d6dc9aa289fb1c4bd  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051548Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 85673664eb28080390cc433acdb72a7a43cb50f346ac63c4cc03367c4e2de557
+4d482b04aa4652669972ed2fd24edad92d3ad650beddebf1b82b8c2edeac7b10  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051711Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ee1dc775ebbcb9cb46eee85513a8fd834ca041a29d9f1ae3095290d85291859c
+3d6ce540eb06c77c7569d302c73886031f843968b198cf58c6578860425d2e59  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051835Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 0cd92ffabb493e17077004dc4b19cd6356a416d6b8882d664bc47967901dc01e
+4e87ce1f4ff69dbfe25f1a1e72fa6e7ac295fb7f647d695ef082521084d4eb20  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T051958Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were cc3e9fbb965da668b46d01c7b5783914527b2909de89df6d086b78cc095b57c9
+3409f58aa54f3e88d8265d80bb36e94292fa3f51b3c8eb182622f1e1d7eaa920  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T052122Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c7926f6dae7e970a63f2da94cb40c3119aa8f568a1b45e33659c3b4ad5376cf7
+08c0c240b76b1f564409aa48c7400c8fd90a0974720b9d383a3a95d32bd6d27d  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T052411Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were f3e46fbf53f183940d6fae41f00dd74682e68bf0d581214f7fc2a6fa1328619b
+46658b3eb51146a8a399144cc823db37e6ba3ca0f11208f6429d7e9e9082eae8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T054120Z-securingpass.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a0dfbf2cf05082b4efd7f45b004c1a3f12676de682004e59e01992feff72f5a3
+f8dd8e6bfa6bc7dee4404e67385c00188ea06d6ce5271a209b54df2c7dc6d412  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T055421Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 1d5120fb2fba0c43cd575908d24f48755fd6db8b203fd5aa72c4bb642a795962
+f61c92f9710ebe3c429f87096643548435d5d9f25e786964990e5125ef353d9c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T055543Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 4432b9c7dbf7e6ff66951fba9e8bda7a952e174eede08dd395d39d441dd19a17
+cf1d11e74da9fee96bbd405117a7621bc272c8757691619408d60e3077410f77  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T055707Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were a7d67680aa02d73e6c56b1378622e8907847dd86ed39402c2840f752a19d8fab
+2df6f2f8d0cfcf9daa7eec549cd441eb1b2ec454bbcdc97031fea502b8a9c878  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T055831Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 44676ef853d42e06f0904ef734b77166ebc9c50df5eba33bf7eb4254b35df91b
+f2c9fe257ee86c4cf5767f8efed38aca74e8792e6ac37921728832a21bfa54b9  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T055956Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were b85d0b1c6677693d280936bc70d9c0f7de91e47c0b0e752ddb6eeff316a76cf0
+75de21baa79b726262be581c5472fda051b9d44fba18bb75d3df7a87c2084711  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060120Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 570f157b5e4c3d55fc8ed96a205f21245c958f2b32541e01e8e7dcff8ce5075c
+93cd0ef752783187b8897a039af928c6bfcb0c55a037e7a658ece2971b6c09e6  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060242Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 5b0a8cd364bccf87b30fb94a8b434b8d1841aed2849935c1f7f02bef5a1eb14b
+9c6ad91384d7cf8e0c12edcab743992fe9cabd1c6aabab211acbd5a19f3c6682  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060404Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were c9660f5fbdb27d87c19c39c5fe91806a00f02fd61eddbb3a173300daceab9ba2
+adca1f4f1a32490c97fcac2583ca062f40340d824ed90fdd966e99441def0792  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060529Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 1ec50b9c386734e51eb95f43878b94aaf1bf2f93a5aef7fe51986311a7f1a4a3
+8a279f175b3b8372d60e83d0c591cd4cc4b05d6669d5c0bf96b0d2ca3629b257  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060651Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ebcb83c656e3510e8bc8b60177532a35611429bd4a7122d546cbd8b246864b9c
+274f72cc366074e1c539f63a5bf3ffb06cbd62e042f88f7dad3a12f371200258  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060814Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were db11789402e3934e64cb202529592308c5818007ef9871b850c238c01a37f41a
+ef5f86aa876710fa0f3d8c9aa0346ead18eff63a5d50d479927cf4bffa821529  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T060938Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were cc40d0d5f365fd5af218dbc663ebd5db5d1b4e50c528a6e5e65351cdf0e5d8bd
+01df6e8c6220fc84ae47e0ed655e4f80255be55aaee9b0a72f1b7985e5125a5f  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T061101Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 88310a05168c8b6db490b7693be0398eefc525b48e6867b7fa3176064acbf975
+88a598fd6c2e37b82aafa5f1e259c14606c4b07180e5016df56d5c2f620ef26c  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T061222Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were ba2df2055fbb09e147a156a80fce21e01e99a09329f5357dcd2372c77e3e43f3
+06e24b50701073f23b349cef279c6ac252e3671caef926593a540226dcdb71a8  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T061346Z-chase-t05.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were 7af53a7558fe03c685e9273bb17a4936e256812a62264ad7986d7a06ace253d4
+b1af29a1b6e02bb69452c84d37120f18c7f2a8da5882a10bc0c5ac2e66864fb4  ./platterpustestsession20261225t153622z/rips/cyanrip-diagnostics-20261226T061637Z.json
+#   redacted: 0 home path(s), 0 hostname(s), 0 name(s), 1 drive serial(s); the bundle's bytes were eefddf328fdefb3585bed7ae43e23f929a43c13016c47e4c5bde72a0c0e25c4a
+f1202a7859d291f0f9dab5057abe3c988180c4d8d2581905ea9177cece64a787  ./platterpustestsession20261225t153622z/rips/dcdamagedctwo/Unknown disc (ZXTB).cue
+91c80b838dd45a4d76078322f30659ce3970c92dcaf70041d336cd363b64bff8  ./platterpustestsession20261225t153622z/rips/dcdamagedctwo/Unknown disc (ZXTB).log
+#   -Y on the bundle's bytes: verifies
+f1202a7859d291f0f9dab5057abe3c988180c4d8d2581905ea9177cece64a787  ./platterpustestsession20261225t153622z/rips/dcdamagedpzero/Unknown disc (ZXTB).cue
+98c61130c6e5869a21fec34fdd2e2045cc8846f3be964af7737a198f7d22fc61  ./platterpustestsession20261225t153622z/rips/dcdamagedpzero/Unknown disc (ZXTB).log
+#   -Y on the bundle's bytes: verifies
+b8245e23c4670afd80216a93b6f6062480478826afaf6339044572c79a15ff39  ./platterpustestsession20261225t153622z/rips/dcdamagedstall/Unknown disc (ZXTB).cue
+82cfcb074fa2a0ad157325f3ea028d8d53295b49b616f239cdfab0b302dd06c1  ./platterpustestsession20261225t153622z/rips/dcdamagedstall/Unknown disc (ZXTB).log
+#   -Y on the bundle's bytes: verifies
+092e1c526b0bdbf26b97907f7e95a1f59c007c80bc615df154a1488321fd35cc  ./platterpustestsession20261225t153622z/rips/libraryscratch/permutations 20261225t153622 platterpus-fork-g9559c6f/permutations 20261225t153622 platterpus-fork-g9559c6f (EAC-compatible).log
+11a7f46925aad0b6e9157047a9799ef8e4ad101284e319c46fec82f46bf52ad0  ./platterpustestsession20261225t153622z/rips/libraryscratch/permutations 20261225t153622 platterpus-fork-g9559c6f/permutations 20261225t153622 platterpus-fork-g9559c6f.cue
+eef14723a8ee7471e780c6cfa6a13c8056d69a36e3905f5bb81e9807430702d2  ./platterpustestsession20261225t153622z/rips/libraryscratch/permutations 20261225t153622 platterpus-fork-g9559c6f/permutations 20261225t153622 platterpus-fork-g9559c6f.log
+#   -Y on the bundle's bytes: verifies
+c970ec3fc9ebf48031560d42de75c1d3bd145677de31feabb7e53d9262eb0f26  ./platterpustestsession20261225t153622z/rips/owrefusal/Unknown disc (PNTI).cue
+8803d2ccbc048c15b0113ab4f3271c38fc77a7833743823d646e87caec14df09  ./platterpustestsession20261225t153622z/rips/owrefusal/Unknown disc (PNTI).log
+#   -Y on the bundle's bytes: verifies
+c970ec3fc9ebf48031560d42de75c1d3bd145677de31feabb7e53d9262eb0f26  ./platterpustestsession20261225t153622z/rips/r16deemphoff/Unknown disc (PNTI).cue
+76cf6d6b149eb0580d7ca2278c9275bea0289ca024cd36545beccaded883a03b  ./platterpustestsession20261225t153622z/rips/r16deemphoff/Unknown disc (PNTI).log
+#   -Y on the bundle's bytes: verifies
+c970ec3fc9ebf48031560d42de75c1d3bd145677de31feabb7e53d9262eb0f26  ./platterpustestsession20261225t153622z/rips/r16deemphon/Unknown disc (PNTI).cue
+1f07b06359ec9cf0050e97d8f2e7994d5bad22baca55135fc2f695120e933cbf  ./platterpustestsession20261225t153622z/rips/r16deemphon/Unknown disc (PNTI).log
+#   -Y on the bundle's bytes: verifies
+949857867615368c40019c2e08a25b2c200fea7d76db9aedb0dd1e85dfcbe856  ./platterpustestsession20261225t153622z/rips/thcoldfive/Unknown disc (PNTI).cue
+9b13f622024b20b62e11035d435081bf1ce1db6d1c17cbf717b53ba7b3b27a38  ./platterpustestsession20261225t153622z/rips/thcoldfive/Unknown disc (PNTI).log
+#   -Y on the bundle's bytes: verifies
+f7f2f37cd98f8ff0c505dcac4d9aaa0e2d90cbbd2cc396392a6fd0b2db962aad  ./platterpustestsession20261225t153622z/rips/thcoldthree/Unknown disc (PNTI).cue
+b255c3f4cc4182a0c70b7c43f0ecb8b9e7c828043b39efdbba04c2bab4563c97  ./platterpustestsession20261225t153622z/rips/thcoldthree/Unknown disc (PNTI).log
+#   -Y on the bundle's bytes: verifies
+
+# NOT filed. This list is the SET DIFFERENCE between the
+# archive's contents and what was written -- never a
+# hand-written note, which is how two files carrying the
+# run's own verdict were dropped from a filing whose own
+# paragraph called the omissions 'a choice'.
+8a45fab36527a4956d84e53c52eaa1f67ded12b4e9be9c0e3b5752faa7541e80  (not filed) ./platterpustestsession20261225t153622z/evidence/run/ctdbsubmission0860.json
+e25ae965f348eb3b04c1284d247bec9875f7d7a696187bbbb1e967ede01b8f20  (not filed) ./platterpustestsession20261225t153622z/evidence/run/ctdbsubmission2003.json
+91957132b4f167edccbac8fb934e0a18379cf27474d03b5522b190b43570ace2  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 3/Roots Music∶ An American Journey CD3.platterpus.json
+8c544c94a9ab617bcf687c63671dc7f329abc8189437008709a78e8868aa0bec  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance set 20261225t153622/Roots Music∶ An American Journey/Disc 4/Roots Music∶ An American Journey CD4.platterpus.json
+29d7ec9f2025ef445f98fda1e988d38339208095e3e326c52d1c1fdf8387e40a  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/burned disc 20261225t153622 platterpus-fork-g9559c6f/burned disc 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+f66fb309f252bbbec3f5756346e8e4962e896193ade420db8ec975d78d9f48ac  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/cancel me 20261225t153622 platterpus-fork-g9559c6f/cancel me 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+d5fa018c5ca7d7880134a4a61c829a79d8c42887cf76e789cf6874d3b770ae3b  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f (2)/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+b7a74e06e72d956c598d99d60155ae9335d853605fc4ad3364cbddcb26d9680e  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f/full acceptance∶ angle‹bracket 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+77808ab9a571358cd1ac7eabe2c8638c4f0b4ce340ee38472fdf44265616ac7f  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/overwrite answers 20261225t153622 platterpus-fork-g9559c6f/overwrite answers 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+e500ef4110fe2fff4840abbe36e62214486e1e8c12dc86202f972e61d79acc4f  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/securing cancel 20261225t153622 platterpus-fork-g9559c6f/securing cancel 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+b98840a6d3f3eee9077dcac77ecbd1f29509a7701687f05fbade56524cbe1cc0  (not filed) ./platterpustestsession20261225t153622z/rips/Platterpus Acceptance/unknown disc 20261225t153622 platterpus-fork-g9559c6f/unknown disc 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+d3ebeb769b12642174f40cce0c9b941615c5168f59cd21158e340bd59dae7e02  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy A1 20261225t153622 platterpus-fork-gb01dfff/accuracy A1 20261225t153622 platterpus-fork-gb01dfff.platterpus.json
+b467043901285300862f61209d8f41d4fe0d120d2376a90415af6d32b75ca3d2  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy A2 20261225t153622 platterpus-fork-gb01dfff/accuracy A2 20261225t153622 platterpus-fork-gb01dfff.platterpus.json
+45c2f596b7622d39651e73d053ee929bc7352e91dfd3810facc14cfa9e6b172b  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy A3 20261225t153622 platterpus-fork-gb01dfff/accuracy A3 20261225t153622 platterpus-fork-gb01dfff.platterpus.json
+076f278a0c464d46ce17403c36b3708ea48e1186fe7d26049d5594952d0dc1c5  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy A4 20261225t153622 platterpus-fork-gb01dfff/accuracy A4 20261225t153622 platterpus-fork-gb01dfff.platterpus.json
+21ac74c00d4d4b55d5e9e3666299e456c815cbf7412a4bc5f62e4fe954d35840  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy B1 20261225t153622 platterpus-fork-g9559c6f/accuracy B1 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+b13228923f70e7343f8f1ee0781a6dcacaea92641cd572e3b1392a410148e270  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy B2 20261225t153622 platterpus-fork-g9559c6f/accuracy B2 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+6603378c5f88dc1515493ca1b4c4fce8432ca1fc6310235542658ffa82a03e16  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy B3 20261225t153622 platterpus-fork-g9559c6f/accuracy B3 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+6e2f1d1e7f08163713204d91a2da25495313172ec2c4c86b833d18d98101ce4f  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/accuracy B4 20261225t153622 platterpus-fork-g9559c6f/accuracy B4 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+6feb38816871e0c675cdd9dfd71953d5decb7d65c03a72b27c763eccaecd986a  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/after cancel 20261225t153622 platterpus-fork-g9559c6f/after cancel 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+e84c32ca0a72b68d1c5e8d922a161b47df3cd7d05abfcb926f211e771637cd50  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived aac 20261225t153622 platterpus-fork-g9559c6f/derived aac 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+a849335f1501ede0f94da5839a91a477dd70996073b301e6d20ff42cf59a42cd  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived aiff 20261225t153622 platterpus-fork-g9559c6f/derived aiff 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+e908147d4b07dea8fcdfa1e5396308dd8f535385b9937836565c2af0bdb512fd  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived alac 20261225t153622 platterpus-fork-g9559c6f/derived alac 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+f9ec535a384bd8cf2d029dd6c964bd61d594b5fc253a353d59dd8e0ec32b7768  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived mp3 20261225t153622 platterpus-fork-g9559c6f/derived mp3 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+e8d0d1259944b5db20cae9030e6eee10df02b1c4635b06af2b57528f642a351e  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived opus 20261225t153622 platterpus-fork-g9559c6f/derived opus 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+d7aa7dbdc39cb7f92a80d89b114d5c299cb3977eeda1727de87a11ae58b34aa8  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived vorbis 20261225t153622 platterpus-fork-g9559c6f/derived vorbis 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+482ab1a07a54c9694ced12977016e538f2afc76a66c7f5ef26dff4f58a7d959b  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived wav 20261225t153622 platterpus-fork-g9559c6f/derived wav 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+2a1e907e297a6abe81a8d7c90f1a54f46f7e17e961ccdfc5eccb420b19a5c0c3  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/derived wavpack 20261225t153622 platterpus-fork-g9559c6f/derived wavpack 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+58885bd02f3a27a33e90edb73672e22e1233faad6bd7f1e0d097112e624062b0  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f/drivecap locked eject 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+42465a60de8df812450b8e1c13c9ba1e6bb8fa9ee3caaf6d37a7981695c6b756  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f/repeat rip 1 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+6de8326fd5a125bfa77eadf640dce7b7e03c65c2c1e7282331c9d11b67f94f10  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f/repeat rip 2 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+64fcb48c6a55ee3e335cd4b0b714624ea3a2b643b04c9423db09abe9b61304b8  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f/repeat rip 3 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+edd4059b7a47e639d5e4a4ff94e187bbf7fcf62803cae85f24f762da5ea7cfae  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/repeat rip 4 20261225t153622 platterpus-fork-g9559c6f/repeat rip 4 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+a5ca0692323c99454b85a9832afe04ed9e55a3d626f0d4166d791a04b13ceba2  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/second reader 20261225t153622 platterpus-fork-g9559c6f/second reader 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+9daab316e0cbb8e36ec1a07e0cc1693c47b660e30c3c8ad8a79cf0b4c1984e99  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/secure reread 20261225t153622 platterpus-fork-g9559c6f/secure reread 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+dcc769fab1af03a1f77e95cf8616f2e417b09de305726327d4cc9d7e57f76e31  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/sigterm after read 20261225t153622 platterpus-fork-g9559c6f/sigterm after read 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+7b346945ffea16b17617004c4e40ed5374cf7d2a57fad807a0b76523bd3a0163  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/sigterm opening 20261225t153622 platterpus-fork-g9559c6f/sigterm opening 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+ce16dfab949de81eb52621b08f69c15f3d008688434d53e26b1d2a1f90552a56  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/sigterm reread 20261225t153622 platterpus-fork-g9559c6f/sigterm reread 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+d2956c83a743ecd1cd33ffdbe282f1e732d8e45f2751a06b493e4e622910924d  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/timing A1 20261225t153622 platterpus-fork-gb01dfff/timing A1 20261225t153622 platterpus-fork-gb01dfff.platterpus.json
+3416dfc4a15e0e35c620591208c13f0952e312c71472b9b0b78c51697a0a8ed6  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/timing A2 20261225t153622 platterpus-fork-gb01dfff/timing A2 20261225t153622 platterpus-fork-gb01dfff.platterpus.json
+9683657bc0dfa0a6fe95ca6796d30e5d41e7e0854fb6cbd469f6039cb1f30b31  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/timing B1 20261225t153622 platterpus-fork-g9559c6f/timing B1 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+adc01ebe590cbf80df8f4caa8490ffc854bc07eb4fe56aa8046018f0372f974a  (not filed) ./platterpustestsession20261225t153622z/rips/The Police/timing B2 20261225t153622 platterpus-fork-g9559c6f/timing B2 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+fbbc4b0021fbc41b96903d99d3ddad5ca16c07d6b741f5c9b0a14cfca3acb22d  (not filed) ./platterpustestsession20261225t153622z/rips/Various Artists/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f/damaged secure reread 20261225t153622 platterpus-fork-g9559c6f CD1.platterpus.json
+3abe3c1df5c0a3359d05af52e8f8527e0f604afbe38cfb3c4c75dc8d0ed5acc7  (not filed) ./platterpustestsession20261225t153622z/rips/Various Artists/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f/damaged sigterm 20261225t153622 platterpus-fork-g9559c6f CD1.platterpus.json
+f58a41208e128966cf5effc88f4874aabbcb901267a76d1774c47509e632c1fe  (not filed) ./platterpustestsession20261225t153622z/rips/Various Artists/damaged stop track 20261225t153622 platterpus-fork-g9559c6f/damaged stop track 20261225t153622 platterpus-fork-g9559c6f CD1.platterpus.json
+43c7879a07a16cb45a3494842d8fc83d1b2bb224340cf04931df824da62c81af  (not filed) ./platterpustestsession20261225t153622z/rips/libraryscratch/permutations 20261225t153622 platterpus-fork-g9559c6f/permutations 20261225t153622 platterpus-fork-g9559c6f.platterpus.json
+
+# The archive as delivered.
+cbd9eeb8648662c58277b196a4193c6ca9f732b2bf418624734d084cc2abb12c  (not filed) 3f5500bd-platterpus-recovered.tar.gz
