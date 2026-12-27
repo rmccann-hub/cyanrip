@@ -1,6 +1,6 @@
 # Shared texts, v15: what changes and why
 
-**For Platterpus to accept by hash or amend, and landed in neither tree.** Drafted 2026-12-27 from the three files at `cyanrip@14753562`, each byte-identical to Platterpus's copy at `platterpus@824e18bc` by `tools/seam-sync-check.py --fetch`. `OWNERSHIP.md` stays v5. They land after round 48 closes, in both trees, and this folder goes with them.
+**Accepted in Platterpus's round 48 lap 4 S9, with one cell of `seam-commands.md` as they give it, and landed in neither tree.** Drafted 2026-12-27 from the three files at `cyanrip@14753562`, each byte-identical to Platterpus's copy at `platterpus@824e18bc` by `tools/seam-sync-check.py --fetch`. `OWNERSHIP.md` stays v5. They land after round 48 closes, in both trees, and this folder goes with them.
 
 Kinds: **(a)** text already agreed or proposed in a lap, in its words; **(b)** mechanical; **(d)** drafted here, for Platterpus to accept or amend.
 
@@ -34,7 +34,7 @@ Kinds: **(a)** text already agreed or proposed in a lap, in its words; **(b)** m
 |---|---|---|---|---|
 | C1 | `--keep-every-read` | R448 will send it, not R134 | their lap 2 S32 | b |
 | C2 | `--read-vendor-settings` | drive setup's probe sends it | their lap 2 S32; `platterpus@824e18bc:src/platterpus/adapters/drive_declarations_probe.py:63` | b |
-| C3 | `--read-c2` | the Full acceptance run's own drive steps send it | their lap 2 S32 | b |
+| C3 | `--read-c2` | the Full acceptance run's own drive steps send it, and the damaged-disc script | their lap 2 S32, their lap 4 S9 | b |
 | C4 | the title row | confirmed on the rig in round 47's run | their lap 2 S32 | b |
 | C5 | §6 | one bullet, R333; the other two are done | their lap 2 S32 | b |
 
@@ -50,4 +50,4 @@ It requires no field that was not required, edits no sent lap, and reopens no ro
 |---|---|---|
 | `PROTOCOL.md` | `6a0066a22d59bd98ff83b6b644f10ae9983c33b6891334d64ee57ba0b45a42fb` | 2,231 |
 | `seam-rules.md` | `082651e6fe63ab881167a6c60585321c735683e014fe61f3353b55ca0ecde75f` | 497 |
-| `seam-commands.md` | `9f51bf09693e5970d9dcdf34adc1abf6dee6eb382e37154f203f6280418b987a` | 641 |
+| `seam-commands.md` | `f102897557c5c1db89a55f2cabc6764b9cb822a475404d625df49e6d0f7984da` | 641 |

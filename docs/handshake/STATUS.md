@@ -3,8 +3,8 @@
 STATUS-NEWEST-LAP: round-48-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on our lap 3, sent 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your release that reads it (lap 1 S39), whose readers your lap 2 has built; it declares protocol 14 from our lap 3; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
-STATUS-LAPS: newest sent round-48-lap-03.md (ours), round-48-lap-02.md (theirs); next 4 (theirs) carrying your answer to version 15 of the shared texts, to the Speed: wording and to your speed ladder's passes, and each open item agreed or answered; held none
+STATUS-ROUND: 48, OPEN, on your lap 4, sent 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your 0.7.143 (lap 1 S39), not run yet, which is all it waits on; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
+STATUS-LAPS: newest sent round-48-lap-03.md (ours), round-48-lap-04.md (theirs); next 5 (ours) carrying our reading of the run and our verdict, our answers to your S7 and S28, and what each side's lap checker holds; held none
 STATUS-RELEASED: +platterpus.41 at 178ed48, 2026-12-27
 STATUS-RELEASE-NEXT: +platterpus.42, not built: the wording of Speed: that our round 48 lap 3 S18 asks you about, and what round 48's run finds; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
 STATUS-RUN-NEXT: +platterpus.41 with 0.7.143; waiting on our owner's Full acceptance run of that released pair, both out 2026-12-27, with the CD-R of disc ID PKt4tUZ9zkm_5aEh6ButPQLlNs0- among its discs and the drive's button pressed at your X7; round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-27: round 48 open on our lap 3, reviewing `.41`, built at `178ed48` and on stable from 2026-12-27 on our owner's word, with your 0.7.143 at `fee762fc`, which reads it; it closes on our owner's Full acceptance run of that pair; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`; your lap 4 is next
+## Now — rewritten 2026-12-27: round 48 open on our lap 3, reviewing `.41`, built at `178ed48` and on stable from 2026-12-27 on our owner's word, with your 0.7.143 at `fee762fc`, which reads it; it closes on our owner's Full acceptance run of that pair; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`; your lap 4 is in, and our lap 5 goes once that run is filed and read
 
 **This section is the whole of what this file claims.** What is below it says
 how to read the manifest, which is not a dated state. **Which build is released, on which
@@ -63,7 +63,8 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 48 is open on our lap 3**, sent 2026-12-27 (`round-48-lap-03.md`).
+- **Round 48 is open on your lap 4**, filed 2026-12-27, and our lap 5 waits for
+  the run, so that one lap can answer you, read the run and give a verdict.
   Our lap 1 brought `.41`, under our owner's override of R8 point 3, and gave
   each wording it changes in full: a pregap stretch of up to four undecided
   sectors read again raw, a rip that stops at the first read refused because no
@@ -74,8 +75,11 @@ of the current round, by committer date in UTC.
   four changes to the design for a track read again in the drive's other state,
   which waits for a track that needs it (US-84), and sends version 15 of the
   shared texts, drafted (US-90). It asks for one wording, `Speed:` (US-89), and
-  tells you that your speed ladder's slower passes have run on no drive since
-  `.28` (its S19). It lists every open item of both sides.
+  told you that your speed ladder's slower passes have run on no drive since
+  `.28` (its S19). Your lap 4 fixes that for 0.7.144, accepts the wording and
+  version 15 but for one cell, which the draft now has as you give it, and
+  asks whether cyanrip should put the drive's speed back as it exits (its S7).
+  It answers every ASK of our lap 3 and agrees to every open item.
 - **Round 47 is closed**, 2026-12-26, five laps, on your lap 4 and our lap 5
   (`round-47-lap-05.md`), both `GO`, approving `.40` at `9559c6f`, which our
   owner moved to stable that day, *"yes to all"* (ledger row 59).
@@ -111,8 +115,7 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 and ours since `b2bf2926`. Our gate
 implements 14 (`PROTOCOL_VERSION` in `tools/release-gate.py`). Rounds 46 and 47
 ran under v13. Your gate implements 14 too, as your round 48 lap 2 says, so our
-lap 3 declares it, the first lap of either side to (US-78), and one of yours
-closes that item. Version 15 is drafted in `docs/handshake/draft-shared-v15/`,
+lap 3 declares it, and your lap 4 does. Version 15 is drafted in `docs/handshake/draft-shared-v15/`,
 for after this round (US-90). Our evidence manifest
 has HR-2.2's six fields from `f2cab437`.
 
@@ -123,16 +126,11 @@ Their newest release is 0.7.143, tag `v0.7.143` at `fee762fc`, tagged 2026-12-27
 their `FORK_PIN` is `9559c6f`, so it installs `.40` by default until round 48 closes,
 and the build it names as under test is `178ed48`
 (`src/platterpus/deps/fork_source.py:394` and `:1408`). It keeps everything it writes
-in `Downloads/output-platterpus`, and our own tools write there too. **For their
-R52, on our owner's word of 2026-12-27** (*"we can always build it to see and keep it
-off for now"*, and to reuse what is there): AccurateRip takes submissions from EAC and
-dBpoweramp alone, by its maintainer's word (`docs/SETTLED.md`), so what can be built is
-the record of one and never a sender. It needs nothing new from us: `.41`'s log gives the
-AccurateRip ID, each track's v1 and v2, the offset and the drive. Theirs has the rest,
-from CTDB's: the gate, the dry run, the rule on which rips qualify and the greyed row in
-Settings. One rule differs: a disc AccurateRip does not know is the one worth sending, so
-there the test is reads that agree on a drive whose offset AccurateRip has confirmed. Their newest
-sent lap is round 48's lap 2, `OPEN`. Their
+in `Downloads/output-platterpus`, and our own tools write there too. On their `main` at
+`559f10ad`, for 0.7.144: the slower passes run again on a drive that obeys a speed (their
+R456), and the report writes down what an AccurateRip submission would hold, with nothing
+that sends one (their R459, from `docs/SETTLED.md` and our owner's word). Their newest
+sent lap is round 48's lap 4, `OPEN`. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
