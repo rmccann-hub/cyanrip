@@ -49,11 +49,16 @@ say "probably" without saying what would settle it.
 
 ### A sub-channel pregap reads differently between rips, and the log states one value
 
-**Where it stands, 2026-12-24.** The reference disc's track 9, which this entry
-opened on, is settled on this drive: `.40` decided it in all 197 logs of its first
-run, at 95 frames (the end of this entry). What stays open is the four-disc set's
-tracks below, whose pregaps read differently between rips and which `.40` has not
-read yet. Round 47's whole Full acceptance run asks for that set.
+**Where it stands, 2026-12-27.** The reference disc's track 9, which this entry
+opened on, is settled on this drive: `.40` has decided it in every log of its
+runs, at 95 frames (below). `.40` read two discs of the four-disc set and the
+18-track disc in round 47's Full acceptance run
+(`docs/rig-2026-12-25b-9559c6f/`), and no pregap of theirs differed between its
+records: disc 3's track 16 had none in both, disc 4's track 5 had 175 frames in
+both, and the 18-track disc's tracks 15, 16 and 18 had 98, 202 and 187 in all
+76. Two reads of a disc are too few to say it cannot happen, and discs 1 and 2
+of the set have not been read. What is open is the CD-R whose two sectors one
+search in seven left undecided (US-82, at the end of this entry).
 
 **Found 2026-10-07, reading the run on `.21`** (`docs/rig-2026-10-07-ca3f3ea/`),
 and as old as the filed record: section P3 ripped track 1 twice, minutes apart,
@@ -92,8 +97,7 @@ revert-proof are in `docs/pregap-carry.md`. **What only a drive can say** is
 whether the BDR-209D's frames do answer for other sectors: from `.26` a
 disagreement between the two searches is printed on `Pregap source:`, so rig
 rips of the reference disc with that line absent, and `Gaps:` reading 94 and
-158 throughout, are the confirmation. `STATUS.md`'s `subchannel-pregap-varies`
-tracks it.
+158 throughout, are the confirmation.
 
 **The drive did not confirm it, 2026-10-21 and 2026-10-22**
 (`docs/rig-2026-10-21-ca0f097/` and the three runs after it, `.26` with
@@ -182,7 +186,7 @@ Where the bounds narrowed to one sector, the track block says `Pregap LSN:
 round 38 lap 1 S8 proposed and Platterpus's lap 2 S5 accepted; a wider
 stretch stays `unknown`. `tests/logrender.c` holds the block, the row and the
 cue on track 9's own numbers, and fails with the fix reverted. Which of the
-two the disc has, only the drive can say, and this entry stays until it does.
+two the disc has, only the drive could say, and from `.40` it does: 95.
 
 **This drive's own sub-channel for that sector, read on 2026-11-09**
 (`docs/rig-2026-11-09-5cc1c6b/session/track9/`, phase 2 of round 38's drive
@@ -204,8 +208,8 @@ three times each, with the cache flushed before each read; read here on
 So no read of 145567 on this drive gives a Q of its own that passes its CRC.
 The one frame a single bit away that does pass says 95. A raw read of 145567
 on a second drive would settle whether the disc carries that bit or this drive
-makes it every time. Until then, `94 or 95 frames (undecided)` is what the
-reads support.
+makes it every time. Until `.40` weighed that one bit, `94 or 95 frames
+(undecided)` was what the reads supported.
 
 **Since `.29`, measured from the filed logs, 2026-11-16**: `pregap of track 9: 94
 or 95 frames (undecided)` in 18 of the 19 `.29` logs of 2026-11-04
@@ -216,10 +220,9 @@ the other 1 (`docs/rig-2026-11-17-fb28088/`), and in 1 of the 2 rips of the over
 probe that evening, `.34`, which gives 95 in the other, read from its transcript
 (`docs/rig-2026-11-17b-overreadprobe/`). No log since `.29` has said 94, nor any of the 140 logs of round 44's Full acceptance run,
 2026-12-04, on `.37` and `.35`: undecided in 133, 95 in 7 (`docs/rig-2026-12-04-a815ed3/`).
-What would settle it is a raw read on a second drive. HW-6, the row that
-asked for one, left `docs/OPEN-ITEMS.md` on 2026-12-02 as not reachable on a
-rig with one drive (our round 44 lap 1 S33), and this entry stays until a
-second drive reads it.
+What would show whether the disc or the drive makes the bit is a raw read on a
+second drive. HW-6, the row that asked for one, left `docs/OPEN-ITEMS.md` on
+2026-12-02 as not reachable on a rig with one drive (our round 44 lap 1 S33).
 
 **A second read form for the undecided sector, built for `.38` without a
 drive** (Platterpus's ask F2). Our search reads formatted Q, READ CD
@@ -297,14 +300,15 @@ below the plain arm's. Until now it was an aside in the closed loudness item
 (`docs/history/KNOWN-ISSUES-2026-10-21.md`), never an open defect of its own.
 
 **The cause, confirmed on an image 2026-11-03**: `-H` builds the graph
-`hdcd` with its defaults (`src/cyanrip_encode.c:625-626`). libavfilter's
+`hdcd` with its defaults (`src/cyanrip_encode.c`, the graph's `filter_desc`). libavfilter's
 `hdcd` copies each 16-bit sample into s32 and shifts it by 15
 (`af_hdcd.c` at FFmpeg n6.1.1, `hdcd_envelope`), leaving the top bit for peak
 extension, so 16-bit full scale lands at 2^30, -6.02 dBFS. With no HDCD packets
 nothing else changes. Ripping `tests/fixtures/basic.cue` with and without `-H`,
 every one of the 352,800 samples per track of the `-H` file is the plain
 file's shifted by 15; the EAC CRC32 and AccurateRip checksums are the same in
-both logs, because they are taken on the read (`src/cyanrip_main.c:1680`); the
+both logs, because they are taken on the read (`crip_process_checksums()` in
+`src/cyanrip_main.c`); the
 loudness, peak and ReplayGain lines differ by 6.0 dB, because they are taken on
 the delivered audio (`measure_frame()`, since `.20`); and the log's
 `HDCD detected: no` is the only hint.
@@ -1045,9 +1049,8 @@ can derive. It was left for round 22, and none of round 22's five laps filed
 here mentions it. Protocol v6 deferred the marker to v7, v7 deferred it to v8
 (*"Deferred to v8, not rejected"*), and v8 took nothing from that list; v9 is
 v8 plus HR-2 and its clarifications, HR-2.1. Our round 32 lap 1 S29 asked for a draft for v9 and
-Platterpus's lap 2 S22 said v9 would carry it, but v9 does not. No proposal is
-open: nothing in this repository drafts the marker, and no `STATUS.md` line
-tracks it. Its row, US-6, left `docs/OPEN-ITEMS.md` on 2026-12-02
+Platterpus's lap 2 S22 said v9 would carry it, but v9 does not. Our round 48
+lap 1 S33 proposes retiring it from the deferred list in v15. Its row, US-6, left `docs/OPEN-ITEMS.md` on 2026-12-02
 (`08894d8a`), closed as decided: a derived contract records a surface's shape
 and `docs/seam-commands.md` its meaning. The hazard above stands, and this
 entry is its record.

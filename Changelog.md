@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Known issues, settled facts and the pregap notes, brought up to the runs of December.** The pregap entry still waited for a run to read the four-disc set, and round 47's did: two of its discs twice and the 18-track disc 76 times, with no pregap differing between them. `SETTLED.md` said a second SIGTERM ends cyanrip, which it has not since `.39`, and that no rig build may declare itself released, where the runs of 2026-11-25 and 26 failed for want of exactly that. It also cited four commits that are in no clone and that GitHub does not know: dumbass us never looked one up. The real ones, found by their subjects, are there now.
+
 **The terms both projects use, read again in Platterpus's tree** at `e5189679`: the approved build is `.40` and the build under test `.41`, the Full acceptance run asks for the person's discs and the button first, *Setup & Updates* is retired, and *Run tests* is directly under Tools.
 
 **The README and the owner guide, read against `.41` and round 48.** The README told a reader to look for HDCD with `-l 1` alone, which never says a word about HDCD: it needs `-H`. It gave `-s` a default of 0, where a rip from a drive without `-s` stops, and said the tray lock was held by `.38` and `.39` only. It now says what a second press of the drive's button did, that a rip whose tray opens fails with exit 74, and that `-S` is a request a drive may accept and ignore. The owner guide said no round waits on a Full acceptance run: round 48 does, and needs the CD-R and the button press.
