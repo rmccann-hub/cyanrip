@@ -690,11 +690,11 @@ candidate's hash, and its rip of `tests/fixtures/cdda.nrg` must verify with
 
 CI's `macos` job must also have passed on the candidate's sources before it is
 published, since it no longer runs on a pull request (our owner's word of
-2026-12-09): read the `macos` check run of a push to `platterpus-fork` whose
+2026-12-09) and is a workflow of its own since 2026-12-27, `macos.yml`: read the `macos` check run of a push to `platterpus-fork` whose
 commit builds the program the candidate builds, `git diff --quiet <candidate>
 <that commit> -- src/ meson.build meson_options.txt` exiting 0, and if none
 passed, run the workflow by hand on `platterpus-fork` (`gh api -X POST
-repos/rmccann-hub/cyanrip/actions/workflows/ci.yml/dispatches -f
+repos/rmccann-hub/cyanrip/actions/workflows/macos.yml/dispatches -f
 ref=platterpus-fork`) when that branch still builds it. The suite that run
 executes is that commit's, so say in the publish commit which tests differ
 from the candidate's, if any, and cite the passing run there. Only our owner's

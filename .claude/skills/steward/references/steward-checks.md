@@ -14,8 +14,9 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
    on every pull request (fact `steward-ci-jobs`). Anything else is not green: a job queued, in
    progress, cancelled, failed or missing. `macos` does not run on a pull request since the
    owner's word of 2026-12-09 (fact `steward-macos-off-pr`): it runs on each push to
-   `platterpus-fork`, weekly and by hand, and is required once, before a release is published
-   (the handshake README's *Cutting a release*).
+   `platterpus-fork`, weekly and by hand, in a workflow of its own since 2026-12-27
+   (`macos.yml`), and is required once, before a release is published (the handshake README's
+   *Cutting a release*).
 2. **Read the check runs of the head commit, filtered to the latest attempt,** not the pull
    request's summary line and not a webhook alone:
 
@@ -67,6 +68,10 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
 - **Waiting on `macos` for a pull request.** It no longer runs there; a pull request that
   shows one is on an old commit or an old copy of `ci.yml`. On a push to `platterpus-fork` it
   waits for a runner and can be cancelled without starting (`steward-failures`).
+- **Passing over a red run of `ci.yml` on `platterpus-fork`.** Until 2026-12-27 a missing Mac
+  turned every such run red, so nobody opened them, and one held a real failure for three days.
+  The Mac's runs are `macos.yml`'s now: read a red run of `ci.yml` there as you would a red
+  pull request.
 - **Counting a test the run skipped.** A green row with the new test skipped proves nothing
   about it; say so in the pull request.
 - **Reading `git branch -r` for what the remote holds.** It is a cache. `git ls-remote` asks
@@ -122,8 +127,8 @@ Versions, dates and defaults, each named elsewhere in this module by its ID. Che
 | `steward-ci-jobs` | The suite rows' names come from the matrix, five of them, and the two Windows publishing jobs run only on a release or upstream's push | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "if: github.event_name == 'release'" | 2026-11-03 | 2027-02-03 |
 | `steward-pr-concurrency` | A pull request's run is cancelled when a newer commit is pushed to it; other runs are never cancelled | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" | 2026-11-03 | 2027-02-03 |
 | `steward-rulesets` | Three rulesets. Two, on the default branch with `master` and on `evidence`, block deletion and non-fast-forward pushes. The third, `platterpus-fork merges`, set by the owner on 2026-12-02 on the default branch alone, requires a pull request with no approval, merge commits only, and ten status checks: every job but `macos` | [rulesets](https://api.github.com/repos/rmccann-hub/cyanrip/rulesets) | "platterpus-fork merges" | 2026-12-02 | 2027-03-02 |
-| `steward-macos-runner` | The macOS job runs on the `macos-26` label | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "runs-on: macos-26" | 2026-11-03 | 2027-02-03 |
-| `steward-macos-off-pr` | The macOS job runs on a push to `platterpus-fork`, by hand, or on the weekly schedule, and not on a pull request | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "github.event_name != 'release' && github.event_name != 'pull_request' && (github.event_name != 'schedule'" | 2026-12-09 | 2027-03-09 |
+| `steward-macos-runner` | The macOS job runs on the `macos-26` label | [macos.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/macos.yml) | "runs-on: macos-26" | 2026-12-27 | 2027-03-27 |
+| `steward-macos-off-pr` | The macOS job runs on a push to `platterpus-fork`, by hand, or on the weekly schedule, and not on a pull request | [macos.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/macos.yml) | "branches: [ platterpus-fork ]" | 2026-12-27 | 2027-03-27 |
 
 ## Sources
 

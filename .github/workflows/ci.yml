@@ -31,9 +31,6 @@ on:
   # the default branch, so its run saves where they can all read it.
   schedule:
     - cron: '17 9 * * *'
-    # Weekly, Sundays 06:43 UTC, for the macos job alone (and mingw, which
-    # runs on every schedule): macOS runs off the pull-request path, below.
-    - cron: '43 6 * * 0'
 
 # Read-only unless a job says otherwise, and only the two upload jobs below do.
 permissions:
@@ -292,51 +289,6 @@ jobs:
             "./build-fuzz/tests/fuzz_$h" -max_total_time=60 \
               -print_final_stats=1 "corpus/$h"
           done
-
-  # Off the pull-request path since our owner's word of 2026-12-09 ("do
-  # recomended", option 1 of three): on 2026-12-09 GitHub acquired no
-  # macos-26 runner for PR #181's head from 14:03 to 23:04 UTC, thirteen tries
-  # each cancelled at 15 minutes, while every other job was green, and no user
-  # of this fork builds it on macOS (Platterpus is Linux only). It runs on
-  # each push to platterpus-fork, weekly and by hand, and a release is
-  # published only after it passed on the release's sources (the handshake
-  # README's *Cutting a release*), so a macOS break is still caught before
-  # anything ships, without holding a merge or a lap.
-  macos:
-    if: github.event_name != 'release' && github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '43 6 * * 0')
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Fetch the history the suite reads
-        run: .github/fetch-history.sh platterpus-fork master
-
-      - name: Install dependencies
-        timeout-minutes: 10
-        run: |
-          brew install meson ninja pkg-config nasm ffmpeg libcdio-paranoia libmusicbrainz curl qrencode
-
-      - name: Build
-        run: |
-          PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:$PKG_CONFIG_PATH"
-          export PKG_CONFIG_PATH
-          meson setup build
-          ninja -C build
-
-      - name: Test
-        run: |
-          PKG_CONFIG_PATH="$(brew --prefix curl)/lib/pkgconfig:$PKG_CONFIG_PATH"
-          export PKG_CONFIG_PATH
-          meson test -C build --print-errorlogs
-
-      # Meson prints a test's output only when it fails, so a Settled facts
-      # that passes near its 120 s limit says nothing about its slow rows.
-      - name: Where Settled facts spent its time
-        if: always()
-        run: python3 tools/check-settled.py --timing-from build/meson-logs/testlog.json
 
   # WHAT END USERS BUILD (docs/history/DEPENDENCY-PLAN.md §4; the owner's word
   # of 2026-11-16). Every user builds this fork inside Platterpus's Fedora

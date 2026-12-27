@@ -140,7 +140,8 @@ PROGRAMS = {
     "xargs": "asked its version: that check needs GNU xargs, which the "
              "script runs, as MSYS2 has",
     "sh": "runs the session-start hook on scratch repositories, as Claude "
-          "Code runs it, and the build's own tag script",
+          "Code runs it, the build's own tag script, and CI's history "
+          "fetch on stubs",
     "ruff": "the Python lint gate: Pyflakes's rules over tools/ and tests/, "
             "pinned in CI",
     "valgrind": "memcheck over one rip of the basic image, which sees inside "
@@ -664,7 +665,9 @@ def ci():
     # The package list continues over lines ending in a backslash.
     apt = re.search(r"apt-get install -y((?:[^\n]*\\\n)*[^\n]*)", text)
     apt = sorted(set(apt.group(1).replace("\\", " ").split())) if apt else []
-    brew = re.search(r"brew install ([^\n]+)", text)
+    # The macOS job is a workflow of its own (US-87)
+    brew = re.search(r"brew install ([^\n]+)",
+                     (wfdir / "macos.yml").read_text(encoding="utf-8"))
     brew = sorted(brew.group(1).split()) if brew else []
     msys = re.search(r"install:\s*([^\n]+)", text)
     msys = sorted(msys.group(1).split()) if msys else []

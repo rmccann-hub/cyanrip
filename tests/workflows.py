@@ -30,6 +30,8 @@ outside read of 2026-10-12 asked for, checked on the files rather than on a run:
     decides the step, sets pipefail first: Actions runs a script as `bash -e`,
     where that status is the last command's (review C item 3.6), and the
     static-analysis step, run that way with a stub build that fails, fails;
+  * macOS runs in a workflow of its own, macos.yml, so that a missing Mac turns
+    no run of ci.yml red (US-87);
   * the history fetch tries again when GitHub refuses it, and gives up.
 
 It reads the files line by line rather than with a YAML parser, which would be
@@ -234,44 +236,43 @@ if got_conc != want_conc:
 # The daily schedule runs the mingw job alone, to keep the Windows libraries'
 # cache in platterpus-fork's scope where every pull request reads it. A job
 # runs on a schedule unless its condition rules that out; a whole suite a day
-# would be a cost nobody chose. The one exception is the macos job, which
-# since our owner's word of 2026-12-09 runs off the pull-request path and on
-# one weekly schedule, which its condition names (`github.event.schedule ==
-# '<cron>'`); that cron must be in the list, and no other job may name one.
-if not re.search(r"^  schedule:\n(?:\s+#.*\n)*\s+- cron: '[^']+'$", ci, re.M):
-    fail("ci.yml: no daily schedule, so the Windows libraries' cache lives "
-         "only where a pull request saved it, which no other one reads")
+# would be a cost nobody chose.
 crons = re.findall(r"^\s+- cron: '([^']+)'$", ci, re.M)
-on_schedule, on_one_cron = [], {}
+if len(crons) != 1:
+    fail(f"ci.yml: its schedules are {crons}, not the one daily run that keeps "
+         "the Windows libraries' cache where every pull request reads it")
+on_schedule = []
 for job, body in jobs(ci.splitlines()).items():
     cond = re.search(r"^    if:\s*(.+)$", "\n".join(body), re.M)
     cond = cond.group(1) if cond else ""
-    # Checked first: a condition naming one cron also says != 'schedule',
-    # which the pattern below would read as never on a schedule.
-    named = re.findall(r"github\.event\.schedule == '([^']+)'", cond)
-    if named:
-        on_one_cron[job] = named
-    elif not re.search(r"github\.event_name (!= 'schedule'|== 'release'|"
-                       r"== 'push')", cond):
+    if not re.search(r"github\.event_name (!= 'schedule'|== 'release'|"
+                     r"== 'push')", cond):
         on_schedule.append(job)
 if on_schedule != ["mingw"]:
-    fail(f"ci.yml: the jobs every schedule runs are {on_schedule}; it is for "
+    fail(f"ci.yml: the jobs the schedule runs are {on_schedule}; it is for "
          "the mingw job's cache alone")
-if list(on_one_cron) != ["macos"] or len(on_one_cron["macos"]) != 1 \
-        or on_one_cron["macos"][0] not in crons \
-        or on_one_cron["macos"][0] == (crons[0] if crons else None):
-    fail(f"ci.yml: the jobs that name one schedule are {on_one_cron}, against "
-         f"the crons {crons}; only macos may, naming one weekly cron that is "
-         "in the list and is not the daily one")
-# And off the pull-request path, which is why it may name a schedule at all:
-# a release is published only after it passed (the handshake README's
-# *Cutting a release*), so it holds no merge.
-mac_cond = re.search(r"^    if:\s*(.+)$",
-                     "\n".join(jobs(ci.splitlines()).get("macos", [])), re.M)
-if not mac_cond or "github.event_name != 'pull_request'" not in mac_cond.group(1):
-    fail("ci.yml: the macos job runs on a pull request; since our owner's word "
-         "of 2026-12-09 it runs on a push, by hand and weekly, and a release "
-         "needs it once")
+
+# macOS is a workflow of its own (US-87): GitHub often has no runner for it,
+# and a cancelled job makes its whole run red, which hid a real failure of
+# ci.yml's for three days. It runs on a push to platterpus-fork, by hand and
+# weekly, and never on a pull request, since our owner's word of 2026-12-09;
+# a release is published only after it passed (the handshake README's *Cutting
+# a release*). No other workflow asks for a macOS runner.
+mac = (WF / "macos.yml").read_text(encoding="utf-8") \
+    if (WF / "macos.yml").exists() else ""
+mac_runners = [p.name for p in files if re.search(
+    r"^    runs-on:\s*macos", p.read_text(encoding="utf-8"), re.M)]
+if mac_runners != ["macos.yml"]:
+    fail(f"the workflows with a macOS runner are {mac_runners}, not macos.yml "
+         "alone: a missing runner would turn another workflow's runs red")
+mac_on = top_block(mac.splitlines(), "on") or []
+if mac_on != ["push:", "branches: [ platterpus-fork ]", "workflow_dispatch:",
+              "schedule:", "- cron: '43 6 * * 0'"]:
+    fail(f"macos.yml: it runs on {mac_on}; since our owner's word of 2026-12-09 "
+         "it runs on a push to platterpus-fork, by hand and weekly, and not on "
+         "a pull request")
+if "meson test -C build" not in "\n".join(jobs(mac.splitlines()).get("macos", [])):
+    fail("macos.yml: its macos job does not run the suite")
 
 tag = (WF / "tag-release.yml").read_text(encoding="utf-8") \
     if (WF / "tag-release.yml").exists() else ""
@@ -298,12 +299,10 @@ if evidence_jobs != ["ci.yml:evidence"]:
     fail(f"the jobs that fetch the evidence branch are {evidence_jobs}; HR-2 "
          "8a says exactly one, ci.yml's evidence job")
 ci_jobs = jobs(ci.splitlines())
-for job in ("linux", "macos"):
-    cond = re.search(r"^    if:\s*(.+)$", "\n".join(ci_jobs.get(job, [])), re.M)
-    if not cond or "github.event_name != 'release'" not in cond.group(1):
-        fail(f"ci.yml: job {job} re-runs on a release event, on a commit its "
-             "push already tested; give it `if: github.event_name != "
-             "'release'`")
+cond = re.search(r"^    if:\s*(.+)$", "\n".join(ci_jobs.get("linux", [])), re.M)
+if not cond or "github.event_name != 'release'" not in cond.group(1):
+    fail("ci.yml: job linux re-runs on a release event, on a commit its push "
+         "already tested; give it `if: github.event_name != 'release'`")
 # The Windows binary is run where it is built: its banner, and an info read
 # of a committed image. Comments left out, as below.
 win = "\n".join(ln for ln in ci_jobs.get("mingw", [])
