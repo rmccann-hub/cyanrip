@@ -635,6 +635,7 @@ it is changed; whether the rest was read again, no check can tell.
 | A release of ours is published | `README.md`'s *Reporting additions* and options; `docs/KNOWN-ISSUES.md`, for a defect it fixes; `docs/SETTLED.md`'s current schema † |
 | A release of ours moves to stable | `docs/CHECKPOINTS.md`: a row, or why it does not qualify † |
 | Platterpus publishes a release the owner will run | `docs/OWNER-GUIDE.md`: every file it cites, read at that release's tag, and the Full acceptance run's length † |
+| A round opens | `STATUS.md`'s *Now*: the bullets of every round before the last one go, and the runs of a release two back † |
 | A run is filed | `docs/OPEN-ITEMS.md`'s *Needs a drive* rows, `docs/KNOWN-ISSUES.md`'s entries the run bears on, and the owner guide where it names the last run |
 | A shared text changes version | every living sentence that gives the old version: `git grep -n 'PROTOCOL.md. v13'`, with the old number |
 

@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`STATUS.md` cannot fill up again without a test saying so.** `tests/living_docs.py` now fails when its *Now* opens a bullet on a round older than the one before the current, or lists more than eight runs; on the file as it was it finds sixteen bullets and 25 rows. The handshake README's *Keeping the living documents current* says when to clear it.
+
 **`Speed: 4x` in a log is what was asked, and the drive may not have done it** (US-89, new). The BDR-209D accepts a speed request and carries on as it was: across all 138 filed logs of a rip with `-S`, the median read ran at 3.0x to 3.3x whether 1x or 48x was asked for, so a log that says `Speed: 1x` sits over tracks read at 3x. The README says so now. The line's wording changes in a build after `.41`, proposed to Platterpus in our round 48 lap 3.
 
 **Upstream's answer to our forty reports has a row of its own, UP-1**, in `docs/OPEN-ITEMS.md`. `STATUS.md` and our round 48 lap 1 listed it as open, and the one list of every open item did not. `docs/upstream/carried-patches.md` counts eighteen options of ours, not sixteen, and drops three counts that went stale with every lap.

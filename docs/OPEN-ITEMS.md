@@ -14,20 +14,8 @@ who owns it, and the next step.
   word of 2026-11-16), **and every lap lists it whole, with Platterpus's, for the
   other side to agree** (the owner's word of 2026-12-26; `tools/items-delta.py lap`).
   Last full review: 2026-12-26, for round 48's opening lap, whose S17 to S34 give
-  every row and Platterpus's 62: twelve rows, three of them from the claude-code-skills
-  session's audit of that day, and ten once OW-13 and OW-14 closed on 2026-12-27, and which found US-82's *not seen on any other run*
-  false; before it, the same day, for our round 47 lap 5, whose S19 to S35 gave the
-  six rows then and Platterpus's 64; before it, 2026-12-24, on our owner's word to close as much as can
-  close before round 47 does, which took nine rows to six; the runs of 2026-12-25 and 26 left five, our owner's drive tests of 2026-12-26 opened two, Platterpus's 0.7.142 closed two, and their lap 4 opened one; before it,
-  2026-12-23, for round 47's opening
-  lap, whose *Our open items* section names every row then open; before it,
-  2026-12-16, for round 46's opening lap, whose S22 to S27 name every row then open, and the run of 2026-12-19
-  closed nine of them; before it, 2026-12-07, for round 45's opening
-  lap, whose S31 to S36 name every row then; before it, 2026-12-05, on our
-  owner's word that day to resolve as much as we can; before it, 2026-12-03, after `.37`'s
-  release and our round 44 lap 5, on our owner's word that each side review
-  itself and the round's laps; before it, 2026-12-02, for round 44's opening
-  lap, and 2026-11-25 and 2026-11-16 at `6b5b9dc7`.
+  every row and Platterpus's 62. It found US-82's *not seen on any other run*
+  false. An earlier review is in the opening lap it was made for.
 - **Gaps in the documentation and in what a user meets are rows too**
   (our owner's word of 2026-12-05: *"if you have gaps, ui, ux, help files,
   documentation, procedures, readme, anything, get this done and on a list to

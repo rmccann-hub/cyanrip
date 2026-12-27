@@ -34,7 +34,10 @@ sentence was right when it was written. So:
     run of its own, is in docs/CHECKPOINTS.md: in the record, or in the list
     of those that do not qualify, with why;
   * the schema docs/SETTLED.md calls current is the one src/diagnostics.c
-    writes.
+    writes;
+  * STATUS.md's *Now* opens a bullet on no round older than the one before the
+    current, and has at most eight rows of runs: it says what is true now, and
+    by 2026-12-27 it held every round back to 42, in 67 kB.
 
 Usage: living_docs.py [root]   (default: the tree this file is in)
 """
@@ -114,6 +117,24 @@ if written and current:
           f"SETTLED.md's current record schema is /{written}",
           f"src/diagnostics.c writes cyanrip-diagnostics/{written} and "
           f"SETTLED.md says /{current} now")
+
+status = read("docs/handshake/STATUS.md")
+now = one(r"^## Now — [^\n]*\n(.*?)(?=^## |\Z)", status, "STATUS.md's *Now*")
+current_round = one(r"^STATUS-ROUND: (\d+),", status, "STATUS.md's STATUS-ROUND")
+if now and current_round:
+    told = [int(n) for n in re.findall(r"^- \*\*Round (\d+)\b", now, re.M)]
+    old = [n for n in told if n < int(current_round) - 1]
+    check(int(current_round) in told and not old,
+          f"STATUS.md's *Now* tells of round {current_round} and none before "
+          f"{int(current_round) - 1}",
+          f"STATUS.md's *Now* has a bullet for rounds {told}: it wants round "
+          f"{current_round} and none before {int(current_round) - 1}. A closed "
+          "round is a row of the handshake README's table, and leaves this file")
+    runs = one(r"^### Runs\n(.*?)(?=^### )", now, "STATUS.md's *Runs*")
+    rows = re.findall(r"^\| (?!\|)(?!-)[^|]+\|", runs or "", re.M)
+    check(0 < len(rows) <= 8, f"STATUS.md's *Runs* has {len(rows)} rows",
+          f"STATUS.md's *Runs* has {len(rows)} rows, and wants one to eight: "
+          "an earlier run is its own folder's README under docs/")
 
 if failures:
     print(f"{failures} failure(s)")
