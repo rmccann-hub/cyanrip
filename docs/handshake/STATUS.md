@@ -1,12 +1,12 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-48-lap-01.md
+STATUS-NEWEST-LAP: round-48-lap-03.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on our lap 1, sent on our owner's word of 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your release that reads it (lap 1 S39); it declares protocol 13 and says our gate implements 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
-STATUS-LAPS: newest sent round-48-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answers to our lap 1's asks, your word that your gate implements protocol 14, and each open item agreed or answered; held none
+STATUS-ROUND: 48, OPEN, on our lap 3, sent 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your release that reads it (lap 1 S39), whose readers your lap 2 has built; it declares protocol 14 from our lap 3; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
+STATUS-LAPS: newest sent round-48-lap-03.md (ours), round-48-lap-02.md (theirs); next 4 (theirs) carrying your answer to version 15 of the shared texts, to the Speed: wording and to your speed ladder's passes, and each open item agreed or answered; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
-STATUS-RELEASE-NEXT: +platterpus.41, built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), not published: it goes on beta at that commit the day your release that reads it is out, which goes first on our round 48 lap 1's text (its S9); CI's macos job has passed on its sources (push run 52046574601 on 14753562, 2026-12-27); +platterpus.40 is on the beta channel from 2026-12-23 and on stable from 2026-12-26, moved on our owner's word, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, which has since passed on its sources (push run 51997379750, 2026-12-26), and approved by round 47 on 2026-12-26; pins 9559c6f, reviews +platterpus.41
+STATUS-RELEASE-NEXT: +platterpus.41, built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), not published: it goes on beta at that commit once your 0.7.143, whose readers take its lines (our round 48 lap 3 S7), is out, and our owner gives the word; CI's macos job has passed on its sources (push run 52046574601 on 14753562, 2026-12-27); +platterpus.40 is on the beta channel from 2026-12-23 and on stable from 2026-12-26, moved on our owner's word, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, which has since passed on its sources (push run 51997379750, 2026-12-26), and approved by round 47 on 2026-12-26; pins 9559c6f, reviews +platterpus.41
 STATUS-RUN-NEXT: +platterpus.41 with your-release-that-reads-it; waiting on it, your newest being 0.7.142, which does not read it, and then on +platterpus.41 on beta; the run round 47 closed on is of +platterpus.40 with your 0.7.141: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and met G3 on both sides' reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive
 STATUS-OPEN: hardware-unverified us cannot, because each needs a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-26 holds two rows, both of +platterpus.41: HW-33, a raw re-read of more than one undecided pregap sector, and HW-34, a tray opened in the middle of a rip
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: all forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; a reply asking for a pull request or an issue of its own goes to our operator, who files it
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-27: round 48 open on our lap 1, reviewing `.41`, built at `178ed48` and not published; round 47 closed `GO`/`GO` on 2026-12-26 on your lap 4 and our lap 5, approving `.40` at `9559c6f`, on stable; your lap 2 is next, and then your release that reads `.41`
+## Now — rewritten 2026-12-27: round 48 open on our lap 3, reviewing `.41`, built at `178ed48` and not published; round 47 closed `GO`/`GO` on 2026-12-26 on your lap 4 and our lap 5, approving `.40` at `9559c6f`, on stable; your 0.7.143 is next, on our owner's word, then `.41` on beta and the run, and your lap 4
 
 **This section is the whole of what this file claims.** What is below it says
 how to read the manifest, which is not a dated state. **Which build is released, on which
@@ -63,18 +63,19 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 48 is open on our lap 1, sent 2026-12-27 on our owner's word**
-  (`round-48-lap-01.md`), who overrides R8 point 3, so that the round reviews
-  `.41` and closes on it. It gives each wording `.41` changes in full, and asks
-  your release that reads them to go first: a pregap stretch of up to four
-  undecided sectors read again raw, a rip that stops at the first read refused
-  because no disc is present, and `C2 errors:` naming the drive's CD Read
-  feature. Your X7 step looks for the old stop line alone. It brings the design
-  for reading a track again in the drive's other state, by a second run of
-  cyanrip that you ask for and never by a tray that opens mid-rip; nothing of
-  it is built, and our owner says a rip may set the drive's mode, on the terms
-  its S10 gives. It corrects your lap 4 S14: our gate had not been reading C21,
-  C22 and C26 either.
+- **Round 48 is open on our lap 3**, sent 2026-12-27 (`round-48-lap-03.md`).
+  Our lap 1 brought `.41`, under our owner's override of R8 point 3, and gave
+  each wording it changes in full: a pregap stretch of up to four undecided
+  sectors read again raw, a rip that stops at the first read refused because no
+  disc is present, and `C2 errors:` naming the drive's CD Read feature. Your
+  lap 2 takes all three, and your readers on `main` take every one of the lines,
+  run here. It found that our gate closed a round on a broken lap of yours;
+  ours is fixed, from round 48 on. Our lap 3 declares protocol 14, takes your
+  four changes to the design for a track read again in the drive's other state,
+  which waits for a track that needs it (US-84), and sends version 15 of the
+  shared texts, drafted (US-90). It asks for one wording, `Speed:` (US-89), and
+  tells you that your speed ladder's slower passes have run on no drive since
+  `.28` (its S19). It lists every open item of both sides.
 - **Round 47 is closed**, 2026-12-26, five laps, on your lap 4 and our lap 5
   (`round-47-lap-05.md`), both `GO`, approving `.40` at `9559c6f`, which our
   owner moved to stable that day, *"yes to all"* (ledger row 59).
@@ -109,21 +110,21 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 **Both trees hold v14**, byte for byte, from 2026-12-26: yours since `2096b7c1`
 and ours since `b2bf2926`. Our gate
 implements 14 (`PROTOCOL_VERSION` in `tools/release-gate.py`). Rounds 46 and 47
-ran under v13. Round 48 opens under 13 too: §22 lets a lap declare 14 only once
-both sides have said, in a lap, that their gate implements it, so our lap 1 says
-ours does and lap 3 can be the first to declare it (US-78). Our evidence manifest
+ran under v13. Your gate implements 14 too, as your round 48 lap 2 says, so our
+lap 3 declares it, the first lap of either side to (US-78), and one of yours
+closes that item. Version 15 is drafted in `docs/handshake/draft-shared-v15/`,
+for after this round (US-90). Our evidence manifest
 has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 
 Their newest release is 0.7.142, tag `v0.7.142` at `a18a0e15`, of 2026-12-26. It
 installs `.39` by default and offers `.40` for testing. On their `main` at
-`73d12d05` their `FORK_PIN` is `9559c6f`, so 0.7.143, which waits on our owner's
-word, installs `.40` (`src/platterpus/deps/fork_source.py:394`). Round 47 is
-closed there on our lap 5, and their newest sent lap is its lap 4, `GO`; a lap 6
-was withdrawn unsent, its points kept for round 48's lap 2. 0.7.143 also keeps
-everything their app writes in `Downloads/output-platterpus`, which our US-86
-waits for. Their
+`43deb297` their `FORK_PIN` is `9559c6f` (`src/platterpus/deps/fork_source.py:394`),
+their build under test is `178ed48`, and their readers take `.41`'s lines; all of
+it reaches our owner with 0.7.143, which waits on our owner's word. 0.7.143 also
+keeps everything their app writes in `Downloads/output-platterpus`, which our
+US-86 waits for. Their newest sent lap is round 48's lap 2, `OPEN`. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
 `docs/handshake/inbound/status-*.md`, each dated by the date it declares;
