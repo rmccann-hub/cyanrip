@@ -195,7 +195,7 @@ A round decides one pin and must converge (round 7 took 39 laps).
   and answer. `ASK:` carries only what the owner keeps: hardware runs, releases
   no standing word covers, overrides, the second-read default, anything outside
   the two repositories. **Asks are numbered steps** (owner, 2026-12-05), **and
-  their files go in `~/Downloads/output-<test>/`, never `~`** (2026-12-26).
+  their files go in `~/Downloads/output-platterpus/`, never `~`** (2026-12-26).
 
 ## Personal details stay out of what is committed
 

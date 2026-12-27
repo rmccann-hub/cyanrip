@@ -14,11 +14,11 @@ The gather script below is for a test that leaves no bundle.
 1. Open a terminal.
 2. Run:
 
-       mkdir -p ~/Downloads/output-gather && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/platterpus-gather.sh -o ~/Downloads/output-gather/platterpus-gather.sh && chmod +x ~/Downloads/output-gather/platterpus-gather.sh
+       mkdir -p ~/Downloads/output-platterpus && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/platterpus-gather.sh -o ~/Downloads/output-platterpus/platterpus-gather.sh && chmod +x ~/Downloads/output-platterpus/platterpus-gather.sh
 
 3. Check it is the script this guide describes:
 
-       echo "3064a1a6d93a0449dd64dffe600daeea988948c9c7e670bb8f50d11661fccfd1  $HOME/Downloads/output-gather/platterpus-gather.sh" | sha256sum -c
+       echo "e2525a8ce850db5af1b472ce87c9ae261d8ba58be9d7a57f09f5df0c8afcf1ec  $HOME/Downloads/output-platterpus/platterpus-gather.sh" | sha256sum -c
 
    It prints `OK`. If it prints `FAILED`, do not run it; say so to the
    session, which gives you the right one.
@@ -69,9 +69,9 @@ how Platterpus compares one test's read-speed cap with the last.
    `platterpusFull20261219t130318z.tar.gz`), is this test's bundle.
 8. Upload that one file to the cyanrip session and to the Platterpus session.
    If the test left no bundle, run
-   `~/Downloads/output-gather/platterpus-gather.sh` instead: it prints
-   `UPLOAD THIS ONE FILE:` and a path in that same folder, and opens the folder;
-   upload that file.
+   `~/Downloads/output-platterpus/platterpus-gather.sh` instead: it prints
+   `UPLOAD THIS ONE FILE:` and a path in that same `bundles` folder, and opens
+   the folder; upload that file.
 9. Beside the upload, write a line or two: which discs went in, anything you
    did by hand, and anything odd you saw or heard. A session cannot know what
    happened at the PC unless you say.
@@ -140,14 +140,18 @@ has not asked for it. When a session asks for this step, run the two-minute test
 
 ## Where test files go
 
-In `~/Downloads/`, in a folder named `output-` and the test: your rule of
-2026-12-26. Anything a session gives you to run follows it. Platterpus still uses
-`~/platterpus-rig/`, which is its own to move.
+In one folder, `~/Downloads/output-platterpus/`, for both programs: your words of
+2026-12-26. `bundles/` holds the files to send, `tests/` one folder for each test,
+and `logs/` Platterpus's log and its histories. Anything a session gives you to run
+writes there too, and nowhere else. If your desktop calls Downloads something else,
+both programs follow the desktop.
 
-**If you installed the gather script before that day,** delete
-`~/platterpus-gather.sh`, install it again by the steps at the top, run it once,
-and then delete `~/platterpus-send/`. The new one reads from the old folder when
-it last ran, so nothing is packed twice.
+**If you installed the gather script before 2026-12-27,** install it again by the
+steps at the top. The new one reads from the old folder when it last ran, so nothing
+is packed twice. What older versions left is listed for you to throw away in
+Platterpus, **Tools → Clean up old files…**: `~/platterpus-rig`, `~/platterpus-send`,
+`~/platterpus-gather.sh`, and `output-gather` and the other `output-` folders in
+Downloads.
 
 ## When something goes wrong
 
@@ -156,7 +160,7 @@ it last ran, so nothing is packed twice.
   something.
 - **The gather script says 0 test sessions:** it packs only sessions started
   since it last ran. Run the test first, then the script.
-- **No `~/Downloads/output-gather` folder opened:** the file is still there; the path
+- **No folder opened:** the file is still there; the path
   is the line the script printed.
 
 ## Sources

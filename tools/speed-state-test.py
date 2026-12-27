@@ -48,9 +48,10 @@ when it loses power. The form that saves is not in the list. Whatever happens,
 a stop, an error or a closed terminal, the mode found at the start is set back
 and the drive's settings page is compared with the start, all 256 bytes.
 
-WHERE IT WRITES: ~/Downloads/output-speed-states/ and nowhere else (our owner,
-2026-12-26: test files go in Downloads, in a folder named for the test). It
-deletes the audio it rips and leaves one file there to upload.
+WHERE IT WRITES: output-platterpus/ in Downloads and nowhere else, the one
+folder both programs write to (our owner, 2026-12-26): it works in tests/ there,
+deletes the audio it rips and its own working folder, and leaves one file in
+bundles/ to upload.
 
 It uses Python's standard library alone, needs no root, and runs only on a
 Pioneer drive whose settings page answers. Close Platterpus first: it reads the
@@ -430,6 +431,29 @@ def pack(folder, target):
     return True
 
 
+def downloads_folder(home=None, config=None):
+    """The desktop's own Downloads folder, whatever its name and wherever it is,
+    read as Platterpus's user_dirs.py reads it: a value that is not under $HOME
+    or /, or is the home folder itself, is passed over, and a Downloads that is
+    there and is no folder gives the home folder."""
+    home = pathlib.Path(home or pathlib.Path.home())
+    config = pathlib.Path(config or os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    try:
+        text = (config / "user-dirs.dirs").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    folder = home / "Downloads"
+    for value in re.findall(r'^[ \t]*XDG_DOWNLOAD_DIR[ \t]*=[ \t]*"([^"\n]*)"[ \t]*$', text, re.M):
+        value = value.rstrip("/")
+        if value.startswith("$HOME/"):
+            folder = home / value[len("$HOME/"):].lstrip("/")
+            break
+        if value.startswith("/"):
+            folder = pathlib.Path(value)
+            break
+    return home if os.path.lexists(folder) and not folder.is_dir() else folder
+
+
 def main(argv=None, drive=None, sleep=time.sleep):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--device", default="/dev/sr0")
@@ -438,8 +462,8 @@ def main(argv=None, drive=None, sleep=time.sleep):
     ap.add_argument("--tracks", default="3,5")
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--reads", type=int, default=4, help="reads of the tracks after each load")
-    ap.add_argument("--out", type=pathlib.Path,
-                    default=pathlib.Path.home() / "Downloads" / "output-speed-states")
+    ap.add_argument("--out", type=pathlib.Path, default=downloads_folder() / "output-platterpus",
+                    help="the folder that holds tests/ and bundles/ (%(default)s)")
     args = ap.parse_args(argv)
 
     busy = reading_already() if drive is None else None
@@ -450,7 +474,7 @@ def main(argv=None, drive=None, sleep=time.sleep):
         print(f"cyanrip was not found at {args.cyanrip}")
         return 2
     stamp = f"{datetime.datetime.now(datetime.timezone.utc):%Y%m%dt%H%M%Sz}"
-    folder = args.out / f"speed-states-{stamp}"
+    folder = args.out / "tests" / f"speed-states-{stamp}"
     folder.mkdir(parents=True)
     log, rows, ended = Log(folder / "speed-state-test.txt"), [], "finished"
     log.say(f"started {stamp}. About {30 * args.rounds} minutes. The tray opens and closes by itself: keep it clear.")
@@ -486,12 +510,13 @@ def main(argv=None, drive=None, sleep=time.sleep):
     log.say()
     log.say(ended)
     log.file.close()
-    target = args.out / f"{folder.name}.tar.gz"
+    target = args.out / "bundles" / f"{folder.name}.tar.gz"
+    target.parent.mkdir(exist_ok=True)
     if pack(folder, target):
         shutil.rmtree(folder)  # this test's own working folder, now in the one file
     tell(f"\nUPLOAD THIS ONE FILE: {target}")
     if drive is None and shutil.which("xdg-open"):
-        subprocess.Popen(["xdg-open", str(args.out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["xdg-open", str(target.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return 0 if ended == "finished" else 1
 
 

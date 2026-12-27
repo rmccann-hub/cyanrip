@@ -18,31 +18,57 @@
 #
 # platterpus-gather.sh: packs everything from the Platterpus tests run since
 # the last time it ran into ONE file,
-# ~/Downloads/output-gather/send-<time>.tar.gz.
+# ~/Downloads/output-platterpus/bundles/send-<time>.tar.gz.
 #
 # What goes in:
 #   - each test session folder started since the last gather: its bundle if
 #     the test made one, else the folder's text files (logs, transcripts,
 #     .json records, .cue, .toc), never audio or pictures;
-#   - any rip bundle Platterpus saved under ~/.local/share/platterpus/bundles
-#     since the last gather;
+#   - any rip's report bundle Platterpus saved since the last gather;
 #   - the app log (log.txt, and any rotated log.txt.N) and the drive-speed
 #     history.
+# Platterpus keeps all of it in output-platterpus/ in Downloads from 0.7.143,
+# and kept it in ~/platterpus-rig/ and ~/.local/share/platterpus/ before. Both
+# places are read, since neither side deletes the old one by itself.
 # It only copies. Nothing is moved or deleted, so the speed history keeps
 # building from test to test.
 set -euo pipefail
 
+# The desktop's own Downloads folder, whatever its name and wherever it is, read
+# as Platterpus's user_dirs.py reads it: a value that is not under $HOME or /,
+# or is the home folder itself, is passed over, and a Downloads that is there
+# and is no folder gives the home folder.
+downloads="$HOME/Downloads"
+while IFS= read -r v; do
+    while [ "${v%/}" != "$v" ]; do v=${v%/}; done
+    if [[ "$v" == '$HOME/'* ]]; then
+        v=${v#??????}
+        while [ "${v#/}" != "$v" ]; do v=${v#/}; done
+        downloads="$HOME/$v"; break
+    fi
+    if [[ "$v" == /* ]]; then downloads="$v"; break; fi
+done < <(sed -nE 's/^[[:space:]]*XDG_DOWNLOAD_DIR[[:space:]]*=[[:space:]]*"([^"]*)"[[:space:]]*$/\1/p' \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs" 2>/dev/null)
+if { [ -e "$downloads" ] || [ -L "$downloads" ]; } && [ ! -d "$downloads" ]; then
+    downloads="$HOME"
+fi
+if [ "${1:-}" = "--downloads-folder" ]; then echo "$downloads"; exit; fi
+
+# One folder for what both programs write: our owner's word of 2026-12-26,
+# "pick a spot, common for cyanrip fork to also save to if needed" (US-86)
+top="$downloads/output-platterpus"
 rig="$HOME/platterpus-rig"
 data="$HOME/.local/share/platterpus"
-# In Downloads, in a folder named for what made it: our owner's rule of
-# 2026-12-26, "i want to keep my shit clean". It was ~/platterpus-send before.
-out="$HOME/Downloads/output-gather"
+out="$top/bundles"
 mark="$out/.last-gather"
 
 mkdir -p "$out"
-if [ ! -f "$mark" ] && [ -f "$HOME/platterpus-send/.last-gather" ]; then
-    cp -p "$HOME/platterpus-send/.last-gather" "$mark"
-fi
+# When it last ran, from where this script kept that before
+for old in "$downloads/output-gather" "$HOME/platterpus-send"; do
+    if [ ! -f "$mark" ] && [ -f "$old/.last-gather" ]; then
+        cp -p "$old/.last-gather" "$mark"
+    fi
+done
 now=$(date -u +%Y%m%dt%H%M%Sz)
 if [ -f "$mark" ]; then
     since=$(cat "$mark")
@@ -55,16 +81,19 @@ trap 'rm -rf "$work"' EXIT
 dest="$work/send-$now"
 mkdir -p "$dest/app" "$dest/sessions"
 
-# 1. The app log and the drive-speed history, copied.
-for f in "$data"/log.txt "$data"/log.txt.* "$data"/drive-speed-history.jsonl; do
+# 1. The app log and the drive-speed history, copied. 0.7.143 moves them to the
+#    new place when it first starts, so the old one is read only until then.
+logs="$top/logs"
+if [ ! -f "$logs/log.txt" ]; then logs="$data"; fi
+for f in "$logs"/log.txt "$logs"/log.txt.* "$logs"/drive-speed-history.jsonl; do
     if [ -f "$f" ]; then cp -p "$f" "$dest/app/"; fi
 done
 
 # 2. Each test session started since the last gather. Session folders are
 #    named by their start time in UTC, so the names sort by time.
 sessions=0
-if [ -d "$rig" ]; then
-    for s in "$rig"/platterpustestsession*/; do
+for tests in "$top/tests" "$rig"; do
+    for s in "$tests"/platterpustestsession*/; do
         [ -d "$s" ] || continue
         name=$(basename "$s")
         stamp=${name#platterpustestsession}
@@ -75,11 +104,18 @@ if [ -d "$rig" ]; then
         # so a bundle renamed on the way is not dropped for its loose files.
         mapfile -d '' bundles < <(find "$s" -maxdepth 2 -type f \
             -iname '*bundle*.tar.gz' -print0)
+        # From 0.7.135 it is in the one folder of files to send, named for the
+        # test, with the session's stamp.
+        if [ "${#bundles[@]}" -eq 0 ]; then
+            mapfile -d '' bundles < <(find "$out" "$rig/bundles" -maxdepth 1 \
+                -type f -name "platterpus*$stamp.tar.gz" \
+                ! -name 'platterpusReportbundle*' -print0 2>/dev/null)
+        fi
         if [ "${#bundles[@]}" -gt 0 ]; then
             cp -p "${bundles[@]}" "$dest/sessions/$name/"
             echo "  $name: its bundle, $(basename -a "${bundles[@]}" | paste -sd ' ')"
         else
-            (cd "$rig" && find "$name" -type f \( -name '*.txt' -o -name '*.log' \
+            (cd "$tests" && find "$name" -type f \( -name '*.txt' -o -name '*.log' \
                 -o -name '*.json' -o -name '*.jsonl' -o -name '*.cue' \
                 -o -name '*.toc' -o -name '*.md' -o -name '*.tsv' \) \
                 -exec cp -p --parents {} "$dest/sessions/" \;)
@@ -88,18 +124,19 @@ if [ -d "$rig" ]; then
         fi
         sessions=$((sessions + 1))
     done
-fi
+done
 
-# 3. Rip bundles saved outside a test session since the last gather.
+# 3. Rip bundles saved outside a test session since the last gather: every file
+#    of the oldest place, and by name in the two that hold tests' bundles too.
 rips=0
-if [ -d "$data/bundles" ]; then
-    if [ -f "$mark" ]; then newer=(-newer "$mark"); else newer=(-mmin -1440); fi
-    while IFS= read -r -d '' b; do
-        mkdir -p "$dest/rip-bundles"
-        cp -p "$b" "$dest/rip-bundles/"
-        rips=$((rips + 1))
-    done < <(find "$data/bundles" -maxdepth 1 -type f "${newer[@]}" -print0)
-fi
+if [ -f "$mark" ]; then newer=(-newer "$mark"); else newer=(-mmin -1440); fi
+while IFS= read -r -d '' b; do
+    mkdir -p "$dest/rip-bundles"
+    cp -p "$b" "$dest/rip-bundles/"
+    rips=$((rips + 1))
+done < <({ find "$data/bundles" -maxdepth 1 -type f "${newer[@]}" -print0 || true
+           find "$out" "$rig/bundles" -maxdepth 1 -type f "${newer[@]}" \
+               -name 'platterpusReportbundle*.tar.gz' -print0; } 2>/dev/null)
 
 (cd "$dest" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + | sort -k2) \
     > "$work/SHA256SUMS"

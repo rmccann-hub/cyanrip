@@ -758,9 +758,9 @@ Its exit status is 0 when nothing failed; a `SKIP` is not a failure, and its
 summary keeps "did not run" and "ran and found nothing" apart. The rig PC has no
 list of names (`tools/redact.py`), so its report says names were not checked;
 `tools/ingest-bundle.py` checks them when the report is filed. Without
-`--out` it writes to `~/Downloads/output-rig-check/seam-check-<stamp>/`, one folder
-per run under one parent, and its last two lines print that path and the
-`tar` command for it. For a parity block of an album without moving any
+`--out` it writes to `tests/seam-check-<stamp>/` in `output-platterpus/` in Downloads,
+and its last two lines print that path and the `tar` command that packs it into
+`bundles/` there. For a parity block of an album without moving any
 audio, `tools/audio-checksums.py digest "<the album's folder>" --tracktotal
 <N>` prints about 60 bytes a track, and refuses an ambiguous folder rather
 than guess. These instructions were in `docs/history/JOINT-SCRIPT-RUNBOOK.md` §8

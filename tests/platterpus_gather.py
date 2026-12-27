@@ -24,7 +24,8 @@ finding 22). HOME and TMPDIR point into a temporary folder, so the script
 never reads or writes the real home, and a stub xdg-open first on PATH
 records the folder the script would have opened.
 
-The home holds what the script looks for. Under ~/platterpus-rig/, one
+The home holds what the script looks for, first as Platterpus left it before
+0.7.143. Under ~/platterpus-rig/, one
 session folder for each thing a session can leave: Platterpus's own test
 bundle name, platterpusbundle<stamp>.tar.gz, at the session's top; a bundle
 renamed on the way, in capitals and a folder down; a Disc census, which
@@ -39,7 +40,10 @@ The first run must leave one send file and its mark, print a line for each
 session and the totals, and pack exactly the files it should, each byte for
 byte as built here, with a SHA256SUMS that matches them. A second run after
 a new session and a new saved bundle must take only those, and the app's
-files again.
+files again. A third, in a home where 0.7.143 has run, must read
+output-platterpus/ in a Downloads folder of another name: the log in logs/, a
+session in tests/ with its file in bundles/, a rip's report bundle beside it,
+and a session an older version left.
 
 The script needs Bash 4.4 or later for `mapfile -d`, GNU date for `-d`, GNU
 cp for `--parents` and GNU find for `-printf`, as the rig's Linux has; on a
@@ -170,7 +174,7 @@ real_home = pathlib.Path(os.environ.get("HOME", "/nonexistent"))
 
 def real_state():
     """What the script would have touched in the real home: its send folder."""
-    send = real_home / "Downloads" / "output-gather"
+    send = real_home / "Downloads" / "output-platterpus" / "bundles"
     return sorted(os.listdir(send)) if send.is_dir() else None
 
 
@@ -234,21 +238,52 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
     env = dict(os.environ, HOME=str(home), TMPDIR=str(tmp),
                PATH=f"{stub}{os.pathsep}{os.environ.get('PATH', '')}",
                XDG_OPEN_LOG=str(opened))
-    send = home / "Downloads" / "output-gather"
+    env.pop("XDG_CONFIG_HOME", None)  # the desktop's folders, from HOME alone
+    send = home / "Downloads" / "output-platterpus" / "bundles"
 
-    # --- a mark from before 2026-12-26, when the folder was ~/platterpus-send,
-    # is carried over, so nothing already sent is packed again; tried on a home
-    # of its own, which nothing below reads
-    moved = d / "moved"
-    (moved / "platterpus-send").mkdir(parents=True)
-    build(moved, HOME_FILES)
-    (moved / "platterpus-send" / ".last-gather").write_text(
-        "20990101t000000z\n", encoding="utf-8")
-    rc, out, err = gather(moved, tmp, dict(env, HOME=str(moved)))
-    check(rc == 0 and "Packed 0 test session(s)" in out,
-          f"the old folder's mark is carried over: {rc} {out.strip()[-120:]}")
-    check(folder_opened(opened) == f"{moved / 'Downloads' / 'output-gather'}\n",
-          "and it opens that home's ~/Downloads/output-gather")
+    # --- a mark from either place this script wrote before is carried over, so
+    # nothing already sent is packed again; tried on homes of their own, which
+    # nothing below reads
+    for was in ("platterpus-send", "Downloads/output-gather"):
+        moved = d / was.replace("/", "-")
+        (moved / was).mkdir(parents=True)
+        build(moved, HOME_FILES)
+        (moved / was / ".last-gather").write_text("20990101t000000z\n", encoding="utf-8")
+        rc, out, err = gather(moved, tmp, dict(env, HOME=str(moved)))
+        check(rc == 0 and "Packed 0 test session(s)" in out,
+              f"~/{was}'s mark is carried over: {rc} {out.strip()[-120:]}")
+        check(folder_opened(opened) == f"{moved / send.relative_to(home)}\n",
+              "and it opens that home's ~/Downloads/output-platterpus/bundles")
+
+    # --- a home where 0.7.143 has run, with a Downloads of another name
+    late = d / "late"
+    build(late, {
+        ".config/user-dirs.dirs": b'XDG_DOWNLOAD_DIR="$HOME/Geladenes"\n',
+        f"Geladenes/output-platterpus/tests/{A}/rips/one.log": b"in the bundle\n",
+        f"Geladenes/output-platterpus/bundles/platterpusFull{stamp(ago[1])}.tar.gz": b"full\n",
+        f"Geladenes/output-platterpus/bundles/platterpusReportbundle{stamp(ago[1])}.tar.gz": b"a rip\n",
+        f"Geladenes/output-platterpus/tests/{C}/evidence/run/transcript.txt": b"no file\n",
+        "Geladenes/output-platterpus/logs/log.txt": b"new log\n",
+        "Geladenes/output-platterpus/logs/drive-speed-history.jsonl": b"new history\n",
+        f"{RIG}/{D}/notes.md": b"an older run\n",
+        f"{RIG}/bundles/platterpusFull{stamp(ago[4])}.tar.gz": b"older, in the one folder\n",
+        f"{DATA}/log.txt.1": b"older log\n"})
+    rc, out, err = gather(late, tmp, dict(env, HOME=str(late)))
+    new = late / "Geladenes" / "output-platterpus" / "bundles"
+    sent = sorted(new.glob("send-*.tar.gz"))
+    files, _ = packed(sent[0]) if len(sent) == 1 else ({}, set())
+    files.pop("SHA256SUMS", None)
+    check(rc == 0 and files == {
+        "app/log.txt": b"new log\n", "app/drive-speed-history.jsonl": b"new history\n",
+        # the report bundle has the session's stamp here, and is still a rip's
+        f"sessions/{A}/platterpusFull{stamp(ago[1])}.tar.gz": b"full\n",
+        f"rip-bundles/platterpusReportbundle{stamp(ago[1])}.tar.gz": b"a rip\n",
+        f"sessions/{C}/evidence/run/transcript.txt": b"no file\n",
+        f"sessions/{D}/platterpusFull{stamp(ago[4])}.tar.gz": b"older, in the one folder\n"},
+          f"after 0.7.143 it reads the one folder and the session left before it: exit {rc} "
+          f"{err.strip()[-200:]} {sorted(files)}")
+    check(folder_opened(opened) == f"{new}\n" and not (late / "Downloads").exists(),
+          "in the Downloads folder the desktop names, and makes no other")
 
     # --- the first run: no mark, so it looks back 24 hours
     rc, out, err = gather(home, tmp, env)
@@ -257,7 +292,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
                   out, re.M)
     first = m.group(2) if m else None
     check(m is not None and m.group(1) == str(send / f"send-{first}.tar.gz"),
-          f"it names one send file in ~/Downloads/output-gather: "
+          f"it names one send file in output-platterpus/bundles: "
           f"{m.group(1) if m else out[-200:]}")
     check(sorted(os.listdir(send)) == [".last-gather", f"send-{first}.tar.gz"]
           and (send / ".last-gather").read_text(encoding="utf-8")
@@ -304,7 +339,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
     check(os.listdir(tmp) == [], f"its temporary folder is gone: "
                                  f"{os.listdir(tmp)}")
     check(folder_opened(opened) == f"{send}\n",
-          "it opens ~/Downloads/output-gather with xdg-open, stubbed here")
+          "it opens output-platterpus/bundles with xdg-open, stubbed here")
 
     # --- the second run, after its mark: only what came since
     while stamp(datetime.datetime.now(datetime.timezone.utc)) <= first:
@@ -335,7 +370,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
           f"and the app's files again: {got}, {summary(out)}")
 
 check(real_state() == before_real,
-      f"the real home's ~/Downloads/output-gather is as it was: {real_state()}")
+      f"the real home's output-platterpus/bundles is as it was: {real_state()}")
 
 if fails:
     print(f"{fails} check(s) failed")
