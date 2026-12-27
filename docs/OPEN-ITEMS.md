@@ -66,7 +66,6 @@ id.
 | Id | Item | Source | Next step |
 |---|---|---|---|
 | OW-13 | **Whether an ordinary rip may set the drive's mode** | US-84, Platterpus's R447. It is Pioneer's Quiet Mode, set only in the form the drive forgets when it loses power, and put back at the end. Their word of 2026-12-26 covered one test | A yes or a no. A no declines US-84; a yes lets both sides build it once its design is agreed |
-| OW-14 | **Whether the owner's home-folder name comes out of six older lines** | The rule of 2026-10-12 covers what is newly committed and says *"History stays as it is"*. The audit of 2026-12-26 found the name still in older files, six lines of them ordinary prose: four in the READMEs of runs from September, one in the archived Changelog and one in a retired runbook. The rest are sent laps and byte-for-byte copies, which stay | A yes puts `~` in those six lines, each filed README corrected by its rule. A no closes this |
 
 ## Needs a drive
 
