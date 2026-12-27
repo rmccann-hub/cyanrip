@@ -672,6 +672,10 @@ test('Items delta', python,
 ## the ones our statement checker refuses by (our owner, 2026-12-27).
 test('Lap form', python,
      args: [ files('lap_form.py') ])
+## Platterpus's own checkers, run on a lap of ours before it is sent: a refusal, a
+## checker that could not run and a pass are three answers.
+test('Peer check', python,
+     args: [ files('peer_check.py') ])
 ## One name per thing (Platterpus's round 44 lap 8 S16, our round 45 lap 5 S15):
 ## no living document of ours uses a word docs/TERMS.md retires.
 test('Terms both projects use', python,

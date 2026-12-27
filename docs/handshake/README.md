@@ -399,11 +399,12 @@ manifest regenerated, since `round_closed` is derived from the laps and
   every lap of ours from round 48 lap 5 on to it.
 - **Platterpus's checker must read it well formed too**, before our push. It is
   a second implementation, and it refused two citations of our round 46 lap 13
-  that ours passed. Run it from a throwaway clone of their `main`, never inside
-  ours: `python3 scripts/lap_language.py check <our lap> --peer <clone>`, where
-  `<clone>` is a throwaway clone of our working tree. It reads only published
-  branches, so against the tree itself it refuses every commit not yet pushed,
-  and in such a clone our branch is one.
+  that ours passed. `git -C <their clone> fetch origin main`, then `python3
+  tools/peer-check.py <lap> --peer <their clone>`: it runs their two checkers from
+  a throwaway clone of their `main`, on a throwaway clone of ours that has the lap
+  on `platterpus-fork`, since theirs reads only published branches. It ends with
+  the commit of theirs that it ran, for the lap's D7. It runs their code here, so
+  CI does not run it.
 - Cite a run's README at a commit already on `platterpus-fork`, which both
   checkers read as an ordinary file, and any other filed file as HR-2 6a says.
 - `python3 tools/round-digest.py NN --exclude round-NN-lap-LL.md` gives the

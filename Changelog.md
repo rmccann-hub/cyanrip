@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Running Platterpus's own checkers on a lap of ours is one command now** (`tools/peer-check.py`). It was a step done by hand, from a script dumbass us kept in no repository and wrote again each round, and it is the step that caught two citations of our round 46 lap 13 that our own checker passed. It says which commit of theirs it ran, and keeps a refusal, a checker that could not run and a pass apart.
+
 **A lap of Platterpus's is read against the shared lap format as it comes in** (`tools/take-in-lap.py`). Until its laps declare protocol 15, which the format comes with, what it finds is told and holds nothing up; from then a lap out of form fails there, by name.
 
 **A lap of ours is checked for the words `docs/TERMS.md` retires, from round 48 lap 5** (`tests/terms_both_projects_use.py`). The list was agreed so that each thing has one name in both projects, and both sides then checked every document for it except the ones they send each other.
