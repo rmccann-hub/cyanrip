@@ -152,7 +152,7 @@ A round decides one pin and must converge (round 7 took 39 laps).
 - No acknowledgement laps: **each lap carries many problems or one major issue**
   (owner, 2026-12-05); findings go in commits and the Changelog. **But an answer
   is not a settlement** (operator, 2026-09-30): ask for missing reasons.
-- **Every lap says where everything stands**: each open item of both sides, parity too,
+- **Every lap is of one form** (`tools/lap-form.py`) and says each open item, parity too,
   where, on whom, how it closes; what closed; which documents moved; and asks the other
   to agree and enforce it (owner, 2026-12-26, 27; `tools/items-delta.py lap`, in CI).
 - **Give what you know, wait for the test** (operator, 2026-10-15): a lap goes

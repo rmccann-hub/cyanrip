@@ -78,11 +78,11 @@ def git(repo, *args):
                    capture_output=True, env={**os.environ, **GIT_ENV})
 
 
-def lap(ready, rnd=99, number=2):
-    return (f"HANDSHAKE-PROTOCOL: 8\nHANDSHAKE-ROUND: {rnd}\n"
+def lap(ready, rnd=99, number=2, protocol=8):
+    return (f"HANDSHAKE-PROTOCOL: {protocol}\nHANDSHAKE-ROUND: {rnd}\n"
             f"HANDSHAKE-LAP: {number}\nHANDSHAKE-FROM: platterpus\n"
             f"HANDSHAKE-VERDICT: OPEN\nHANDSHAKE-READY-TO-READ: {ready}\n"
-            f"HANDSHAKE-NEXT-LAP: 3 (yours): your answer\n\n# a lap\n")
+            f"HANDSHAKE-NEXT-LAP: 3 (yours): your answer\n\nLSL: 4\n")
 
 
 def take_in(tmp):
@@ -121,6 +121,14 @@ def take_in(tmp):
     check(dest.exists() and dest.read_bytes() == released
           and "filed byte for byte" in o,
           "a released lap is filed byte for byte")
+
+    # Their form is told before the shared format binds them, and refused after.
+    check("OK    lap form read, for information" in o and "problem(s) of form" in o, "the form of a lap from before protocol 15 is read and told")
+    (out / "round-99-lap-06.md").write_text(lap("yes — operator", number=6, protocol=15), encoding="utf-8")
+    git(up, "add", "-A")
+    git(up, "commit", "-q", "-m", "protocol 15")
+    _, o = run(tool, "99", "6", "--peer", peer, "--laps", laps)
+    check("FAIL  lap form, by the shared lap format" in o, "one that declares 15 and is out of form is refused")
 
     dest.write_bytes(released + b"edited\n")
     rc, o = run(*base, "--file")

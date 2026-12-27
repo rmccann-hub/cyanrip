@@ -193,7 +193,7 @@ grades one, and a lap without one is not refused for it.
 | `HANDSHAKE-PEER-PIN-SOURCE` | the lap, tag or file, at a commit, that `HANDSHAKE-PEER-PIN` was read from |
 | `HANDSHAKE-PIN-POLICY` | which release `HANDSHAKE-PIN` is, and the build under test beside it where that is another. It never stands in for `HANDSHAKE-PIN`, which is the one field a close compares (§5, C52) |
 | `HANDSHAKE-BREAKING` | what a reader of the sender's output has to change before taking the build this lap is about, quoted from the derived contract's own difference; or `none` |
-| `HANDSHAKE-SHARED-HASHES` | the sha256 of each shared document in the sender's tree at the lap's commit, as `protocol(vN)=`, `seam-rules=`, `seam-commands=` and `ownership=`; `HANDSHAKE-SHARED-HASHES-SOURCE` says how they were taken and at which commit of the peer's they were compared |
+| `HANDSHAKE-SHARED-HASHES` | the sha256 of each shared document in the sender's tree at the lap's commit, as `protocol(vN)=`, `seam-rules=`, `seam-commands=`, `ownership=` and `lap-format=`; `HANDSHAKE-SHARED-HASHES-SOURCE` says how they were taken and at which commit of the peer's they were compared |
 
 **Required from round 8 on.** Rounds up to and including 7 are exempt, because
 neither project could comply with a spec written during round 7. A gate must pin

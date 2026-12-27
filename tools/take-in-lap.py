@@ -61,6 +61,8 @@ GIT_TIMEOUT = 120
 FETCH_TIMEOUT = 300
 CHECK_TIMEOUT = 600
 HS = ROOT / "docs" / "handshake"
+# The protocol whose laps lap-format.md binds, theirs and ours.
+LAP_FORMAT_FROM = 15
 
 
 def _load(name, rel):
@@ -252,6 +254,12 @@ def main():
             [py, "tools/seam-check.py", "--held", checked])
     rep.run("lap checker, their tree as its peer",
             [py, "tools/lap-statements.py", checked, "--peer", peer])
+    # Binding once their laps declare the protocol the format comes with.
+    declared = (fl.get("PROTOCOL") or [""])[0]
+    bound = declared.isdigit() and int(declared) >= LAP_FORMAT_FROM
+    rep.run("lap form, by the shared lap format" if bound else
+            f"lap form read, for information: the shared lap format binds from protocol {LAP_FORMAT_FROM}",
+            [py, "tools/lap-form.py", checked], ok_codes=(0,) if bound else (0, 1))
     rep.run("shared documents byte-identical in both trees",
             [py, "tools/seam-sync-check.py", "--peer", peer]
             + ([] if args.no_fetch else ["--fetch"]))

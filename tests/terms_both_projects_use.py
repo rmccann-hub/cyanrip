@@ -58,7 +58,10 @@ HELD = {
 # Records: files that keep what was written when it was written.
 RECORD_PREFIXES = ("docs/handshake/inbound/", "docs/handshake/PROPOSAL-",
                    "docs/handshake/PROTOCOL-v", "docs/history/", "docs/upstream/", "tests/")
-LAP = re.compile(r"^docs/handshake/round-\d+-lap-\d+\.md$")
+LAP = re.compile(r"^docs/handshake/round-(\d+)-lap-(\d+)\.md$")
+# The first lap of ours held to the list as it is written: the shared lap format
+# asks it of both sides' (docs/handshake/draft-shared-v15/lap-format.md, section 4).
+LAPS_FROM = (48, 5)
 # A released section of the Changelog opens with its version's header line.
 RELEASED = re.compile(r"^\S.*\+platterpus\.\d+ — \d{4}-\d{2}-\d{2}")
 
@@ -98,7 +101,10 @@ def glossary():
 def is_record(path):
     """A filed run folder is a record too; tools/evidence.py is the one place
     that knows which paths are run evidence (HR-2), so it is asked."""
-    return bool(LAP.match(path)) or path.startswith(RECORD_PREFIXES) or \
+    lap = LAP.match(path)
+    if lap:
+        return (int(lap[1]), int(lap[2])) < LAPS_FROM
+    return path.startswith(RECORD_PREFIXES) or \
         path == "docs/evidence-manifest.tsv" or \
         evidence.run_folder(path) is not None
 

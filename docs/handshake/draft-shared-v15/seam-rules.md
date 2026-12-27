@@ -309,38 +309,46 @@ in a Downloads folder of its own accord.
 Platterpus's rule, in its round 48 lap 2 S40's words, on the owner's words of
 2026-12-26; the second paragraph is cyanrip's, in its lap 3.
 
-### `[BOTH]` S-22 — Every lap lists every open item of both sides
+### `[BOTH]` S-22 — Every lap says where everything stands
 
-Every lap lists every item open on either side's list, under Landmarks, Closed,
-Pending, Open and Documents. Of each item it says where it is, who it is on, what
-closes it, and whether the other side agrees; the list is read from both sides'
-records when the lap is written, never from memory. The lap that answers it
-agrees to each item or says what it would change. An item neither side can name a
-close for is decided or dropped in that round.
+Every lap says where everything stands, under Landmarks, Closed, New, Pending, Open,
+Documents and Enforced. Every item open on either side's list is under Pending or
+Open, with where it is, whom it is on by name, what closes it, and whether the other
+side agrees. What was found since the sender's last lap is under New, and is a row of
+its list first; what finished since is under Closed, with the documents changed for
+it. Both lists are read when the lap is sent, from the branches of record, never from
+memory. Every lap asks the other side to agree to every item, to bring its own
+documents and list up to date, and to have its own tool refuse a lap of its own for
+each of these; the answer names the check, or says when there will be one. An item
+neither side can name a close for is decided or dropped in that round.
 
-Platterpus's rule, in its round 48 lap 2 S41's words, from the owner's of
-2026-12-26: *"every lap should check for open items, where they are, who is
-responcible, and how we close them, and get an agreement from the other side,
-every time, for all open items."*
+Platterpus's rule and its words, those above from its `docs/cyanrip-handshake.md`
+§7.7n at `platterpus@d286a56e`, in place of the ones its round 48 lap 2 S41 gave. From
+the owner's of 2026-12-26, *"every lap should check for open items, where they are,
+who is responcible, and how we close them, and get an agreement from the other side,
+every time, for all open items"*, and of 2026-12-27, *"well enforce all on our end
+(and add anything we can that is not enforced yet) we can, and make sure laps ask they
+be enforced on the other end as well."*
 
-**Each side's own checker holds its laps to this and refuses one that leaves
-anything out**, from the owner's words of 2026-12-27: *"well enforce all on our
-end (and add anything we can that is not enforced yet) we can, and make sure laps
-ask they be enforced on the other end as well."* It asks for:
+`docs/lap-format.md` §5 names each check that refuses a lap for it, among them the
+parity record's unsettled regards, the other side's asks, and the lap's own findings.
 
-- each item open on either list, with its four answers;
-- each item closed on either list since that side's last lap, under Closed;
-- each regard of the parity record whose grade is behind, or holds on one drive or
-  disc only, or is not shown yet, under Pending or Open;
-- an owner for each FINDING and ASK of the lap, and an answer to each ASK of the
-  other side's newest;
-- under Documents, each living document of that side changed since its last lap,
-  what is still to do on each side, and an ASK that the other bring its own up to
-  date.
+Before a round opens, each side reads its own list and its own parity claims again,
+each claim beside the code it rests on, and says in the file for which round it did.
 
-Before a round opens, each side reads its own list and its own parity claims
-again, each claim beside the code it rests on, and says in the file for which
-round it did.
+### `[BOTH]` S-23 — Every lap has one form, and both sides' checkers read it before it is sent
+
+`docs/lap-format.md`, the same file in both repos, gives a lap's header, its
+sections, the language of its body, its words, and how a lap and a Full acceptance
+run are tested. Each side's own checker holds its laps to it. Before a lap is sent
+the other side's checker of the language has read it too, and the lap names the
+commit of that checker.
+
+From the owner's words of 2026-12-27: *"both sides to to align on lap/round
+testing, formatting, language, etc. so make sure you work through that as well
+before closing the round"*. By then the two checkers of the language gave one
+answer on every lap of rounds 45 to 48, and yet no shared file held the language
+or said how a lap is laid out, and each side had its own headings.
 
 ---
 
@@ -439,10 +447,10 @@ State the version and which tags you implement:
 
 ```
 SEAM-RULES-VERSION: 13
-IMPLEMENTS: BOTH(S-1..S-22) PLATTERPUS(P-1..P-3)
+IMPLEMENTS: BOTH(S-1..S-23) PLATTERPUS(P-1..P-3)
 ```
 
-A side claiming `BOTH` claims all twenty-two. Partial conformance names the gaps
+A side claiming `BOTH` claims all twenty-three. Partial conformance names the gaps
 explicitly — **a rule you have not implemented is not a rule you may cite.**
 
 **That last clause is why v5 exists.** S-13 through S-17 were agreed in round 7,
@@ -508,9 +516,10 @@ accepted it.
 
 ---
 
-**v13 adds S-21 and S-22 and changes no other rule.** Each is Platterpus's, in
-its round 48 lap 2, S40 and S41, on words the owner gave both sides on
-2026-12-26. Their numbers are new in v13, so, as for S-18, cite them by number
-only once both sides ship it. Proposed with `PROTOCOL.md` v15 in cyanrip's round
-48 lap 3. A lap binds the version its declared protocol names, so v13 binds the
+**v13 adds S-21, S-22 and S-23 and changes no other rule.** The first two are
+Platterpus's, proposed in its round 48 lap 2, S40 and S41, on words the owner gave
+both sides on 2026-12-26, S-22 in the later words it gives. S-23 is cyanrip's, in its
+round 48 lap 5, on the owner's words of the day after. Their numbers are new in v13,
+so, as for S-18, cite them by number only once both sides ship it. Proposed with
+`PROTOCOL.md` v15 in cyanrip's round 48 lap 3. A lap binds the version its declared protocol names, so v13 binds the
 laps that declare 15.

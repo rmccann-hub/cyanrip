@@ -25,23 +25,29 @@ agreement from the other side, every time, for all open items."* And of
 *"well enforce all on our end (and add anything we can that is not enforced yet)
 we can, and make sure laps ask they be enforced on the other end as well."*
 
-So a lap of ours says where everything stands, in five parts, each headed
+So a lap of ours says where everything stands, in seven parts, each headed
 `## Where everything stands: <part>` as Platterpus heads its own: Landmarks,
-Closed, Pending, Open and Documents. It is refused where it leaves out:
+Closed, New, Pending, Open, Documents and Enforced. The checks have the names the
+shared lap format gives them (lap-format.md, *What refuses a lap, by name*), which
+both sides' laps use. It is refused where it leaves out:
 
   - a row open on our list at its HANDSHAKE-FROM-COMMIT, or on Platterpus's at
     origin/main (or --at): a statement under Pending or Open that names it and
     answers Where, On, Closes when and Agreed;
-  - a row that closed on either list since our last lap, named under Closed, and
+  - a row that closed on either list since our last lap, named under Closed, one of
+    ours with `Documents:` and a file that did change for it, or none and why; and
     one of ours the Changelog does not name;
+  - a row of ours opened since then, named under New; and, in each statement under
+    New, Pending or Open, a row, since what is found becomes one first;
   - a regard of Platterpus's parity table (`docs/eac-parity.md`, Part F3) whose
     grade is behind, or holds on one drive or disc only, or is not shown yet;
   - a FINDING or an ASK of the lap itself, which is work for someone, and an ASK
     of their newest lap that this one does not answer;
   - a living document of ours changed since our last lap, named under Documents,
     with what is still to do on each side;
-  - the ASK that they agree to every item, and the ASK that their documents be
-    brought up to date and that their checker enforce the same.
+  - the ASK that they agree to every item, the ASK that their documents and list be
+    brought up to date, and under Enforced the name of every check, each row of ours
+    their last lap left out, and the ASK that their tool refuse the same.
 
 What needs a clone of theirs is looked at with --peer, and the report says so
 where it was not. What no check here can see is a gap nobody has written down.
@@ -56,6 +62,7 @@ so nothing is checked out and a shallow clone works if it holds both.
 import argparse
 import collections
 import json
+import pathlib
 import re
 import subprocess
 import sys
@@ -212,7 +219,7 @@ def report_theirs(repo, base, head):
 
 
 def named(rid, s):
-    return re.search(rf"(?<![\w-]){re.escape(rid)}(?![\w-])", s)
+    return re.search(rf"(?<![\w:-]){re.escape(rid)}(?![\w-]|\.L\d)", s)
 
 
 def statements_of(body):
@@ -243,7 +250,12 @@ def lap_problems(text, ours, theirs):
 
 # The first lap of ours held to the five parts. Sent laps are never edited.
 STANDING_FROM = (48, 5)
-PARTS = ("Landmarks", "Closed", "Pending", "Open", "Documents")
+PARTS = ("Landmarks", "Closed", "New", "Pending", "Open", "Documents", "Enforced")
+# Where the shared lap format is, for the names of the checks: the shared path, or
+# its draft until both trees hold it.
+FORMATS = ("docs/lap-format.md", "docs/handshake/draft-shared-v15/lap-format.md")
+# `platterpus:R48.L4.S28` is a statement of round 48, and no row R48.
+AN_ID = re.compile(r"(?<![\w:-])(?:R\d+|(?:US|PP|OW|HW|UP)-\d+)(?![\w-]|\.L\d)")
 # Platterpus's words for the four, as its scripts/lap_standing.py asks them of
 # its own laps, so that one shape is read on both sides.
 ANSWERS = (("Where", r"\bWhere: \S"), ("On", r"\bOn: \S"), ("Closes when", r"\bCloses when: \S"),
@@ -273,10 +285,52 @@ def unsettled_regards(parity):
     return [int(c[0]) for c in rows if UNSETTLED.search(re.sub(r"\(was [^()]*(?:\([^()]*\)[^()]*)*\)", "", c[4]))]
 
 
+def check_names():
+    """The checks a lap must name under Enforced, read from the shared format."""
+    root = pathlib.Path(__file__).resolve().parent.parent
+    text = next((root / p).read_text(encoding="utf-8") for p in FORMATS if (root / p).is_file())
+    m = re.search(r"^\| Check \|[^\n]*\n\|---.*?(?=^\s*$)", text, re.M | re.S)
+    names = re.findall(r"^\| `([a-z-]+)` \|", m.group(0) if m else "", re.M)
+    if len(names) < 11:
+        sys.exit(f"items-delta: {len(names)} check name(s) read from the lap format")
+    return names
+
+
+def closed_problems(statements, need):
+    """Each item of ours closed says which documents changed for it, and they did.
+    The list itself is no answer, since closing the row changed it."""
+    out = []
+    for s in statements:
+        ids = [rid for rid in sorted(need["closed"], key=key) if named(rid, s)]
+        said = re.search(r"\bDocuments: (.*)", s, re.S)
+        paths = [p for p in re.findall(r"`([\w./-]+(?:/|\.\w+))`", said.group(1)) if p != "docs/OPEN-ITEMS.md"] if said else []
+        if ids and not paths and not (said and re.match(r"none\b", said.group(1))):
+            out.append(f"{ids[0]} is closed with no `Documents:` naming a file changed for it, or none and why")
+        out += [f"{p} is named as changed and has not changed since our last lap" for p in (paths if ids else ())
+                if not any(c == p or (p.endswith("/") and c.startswith(p)) for c in need["changed"])]
+    return out
+
+
+def rowless(found, need):
+    """What is found becomes a row before a lap speaks of it."""
+    out = []
+    for name in ("New", "Pending", "Open"):
+        for s in statements_of(found[name]):
+            if re.match(r"S\d+ ASK\b", s):
+                continue
+            ids, number = set(AN_ID.findall(s)), s.split()[0]
+            if not ids and not re.search(r"\bnone\b", s, re.I):
+                out.append(f"{number} under {name} names no item of either list")
+            out += [f"{number} names {rid}, which is a row of neither list" for rid in sorted(ids, key=key)
+                    if need["rows"] is not None and rid not in need["rows"]]
+    return out
+
+
 def standing_problems(text, need):
-    """What a lap leaves out of its five parts. `need` holds what must be there:
-    `ours`, `closed`, `unlogged`, `documents` and `asked`, and from their clone
-    `theirs`, `their_closed` and `regards`, each None where it was not read."""
+    """What a lap leaves out of its parts. `need` holds what must be there: `ours`,
+    `new`, `closed`, `changed`, `unlogged`, `documents`, `asked` and `untold`, and
+    from their clone `theirs`, `their_closed`, `rows` and `regards`, each None where
+    it was not read."""
     found = {name: m.group(1) if (m := re.search(
         rf"^## Where everything stands: {name}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)) else ""
         for name in PARTS}
@@ -295,6 +349,10 @@ def standing_problems(text, need):
     out += [f"{rid} closed since our last lap and is not under Closed"
             for rid in sorted({*need["closed"], *(need["their_closed"] or ())}, key=key)
             if not named(rid, found["Closed"])]
+    out += closed_problems(statements_of(found["Closed"]), need)
+    out += [f"{rid} opened since our last lap and is not under New"
+            for rid in sorted(need["new"], key=key) if not named(rid, found["New"])]
+    out += rowless(found, need)
     out += [f"{rid} closed since our last lap and Changelog.md does not name it"
             for rid in sorted(need["unlogged"], key=key)]
     rows = {int(n) for m in re.finditer(r"\brows? (\d+(?:(?:,? and |, )\d+)*)", told)
@@ -320,8 +378,14 @@ def standing_problems(text, need):
     asks = {name: [s for s in statements_of(found[name]) if re.match(r"S\d+ ASK\b", s)] for name in PARTS}
     if not any(re.search(r"\bagree", s) for s in asks["Open"]):
         out.append("no ASK under Open asks the other side to agree")
-    if not any("up to date" in s and re.search(r"\benforce", s) for s in asks["Documents"]):
-        out.append("no ASK under Documents asks that theirs be brought `up to date` and that their checker `enforce` this")
+    if not any("up to date" in s for s in asks["Documents"]):
+        out.append("no ASK under Documents asks that their documents and list be brought `up to date`")
+    if not any(re.search(r"\brefuse\b", s) for s in asks["Enforced"]):
+        out.append("no ASK under Enforced asks whether their own tool will `refuse` a lap of theirs for each")
+    out += [f"the check `{name}` is not named under Enforced" for name in check_names()
+            if f"`{name}`" not in found["Enforced"]]
+    out += [f"{rid} was left out of their last lap and Enforced does not tell them"
+            for rid in sorted(need["untold"], key=key) if not named(rid, found["Enforced"])]
     return out
 
 
@@ -357,28 +421,35 @@ def what_a_lap_needs(repo, text, place, peer, at):
     if not now:
         sys.exit("items-delta: no row read from docs/OPEN-ITEMS.md at " + head)
     closed = set(was) - set(now)
-    r = subprocess.run(["git", "-C", repo, "diff", "--name-only", base, head, "--", "*.md"],
+    r = subprocess.run(["git", "-C", repo, "diff", "--name-only", base, head],
                        capture_output=True, text=True, encoding="utf-8", timeout=60)
     if r.returncode != 0:
         sys.exit(f"items-delta: cannot compare {base} with {head}: {r.stderr.strip()}")
     log = show(repo, head, "Changelog.md")
     new = set(log.splitlines()) - set(show(repo, base, "Changelog.md").splitlines())
-    asked, theirs_newest = [], newest_before(listing(repo, head, "docs/handshake/inbound"), THEIR_LAP, place)
+    asked, untold, theirs_newest = [], set(), newest_before(listing(repo, head, "docs/handshake/inbound"), THEIR_LAP, place)
     if theirs_newest:
         (rnd, lap), path = theirs_newest
-        asked = [f"platterpus:R{rnd}.L{lap}.S{n}"
-                 for n in re.findall(r"^S(\d+) ASK\b", show(repo, head, path), re.M)]
-    need = {"ours": set(now), "closed": closed, "asked": asked,
+        said = show(repo, head, path)
+        asked = [f"platterpus:R{rnd}.L{lap}.S{n}" for n in re.findall(r"^S(\d+) ASK\b", said, re.M)]
+        # Only what was open when our last lap went, and is still: they could know
+        # of no later one, and need not list one closed since.
+        untold = {rid for rid in set(was) & set(now) if (rnd, lap) > last[0] and not named(rid, said)}
+    changed = r.stdout.splitlines()
+    need = {"ours": set(now), "closed": closed, "new": set(now) - set(was), "asked": asked,
+            "changed": changed, "untold": untold, "rows": None,
             "unlogged": {rid for rid in closed if not any(named(rid, line) for line in new)},
-            "documents": [p for p in r.stdout.splitlines() if LIVING.match(p)],
+            "documents": [p for p in changed if LIVING.match(p)],
             "theirs": None, "their_closed": None, "regards": None}
     if peer:
         read = re.search(r"`main` at `([0-9a-f]{7,40})`", field(before, "INBOUND-OBSERVED"))
         if not read:
             sys.exit(f"items-delta: {last[1]} does not say which commit of their `main` it read")
+        mine = set(was) | set(now)
         was, now = (theirs_rows(show(peer, c, "TASKS.md")) for c in (read.group(1), at))
         if not now:
             sys.exit(f"items-delta: no row read from TASKS.md at {at}")
+        need["rows"] = mine | set(now)
         not_done = {rid for rid, (state, _) in was.items() if state != "done"}
         need["theirs"] = {rid for rid, (state, _) in now.items() if state != "done"}
         need["their_closed"] = {rid for rid in (not_done | (set(now) - set(was))) if rid not in need["theirs"]}
@@ -400,7 +471,7 @@ def report_lap(repo, path, peer, at):
         need = what_a_lap_needs(repo, text, place, peer, at)
         bad = standing_problems(text, need)
         ours, theirs = need["ours"], need["theirs"]
-        also = (f"; closed since our last lap: {len(need['closed'])} of ours"
+        also = (f"; since our last lap {len(need['new'])} of ours opened, and closed {len(need['closed'])} of ours"
                 + (f", {len(need['their_closed'])} of theirs; {len(need['regards'])} parity regard(s) not settled"
                    if peer else "")
                 + f"; {len(need['documents'])} living document(s) of ours changed")

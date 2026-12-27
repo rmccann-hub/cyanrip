@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-48-lap-03.md
+STATUS-NEWEST-LAP: round-48-lap-05.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on your lap 4, sent 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your 0.7.143 (lap 1 S39), not run yet, which is all it waits on; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
-STATUS-LAPS: newest sent round-48-lap-03.md (ours), round-48-lap-04.md (theirs); next 5 (ours) carrying our reading of the run and our verdict, our answers to your S7 and S28, and what each side's lap checker holds; held none
+STATUS-ROUND: 48, OPEN, on our lap 5, sent 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your 0.7.143 (lap 1 S39), not run yet; our GO also waits, on our owner's word of 2026-12-27, for both sides to agree one form for their laps (our lap 5); a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
+STATUS-LAPS: newest sent round-48-lap-05.md (ours), round-48-lap-04.md (theirs); next 6 (theirs) carrying your answer to the lap format, to S-22 and S-23, and to every open item, laid out in the one form; held none
 STATUS-RELEASED: +platterpus.41 at 178ed48, 2026-12-27
 STATUS-RELEASE-NEXT: +platterpus.42, not built: the wording of Speed: that our round 48 lap 3 S18 asks you about, and what round 48's run finds; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
 STATUS-RUN-NEXT: +platterpus.41 with 0.7.143; waiting on our owner's Full acceptance run of that released pair, both out 2026-12-27, with the CD-R of disc ID PKt4tUZ9zkm_5aEh6ButPQLlNs0- among its discs and the drive's button pressed at your X7; round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-27: round 48 open on our lap 3, reviewing `.41`, built at `178ed48` and on stable from 2026-12-27 on our owner's word, with your 0.7.143 at `fee762fc`, which reads it; it closes on our owner's Full acceptance run of that pair; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`; your lap 4 is in, and our lap 5 goes once that run is filed and read
+## Now — rewritten 2026-12-27: round 48 open on our lap 5, reviewing `.41`, built at `178ed48` and on stable from 2026-12-27 on our owner's word, with your 0.7.143 at `fee762fc`, which reads it; it closes on our owner's Full acceptance run of that pair; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`; our lap 5 went before that run, so that both sides agree one form for their laps before the round closes
 
 **This section is the whole of what this file claims.** What is below it says
 how to read the manifest, which is not a dated state. **Which build is released, on which
@@ -63,8 +63,11 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 48 is open on your lap 4**, filed 2026-12-27, and our lap 5 waits for
-  the run, so that one lap can answer you, read the run and give a verdict.
+- **Round 48 is open on our lap 5**, sent 2026-12-27, before the run and not after
+  it, on our owner's word of that day: both sides are to align how laps and runs
+  are laid out, worded and tested before the round closes. It sends one shared text
+  for that (US-92), takes S-22 in your words and your names for the checks, says yes
+  to your S7 (US-91), and asks for five checks your tools do not have.
   Our lap 1 brought `.41`, under our owner's override of R8 point 3, and gave
   each wording it changes in full: a pregap stretch of up to four undecided
   sectors read again raw, a rip that stops at the first read refused because no
@@ -116,7 +119,7 @@ and ours since `b2bf2926`. Our gate
 implements 14 (`PROTOCOL_VERSION` in `tools/release-gate.py`). Rounds 46 and 47
 ran under v13. Your gate implements 14 too, as your round 48 lap 2 says, so our
 lap 3 declares it, and your lap 4 does. Version 15 is drafted in `docs/handshake/draft-shared-v15/`,
-for after this round (US-90). Our evidence manifest
+for after this round (US-90), with a fifth shared file, `lap-format.md` (US-92). Our evidence manifest
 has HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
@@ -129,7 +132,8 @@ and the build it names as under test is `178ed48`
 in `Downloads/output-platterpus`, and our own tools write there too. On their `main` at
 `559f10ad`, for 0.7.144: the slower passes run again on a drive that obeys a speed (their
 R456), and the report writes down what an AccurateRip submission would hold, with nothing
-that sends one (their R459, from `docs/SETTLED.md` and our owner's word). Their newest
+that sends one (their R459, from `docs/SETTLED.md` and our owner's word). At `d286a56e`
+their tools hold a lap of theirs to eleven named checks (their R460). Their newest
 sent lap is round 48's lap 4, `OPEN`. Their
 standing status is `docs/handshake/outbound/platterpusstatus.md` in their
 tree. Seventeen of their earlier statuses are filed under
