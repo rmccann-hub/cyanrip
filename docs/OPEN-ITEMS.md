@@ -12,7 +12,8 @@ who owns it, and the next step.
   Changelog says so. A row that turns out not to be closed comes back.
 - **The whole list is reviewed before each round's opening lap** (the owner's
   word of 2026-11-16), **and every lap lists it whole, with Platterpus's, for the
-  other side to agree** (the owner's word of 2026-12-26; `tools/items-delta.py lap`).
+  other side to agree** (the owner's words of 2026-12-26 and 27; `tools/items-delta.py`
+  refuses a lap that leaves one out, in the suite and in CI).
   Last full review: 2026-12-26, for round 48's opening lap, whose S17 to S34 give
   every row and Platterpus's 62. It found US-82's *not seen on any other run*
   false. An earlier review is in the opening lap it was made for.

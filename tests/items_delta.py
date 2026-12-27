@@ -141,6 +141,121 @@ with tempfile.TemporaryDirectory() as d:
         rc, out = listed(whole.replace(was, now), *peer)
         check(rc == 1 and said in out and "1 problem(s)" in out, f"{now!r} is refused: {out}")
 
+    # FROM ROUND 48 LAP 5, FIVE PARTS (our owner, 2026-12-27: "enforce all on
+    # our end"). `ours` closes US-1 and opens US-10 between two laps; R4 closes
+    # and R8 opens in `theirs`; their parity table grades 20 regards.
+    regards = "".join(f"| {n} | Regard {n} | x | x | {g} | x | x |\n" for n, g in enumerate(
+        ["Better"] * 12 + ["Behind until one is sent", "Better (was Behind; two (see G) disagree)",
+                           "Equal on this drive"] + ["Equal"] * 6, 1))
+    parity = f"# Parity\n\n### F3. Every regard\n\n| # | R | E | U | G | T | W |\n|---|\n{regards}\n### F4. Next\n"
+    commit(theirs, "docs/eac-parity.md", parity)
+    read_at = commit(theirs, "TASKS.md", "| R2 | [~] **In part** x |\n| R4 | [ ] **Will close** x |\n")
+    now_at = commit(theirs, "TASKS.md", "| R2 | [~] **In part** x |\n| R4 | [x] **Will close** x |\n"
+                    "| R8 | [ ] **New** x |\n| R9 | [x] **New and done** x |\n")
+    commit(ours, "README.md", "one\n")
+    base = commit(ours, "Changelog.md", "US-1 is still open.\n")
+    commit(ours, "docs/handshake/round-48-lap-03.md",
+           f"HANDSHAKE-ROUND: 48\nHANDSHAKE-LAP: 3\nHANDSHAKE-FROM-COMMIT: {base}\n"
+           f"HANDSHAKE-INBOUND-OBSERVED: none. Your `main` at `{read_at[:12]}`, read today.\n")
+    commit(ours, "docs/handshake/inbound/round-48-lap-04.md", "S7 ASK: Will you?\n\nS8 NOTE: No.\n")
+    commit(ours, "docs/OWNER-GUIDE.md", "two\n")
+    commit(ours, "docs/history/OLD.md", "a record\n")
+    commit(ours, "README.md", "two\n")
+    commit(ours, "docs/OPEN-ITEMS.md", "## Ours\n\n| HW-3 | **Kept** | x |\n| US-9 | **Kept** | x |\n"
+           "| US-10 | **Opened since** | x |\n")
+    head = commit(ours, "Changelog.md", "US-1 is still open.\nUS-1 closed.\n")
+    five = f"""HANDSHAKE-ROUND: 48
+HANDSHAKE-LAP: 5
+HANDSHAKE-FROM-COMMIT: {head}
+
+## What this lap carries
+
+S1 ACCEPT: Yours.
+  answers: platterpus:R48.L4.S7
+
+S2 FINDING yours: A thing.
+
+S3 ASK: Fix it?
+
+## Where everything stands: Landmarks
+
+S4 NOTE: Reached x.
+
+## Where everything stands: Closed
+
+S5 NOTE: US-1; R4 and R9.
+
+## Where everything stands: Pending
+
+S6 NOTE: HW-3, R2. Where: x. On: our owner. Closes when: y. Agreed: yes, your S1.
+
+## Where everything stands: Open
+
+S7 NOTE: US-9, US-10, R8. Where: S2 and S3. On: you. Closes when: y. Agreed: asked here.
+
+S8 NOTE: Parity, rows 13 and 15. Where: your F3. On: you. Closes when: each is shown. Agreed: asked here.
+
+S9 ASK: For S6 to S8: say agreed, or what you would change.
+
+## Where everything stands: Documents
+
+S10 DID: Ours: `README.md`, `docs/OWNER-GUIDE.md`. Yours: your parity file.
+
+S11 ASK: Bring yours up to date, and will your checker enforce this list?
+"""
+    peer = ("--peer", str(theirs), "--at", now_at)
+    rc, out = listed(five, *peer)
+    check(rc == 0 and "3 open row(s) of ours" in out and "2 of theirs" in out and "0 problem(s)" in out
+          and "1 of ours, 2 of theirs; 2 parity regard(s) not settled; 2 living document(s)" in out,
+          f"a lap with the five parts whole passes, and says what it was held to: {out}")
+    rc, out = listed(five)
+    check(rc == 0 and "theirs not looked at, for want of --peer" in out, f"and without their clone, on ours: {out}")
+    for was, now, said in (
+            ("stands: Landmarks", "stood: Landmarks", "no `## Where everything stands: Landmarks`"),
+            ("US-9, US-10, R8", "US-9, R8", "US-10 is open on ours and not under Pending or Open"),
+            ("US-9, US-10, R8", "US-9, US-10", "R8 is open on theirs and not under Pending or Open"),
+            ("Where: x. On", "On", "HW-3's statement does not answer Where"),
+            ("On: our owner. ", "", "R2's statement does not answer On"),
+            ("On: you. Closes when: y. Agreed: asked here", "On: you. Agreed: asked here", "US-9's statement does not answer Closes when"),
+            ("Agreed: yes, your S1", "Agreed", "HW-3's statement does not answer Agreed"),
+            ("US-1; R4", "R4", "US-1 closed since our last lap and is not under Closed"),
+            ("R4 and R9", "R4", "R9 closed since our last lap and is not under Closed"),
+            ("rows 13 and 15", "row 13", "parity regard 15 (Part F3 row 15) is not settled"),
+            ("Where: S2 and S3", "Where: S2, your S3", "S3 is an ASK and no statement under Pending or Open says whose"),
+            ("Where: S2 and S3", "Where: S3", "S2 is a FINDING and no statement under Pending or Open says whose"),
+            ("answers: platterpus:R48.L4.S7", "re: platterpus:R48.L4.S70", "their platterpus:R48.L4.S7 is an ASK and nothing"),
+            ("`README.md`, ", "", "README.md changed since our last lap and is not under Documents"),
+            ("`docs/OWNER-GUIDE.md`", "`docs/OWNER.md`", "docs/OWNER-GUIDE.md changed since our last lap"),
+            ("Yours: your parity file.", "", "Documents does not say `Yours`"),
+            ("say agreed, or what", "say what", "no ASK under Open asks the other side to agree"),
+            ("will your checker enforce this list", "will you", "no ASK under Documents asks that theirs")):
+        check(five.count(was) >= 1, f"{was!r} is in the lap")
+        rc, out = listed(five.replace(was, now, 1), *peer)
+        check(rc == 1 and said in out, f"{now!r} for {was!r} is refused: {out}")
+    quiet = commit(ours, "Changelog.md", "US-1 is still open.\nUS-10 opened.\n")
+    rc, out = listed(five.replace(head, quiet), *peer)
+    check(rc == 1 and "US-1 closed since our last lap and Changelog.md does not name it" in out and "1 problem(s)" in out,
+          f"an item closed that the Changelog leaves out is refused, a line from before not counting: {out}")
+    broken = commit(theirs, "docs/eac-parity.md", parity.replace("### F3.", "### F9."))
+    rc, out = listed(five.replace(head, quiet), "--peer", str(theirs), "--at", broken)
+    check(rc == 1 and "no Part F3 table read" in out, f"a parity table it cannot read is refused, never counted as none: {out}")
+
+    # WHAT CI RUNS ON A PULL REQUEST: each lap it adds, against their repository
+    # as it stands, and nothing fetched where it adds none.
+    nowhere = f"file://{d}/nowhere"
+    rc, out = run("new", quiet, "--from", nowhere, "--repo", str(ours))
+    check(rc == 0 and f"no lap of ours is new since {quiet}" in out, f"no new lap, and their repository is not asked for: {out}")
+    commit(theirs, "docs/eac-parity.md", parity)
+    commit(ours, "docs/handshake/inbound/round-48-lap-06.md", "S1 NOTE: theirs, and not checked.\n")
+    commit(ours, "docs/handshake/round-48-lap-05.md", five)
+    rc, out = run("new", quiet, "--from", f"file://{theirs}", "--repo", str(ours))
+    check(rc == 0 and "round-48-lap-05.md: 3 open row(s) of ours" in out and "2 of theirs at origin/HEAD" in out
+          and "lap-06" not in out, f"a new lap is held to their list as it stands: {out}")
+    commit(theirs, "TASKS.md", "| R2 | [~] **In part** x |\n| R11 | [ ] **Opened while the lap waited** x |\n")
+    rc, out = run("new", quiet, "--from", f"file://{theirs}", "--repo", str(ours))
+    check(rc == 1 and "R11 is open on theirs and not under Pending or Open" in out,
+          f"and refused when an item of theirs opens before it merges: {out}")
+
 # Our own newest lap, from the first the rule meets. Theirs is not here to read:
 # the handshake README's *Writing our lap, held* runs this with --peer.
 laps = sorted((int(m[1]), int(m[2]), f) for f in (ROOT / "docs" / "handshake").glob("round-*-lap-*.md")

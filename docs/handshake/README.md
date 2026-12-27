@@ -411,23 +411,40 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `meson test -C build 'Handshake wire conformance'` checks R6's pre-commit, and
   fails on any file of ours the gate refuses (C29, C46), except those pinned in
   `tests/handshake_wire.py` (round 32's lap 5, under C46).
-- **An `## Open items` section, in every lap, with every item open on either
-  side** (our owner, 2026-12-26: *"every lap should check for open items, where
-  they are, who is responcible, and how we close them, and get an agreement from
-  the other side, every time, for all open items"*):
+- **Where everything stands, in every lap,** under five headings, `## Where
+  everything stands: Landmarks`, `Closed`, `Pending`, `Open` and `Documents`, as
+  Platterpus heads its own (our owner, 2026-12-26: *"every lap should check for
+  open items, where they are, who is responcible, and how we close them, and get
+  an agreement from the other side, every time, for all open items"*; and
+  2026-12-27, for parity, finished work and the documents too: *"well enforce all
+  on our end (and add anything we can that is not enforced yet) we can, and make
+  sure laps ask they be enforced on the other end as well"*):
   - what moved since our last lap, from `tools/items-delta.py ours <the commit
     our last lap read> HEAD` and `tools/items-delta.py theirs <their clone>
     <their commit our last lap read> <their main>`, never by hand;
-  - each row of `docs/OPEN-ITEMS.md` as a statement of its own: *Where* it is,
-    *On* whom, what it *Closes* on, and whether the other side has agreed;
-  - each open row of their `TASKS.md` by its id, read before it is listed: one
-    that touches us as a statement, the rest together. A row waiting on
-    something already done is the usual find: four of 62 on the first reading;
+  - each open row of `docs/OPEN-ITEMS.md` and of their `TASKS.md` under Pending
+    (built, waiting to be seen) or Open, in a statement that says `Where:`, `On:`,
+    `Closes when:` and `Agreed: yes`, `no` or `asked here`; rows of theirs with
+    nothing of ours in them can share one. Read each before it is listed: a row
+    waiting on something already done is the usual find, four of 62 on the first
+    reading;
+  - every regard of their parity table (`docs/eac-parity.md`, Part F3) that is
+    behind, or graded on one drive or disc only, or not shown yet, by its
+    `row N`;
+  - every FINDING and ASK of the lap, by its number, so that new work has an
+    owner in the lap that finds it;
+  - under Closed, every row that left either list since our last lap; one of ours
+    is in the Changelog too;
+  - under Documents, every living document of ours that changed since, what is
+    still to do on each side, and an ASK that theirs be brought up to date and
+    that their checker enforce this same list;
   - an ACCEPT or AMEND for each item of their last list, and an ASK that they
     answer ours one by one. An item not answered is not agreed, and is asked
     again in the next lap.
-  `python3 tools/items-delta.py lap <lap> --peer <their clone>` refuses a lap
-  that leaves one out, and the suite's *Items delta* holds our own rows. What we
+  `python3 tools/items-delta.py lap <lap> --peer <their clone>` names each thing
+  a lap leaves out, so run it on the first draft. The suite's *Items delta* holds
+  our newest lap to our own half, and CI's `lint` job holds every lap a pull
+  request adds to both halves, against their repository as it stands. What we
   find open in their domain goes as a FINDING or an ASK. **And our column of the road to finished**,
   which Platterpus holds in its `TASKS.md` roadmap section (round 46 lap 1 S36).
 - Then the golden reference, `STATUS.md` and a Changelog paragraph, all below;
