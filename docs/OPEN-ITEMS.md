@@ -66,6 +66,12 @@ id.
 |---|---|---|---|
 | — | None open: OW-13 and OW-14, the last, closed on 2026-12-27 | | |
 
+## On upstream
+
+| Id | Item | Where the detail is | Next step |
+|---|---|---|---|
+| UP-1 | **Upstream's answer to the forty reports** | Upstream issue 167: reports 1 to 23 filed on 2026-10-16, 24 to 40 on 2026-12-24, by our owner; `docs/upstream/issues-to-file.md`. It is `STATUS.md`'s `upstream-reports-filed`, Platterpus's R29 and our round 48 lap 1 S26 | Upstream's. Closes when its maintainer answers. Our owner watches the page, and no session posts there |
+
 ## Needs a drive
 
 No CD drive exists here. **A change to drive I/O names the row it touches, and
