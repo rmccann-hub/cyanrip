@@ -342,6 +342,20 @@ Before a round opens, each side reads its own list and its own parity claims
 again, each claim beside the code it rests on, and says in the file for which
 round it did.
 
+### `[BOTH]` S-23 — Every lap has one form, and both sides' checkers read it before it is sent
+
+`docs/lap-format.md`, the same file in both repos, gives a lap's header, its
+sections, the language of its body, its words, and how a lap and a Full acceptance
+run are tested. Each side's own checker holds its laps to it. Before a lap is sent
+the other side's checker of the language has read it too, and the lap names the
+commit of that checker.
+
+From the owner's words of 2026-12-27: *"both sides to to align on lap/round
+testing, formatting, language, etc. so make sure you work through that as well
+before closing the round"*. By then the two checkers of the language gave one
+answer on every lap of rounds 45 to 48, and yet no shared file held the language
+or said how a lap is laid out, and each side had its own headings.
+
 ---
 
 ## 2. Rules binding Platterpus only
@@ -439,10 +453,10 @@ State the version and which tags you implement:
 
 ```
 SEAM-RULES-VERSION: 13
-IMPLEMENTS: BOTH(S-1..S-22) PLATTERPUS(P-1..P-3)
+IMPLEMENTS: BOTH(S-1..S-23) PLATTERPUS(P-1..P-3)
 ```
 
-A side claiming `BOTH` claims all twenty-two. Partial conformance names the gaps
+A side claiming `BOTH` claims all twenty-three. Partial conformance names the gaps
 explicitly — **a rule you have not implemented is not a rule you may cite.**
 
 **That last clause is why v5 exists.** S-13 through S-17 were agreed in round 7,
@@ -508,9 +522,10 @@ accepted it.
 
 ---
 
-**v13 adds S-21 and S-22 and changes no other rule.** Each is Platterpus's, in
-its round 48 lap 2, S40 and S41, on words the owner gave both sides on
-2026-12-26. Their numbers are new in v13, so, as for S-18, cite them by number
-only once both sides ship it. Proposed with `PROTOCOL.md` v15 in cyanrip's round
-48 lap 3. A lap binds the version its declared protocol names, so v13 binds the
+**v13 adds S-21, S-22 and S-23 and changes no other rule.** The first two are
+Platterpus's, in its round 48 lap 2, S40 and S41, on words the owner gave both
+sides on 2026-12-26. S-22's enforcement and S-23 are cyanrip's, in its round 48
+lap 5, on the owner's words of the day after. Their numbers are new in v13, so, as
+for S-18, cite them by number only once both sides ship it. Proposed with
+`PROTOCOL.md` v15 in cyanrip's round 48 lap 3. A lap binds the version its declared protocol names, so v13 binds the
 laps that declare 15.

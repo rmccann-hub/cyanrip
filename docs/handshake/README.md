@@ -393,6 +393,10 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `python3 tools/lap-statements.py docs/handshake/round-NN-lap-LL.md --peer
   <clone>` must read it well formed; its warnings about our own commits clear
   when the branch merges.
+- **It has the form both sides' laps have**, `docs/handshake/draft-shared-v15/lap-format.md`
+  until that lands as `docs/lap-format.md`: `python3 tools/lap-form.py <lap>` names
+  each field, section, key or word out of place, and *Lap form* in the suite holds
+  every lap of ours from round 48 lap 5 on to it.
 - **Platterpus's checker must read it well formed too**, before our push. It is
   a second implementation, and it refused two citations of our round 46 lap 13
   that ours passed. Run it from a throwaway clone of their `main`, never inside

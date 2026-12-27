@@ -668,6 +668,10 @@ test('Parity rows are tracked', python,
 ## its opens and closes to the other and reads the other's.
 test('Items delta', python,
      args: [ files('items_delta.py') ])
+## A lap is laid out as the shared lap format says, and the format's tables are
+## the ones our statement checker refuses by (our owner, 2026-12-27).
+test('Lap form', python,
+     args: [ files('lap_form.py') ])
 ## One name per thing (Platterpus's round 44 lap 8 S16, our round 45 lap 5 S15):
 ## no living document of ours uses a word docs/TERMS.md retires.
 test('Terms both projects use', python,
