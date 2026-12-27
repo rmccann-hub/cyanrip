@@ -117,6 +117,22 @@ def gather(home, tmp, env):
     return r.returncode, r.stdout, r.stderr
 
 
+def folder_opened(path):
+    """What the stubbed xdg-open was given, once it has written it, with the
+    file taken away. The script opens the folder from a detached child it does
+    not wait for, so every run's write is waited for before the next run: one
+    left behind lands in a later check, or in the temporary folder while it is
+    being removed, which failed CI's fedora job on 2026-12-23."""
+    for _ in range(100):
+        if path.exists():
+            got = path.read_text(encoding="utf-8")
+            if got.endswith("\n"):
+                path.unlink()
+                return got
+        time.sleep(0.1)
+    return ""
+
+
 def packed(path):
     """{path inside the send folder: bytes} for each file the send file
     holds, and the send folder's name."""
@@ -228,7 +244,8 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
     rc, out, err = gather(moved, tmp, dict(env, HOME=str(moved)))
     check(rc == 0 and "Packed 0 test session(s)" in out,
           f"the old folder's mark is carried over: {rc} {out.strip()[-120:]}")
-    opened.unlink(missing_ok=True)
+    check(folder_opened(opened) == f"{moved / 'Downloads' / 'output-gather'}\n",
+          "and it opens that home's ~/Downloads/output-gather")
 
     # --- the first run: no mark, so it looks back 24 hours
     rc, out, err = gather(home, tmp, env)
@@ -283,12 +300,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
           "its SHA256SUMS gives each packed file's hash, and no other")
     check(os.listdir(tmp) == [], f"its temporary folder is gone: "
                                  f"{os.listdir(tmp)}")
-    for _ in range(100):
-        if opened.exists() and opened.read_text(encoding="utf-8"):
-            break
-        time.sleep(0.1)
-    check(opened.exists()
-          and opened.read_text(encoding="utf-8") == f"{send}\n",
+    check(folder_opened(opened) == f"{send}\n",
           "it opens ~/Downloads/output-gather with xdg-open, stubbed here")
 
     # --- the second run, after its mark: only what came since
@@ -309,6 +321,7 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
           == f"{second}\n",
           f"a second run adds its own send file beside the first and moves "
           f"the mark: exit {rc}, {sorted(os.listdir(send))}")
+    check(folder_opened(opened) == f"{send}\n", "and opens the folder again")
     files, _ = packed(send / f"send-{second}.tar.gz") if second else ({}, set())
     got = sorted(k for k in files if k != "SHA256SUMS")
     check(got == sorted([*APP, f"sessions/{E}/{bundle_e}",

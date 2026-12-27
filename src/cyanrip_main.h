@@ -115,25 +115,27 @@ struct cyanrip_pregap_stats {
     lsn_t left;       /* when it stopped, the last sector known to be the previous track's */
     lsn_t right;      /* and the first known to be this track's */
     /* The counts above are the formatted-Q search's (READ CD sub-channel
-     * selection 010b). Where it left one sector undecided, that sector is
-     * read again as raw P-W (001b), and these say what those reads saw:
-     * all zero where none ran, and left and right stay the first search's. */
+     * selection 010b). Where it left a few sectors undecided, those are read
+     * again as raw P-W (001b), and these say what those reads saw: all zero
+     * where none ran, and left and right stay the first search's. */
     int rawpw;            /* enum cyanrip_pregap_rawpw */
     int rawpw_reads;      /* raw P-W reads sent, a refused one included */
     int rawpw_crc_failed; /* of those, reads whose Q failed its CRC */
     int rawpw_elsewhere;  /* frames placed at another sector than the one wanted */
     int rawpw_one_bit;    /* of those failing, the reads that decided it for ONE_BIT, else 0 */
+    lsn_t rawpw_left;     /* for UNDECIDED, the bounds as the raw reads left them, */
+    lsn_t rawpw_right;    /* which they may have moved closer; else left and right */
 };
 
-/* What reading the one sector a formatted-Q search left undecided as raw P-W
+/* What reading the few sectors a formatted-Q search left undecided as raw P-W
  * came to, for the track block's `Pregap re-read:` line. */
 enum cyanrip_pregap_rawpw {
-    CYANRIP_PREGAP_RAWPW_NONE = 0,  /* not read: no search, or it did not end one sector undecided */
-    CYANRIP_PREGAP_RAWPW_DECIDED,   /* a frame placed at the sector said whose it is */
-    CYANRIP_PREGAP_RAWPW_UNDECIDED, /* no frame placed at it passed its CRC and said whose it is */
+    CYANRIP_PREGAP_RAWPW_NONE = 0,  /* not read: no search, or it did not end a few sectors undecided */
+    CYANRIP_PREGAP_RAWPW_DECIDED,   /* frames passing their CRC said where it starts */
+    CYANRIP_PREGAP_RAWPW_UNDECIDED, /* the frames that passed did not say, if any did */
     CYANRIP_PREGAP_RAWPW_REFUSED,   /* the drive refused a raw P-W read */
-    CYANRIP_PREGAP_RAWPW_ONE_BIT,   /* no frame passed, and reads each one bit from passing
-                                     * all said whose the sector is (subq_one_bit_repair()) */
+    CYANRIP_PREGAP_RAWPW_ONE_BIT,   /* those did not, and reads each one bit from passing
+                                     * said it and agreed (pw_one_bit_start()) */
 };
 
 enum cyanrip_secure_rip_state {
@@ -1086,13 +1088,17 @@ int crip_is_integer(const char *src);
  * track 9 has ended here since `.27`, LSN 145567 undecided between 95 and 94
  * frames. Our round 38 lap 1 S8, which Platterpus's lap 2 S5 accepted: the
  * pregap is printed as both lengths, never as either, and the cue sheet's
- * INDEX 00 goes at this, the earlier bound. */
+ * INDEX 00 goes at this, the earlier bound. Since `.41` the bounds are the
+ * raw P-W re-read's where one ran, since it can narrow two sectors to one. */
 static inline lsn_t crip_pregap_undecided_lsn(const cyanrip_track *t)
 {
-    if (t->pregap_source != CYANRIP_PREGAP_SRC_ERR_CRC || !t->pregap_stats.searched ||
-        t->pregap_stats.right - t->pregap_stats.left != 2)
+    const struct cyanrip_pregap_stats *st = &t->pregap_stats;
+    const lsn_t left  = st->rawpw ? st->rawpw_left  : st->left;
+    const lsn_t right = st->rawpw ? st->rawpw_right : st->right;
+
+    if (t->pregap_source != CYANRIP_PREGAP_SRC_ERR_CRC || !st->searched || right - left != 2)
         return CDIO_INVALID_LSN;
-    return t->pregap_stats.left + 1;
+    return left + 1;
 }
 
 static inline int crip_deemphasis_active(const cyanrip_ctx *ctx,

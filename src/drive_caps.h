@@ -213,7 +213,7 @@ int crip_current_profile_parse(const uint8_t *buf, size_t len);
 const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
                             int failed);
 
-/* The `C2 errors:` value, which says what the capabilities page declares and
+/* The `C2 errors:` value, which says what the drive declares, naming where, and
  * never what the drive can do: on 2026-11-11 the BDR-209D, whose page denies
  * C2, returned C2 pointers that flagged track 5's error (our round 39 lap 3
  * S11 and S14). `caps_failed` that the capabilities query failed, which sets
@@ -222,7 +222,11 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
  * S5), and decides first, since a failure is the stronger fact and an image
  * with a failed query is how tests/imagecap.c reaches that arm; `is_image`
  * that the device is a disc image, which has no page to ask; `c2` that the
- * page declares C2 reporting. The wordings are our round
+ * page declares C2 reporting. `feature_c2` that the CD Read feature does
+ * (crip_c2_feature()), which decides only where the page answered and does
+ * not: every record of the BDR-209D holds the feature's C2 Flags set beside
+ * a page that denies C2, and until `.41` the line read as if the drive had
+ * declared nothing (US-85). The other wordings are our round
  * 39 lap 3 S14's, which Platterpus's 0.7.123 reads (their lap 4 S3) and our
  * lap 5 S4 announced; an image's is the `unknown (image)` of the lines
  * beside it, which that reader takes as `unknown` with its reason.
@@ -230,7 +234,8 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
  * says the pointers are read, as our round 44 lap 3 S17 gives it, whatever
  * the page declares, since they are asked for whatever it declares; a drive
  * that refuses them is counted in the record's c2_refused_reads. */
-const char *crip_c2_text(int is_image, int caps_failed, int c2, int read_c2);
+const char *crip_c2_text(int is_image, int caps_failed, int c2, int feature_c2,
+                         int read_c2);
 
 /* --LOCK-TRAY: WHAT THE TRAY LOCK CYANRIP ASKED FOR CAME TO (our round 44 lap
  * 3 S18, Platterpus's R223, accepted in their lap 4 S7). After the drive
@@ -263,6 +268,21 @@ enum CripSenseRead {
     CRIP_SENSE_READ_PRESENT,  /* sense[0..sense_len) is what it returned */
     CRIP_SENSE_READ_NOT_ASKED /* not asked on this platform (cyanrip_main.c) */
 };
+/* A sense key, ASC and ASCQ, read from sense data in the two formats SPC
+ * defines (response code 70h or 71h, fixed; 72h or 73h, descriptor) when it is
+ * long enough to hold them: returns 1, or 0 with the three left alone. */
+int crip_sense_codes(const uint8_t *sense, int sense_len, int *key, int *asc, int *ascq);
+
+/* THE DRIVE ANSWERING A READ WITH "THERE IS NO DISC" (US-83, `.41`): sense key
+ * 2, NOT READY, with ASC 3Ah, MEDIUM NOT PRESENT, which an opened tray gives
+ * every read (ASCQ 02h; docs/rig-2026-12-26-9559c6f/, point 4). Returns that
+ * sense's ASCQ, 0 to 255, or -1 for any other sense. It is the drive's
+ * answer: the disc may be lying on the tray. crip_no_disc_tray() is what the
+ * line says of the tray: SPC's TRAY CLOSED for ASCQ 01h, TRAY OPEN for 02h,
+ * and nothing for any other. */
+int crip_no_disc_ascq(const uint8_t *sense, int sense_len);
+const char *crip_no_disc_tray(int ascq);
+
 /* `rc_text` is libcdio's cdio_driver_errmsg() for the return, used only when
  * no sense data names the drive's answer. */
 const char *crip_tray_lock_text(char *buf, size_t size, enum CripTrayLock state,
@@ -479,6 +499,11 @@ typedef struct CripDeclared {
  * or returns 0 when the reply holds no whole descriptor for it. Pure. */
 int crip_feature_take(const uint8_t *buf, size_t len, unsigned code,
                       CripDeclared *out);
+
+/* Whether a GET CONFIGURATION reply's CD Read feature (001Eh) has its C2 Flags
+ * bit set, byte 4 bit 1: 0 also where the reply holds no such feature, or no
+ * reply came, so 0 is never "the feature says no". */
+int crip_c2_feature(const CripReply *configuration);
 
 /* VENDOR SETTINGS, ASKED ONLY ON --read-vendor-settings (the owner's word of
  * 2026-11-05, "Yes do this.", to "should cyanrip send Pioneer's read-only

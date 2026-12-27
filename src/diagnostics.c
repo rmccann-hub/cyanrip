@@ -509,10 +509,9 @@ void crip_failed_reads_free(cyanrip_track *t)
 }
 
 /* One failed read. The sense data is written as the bytes libcdio returned,
- * in hex, and its sense key, ASC and ASCQ are read from it only in the two
- * formats SPC defines (response code 70h or 71h, fixed; 72h or 73h,
- * descriptor) and only when it is long enough to hold them; otherwise the
- * three are null and the bytes are still there. Nothing here says what a
+ * in hex, and its sense key, ASC and ASCQ are read from it where
+ * crip_sense_codes() can; otherwise the three are null and the bytes are
+ * still there. Nothing here says what a
  * sense means: the record reports what the drive answered, not a verdict. */
 static void diag_failed_read_entry(AVBPrint *b, const CRIPFailedRead *e, int first)
 {
@@ -533,19 +532,8 @@ static void diag_failed_read_entry(AVBPrint *b, const CRIPFailedRead *e, int fir
         av_bprintf(b, "%02x", e->sense[k]);
     av_bprintf(b, "\"");
 
-    const uint8_t *s = e->sense;
-    const int code = e->sense_len ? s[0] & 0x7f : -1;
-    int key = -1, asc = -1, ascq = -1;
-    if ((code == 0x70 || code == 0x71) && e->sense_len >= 14) {
-        key = s[2] & 0x0f;
-        asc = s[12];
-        ascq = s[13];
-    } else if ((code == 0x72 || code == 0x73) && e->sense_len >= 4) {
-        key = s[1] & 0x0f;
-        asc = s[2];
-        ascq = s[3];
-    }
-    if (key < 0)
+    int key, asc, ascq;
+    if (!crip_sense_codes(e->sense, e->sense_len, &key, &asc, &ascq))
         av_bprintf(b, ",\"sense_key\":null,\"asc\":null,\"ascq\":null}");
     else
         av_bprintf(b, ",\"sense_key\":%i,\"asc\":%i,\"ascq\":%i}", key, asc, ascq);

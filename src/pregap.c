@@ -471,19 +471,29 @@ static int subq_one_bit_repair(uint8_t *q)
     return 0;
 }
 
+/* The longest stretch the search left undecided that is read again raw, in
+ * sectors. In every log on file on 2026-12-26 a search that read its sectors
+ * left 1 undecided or, on one CD-R in two runs, 2 (US-82); the longer ones,
+ * from 299 up, are searches whose first read was refused, which are not
+ * read again at all. Each sector can take the search's 200 retries, so a
+ * long stretch is left as it is. */
+#define SUBQ_RAWPW_MAX_SECTORS 4
+
 /* A raw P-W read answering as a formatted-Q one would, so the search reads
  * through either without knowing which: its Q, from subq_from_pw(), where
  * formatted Q would be, and the reads sent counted. Of the reads whose Q
- * fails its CRC, those one bit from passing it as the frame of sector
- * `want` itself are counted by whose they then say it is. */
+ * fails its CRC, those one bit from passing it as the frame of one of the
+ * `count` sectors from `first` are counted, by that sector and by whose they
+ * then say it is. */
 struct pw_as_subq {
     pw_read_fn read;
     void *opaque;
     int reads;
-    lsn_t want;
+    lsn_t first;
+    int count;
     track_t track_number;
-    int one_bit_prev; /* saying the previous track's */
-    int one_bit_this; /* saying this track's */
+    int one_bit_prev[SUBQ_RAWPW_MAX_SECTORS]; /* saying the previous track's */
+    int one_bit_this[SUBQ_RAWPW_MAX_SECTORS]; /* saying this track's */
 };
 
 /* How many such reads must agree, none disagreeing, before they decide a
@@ -512,12 +522,41 @@ static driver_return_code_t read_subq_from_pw(void *opaque, uint8_t *audio_subq_
     if (((q[10] << 8) | q[11]) != crc_subq(q) && subq_one_bit_repair(q)) {
         subq_t subq;
         decode_subq(&subq, q);
-        if (subq.adr == 1 && subq_frame_lsn(&subq, lsn) == r->want) {
-            r->one_bit_prev += subq.track_number == r->track_number - 1;
-            r->one_bit_this += subq.track_number == r->track_number;
+        const lsn_t at = subq_frame_lsn(&subq, lsn);
+        if (subq.adr == 1 && at >= r->first && at < r->first + r->count) {
+            r->one_bit_prev[at - r->first] += subq.track_number == r->track_number - 1;
+            r->one_bit_this[at - r->first] += subq.track_number == r->track_number;
         }
     }
     return DRIVER_OP_SUCCESS;
+}
+
+/* Where the pregap starts by the reads one bit from passing, between the
+ * bounds the reads that passed left, or CDIO_INVALID_LSN: the sector before
+ * it said to be the previous track's by SUBQ_ONE_BIT_READS of them, or that
+ * bound itself, the sector it starts at said to be this track's by as many,
+ * or that bound itself, and no such read of any sector between the bounds
+ * saying otherwise. At most one sector can answer all of that. *reads is how
+ * many said so of those two sectors. */
+static lsn_t pw_one_bit_start(const struct pw_as_subq *pw, lsn_t left, lsn_t right,
+                              int *reads)
+{
+    for (lsn_t start = left + 1; start <= right; start++) {
+        const int before = start - 1 == left ? 0 : pw->one_bit_prev[start - 1 - pw->first];
+        const int at = start == right ? 0 : pw->one_bit_this[start - pw->first];
+        int against = 0;
+
+        for (lsn_t lsn = left + 1; lsn < right; lsn++)
+            against += lsn < start ? pw->one_bit_this[lsn - pw->first] :
+                                     pw->one_bit_prev[lsn - pw->first];
+
+        if (!against && (start - 1 == left || before >= SUBQ_ONE_BIT_READS) &&
+            (start == right || at >= SUBQ_ONE_BIT_READS)) {
+            *reads = before + at;
+            return start;
+        }
+    }
+    return CDIO_INVALID_LSN;
 }
 
 /* Returns the driver error code (if any) via the return value, and whether the
@@ -855,20 +894,26 @@ static lsn_t pregap_search_subq(subq_read_fn read, void *opaque,
 #undef SET_SOURCE
 }
 
-/* The search above, then, only where it narrowed the bounds to one sector
- * without deciding it, a second read of that sector in another form: raw P-W
- * where the search read formatted Q. Platterpus's ask F2 (their audit of
- * 2026-11-25), after EAC, whose gap detection offers three methods to try
- * when one fails. The sector is walked as the search walks it, from the
- * search's own bounds, with its retries and its 200-retry pass, so the read
- * form is the only thing that differs.
+/* The search above, then, only where it narrowed the bounds to a few sectors
+ * (SUBQ_RAWPW_MAX_SECTORS) without deciding them, a second read of those in
+ * another form: raw P-W where the search read formatted Q. Platterpus's ask
+ * F2 (their audit of 2026-11-25), after EAC, whose gap detection offers three
+ * methods to try when one fails. The sectors are walked as the search walks
+ * them, from the search's own bounds, with its retries and its 200-retry
+ * pass, so the read form is the only thing that differs.
  *
  * Every other outcome, every answer the search decided among them, is
  * returned as the search gave it, stats and all, and no raw read is sent.
  * The stats' first-search fields are kept as the search left them, its
  * bounds included, and the raw reads add theirs (struct
- * cyanrip_pregap_stats). A refused raw read, or raw reads that decide
- * nothing, leave the search's undecided answer as it was.
+ * cyanrip_pregap_stats). A refused raw read leaves the search's undecided
+ * answer as it was, and so do raw reads that decide nothing, but for the
+ * bounds they moved (rawpw_left and rawpw_right).
+ *
+ * Until `.41` only one sector was read again, and a CD-R's first rip of
+ * 2026-12-25 with two undecided, LSN 21078 and 21079, was left `unknown`
+ * where the disc's five other logs say 150 frames (US-82,
+ * docs/rig-2026-12-25b-9559c6f/, point 10).
  *
  * What it settles, measured: on the rig's BDR-209D, the reference disc's LSN
  * 145567 reads as LSN 145566's frame in formatted Q and as its own frame
@@ -895,9 +940,12 @@ static lsn_t pregap_search_subq_then_pw(subq_read_fn read, pw_read_fn read_pw,
     lsn_t lsn = pregap_search_subq(read, opaque, track_number, prev_track_start_lsn,
                                    track_start_lsn, &src, &st);
 
-    if (read_pw && src == CYANRIP_PREGAP_SRC_ERR_CRC && st.right - st.left == 2) {
+    const int undecided = st.right - st.left - 1;
+    if (read_pw && src == CYANRIP_PREGAP_SRC_ERR_CRC && undecided >= 1 &&
+        undecided <= SUBQ_RAWPW_MAX_SECTORS) {
         struct pw_as_subq pw = { .read = read_pw, .opaque = opaque,
-                                 .want = st.left + 1, .track_number = track_number };
+                                 .first = st.left + 1, .count = undecided,
+                                 .track_number = track_number };
         struct pregap_search s = {
             .read = read_subq_from_pw,
             .opaque = &pw,
@@ -915,24 +963,26 @@ static lsn_t pregap_search_subq_then_pw(subq_read_fn read, pw_read_fn read_pw,
         st.rawpw_reads = pw.reads;
         st.rawpw_crc_failed = s.st.crc_failed;
         st.rawpw_elsewhere = s.st.elsewhere;
+        st.rawpw_left = st.left;
+        st.rawpw_right = st.right;
+        lsn_t start;
+        int reads;
         if (ret) {
             st.rawpw = CYANRIP_PREGAP_RAWPW_REFUSED;
         } else if (s.left_bound + 1 == s.right_bound) {
             st.rawpw = CYANRIP_PREGAP_RAWPW_DECIDED;
             src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
             lsn = s.right_bound;
-        } else if (pw.one_bit_this >= SUBQ_ONE_BIT_READS && !pw.one_bit_prev) {
+        } else if ((start = pw_one_bit_start(&pw, s.left_bound, s.right_bound,
+                                             &reads)) != CDIO_INVALID_LSN) {
             st.rawpw = CYANRIP_PREGAP_RAWPW_ONE_BIT;
-            st.rawpw_one_bit = pw.one_bit_this;
+            st.rawpw_one_bit = reads;
             src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
-            lsn = pw.want;
-        } else if (pw.one_bit_prev >= SUBQ_ONE_BIT_READS && !pw.one_bit_this) {
-            st.rawpw = CYANRIP_PREGAP_RAWPW_ONE_BIT;
-            st.rawpw_one_bit = pw.one_bit_prev;
-            src = CYANRIP_PREGAP_SRC_SUBCHANNEL;
-            lsn = pw.want + 1;
+            lsn = start;
         } else {
             st.rawpw = CYANRIP_PREGAP_RAWPW_UNDECIDED;
+            st.rawpw_left = s.left_bound;
+            st.rawpw_right = s.right_bound;
         }
     }
 

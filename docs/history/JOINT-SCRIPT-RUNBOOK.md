@@ -362,7 +362,7 @@ library and requiring no disc to be spent:
 
 ```
 ~/.cache/platterpus/cyanrip-fork/tools/rig-check.py \
-  --album-dir "/home/rmccann/Music/rips/The Police/Every Breath You Take - Archive files/<EAC folder>" \
+  --album-dir "~/Music/rips/The Police/Every Breath You Take - Archive files/<EAC folder>" \
   --device /dev/sr0
 ```
 

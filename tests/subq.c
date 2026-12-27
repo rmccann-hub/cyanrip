@@ -247,8 +247,14 @@ struct fake_drive {
      * wrong; with pw_one_bit set, every read in pw_one_bit_every has one
      * wrong instead. With pw_disagree 1, the first of those says the other
      * side of the boundary's track at the same address; with 2, each is the
-     * frame of the sector before. */
+     * frame of the sector before. With pw_bad_to past pw_bad, every sector
+     * to it is as pw_bad is, but only pw_one_bit_at's has frames one bit
+     * wrong where that is set; pw_one_bit_sent counts those sent, by sector
+     * from pw_bad. */
     lsn_t pw_bad;
+    lsn_t pw_bad_to;
+    lsn_t pw_one_bit_at;
+    int pw_one_bit_sent[8];
     int pw_one_bit;
     int pw_one_bit_every;
     int pw_disagree;
@@ -388,8 +394,10 @@ static driver_return_code_t fake_read_pw(void *opaque, uint8_t *audio_pw_buf, ls
 
     uint8_t q[16];
     fake_frame(&d->disc, ask, q);
-    if (ask == d->pw_bad) {
-        if (d->pw_one_bit && d->pw_reads % d->pw_one_bit_every == 0) {
+    if (ask == d->pw_bad || (ask > d->pw_bad && ask <= d->pw_bad_to)) {
+        if (d->pw_one_bit && d->pw_reads % d->pw_one_bit_every == 0 &&
+            (d->pw_one_bit_at == CDIO_INVALID_LSN || ask == d->pw_one_bit_at)) {
+            d->pw_one_bit_sent[ask - d->pw_bad]++;
             if (d->pw_disagree == 2) {
                 fake_frame(&d->disc, ask - 1, q);
             } else if (d->pw_disagree && d->pw_reads == d->pw_one_bit_every) {
@@ -422,6 +430,8 @@ static struct fake_drive fake_track9(void)
         .lowest_ask = 1 << 30,
         .highest_ask = -(1 << 30),
         .pw_bad = CDIO_INVALID_LSN,
+        .pw_bad_to = CDIO_INVALID_LSN,
+        .pw_one_bit_at = CDIO_INVALID_LSN,
         .filed_from = FILED_FROM,
         .filed_flip_lsn = CDIO_INVALID_LSN,
         .pw_flip = -1,
@@ -1003,7 +1013,127 @@ static void test_search_pw(void)
     }
 }
 
-/* No raw read is sent unless the search ended one sector undecided, and
+/* Formatted Q failing its CRC in `n` sectors in a row, two to four, with the
+ * pregap starting at each place the search cannot rule out: at the first of
+ * them, inside them, or right after the last. Raw P-W reading every sector's
+ * own frame decides it wherever it is (US-82). Where every raw frame fails
+ * too it stays undecided over the whole stretch; where the first passes it is
+ * undecided over the rest, or decided if that one is this track's; and reads
+ * one bit from passing decide it by the two sectors either side of the start,
+ * and never where one of those two has none or a read says the other track.
+ * Undecided over one sector, crip_pregap_undecided_lsn() names it. */
+static void test_search_pw_stretch(void)
+{
+    int narrowed_to_one = 0;
+
+    for (int n = 2; n <= SUBQ_RAWPW_MAX_SECTORS; n++) {
+        for (int k = 0; k <= n; k++) {
+            enum cyanrip_pregap_source src = CYANRIP_PREGAP_SRC_NONE;
+            struct fake_drive base = fake_track9();
+            const lsn_t from = base.disc.pregap - k;
+            base.bad_from = from;
+            base.bad_to = from + n - 1;
+            base.bad_reads = -1;
+
+            struct fake_drive d = base;
+            lsn_t got = fake_search(&d, &src);
+            const struct cyanrip_pregap_stats first = d.stats;
+            CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+                  first.left == from - 1 && first.right == from + n && !d.pw_reads,
+                  "%i failing, pregap at %i: got %i, source %i, bounds %i-%i", n, k,
+                  got, src, first.left, first.right);
+
+            d = base;
+            got = fake_search_pw(&d, &src);
+            struct cyanrip_pregap_stats st = d.stats;
+            CHECK(got == base.disc.pregap && src == CYANRIP_PREGAP_SRC_SUBCHANNEL &&
+                  st.rawpw == CYANRIP_PREGAP_RAWPW_DECIDED &&
+                  st.rawpw_reads == FFMIN(k + 1, n) && d.pw_reads == st.rawpw_reads &&
+                  !memcmp(&st, &first, FIRST_SEARCH_STATS),
+                  "%i failing, pregap at %i, raw P-W clean: got %i (pregap %i), source "
+                  "%i, outcome %i, %i reads", n, k, got, base.disc.pregap, src, st.rawpw,
+                  st.rawpw_reads);
+
+            d = base;
+            d.pw_bad = from;
+            d.pw_bad_to = from + n - 1;
+            struct fake_drive bad = d;
+            got = fake_search_pw(&d, &src);
+            st = d.stats;
+            CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+                  st.rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED &&
+                  st.rawpw_left == first.left && st.rawpw_right == first.right &&
+                  st.rawpw_reads == n * (1 + SUBQ_RETRY_MAX + 1 + SUBQ_HARDER_RETRY_MAX) &&
+                  st.rawpw_crc_failed == st.rawpw_reads &&
+                  !memcmp(&st, &first, FIRST_SEARCH_STATS),
+                  "%i failing, pregap at %i, raw failing: got %i, source %i, outcome %i, "
+                  "bounds %i-%i, %i reads", n, k, got, src, st.rawpw, st.rawpw_left,
+                  st.rawpw_right, st.rawpw_reads);
+
+            d = bad;
+            d.pw_bad++;
+            got = fake_search_pw(&d, &src);
+            st = d.stats;
+            cyanrip_track t = { .pregap_source = src, .pregap_stats = st };
+            const lsn_t one = crip_pregap_undecided_lsn(&t);
+            if (!k) {
+                CHECK(got == base.disc.pregap && src == CYANRIP_PREGAP_SRC_SUBCHANNEL &&
+                      st.rawpw == CYANRIP_PREGAP_RAWPW_DECIDED && one == CDIO_INVALID_LSN,
+                      "%i failing, first raw frame this track's: got %i, outcome %i, "
+                      "undecided %i", n, got, st.rawpw, one);
+            } else {
+                CHECK(got == CDIO_INVALID_LSN && src == CYANRIP_PREGAP_SRC_ERR_CRC &&
+                      st.rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED &&
+                      st.rawpw_left == from && st.rawpw_right == first.right &&
+                      one == (n == 2 ? from + 1 : CDIO_INVALID_LSN) &&
+                      !memcmp(&st, &first, FIRST_SEARCH_STATS),
+                      "%i failing, pregap at %i, first raw frame passing: got %i, outcome "
+                      "%i, bounds %i-%i, undecided %i", n, k, got, st.rawpw, st.rawpw_left,
+                      st.rawpw_right, one);
+                narrowed_to_one += one == from + 1;
+            }
+
+            for (int disagree = 0; disagree <= 1; disagree++) {
+                d = bad;
+                d.pw_one_bit = 1;
+                d.pw_one_bit_every = 7;
+                d.pw_disagree = disagree;
+                got = fake_search_pw(&d, &src);
+                st = d.stats;
+                const int said = (k ? d.pw_one_bit_sent[k - 1] : 0) +
+                                 (k < n ? d.pw_one_bit_sent[k] : 0);
+                CHECK(disagree ? got == CDIO_INVALID_LSN &&
+                                 st.rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED :
+                                 got == base.disc.pregap &&
+                                 st.rawpw == CYANRIP_PREGAP_RAWPW_ONE_BIT &&
+                                 st.rawpw_one_bit == said && said >= 25 &&
+                                 st.rawpw_crc_failed == st.rawpw_reads,
+                      "%i failing, pregap at %i, one raw read in 7 a bit off, disagree %i: "
+                      "got %i (pregap %i), outcome %i, %i one bit off of %i", n, k, disagree,
+                      got, base.disc.pregap, st.rawpw, st.rawpw_one_bit, said);
+            }
+
+            /* Only one sector's reads a bit off: enough where the start is at
+             * the stretch's end on that sector's side, else not */
+            for (int only = 0; only < n; only++) {
+                d = bad;
+                d.pw_one_bit = d.pw_one_bit_every = 1;
+                d.pw_one_bit_at = from + only;
+                got = fake_search_pw(&d, &src);
+                st = d.stats;
+                const int decides = (!k && !only) || (k == n && only == n - 1);
+                CHECK(got == (decides ? base.disc.pregap : CDIO_INVALID_LSN) &&
+                      st.rawpw == (decides ? CYANRIP_PREGAP_RAWPW_ONE_BIT :
+                                             CYANRIP_PREGAP_RAWPW_UNDECIDED),
+                      "%i failing, pregap at %i, only sector %i a bit off: got %i "
+                      "(pregap %i), outcome %i", n, k, only, got, base.disc.pregap, st.rawpw);
+            }
+        }
+    }
+    CHECK(narrowed_to_one == 2, "%i stretches of two narrowed to one", narrowed_to_one);
+}
+
+/* No raw read is sent unless the search ended a few sectors undecided, and
  * then the answer and the record are exactly the search's: drives decided,
  * a wider stretch unknown, and unreadable. */
 static void test_search_pw_not_needed(void)
@@ -1031,9 +1161,9 @@ static void test_search_pw_not_needed(void)
     cases[n].bad_from = cases[n].disc.pregap - 2;
     cases[n].bad_to = cases[n].disc.pregap + 2;
     cases[n++].bad_reads = 10;
-    /* two sectors never passing their CRC: a stretch of two, unknown */
+    /* one sector more than is read again raw never passing its CRC: unknown */
     cases[n] = fake_track9();
-    cases[n].bad_from = cases[n].disc.pregap - 2;
+    cases[n].bad_from = cases[n].disc.pregap - SUBQ_RAWPW_MAX_SECTORS - 1;
     cases[n].bad_to = cases[n].disc.pregap - 1;
     cases[n++].bad_reads = -1;
     cases[n] = fake_track9();
@@ -1046,10 +1176,11 @@ static void test_search_pw_not_needed(void)
         const lsn_t got1 = fake_search(&a, &s1);
         const lsn_t got2 = fake_search_pw(&b, &s2);
         decided += s1 == CYANRIP_PREGAP_SRC_SUBCHANNEL;
-        wider += s1 == CYANRIP_PREGAP_SRC_ERR_CRC && a.stats.right - a.stats.left > 2;
+        const int left = a.stats.right - a.stats.left - 1;
+        wider += s1 == CYANRIP_PREGAP_SRC_ERR_CRC && left == SUBQ_RAWPW_MAX_SECTORS + 1;
         unreadable += s1 == CYANRIP_PREGAP_SRC_ERR_READ;
-        CHECK(!(s1 == CYANRIP_PREGAP_SRC_ERR_CRC && a.stats.right - a.stats.left == 2),
-              "case %i ended one sector undecided, which this test is not for", i);
+        CHECK(!(s1 == CYANRIP_PREGAP_SRC_ERR_CRC && left <= SUBQ_RAWPW_MAX_SECTORS),
+              "case %i ended %i sectors undecided, which this test is not for", i, left);
         CHECK(got1 == got2 && s1 == s2 && !memcmp(&a.stats, &b.stats, sizeof(a.stats)) &&
               a.reads == b.reads && !b.pw_reads && !b.stats.rawpw,
               "case %i: %i and %i, source %i and %i, %i and %i reads, %i raw P-W",
@@ -1213,6 +1344,7 @@ int main(int argc, char **argv)
     test_one_bit_repair();
     test_search_filed();
     test_search_pw();
+    test_search_pw_stretch();
     test_search_pw_not_needed();
     test_isrc_decode();
     test_isrc_scan();

@@ -72,6 +72,7 @@ release is not permitted, which is the form a script should use.
 
 import argparse
 import datetime
+import functools
 import importlib.util
 import pathlib
 import re
@@ -110,7 +111,7 @@ LAP_DECL_RE = re.compile(r"(?m)^HANDSHAKE-LAP:")
 # The shared spec both projects implement. A file declaring a version this gate
 # does not implement is refused rather than guessed at -- see docs/handshake/
 # PROTOCOL.md, which is copied into both repositories.
-PROTOCOL_VERSION = 13
+PROTOCOL_VERSION = 14
 PROTOCOL_RE = re.compile(r"^HANDSHAKE-PROTOCOL:[ \t]*(\d+)[ \t]*$", re.M)
 PROTOCOL_DECL_RE = re.compile(r"^HANDSHAKE-PROTOCOL:[ \t]*(.*)$", re.M)
 
@@ -374,6 +375,22 @@ CLOSE_BY_RE = re.compile(r"^HANDSHAKE-CLOSE-BY:[ \t]*(\S+)", re.M)
 # closed with a `GO` where the two differ, so the rule starts at the round after
 # it, as every rule here does (C29_FROM_ROUND).
 PINS_AGREE_FROM_ROUND = 47
+
+# TWO `GO`s OVER TWO RECORDS ARE NOT AN AGREEMENT EITHER (§5a, C21 and C22, and
+# C35 and C36 with them), and until 2026-12-26 this gate read each lap's
+# HANDSHAKE-ROUND-DIGEST and did nothing with it. The tests that claimed those
+# rows asked round-digest.py, never the gate, and the suite's own scan of the
+# laps here did the catching. Platterpus's round 47 lap 4 S14 is what found it:
+# "feed each row of a rules table to the gate and see its answer change". The
+# rule binds from round 9; this gate and theirs both grade a close on it from
+# 20, since rounds 13 and 14 closed on digests that do not reproduce, agreed by
+# both sides, and a rule does not reach back to reopen a round.
+RECORD_CHECKED_FROM_ROUND = 20
+
+# C26: a lap is acted on only by the repository it is addressed to.
+ADDRESSEE = {"cyanrip-fork": "rmccann-hub/platterpus",
+             "platterpus": "rmccann-hub/cyanrip"}
+ADDRESSEE_FROM_ROUND = 9
 # A DECLARATION is the field name at column 0, whatever follows -- the same
 # distinction LAP_DECL_RE draws, and for the same reason: CLOSE_BY_RE is strict
 # about the value, so a second declaration carrying prose would match nothing
@@ -804,13 +821,15 @@ class Lap:
                 return False
             if resolved is not None:
                 return (resolved in CLOSING and not self.missing_for_close()
-                        and not self.pins_disagree)
+                        and not self.pins_disagree and not self.misaddressed
+                        and not self.record_differs)
         # Our GO alone is not agreement.
         if self.peer_verdict not in CLOSING:
             return False
         if self.stale_peer_verdict:
             return False
-        return not self.missing_for_close() and not self.pins_disagree
+        return (not self.missing_for_close() and not self.pins_disagree
+                and not self.misaddressed and not self.record_differs)
 
     @property
     def pins_disagree(self):
@@ -841,6 +860,69 @@ class Lap:
         return (f"both verdicts GO, on two builds: {self.path.name} declares "
                 f"HANDSHAKE-PIN {ours} and inbound/{name} declares {theirs}, and "
                 "the pin is what a close agrees (PROTOCOL.md §6a)")
+
+    def _closing_laps(self):
+        """(label, path) of each side's newest lap: ours, and the peer's."""
+        out = [(self.path.name, self.path)]
+        if self.peer_latest is not None:
+            name = self.peer_latest[1]
+            out.append((f"inbound/{name}", self.path.parent / "inbound" / name))
+        return out
+
+    @functools.cached_property
+    def record_answers(self):
+        """(label, status, declared, recomputed) for each side's closing lap:
+        the digest it declares, against the one its laps give here (§5a).
+
+        Never the two declarations against each other. A lap's digest leaves
+        out the lap that carries it (C35), so two laps of one round never
+        declare the same value, and each is recomputed leaving out that same
+        lap, not our own newest (C36)."""
+        if self.number is None or self.number < RECORD_CHECKED_FROM_ROUND:
+            return []
+        here = [f for d in (self.path.parent, self.path.parent / "inbound")
+                for f in sorted(d.glob("round-*.md"))
+                if re.match(rf"round-0*{self.number}\D", f.name)]
+        out = []
+        for label, path in self._closing_laps():
+            try:
+                status, declared, computed, _ = _FENCES.check_lap(path, here)
+            except OSError:
+                continue
+            out.append((label, status, declared, computed))
+        return out
+
+    @property
+    def record_differs(self):
+        """Why the two sides do not hold one record, or "" (C21, C22)."""
+        bad = [f"{label} declares {declared[0]} over {declared[1]} lap(s) and the "
+               f"laps held here give {computed[0]} over {computed[1]}"
+               for label, status, declared, computed in self.record_answers
+               if status == "mismatch"]
+        bad += [f"{label} declares a digest this gate cannot read"
+                for label, status, _, _ in self.record_answers if status == "unparsed"]
+        return ("RECONCILE, the two sides hold different records (PROTOCOL.md §5a): "
+                + "; ".join(bad)) if bad else ""
+
+    @property
+    def misaddressed(self):
+        """Why a closing lap is not to be acted on by its reader, or "" (C26)."""
+        if self.number is None or self.number < ADDRESSEE_FROM_ROUND:
+            return ""
+        for label, path in self._closing_laps():
+            try:
+                text = strip_fences(path.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+            who, to = FROM_RE.findall(text), TO_REPO_RE.findall(text)
+            want = ADDRESSEE.get(who[0]) if len(who) == 1 else None
+            if want is None or len(to) != 1 or not to[0].strip():
+                continue  # a missing field is C25's
+            if not re.fullmatch(rf"(?:https?://)?(?:www\.)?github\.com/{re.escape(want)}(?:\.git)?/?",
+                                to[0].split()[0].strip("`"), re.I):
+                return (f"{label} is addressed to {to[0].split()[0]}, not to {want}, so "
+                        "it may be read and stored and not acted on (PROTOCOL.md §3a, C26)")
+        return ""
 
     @property
     def v5_active(self):
@@ -877,9 +959,9 @@ class Lap:
         """Does THIS FILE ask to be judged by v12? Keyed on its declared
         version, as v5_active and v6_active are, so §5b step 5 is inert until a
         lap declares 12. This gate implements 12 from round 45's opening lap,
-        v12 being byte-identical in both trees, and 13 from 2026-12-09, as v13
-        became; no lap declares a version until both sides have said in a lap
-        that their gate implements it."""
+        v12 being byte-identical in both trees, 13 from 2026-12-09 and 14 from
+        2026-12-26, as each became; no lap declares a version until both sides
+        have said in a lap that their gate implements it."""
         try:
             return self.protocol is not None and int(self.protocol) >= 12
         except (TypeError, ValueError):
@@ -1138,8 +1220,9 @@ class Lap:
                 if missing:
                     return (f"resolved per {self.rule_5b}, but missing "
                             + ", ".join(missing))
-                if self.pins_disagree:
-                    return self.pins_disagree
+                for wrong in (self.pins_disagree, self.misaddressed, self.record_differs):
+                    if wrong:
+                        return wrong
                 return (f"verdict GO, peer {resolved} resolved per {self.rule_5b} "
                         f"from {source}, versions/pins/testing declared")
         if self.peer_verdict is None:
@@ -1153,8 +1236,9 @@ class Lap:
         missing = self.missing_for_close()
         if missing:
             return "both verdicts GO, but missing " + ", ".join(missing)
-        if self.pins_disagree:
-            return self.pins_disagree
+        for wrong in (self.pins_disagree, self.misaddressed, self.record_differs):
+            if wrong:
+                return wrong
         if self.v5_active:
             resolved, source, _ = self.peer_verdict_resolution
             if resolved is not None and source:
@@ -1611,6 +1695,13 @@ def main():
         for label, reasons in sorted(r.refused_files.items()):
             for reason in reasons:
                 print(f"      refused file: {label}: {reason}")
+        # §5a: both values, every time the state is printed. Silence about a
+        # digest reads the same as a matching one.
+        for label, status, declared, computed in r.record_answers:
+            print(f"      record: {label} "
+                  + (f"declares {declared[0]} over {declared[1]}, recomputed "
+                     f"{computed[0]} over {computed[1]}" if declared
+                     else f"declares no digest this gate reads ({status})"))
         if r.override and not r.bad_override():
             # C32: every time the state is printed, not once. An override
             # that becomes invisible after the session that made it is

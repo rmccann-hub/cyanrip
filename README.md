@@ -505,8 +505,8 @@ complete, derived list):
    they cannot agree.
  * Pregap provenance per track (`Pregap source:`), distinguishing `none` from
    `unknown (reason)`; what the sub-channel search saw (`Pregap search:`); and,
-   where it left one sector undecided, what reading that sector again came to
-   (`Pregap re-read:`, `.38`). From `.40` that can decide the sector from reads
+   where it left one sector undecided, or up to four from `.41`, what reading
+   them again came to (`Pregap re-read:`, `.38`). From `.40` that can decide the sector from reads
    one bit from passing their check, and says so: on one drive it settled a
    pregap `.39` left as `94 or 95 frames (undecided)`
  * `-Z` convergence per track (`Secure re-read:`), the repeat loop's checksum

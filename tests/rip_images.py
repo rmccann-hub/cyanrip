@@ -14807,6 +14807,82 @@ def sc_drive_speed_line():
              f"line(s), {[lines[i - 1:i + 1] for i in hits]}")
 
 
+def sc_no_disc_stops_the_read():
+    """A READ THE DRIVE REFUSES FOR WANT OF A DISC ENDS THE RIP THERE (US-83).
+
+    On 2026-12-26 a tray opened in the middle of a rip drew 490 refused reads
+    over 65 seconds, every one 2/3A/02, medium not present, tray open, before
+    the rip stopped, and 490 of libcdio's lines that named no cause (HW-32's
+    button test). tests/badsector.c fails sector 400, in track 2, and answers
+    for its sense: with 2/3A/02 the rip stops at the first refused read, on
+    the drive's own reason, prints none of libcdio's lines, and records that
+    one read; with 3/11/00, a damaged sector's, it reads on as before, says
+    what libcdio says and never that no disc is present. At -P 0, whose hook
+    reads each sector of a failed block again, at the default level and under
+    -Z.
+    """
+    needs_preload_shim("no_disc_stops_the_read")
+    if not sys.platform.startswith("linux"):
+        skip("no_disc_stops_the_read: sense data is read on Linux only")
+        return
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"no_disc_stops_the_read: the shim was not built or not passed ({shim!r})")
+        return
+    line = ("Drive answered a read with no disc present (sense key 2h, ASC 3Ah, "
+            "ASCQ 02h, tray open), stopping!")
+    lib = ("cdio error", "007:", "010:")
+
+    for tag, extra in (("p0", ["-P", "0", "-r", "2"]), ("default", ["-r", "2"]),
+                       ("z2", ["-r", "5", "-Z", "2"])):
+        for sense, gone in (("70000200000000" "0a00000000" "3a020000" "0000", True),
+                            ("f00003000001900a" "00000000" "11000000" "0000", False)):
+            name = f"{tag}_{'gone' if gone else 'bad'}"
+            out_dir, rec = WORK / f"out_no_disc_{name}", WORK / f"no_disc_{name}.json"
+            asked = WORK / f"no_disc_{name}.asked"
+            env = dict(os.environ, LD_PRELOAD=shim, CRIP_BAD_PATH="basic.bin",
+                       CRIP_BAD_SECTOR="400", CRIP_BAD_SENSE=sense,
+                       CRIP_BAD_SENSE_OUT=str(asked),
+                       ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                       + ":verify_asan_link_order=0")
+            try:
+                ec, out = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                               *extra, "-o", "pcm", "-D", out_dir, "-F",
+                               "{track}", "-L", "log", "--diagnostics", rec, env=env)
+            except subprocess.TimeoutExpired:
+                fail(f"no_disc_stops_the_read: {name}: the rip did not return")
+                continue
+            log = (out_dir / "log.log").read_text(errors="replace", encoding="utf-8") \
+                if (out_dir / "log.log").exists() else ""
+            state = json.loads(rec.read_text(encoding="utf-8"))["rip"]["track_state"][1]
+            kept = state["failed_reads"]
+            n = int(asked.read_text(encoding="utf-8").strip()) if asked.exists() else 0
+            said = [ln for ln in log.splitlines() if "no disc present" in ln]
+            theirs = [ln for ln in (out + log).splitlines() if any(w in ln for w in lib)]
+            if not gone:
+                if ec == 74 or said or not theirs or n < 2:
+                    fail(f"no_disc_stops_the_read: {name}: a damaged sector: exit {ec}, "
+                         f"{said}, {len(theirs)} of libcdio's lines, {n} refused reads")
+                continue
+            if ec != 74 or said != [line] or out.splitlines().count(line) != 1:
+                fail(f"no_disc_stops_the_read: {name}: exit {ec}, lines {said}; "
+                     f"want 74 and [{line!r}]")
+            if theirs:
+                fail(f"no_disc_stops_the_read: {name}: prints libcdio's {theirs[:2]}")
+            if n != 1 or len(kept) != 1 or state["failed_reads_dropped"] or \
+                    (kept[0]["sense_key"], kept[0]["asc"], kept[0]["ascq"]) != (2, 0x3a, 2):
+                fail(f"no_disc_stops_the_read: {name}: {n} refused read(s), recorded {kept}")
+            after = log.splitlines()
+            want = "Error ripping: " + os.strerror(errno.EIO)
+            if line in after and after[after.index(line) + 1:][:1] != [want]:
+                fail(f"no_disc_stops_the_read: {name}: {after[after.index(line) + 1:][:1]} "
+                     f"follows the stop, not {want!r}")
+            if not re.search(r"^Rip completed:  no \(aborted, 1 of 2 tracks\)$", log, re.M) \
+                    or re.search(r"^Track 2 read ", log, re.M):
+                fail(f"no_disc_stops_the_read: {name}: track 2 is claimed read, or the "
+                     f"rip complete: {[ln for ln in after if 'ompleted' in ln]}")
+
+
 def sc_media_query_failed():
     """ALL FOUR STOPS ON A FAILED MEDIA-CHANGE QUERY SAY THE DRIVE STOPPED.
 

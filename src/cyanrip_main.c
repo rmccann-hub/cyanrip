@@ -1729,7 +1729,19 @@ static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sect
  * what it returns is the last attempt's sense, or none. Other platforms'
  * drivers can read audio by an ioctl that leaves an earlier command's sense in
  * place, so there it is not asked, and the record says so. An image driver
- * holds no sense, so on an image libcdio returns none. */
+ * holds no sense, so on an image libcdio returns none.
+ *
+ * A SENSE THAT SAYS THERE IS NO DISC ENDS THE RIP (US-83, `.41`). The rip loop
+ * asks about the disc between frames, and libcdio-paranoia retried the frame
+ * in hand: on 2026-12-26 a tray opened mid-rip drew 490 refused reads over 65
+ * seconds, every one 2/3A/02, before `Drive media changed, stopping!`
+ * (docs/rig-2026-12-26-9559c6f/, point 4). ENOMEDIUM is the one error paranoia
+ * gives a frame up for at once, and libcdio's Linux driver never sets it for a
+ * refused MMC read, so it is set here, and crip_no_disc keeps the sense's
+ * ASCQ, -1 until then, for the line the rip stops with. Not where sense is
+ * not read. */
+static int crip_no_disc = -1;
+
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors)
 {
@@ -1758,6 +1770,11 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
 #endif
     crip_failed_read_add(crip_positions_track, &e);
     errno = saved_errno;
+#ifdef ENOMEDIUM
+    if (e.sense_state == CRIP_SENSE_PRESENT &&
+        (crip_no_disc = crip_no_disc_ascq(e.sense, e.sense_len)) >= 0)
+        errno = ENOMEDIUM;
+#endif
     return got;
 }
 
@@ -1826,6 +1843,14 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     crip_stall_read_end();
 
     msg = cdio_cddap_errors(ctx->drive);
+    if (crip_no_disc >= 0) {
+        /* The caller stops with the drive's own reason. The cdda layer's lines
+         * for the same read say `Unknown, unrecoverable error`. */
+        if (msg)
+            cdio_cddap_free_messages(msg);
+        crip_count_error(ctx, CRIP_ERR_FRAME_READ, 1);
+        return silent_frame;
+    }
     if (msg) {
         cyanrip_log(ctx, 0, "\ncdio error: ");
         crip_log_library_text(ctx, msg, NULL, 0);
@@ -3182,6 +3207,17 @@ repeat_ripping:;
 
         int bytes = CDIO_CD_FRAMESIZE_RAW;
         const uint8_t *data = cyanrip_read_frame(ctx, t->start_lsn + i);
+
+        /* The drive answered this frame's read with no disc present: stop as
+         * the check above does, without asking for another
+         * (crip_read_audio_recording(); US-83) */
+        if (crip_no_disc >= 0) {
+            cyanrip_log(ctx, 0, "\nDrive answered a read with no disc present (sense key 2h, ASC 3Ah, ASCQ %02Xh%s), stopping!\n",
+                        crip_no_disc, crip_no_disc_tray(crip_no_disc));
+            ctx->exit_class = CRIP_EXIT_IOERR;
+            ret = AVERROR(EIO);
+            goto fail;
+        }
 
         /* Account for partial frames caused by the offset */
         if (offs > 0) {

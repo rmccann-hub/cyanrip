@@ -27,8 +27,9 @@ current record schema as 16 when it was 18. No check looked, because each
 sentence was right when it was written. So:
 
   * docs/OWNER-GUIDE.md reads its Platterpus facts from the release
-    STATUS.md's STATUS-RUN-NEXT names, the one the owner runs next, and gives
-    that release's length for the Full acceptance run;
+    STATUS.md's STATUS-RUN-NEXT names, the one the owner runs next, or their
+    newest while the one that runs next is not out, and gives that release's
+    length for the Full acceptance run;
   * every stable release from .37, the first with a passing Full acceptance
     run of its own, is in docs/CHECKPOINTS.md: in the record, or in the list
     of those that do not qualify, with why;
@@ -73,7 +74,8 @@ def one(pattern, text, what):
 
 
 guide = read("docs/OWNER-GUIDE.md")
-run_next = one(r"^STATUS-RUN-NEXT: \+platterpus\.\d+ with (0\.\d+\.\d+)[;,]",
+run_next = one(r"^STATUS-RUN-NEXT: \+platterpus\.\d+ with (?:your-release-that-reads-it; "
+               r"waiting on it, your newest being )?(0\.\d+\.\d+)[;,]",
                read("docs/handshake/STATUS.md"),
                "STATUS.md's STATUS-RUN-NEXT, a build with a Platterpus release")
 source = one(r"What this guide says about Platterpus is read from their "

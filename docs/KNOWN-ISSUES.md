@@ -270,13 +270,21 @@ EAC's 94 is explained, not shown, by
 the drive's formatted Q of 145567 being 145566's frame, which puts the sector
 in track 8.
 
-**Two undecided sectors are not read again, only one** (US-82). On 2026-12-25 the first
-rip of a CD-R left track 2's pregap `unknown (sub-channel search bounds did not
-meet)`: 217 of the frames its 221 asks drew were another sector's, 35 reads
-failed their CRC, and LSN 21078 to 21079 stayed undecided. The raw P-W re-read
-runs only where one sector is left (`src/pregap.c`, `pregap_search_subq_then_pw()`),
-so it did not run. The same disc's other five logs say 150 frames after 3 asks
-(`docs/rig-2026-12-25b-9559c6f/`, point 10). The log is right as printed.
+**Two undecided sectors were not read again, only one** (US-82, fixed for `.41`).
+On 2026-12-25 the first rip of a CD-R left track 2's pregap `unknown
+(sub-channel search bounds did not meet)`: 217 of the frames its 221 asks drew
+were another sector's, 35 reads failed their CRC, and LSN 21078 to 21079 stayed
+undecided. The raw P-W re-read ran only where one sector was left, so it did not
+run. The same disc's other five logs of that run say 150 frames after 3 asks
+(`docs/rig-2026-12-25b-9559c6f/`, point 10). The log was right as printed. It was
+not the first time: the census of 2026-12-04 left the same two sectors of the
+same disc (`PKt4tUZ9zkm_5aEh6ButPQLlNs0-`) undecided under `.37`, with 217 frames
+another sector's and no read failing its CRC
+(`docs/rig-2026-12-04b-census/`). In every filed log of a drive whose
+sub-channel answered, the stretch left was one sector or these two. Since
+`.41` up to four are read again raw (`src/pregap.c`,
+`pregap_search_subq_then_pw()`). What the raw reads of those two sectors say,
+only that disc in a drive can tell (HW-33).
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 
@@ -983,9 +991,13 @@ against a hand. **From `.40` the log says so where it happens:** `Lock at exit: 
 drive's lock state read unlocked before cyanrip released it)`, seen on the drive on 2026-12-26,
 page 2Ah agreeing.
 
-**The stop after it can take a minute** (US-83, for `.41`): on 2026-12-26 the drive refused 490
-reads as *tray open* over 65 s before cyanrip, which asks about the disc between frames,
-stopped. The rip ends as a failure, with no track claimed.
+**The stop after it could take a minute** (US-83, fixed for `.41`): on 2026-12-26 the drive
+refused 490 reads as *tray open* over 65 s before cyanrip, which asks about the disc between
+frames, stopped. The rip ended as a failure, with no track claimed. `.41` stops at the first read
+the drive answers with sense key 2, ASC `3Ah`, medium not present, and gives that answer as the
+reason. In every record on file only the two presses of the button, on 2026-12-19 and
+2026-12-26, drew that sense. A data track's reads, and every read on a platform other than
+Linux, where the sense is not read, still stop at the check between frames.
 
 ### Track 1 of the reference disc reads wrong the same way now and then, with nothing reported
 
