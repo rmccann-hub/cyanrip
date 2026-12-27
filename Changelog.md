@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**A lap of Platterpus's is read against the shared lap format as it comes in** (`tools/take-in-lap.py`). Until its laps declare protocol 15, which the format comes with, what it finds is told and holds nothing up; from then a lap out of form fails there, by name.
+
 **A lap of ours is checked for the words `docs/TERMS.md` retires, from round 48 lap 5** (`tests/terms_both_projects_use.py`). The list was agreed so that each thing has one name in both projects, and both sides then checked every document for it except the ones they send each other.
 
 **One text now says what a lap looks like, for both sides** (`docs/handshake/draft-shared-v15/lap-format.md`, for Platterpus to accept from our lap 5; our owner's word of 2026-12-27, before round 48 may close). It gives the header's order, the sections, the language of the body, the words, how a lap is tested before it is sent and how a Full acceptance run is read. Both sides' checkers of the language were run on all 34 laps of rounds 45 to 48 and gave one answer on every line, so the language was never the trouble: dumbass us had left its text in a file headed *not protocol*, and the rest in each side's own README. Held to the draft, Platterpus's newest lap is out in four places and ours in 17. `tools/lap-form.py` reads the format's own tables and refuses a lap of ours that departs from them, from round 48 lap 5; `tests/lap_form.py` breaks each rule in turn, and compares the format's tables of the language with the ones our checker refuses by.
