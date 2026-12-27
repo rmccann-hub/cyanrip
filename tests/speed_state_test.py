@@ -188,6 +188,8 @@ def case(tmp, name, env=None, wrapped=False, meanwhile=None, **drive_args):
     text = ""
     if len(files) == 1 and files[0].endswith(".tar.gz"):
         with tarfile.open(out / files[0]) as tar:
+            named = {(m.uname, m.gname, m.uid, m.gid) for m in tar.getmembers()} - {("", "", 0, 0)}
+            check(not named, f"no member of the packed file names who ran the test: {named}")
             tar.extractall(home / "got", filter="data") if sys.version_info >= (3, 12) else tar.extractall(home / "got")
         text = next((home / "got").glob("*/speed-state-test.txt")).read_text(encoding="utf-8")
     return code, drive, files, home / "got", text

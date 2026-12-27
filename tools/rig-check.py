@@ -600,7 +600,9 @@ def main():
     args = ap.parse_args()
 
     crip = args.binary if (os.path.sep in args.binary) else (shutil.which(args.binary) or args.binary)
-    stamp = time.strftime("%Y%m%d-%H%M%S")
+    # UTC, in the form both programs stamp a run's folder and its file with
+    # (Platterpus's round 48 lap 2 S38)
+    stamp = time.strftime("%Y%m%dt%H%M%Sz", time.gmtime())
     # ONE PARENT FOLDER, NOT ONE PER RUN IN $HOME. The default used to be
     # `~/seam-check-<stamp>`, and the documented invocation, now the handshake
     # README's *Checking the rig without a rip*, passes no --out -- so every pre-flight
@@ -663,7 +665,8 @@ def main():
     n_skip = sum(1 for r in results if r[1] == SKIP)
     print(f"\n{len(results)} check(s): {n_fail} failed, {n_skip} skipped.")
     print(f"Upload the whole directory: {out}")
-    print(f"  tar czf {out.name}.tar.gz -C {out.parent} {out.name}")
+    print(f"  tar --owner=0 --group=0 --numeric-owner -czf {out.name}.tar.gz "
+          f"-C {out.parent} {out.name}")
     return 1 if n_fail else 0
 
 

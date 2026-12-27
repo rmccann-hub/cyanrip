@@ -106,7 +106,8 @@ fi
 mv "$work/SHA256SUMS" "$dest/SHA256SUMS"
 
 file="$out/send-$now.tar.gz"
-tar -C "$work" -czf "$file" "send-$now"
+# --numeric-owner writes no user or group name into the file
+tar -C "$work" --owner=0 --group=0 --numeric-owner -czf "$file" "send-$now"
 echo "$now" > "$mark"
 
 echo
