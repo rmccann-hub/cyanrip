@@ -7238,14 +7238,14 @@ def sc_runa_block_is_complete():
     the tools' own source, so adding a new dependency to a tool fails this until
     the block names it -- a hardcoded list would rot exactly when it mattered.
     """
-    status = ROOT / "docs" / "handshake" / "STATUS.md"
-    if not status.exists():
-        fail("STATUS.md is missing")
+    record = ROOT / "docs" / "history" / "ROUND-16-RUN-A.md"
+    if not record.exists():
+        fail("docs/history/ROUND-16-RUN-A.md is missing")
         return
-    text = status.read_text(encoding="utf-8")
+    text = record.read_text(encoding="utf-8")
     m = re.search(r"```sh\n(.*?)```", text, re.S)
     if not m:
-        fail("STATUS.md carries no shell block for Run A")
+        fail("docs/history/ROUND-16-RUN-A.md carries no shell block for Run A")
         return
     block = m.group(1)
 
