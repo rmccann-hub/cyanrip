@@ -372,7 +372,7 @@ since 2026-12-10, and decided track 9 in 2 of 7 whole-disc rips on 2026-12-19. O
 first run of `.40`, track 9 was decided in every log, 161 of 197 of them from
 reads one bit from passing.
 
-**For `.41`, not yet released.** Up to four undecided sectors are read again
+**From `.41`, released 2026-12-27.** Up to four undecided sectors are read again
 raw, not one alone (`SUBQ_RAWPW_MAX_SECTORS` in `src/pregap.c`; US-82), since a
 CD-R left two undecided on 2026-12-04 and again on 2026-12-25. Its lines name
 the stretch, `LSN A to B`. It has not run on a drive (`docs/OPEN-ITEMS.md`,
