@@ -1950,10 +1950,13 @@ def sc_tag_keys_in_capitals():
     writes any of these headers, and `creation_time`, which the APEv2 writer
     standardises and so replaces ours. MP4 and WAV write only their own fixed
     atom and chunk IDs, so there is no key there to be in capitals, and they
-    are not ripped here."""
+    are not ripped here. In a build with libchromaprint the MP3 also has the
+    fingerprint, under the one description Picard reads it from
+    (cyanrip_encode.c), which is not in capitals and not ours to change."""
     lavf = {".flac": {"encoder"}, ".opus": {"encoder"}, ".ogg": {"encoder"},
             ".wv": {"encoder", "creation_time"},
-            ".tta": {"encoder", "creation_time"}, ".mp3": set()}
+            ".tta": {"encoder", "creation_time"},
+            ".mp3": {"TXXX:Acoustid Fingerprint"}}
     album = "album=Probe Album:album_artist=Probe AA:artist=Probe Artist:date=2001"
     out = WORK / "out_tagkeys"
     # The default track scheme and a log scheme that both read `totaldiscs`,
@@ -14209,7 +14212,8 @@ def sc_encoder_failure_counted_once():
     20-second tracks of noise, which FLAC cannot shrink, so the limit is
     reached in the first half second of track 1 and the read is far from its
     end when the encoder fails. One file on disk is the limit's length, and
-    that is the one fault the count is held to.
+    that is the one fault the count is held to. -B, since a build with
+    libchromaprint encodes a track after it is read, to tag its fingerprint.
     """
     import random
     import resource
@@ -14229,7 +14233,7 @@ def sc_encoder_failure_counted_once():
         signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
 
     r = subprocess.run([CRIP, "-d", str(WORK / "noise.cue"), "-N", "-A", "-U",
-                        "-s", "0", "-K", "-o", "flac", "-D", str(out),
+                        "-B", "-s", "0", "-K", "-o", "flac", "-D", str(out),
                         "-F", "{track}", "-L", "log", "-M", "sheet",
                         "--diagnostics", str(rec)],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

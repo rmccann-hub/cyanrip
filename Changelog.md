@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**cyanrip builds again where libchromaprint is installed.** `tests/logrender.c` did not link in such a build, and since `ninja` builds the tests too, the whole build failed, on every release from `.23` to `.40` that we tried (`.23`, `.37` and `.40`) and on `.41` as built. Nobody told us and no CI job could, dumbass us having written on 2026-10-12 that no build here has that library and left it there. A Flatpak build found it. Platterpus's build does not install the library, so no rip of our owner's was touched and `.41` needs no rebuilding. Three more tests failed in such a build for reasons of their own, and pass now. The `linux (released)` row builds and tests with it from here on.
+
 **`STATUS.md` cannot fill up again without a test saying so.** `tests/living_docs.py` now fails when its *Now* opens a bullet on a round older than the one before the current, or lists more than eight runs; on the file as it was it finds sixteen bullets and 25 rows. The handshake README's *Keeping the living documents current* says when to clear it.
 
 **`Speed: 4x` in a log is what was asked, and the drive may not have done it** (US-89, new). The BDR-209D accepts a speed request and carries on as it was: across all 138 filed logs of a rip with `-S`, the median read ran at 3.0x to 3.3x whether 1x or 48x was asked for, so a log that says `Speed: 1x` sits over tracks read at 3x. The README says so now. The line's wording changes in a build after `.41`, proposed to Platterpus in our round 48 lap 3.

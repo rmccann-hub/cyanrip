@@ -174,8 +174,10 @@ LIBCDIO_RE = re.compile(r"^Drive used:\s+(?:libcdio \S+ \(|none \(disc image, "
 LIBAVCODEC_RE = re.compile(r"^Encoder:\s+.*\blibavcodec (\d+)\.", re.M)
 # libchromaprint is optional, and whether the build has it is printed on the
 # `AcoustID:` line, from the upstream sync of 2026-10-12. A build without it
-# says exactly this; any other value is a build with it.
-ACOUSTID_RE = re.compile(r"^AcoustID:\s+(.*)$", re.M)
+# says exactly this; any other value is a build with it. That line's value is
+# padded to the header's column; the footer's, of the fingerprints, is not, and
+# counting both made a build with it "ambiguous", so it was compared (2026-12-27).
+ACOUSTID_RE = re.compile(r"^AcoustID: {2,}(.*)$", re.M)
 NO_CHROMAPRINT = "unsupported (built without libchromaprint)"
 
 

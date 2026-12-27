@@ -114,6 +114,14 @@ jobs:
             libswresample-dev libcdio-dev libcdio-cdda-dev libcdio-paranoia-dev \
             libmusicbrainz5-dev libcurl4-openssl-dev libqrencode-dev
 
+      # The one optional library no other row has. A build with it failed to
+      # link one test, and so failed `ninja`, from .23 to 2026-12-27, when a
+      # Flatpak build found it: no job here had ever built that way.
+      - name: Install libchromaprint, for a build with AcoustID
+        timeout-minutes: 10
+        if: matrix.name == 'released'
+        run: sudo apt-get install -y libchromaprint-dev
+
       - name: Build
         env:
           OPTS: ${{ matrix.opts }}
