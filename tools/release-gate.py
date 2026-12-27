@@ -391,6 +391,20 @@ RECORD_CHECKED_FROM_ROUND = 20
 ADDRESSEE = {"cyanrip-fork": "rmccann-hub/platterpus",
              "platterpus": "rmccann-hub/cyanrip"}
 ADDRESSEE_FROM_ROUND = 9
+
+# THE PEER'S CLOSING LAP IS HELD TO WHAT OURS IS. Until 2026-12-27 this gate
+# asked its own closing lap for every field the table requires and of the
+# peer's read the round, the lap, the verdict and the pin, so a round closed on
+# a lap of theirs with no HANDSHAKE-TESTED, no pin of ours or an override with
+# no reason. And a lap of theirs that did not declare its round, lap and
+# verdict once each was skipped, and the lap before it answered for the round
+# (§5b step 1 says the newest does). Platterpus's round 48 lap 2 S6 found both,
+# by feeding both gates the same rounds; tests/gate_reads_both_sides.py asks
+# each row of both sides' laps. From the round it was found in: a rule does not
+# reach back to reopen a round.
+PEER_LAP_CHECKED_FROM_ROUND = 48
+# What such a file's verdict reads as. Never a verdict of the closed set.
+UNREADABLE = "UNREADABLE"
 # A DECLARATION is the field name at column 0, whatever follows -- the same
 # distinction LAP_DECL_RE draws, and for the same reason: CLOSE_BY_RE is strict
 # about the value, so a second declaration carrying prose would match nothing
@@ -592,6 +606,9 @@ class Lap:
         # (verdict, filename) of the newest peer lap of this round we hold, or
         # None when we hold none of theirs. Filled in by load_rounds().
         self.peer_latest = None
+        # {filename: why} for files of the peer's named as a lap of this round
+        # that cannot be read as one. Filled in by load_rounds().
+        self.peer_unreadable = {}
         self.peer_verdict_source = None
         self.agreed_changes = None
         # Every file of this round, ours or theirs, that declares a protocol
@@ -813,6 +830,8 @@ class Lap:
             return bool(self.withdrawn_reason)
         if self.verdict not in CLOSING:
             return False
+        if self.peer_fault:
+            return False
         # v5 §5b, and it is additive: a v4 file never reaches this branch and
         # is graded exactly as before.
         if self.v5_active:
@@ -830,6 +849,41 @@ class Lap:
             return False
         return (not self.missing_for_close() and not self.pins_disagree
                 and not self.misaddressed and not self.record_differs)
+
+    @property
+    def peer_fault(self):
+        """What the peer's newest lap lacks that ours could not close without,
+        or "". Judged by the methods our own lap is, on their file."""
+        if (self.number is None or self.number < PEER_LAP_CHECKED_FROM_ROUND
+                or self.peer_latest is None):
+            return ""
+        name = self.peer_latest[1]
+        label = f"inbound/{name}"
+        if name in self.peer_unreadable:
+            return (f"the newest file of theirs, {label}, cannot be read as a lap: "
+                    f"{self.peer_unreadable[name]}, and an older lap does not "
+                    "answer for it (§5b step 1)")
+        path = self.path.parent / "inbound" / name
+        try:
+            text = strip_fences(path.read_text(encoding="utf-8"))
+        except OSError:
+            return f"{label} could not be read"
+        lp = read_lap(self.number, path, text)
+        if lp.protocol is None:
+            return f"{label} declares no HANDSHAKE-PROTOCOL"
+        missing = lp.missing_wire_header() + lp.missing_v4()
+        if lp.withdrawn and not lp.withdrawn_reason:
+            missing.append("HANDSHAKE-WITHDRAWN-REASON")
+        if lp.verdict in CLOSING:
+            missing += lp.missing_for_close()
+        if missing:
+            return f"{label} is missing {', '.join(dict.fromkeys(missing))}"
+        if lp.bad_override():
+            return f"{label}: {lp.bad_override()}"
+        if lp.over_ceiling:
+            return (f"{label} is lap {lp.lap}, past the {LAP_CEILING}-lap ceiling "
+                    "with no override (R7)")
+        return ""
 
     @property
     def pins_disagree(self):
@@ -1198,9 +1252,22 @@ class Lap:
                     "`yes`, so this lap is published but not announced and its "
                     "verdict is a draft")
         if self.verdict is None:
-            return "NO VERDICT FIELD -- fails closed"
+            return f"NO VERDICT FIELD, HANDSHAKE-VERDICT, in {self.path.name} -- fails closed"
+        if self.verdict == "AMBIGUOUS":
+            return (f"{self.path.name} declares HANDSHAKE-VERDICT or HANDSHAKE-LAP "
+                    "more than once, or a lap that is not a number: verdict AMBIGUOUS")
+        if self.withdrawn and not self.withdrawn_reason:
+            return (f"verdict WITHDRAWN in {self.path.name} with no "
+                    "HANDSHAKE-WITHDRAWN-REASON (C28)")
         if self.verdict not in CLOSING:
             return f"verdict {self.verdict}"
+        if self.peer_fault:
+            return self.peer_fault
+        # C41, before the resolution below: with either field missing it would
+        # name what it resolved from, and not the field.
+        untold = [k for k in self.missing_for_close() if "PEER-VERDICT" in k]
+        if untold and self.v5_active and self.number >= PEER_LAP_CHECKED_FROM_ROUND:
+            return f"{self.path.name} is missing {', '.join(untold)} (C41)"
         # v5 §5b, ABOVE the v4 answers: when this file asks to be judged by 5,
         # "peer verdict OPEN" is no longer the reason for anything -- the
         # resolution is, and a gate that reports the superseded transcription
@@ -1274,6 +1341,77 @@ def strip_fences(text):
 _FENCES = _round_digest()
 
 
+def read_lap(number, path, text):
+    """One file's declarations as a Lap of round `number`, the round it is filed
+    under. `text` is the file with its fenced blocks stripped. Ours and the
+    peer's are read by this one function, so neither is held to less."""
+    verdicts = VERDICT_RE.findall(text)
+    declared = ROUND_RE.findall(text)
+
+    # More than one declaration is ambiguous, and picking either one would
+    # be a guess. Ambiguity is not a close.
+    verdict = verdicts[0] if len(verdicts) == 1 else None
+    if len(verdicts) > 1:
+        verdict = "AMBIGUOUS"
+
+    declared_number = int(declared[0]) if len(declared) == 1 else None
+
+    # A file with no lap field is lap 1. Two lap declarations are ambiguous
+    # and sort last, so ambiguity cannot be hidden behind a later lap.
+    laps = LAP_RE.findall(text)
+    lap = int(laps[0]) if len(laps) == 1 else (1 if not laps else None)
+
+    # A DECLARATION is the field name at column 0, whatever follows. LAP_RE
+    # is strict about the value, so a second declaration reading
+    # `HANDSHAKE-LAP: not-a-lap (transport envelope)` matches nothing and
+    # the file read as an unambiguous lap. Setting `lap = None` was NOT
+    # enough -- that only sorts it last -- so this refuses the VERDICT, the
+    # way a doubly-declared verdict is already refused. A container
+    # committed under a lap's filename must fail closed loudly, not vanish:
+    # excluding it silently would let a round close on its other laps while
+    # the record holds a file neither side agrees is one.
+    if len(LAP_DECL_RE.findall(text)) != len(laps) or len(laps) > 1:
+        lap, verdict = None, "AMBIGUOUS"
+
+    def one(rx):
+        hits = rx.findall(text)
+        return hits[0] if len(hits) == 1 else None
+
+    lp = Lap(
+        number, lap, path, verdict, declared_number,
+        peer_verdict=one(PEER_VERDICT_RE),
+        peer_version=one(PEER_VERSION_RE),
+        peer_pin=one(PEER_PIN_RE),
+        our_version=one(OUR_VERSION_RE),
+        our_pin=one(OUR_PIN_RE),
+        tested=one(TESTED_RE),
+        protocol=one(PROTOCOL_RE),
+        sender=one(FROM_RE),
+        app_version=one(APP_VERSION_RE),
+        ripper_version=one(RIPPER_VERSION_RE),
+        pin=one(PIN_RE),
+        test_pin=one(TEST_PIN_RE),
+    )
+    # v4 fields, set after construction so the constructor signature stays
+    # the v2 one -- Platterpus's gate is a separate implementation and a
+    # widened positional signature is the kind of change that only breaks
+    # for whoever tries to share code later.
+    lp.inbound_held = one(INBOUND_RE)
+    lp.inbound_observed = one(OBSERVED_RE)
+    lp.peer_verdict_source = one(PEER_VERDICT_SOURCE_RE)
+    lp.digest = one(DIGEST_RE)
+    lp.to_repo = one(TO_REPO_RE)
+    lp.from_repo = one(FROM_REPO_RE)
+    lp.from_commit = one(FROM_COMMIT_RE)
+    lp.to_version = one(TO_VERSION_RE)
+    lp.withdrawn_reason = one(WITHDRAWN_REASON_RE)
+    lp.override = one(OVERRIDE_RE)
+    lp.override_by = one(OVERRIDE_BY_RE)
+    lp.override_why = one(OVERRIDE_WHY_RE)
+    lp.agreed_changes = one(AGREED_CHANGES_RE)
+    return lp
+
+
 def load_rounds(directory=None, every_lap=False):
     """Latest lap per round, or every lap when every_lap is set.
 
@@ -1309,71 +1447,8 @@ def load_rounds(directory=None, every_lap=False):
         if not m:
             continue
         text = strip_fences(path.read_text(encoding="utf-8"))
-        verdicts = VERDICT_RE.findall(text)
-        declared = ROUND_RE.findall(text)
-
-        # More than one declaration is ambiguous, and picking either one would
-        # be a guess. Ambiguity is not a close.
-        verdict = verdicts[0] if len(verdicts) == 1 else None
-        if len(verdicts) > 1:
-            verdict = "AMBIGUOUS"
-
-        declared_number = int(declared[0]) if len(declared) == 1 else None
-
-        # A file with no lap field is lap 1. Two lap declarations are ambiguous
-        # and sort last, so ambiguity cannot be hidden behind a later lap.
-        laps = LAP_RE.findall(text)
-        lap = int(laps[0]) if len(laps) == 1 else (1 if not laps else None)
-
-        # A DECLARATION is the field name at column 0, whatever follows. LAP_RE
-        # is strict about the value, so a second declaration reading
-        # `HANDSHAKE-LAP: not-a-lap (transport envelope)` matches nothing and
-        # the file read as an unambiguous lap. Setting `lap = None` was NOT
-        # enough -- that only sorts it last -- so this refuses the VERDICT, the
-        # way a doubly-declared verdict is already refused. A container
-        # committed under a lap's filename must fail closed loudly, not vanish:
-        # excluding it silently would let a round close on its other laps while
-        # the record holds a file neither side agrees is one.
-        if len(LAP_DECL_RE.findall(text)) > 1:
-            lap, verdict = None, "AMBIGUOUS"
-
-        def one(rx):
-            hits = rx.findall(text)
-            return hits[0] if len(hits) == 1 else None
-
-        all_laps.append(Lap(
-            int(m.group(1)), lap, path, verdict, declared_number,
-            peer_verdict=one(PEER_VERDICT_RE),
-            peer_version=one(PEER_VERSION_RE),
-            peer_pin=one(PEER_PIN_RE),
-            our_version=one(OUR_VERSION_RE),
-            our_pin=one(OUR_PIN_RE),
-            tested=one(TESTED_RE),
-            protocol=one(PROTOCOL_RE),
-            sender=one(FROM_RE),
-            app_version=one(APP_VERSION_RE),
-            ripper_version=one(RIPPER_VERSION_RE),
-            pin=one(PIN_RE),
-            test_pin=one(TEST_PIN_RE),
-        ))
-        # v4 fields, set after construction so the constructor signature stays
-        # the v2 one -- Platterpus's gate is a separate implementation and a
-        # widened positional signature is the kind of change that only breaks
-        # for whoever tries to share code later.
-        lp = all_laps[-1]
-        lp.inbound_held = one(INBOUND_RE)
-        lp.inbound_observed = one(OBSERVED_RE)
-        lp.peer_verdict_source = one(PEER_VERDICT_SOURCE_RE)
-        lp.digest = one(DIGEST_RE)
-        lp.to_repo = one(TO_REPO_RE)
-        lp.from_repo = one(FROM_REPO_RE)
-        lp.from_commit = one(FROM_COMMIT_RE)
-        lp.to_version = one(TO_VERSION_RE)
-        lp.withdrawn_reason = one(WITHDRAWN_REASON_RE)
-        lp.override = one(OVERRIDE_RE)
-        lp.override_by = one(OVERRIDE_BY_RE)
-        lp.override_why = one(OVERRIDE_WHY_RE)
-        lp.agreed_changes = one(AGREED_CHANGES_RE)
+        lp = read_lap(int(m.group(1)), path, text)
+        all_laps.append(lp)
         reason = version_refusal(text)
         if reason:
             refused_by_round.setdefault(lp.number, []).append(
@@ -1420,6 +1495,7 @@ def load_rounds(directory=None, every_lap=False):
     # from a superseded one. See Lap.stale_peer_verdict.
     peer_latest = {}
     peer_laps = {}
+    peer_unreadable = {}
     for path in sorted((directory / "inbound").glob("round-*.md")):
         text = strip_fences(path.read_text(encoding="utf-8"))
         # Before the ambiguity skip below: a file we cannot read unambiguously
@@ -1444,11 +1520,29 @@ def load_rounds(directory=None, every_lap=False):
         nums, laps, verdicts = (ROUND_RE.findall(text), LAP_RE.findall(text),
                                 VERDICT_RE.findall(text))
         # Same ambiguity rule as our own laps: a field declared twice is not
-        # resolved by taking the first. A peer file we cannot read
-        # unambiguously is skipped, never guessed at.
-        if not (len(nums) == len(laps) == len(verdicts) == 1):
+        # resolved by taking the first, so a peer file we cannot read
+        # unambiguously is never guessed at. Before PEER_LAP_CHECKED_FROM_ROUND
+        # it was skipped; from it, one filed under a lap's name is that lap,
+        # unreadable, in the place its name gives it.
+        filed = re.fullmatch(r"round-(\d+)-lap-(\d+)\.md", path.name)
+        fault = "; ".join(
+            f"it declares {what} {len(got)} times" if len(got) != 1
+            else f"it declares {what}: {got[0]} and is filed under round {filed.group(1)}"
+            for what, got in (("HANDSHAKE-ROUND", nums),
+                              ("HANDSHAKE-LAP", LAP_DECL_RE.findall(text)),
+                              ("HANDSHAKE-VERDICT", verdicts))
+            if len(got) != 1 or (what == "HANDSHAKE-ROUND" and filed
+                                 and int(got[0]) != int(filed.group(1))))
+        if not fault and not (len(nums) == len(laps) == len(verdicts) == 1):
+            fault = ("its HANDSHAKE-ROUND, HANDSHAKE-LAP or HANDSHAKE-VERDICT has "
+                     "a value this gate does not read")
+        if filed and int(filed.group(1)) >= PEER_LAP_CHECKED_FROM_ROUND and fault:
+            n, lap, verdict = int(filed.group(1)), int(filed.group(2)), UNREADABLE
+            peer_unreadable.setdefault(n, {})[path.name] = fault
+        elif not (len(nums) == len(laps) == len(verdicts) == 1):
             continue
-        n, lap, verdict = int(nums[0]), int(laps[0]), verdicts[0]
+        else:
+            n, lap, verdict = int(nums[0]), int(laps[0]), verdicts[0]
         # v5 §5c needs the peer lap's OWN released state, so it is read here
         # beside the verdict rather than re-derived later from a path. A file
         # declaring neither yes nor no yields None, which §5b treats as held.
@@ -1461,6 +1555,7 @@ def load_rounds(directory=None, every_lap=False):
         got = peer_latest.get(lp.number)
         if got:
             lp.peer_latest = (got[1], got[2], got[3])
+        lp.peer_unreadable = peer_unreadable.get(lp.number, {})
 
     # A round that exists ONLY in inbound/ is a round they opened and we have
     # not answered -- and it was INVISIBLE here, because this loader only ever
@@ -1542,7 +1637,8 @@ def load_rounds(directory=None, every_lap=False):
         refused += [f"inbound/{name} declares {verdict} after the round was "
                     f"{term_state(term)} at lap {k}"
                     for lap_no, verdict, name, ready in peer_laps.get(number, [])
-                    if lap_no > k and ready is True and verdict != term.verdict]
+                    if lap_no > k and (ready is True or verdict == UNREADABLE)
+                    and verdict != term.verdict]
         if refused:
             term.c13a_refused = [
                 f"C13a, an illegal transition, so the file is refused and the "

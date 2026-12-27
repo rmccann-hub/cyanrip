@@ -86,11 +86,15 @@ for label, fresh in (
         ("libcdio alone", ref.replace(drive, drive.replace("2.1.", "2.4."))),
         ("libavcodec alone", ref.replace(encoder, encoder.replace(
             "libavcodec 60.", "libavcodec 61."))),
-        # A build with libchromaprint prints another AcoustID: value
-        # (cyanrip_log.c), and nothing else about the library.
+        # A build with libchromaprint prints another AcoustID: value in the
+        # header (cyanrip_log.c) and a second line in the footer (acoustid.c),
+        # as a rip of the reference's image printed them on 2026-12-27.
         ("libchromaprint alone", ref.replace(
             acoustid, "AcoustID:       fingerprinting, no user API key to "
-                      "submit with"))):
+                      "submit with").replace(
+            "Paranoia status counts:", "AcoustID: 1 fingerprint saved to "
+            "tags, not submitted: AccurateRip disabled\n"
+            "Paranoia status counts:", 1))):
     if fresh == ref:
         fail(f"{label}: the substitution did not land, so this case tests "
              f"nothing")

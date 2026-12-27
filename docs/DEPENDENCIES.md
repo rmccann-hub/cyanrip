@@ -62,7 +62,7 @@ Declared in `src/meson.build`. The minimum is what the build requires; what is i
 | `pkg-config` | `tools/gen-dependency-map.py` | this map's measured versions; the build finds every library through it too |
 | `rm` | `tools/platterpus-gather.sh` | the gather script: removes its own temporary folder on exit, and nothing else |
 | `ruff` | `tests/python_lint.py` | the Python lint gate: Pyflakes's rules over tools/ and tests/, pinned in CI |
-| `sh` | `tests/build_tag.py`, `tests/session_hook.py` | runs the session-start hook on scratch repositories, as Claude Code runs it, and the build's own tag script |
+| `sh` | `tests/build_tag.py`, `tests/session_hook.py`, `tests/workflows.py` | runs the session-start hook on scratch repositories, as Claude Code runs it, the build's own tag script, and CI's history fetch on stubs |
 | `sha256sum` | `tools/platterpus-gather.sh` | the gather script: a SHA256SUMS of every file it packs |
 | `sort` | `tools/platterpus-gather.sh` | the gather script: orders that SHA256SUMS by path |
 | `systemd-inhibit` | `tools/speed-state-test.py` | the two-state test: keeps the rig awake while it reads, where it is installed |
@@ -78,6 +78,7 @@ GitHub Actions. Each workflow, and what starts it:
 
 - `.github/workflows/ci.yml`, *CI (platterpus-fork)*: `push` to `platterpus-fork`; `pull_request` to `platterpus-fork`; `release`; by hand; `schedule`.
 - `.github/workflows/dependencies.yml`, *Dependencies*: `schedule`; by hand.
+- `.github/workflows/macos.yml`, *macOS (platterpus-fork)*: `push` to `platterpus-fork`; by hand; `schedule`.
 - `.github/workflows/tag-release.yml`, *Tag a release*: by hand.
 
 - **Runners:** `macos-26`, `ubuntu-24.04`, `ubuntu-26.04`, `windows-2025`.

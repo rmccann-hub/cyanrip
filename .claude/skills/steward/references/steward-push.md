@@ -95,8 +95,8 @@ Severity uses the standard's status words.
 - **The reason:** the operator's rule, kept 2026-10-19 (`CLAUDE.md`). A failure the suite
   shows here in minutes costs a whole CI run to find there, and a red push must be fixed and
   pushed again.
-- **What others do, and why:** many projects let CI be the gate and push freely; here CI's
-  macOS runner is scarce, and a red push holds the pull request for another run.
+- **What others do, and why:** many projects let CI be the gate and push freely; here a red
+  push holds the pull request for another whole run.
 - **What it costs:** the suite's run, minutes, with the tree untouched.
 - **When to choose differently:** never; a push that changes only a comment still meets it.
 

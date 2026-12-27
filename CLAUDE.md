@@ -31,8 +31,8 @@ A setup failure is almost always a missing `-dev` package. CI installs:
       libswresample-dev libcdio-dev libcdio-cdda-dev libcdio-paranoia-dev \
       libmusicbrainz5-dev libcurl4-openssl-dev libqrencode-dev
 
-`ffmpeg` is for the tests' `ffprobe`; `libchromaprint-dev` is optional and not
-in CI. Minimum versions are pinned in `src/meson.build`.
+`ffmpeg` is for the tests' `ffprobe`; `libchromaprint-dev` is optional, and in
+one CI row. Minimum versions are pinned in `src/meson.build`.
 
 **The full suite passes before every push** (the operator's rule, kept
 2026-10-19): meson exit 0, `Fail: 0`, and exactly one `^Log of Meson test suite

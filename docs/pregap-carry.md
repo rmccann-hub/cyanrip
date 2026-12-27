@@ -320,11 +320,11 @@ read sooner. That comparison was run in the session, not committed;
 fails 17 checks and then aborts on the assert: every shifted drive, every
 phase of a drive slipping one read in two to seven, and the stale first frame.
 
-**Still needs the drive.** Whether the BDR-209D's frames ever answer for
-another sector is the inference above, not a measurement. The next rig rips of
-the reference disc settle it: from `.26` the log says when two searches
-disagree (`Pregap source: sub-channel (not signalled by TOC; two searches read
-… and … frames, the first is used)`), and with this change they should not.
+**Shown on the drive since.** Whether the BDR-209D's frames ever answer for
+another sector was the inference above and not a measurement. They do: 210 of
+one search's reads were another sector's on `.27` (`docs/KNOWN-ISSUES.md`, its
+track 9 entry), and 217 on a CD-R on 2026-12-25
+(`docs/rig-2026-12-25b-9559c6f/`, point 10).
 
 ## A raw P-W re-read of an undecided sector (2026-12-09, for `.38`)
 
@@ -345,11 +345,11 @@ simulated disc's pregap was the answer in every case.
 
 **What it settles, and what it cannot.** On the rig's BDR-209D the reads of
 2026-11-09 give LSN 145567 as 145566's frame in formatted Q and as its own,
-failing its CRC, in raw P-W, so there it is expected to print `left it
-undecided`. `tests/subq.c` runs the search on those reads and gets that. It
-decides on a drive whose formatted Q stands another sector's frame in for a
-damaged one and whose raw P-W reads that sector clean. Neither has run on a
-drive. macOS has no raw form written: its IOKit path is unchanged.
+failing its CRC, in raw P-W, so there it was expected to print `left it
+undecided`, and from 2026-12-10 it did. `tests/subq.c` runs the search on those
+reads and gets that. It decides on a drive whose formatted Q stands another
+sector's frame in for a damaged one and whose raw P-W reads that sector clean.
+macOS has no raw form written: its IOKit path is unchanged.
 
 **Where the log says so.** First as a clause on `Pregap search:` and on its
 `Pregap searches:` row; moved the same day, before it shipped, to a line of
@@ -371,3 +371,9 @@ from passing where none passes (`docs/KNOWN-ISSUES.md`, its track 9 entry;
 since 2026-12-10, and decided track 9 in 2 of 7 whole-disc rips on 2026-12-19. On 2026-12-23, the
 first run of `.40`, track 9 was decided in every log, 161 of 197 of them from
 reads one bit from passing.
+
+**For `.41`, not yet released.** Up to four undecided sectors are read again
+raw, not one alone (`SUBQ_RAWPW_MAX_SECTORS` in `src/pregap.c`; US-82), since a
+CD-R left two undecided on 2026-12-04 and again on 2026-12-25. Its lines name
+the stretch, `LSN A to B`. It has not run on a drive (`docs/OPEN-ITEMS.md`,
+HW-33).

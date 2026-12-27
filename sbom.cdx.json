@@ -177,6 +177,10 @@
         },
         {
           "name": "cyanrip-fork:ci-workflow",
+          "value": ".github/workflows/macos.yml: macOS (platterpus-fork)"
+        },
+        {
+          "name": "cyanrip-fork:ci-workflow",
           "value": ".github/workflows/tag-release.yml: Tag a release"
         },
         {
@@ -1456,7 +1460,7 @@
       "bom-ref": "run:sh",
       "name": "sh",
       "scope": "excluded",
-      "description": "runs the session-start hook on scratch repositories, as Claude Code runs it, and the build's own tag script",
+      "description": "runs the session-start hook on scratch repositories, as Claude Code runs it, the build's own tag script, and CI's history fetch on stubs",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1465,6 +1469,10 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tests/session_hook.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tests/workflows.py"
         }
       ]
     },
@@ -1779,5 +1787,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:2eed2f99-2a77-58a1-8df0-d50d5d89c052"
+  "serialNumber": "urn:uuid:610af1a1-fc1f-54e2-83c2-b311b5d33228"
 }

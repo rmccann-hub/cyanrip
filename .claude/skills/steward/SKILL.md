@@ -40,8 +40,7 @@ since a second copy of a rule drifts from the first. General Git and CI advice i
   claude-code-skills `e989cd1`, that was the only finding, and `--verify` confirmed all 11
   facts, but through this session's authenticated proxy: the weekly job's first run, with no
   credentials, could not find the merge-settings quote, which the repository API shows only to
-  a caller with write access. That fact now cites the handshake README, as two facts, 12 in
-  all. Every Monday the `Dependencies` workflow's `steward-skill` job runs the same checks
+  a caller with write access. That fact now cites the handshake README, as two facts. Every Monday the `Dependencies` workflow's `steward-skill` job runs the same checks
   with its pinned `skillcheck`, and fails on any other finding, a quote gone from its source,
   or a fact past its check-by date.
 - **Asked of the framework, 2026-11-03:** a mode for skills under a repository's `.claude/`,
@@ -69,9 +68,10 @@ file in the repository, it cannot widen a session's access or lift a rule that s
 4. **Re-run a job at most once,** to confirm a failure is not this pull request's, or because it
    died before any test ran. A second failure is real. Platterpus's steward never re-runs
    (`platterpus@9e0e4b6c:.claude/skills/steward/SKILL.md:77`); ours differs on purpose. A re-run
-   here only diagnoses and never stands in for a fix (rule 3, `steward-failures` step 5), and two
-   known failures here kill a job before any test runs: no `macos` runner, and the package
-   mirror's timeout (`references/steward-failures.md`). No fix in this repository reaches either.
+   here only diagnoses and never stands in for a fix (rule 3, `steward-failures` step 5), and three
+   known failures here kill a job before any test runs: no `macos` runner, the package mirror's
+   timeout, and a fetch GitHub refuses four times over (`references/steward-failures.md`). No fix
+   in this repository reaches any of them.
 5. **Never rewrite pushed history.** Land by merge commit, merge the base into a branch rather
    than rebase it, and never force-push (`CLAUDE.md`, *Branches, merges and tags*).
 6. **Read Platterpus's `main` before a merge and before ending a turn** (`CLAUDE.md`, *The

@@ -7,7 +7,8 @@ disagree, the living one is current. Laps and run evidence never come here:
 they stay where they were filed, unedited (`CLAUDE.md`).
 
 **What is still open lives in `docs/OPEN-ITEMS.md`.** On 2026-11-16 every
-open step these plans carried was moved there, with its id given below.
+open step these plans carried was moved there, with its id given below. An id
+below that has no row there now has closed since.
 
 **Files moved on 2026-11-16 moved byte for byte**, so git records each as a
 rename. Three of them, `BETA-NOTE.md`, `round-14-acceptance-spec.md` and
@@ -34,6 +35,8 @@ rename. Three of them, `BETA-NOTE.md`, `round-14-acceptance-spec.md` and
 | `2026-11-04-misreads-ar-ctdb.md`, `2026-11-04-pregaps.md`, `2026-11-04-drive-settings.md` | The three research reports of 2026-11-04 behind the synthesis above | Moved from `docs/research/` on 2026-12-02 (R43-7, Platterpus's F11 to F13; our round 44 lap 3 S12). `src/diagnostics.c` and `src/drive_caps.h` cite the third, and US-14 is built from it |
 | `DEPENDENCY-PLAN.md` | The dependency plan of 2026-11-02 | Moved from `docs/` on 2026-12-02 (R43-7). Finished except what `docs/OPEN-ITEMS.md` holds, as its banner says; `meson.build`, `src/meson.build` and `ci.yml` cite it |
 | `ROUND-22-PLAN.md` | Round 22's plan | Moved from `docs/` on 2026-12-02 (R43-7). Every item closed, as its banner says; `src/cyanrip_main.c` and `tests/rip_images.py` cite it |
+| `run-additions-round-44.md`, `full-run-round-45.md` | What we asked Platterpus to add to round 44's and round 45's Full acceptance runs, and what no run can test | Moved from `docs/handshake/` on 2026-12-27: both rounds are closed |
+| `ROUND-16-RUN-A.md` | Round 16's hardware procedure, Run A | Moved from `docs/handshake/STATUS.md` on 2026-12-27, a record in a file that says what is true now. `sc_runa_block_is_complete` still checks its command block |
 | `JOINT-SCRIPT-RUNBOOK.md` | The operator's runbook for the joint script | Moved from `docs/` on 2026-12-02 (R43-7). Superseded, and declined before that, as its banner says |
 | `upstream-cachemodel-report.md` | The cache-model report, upstream report 8, as filed in upstream issue 167 on 2026-10-16 | Moved from `docs/` on 2026-12-02 (R43-7), unedited since 2026-10-19. `tools/gen-upstream-issues.py` still reads it to render report 8 |
 | `UX-REVIEW-2026-11-17.md` | An outside end-user review of `fd20a0a`, filed verbatim | Triaged 2026-11-17 against `27728a75`, whose `src/` is the same: all 28 findings hold. Its open steps are OPEN-ITEMS US-31 and US-32; the owner chose on 2026-11-17 which go into `.35` and which round 42 proposes. Five things in it are corrected there and in the Changelog: P3 does not call the progress line unstable wording, since the contract lists it only as `\r` and `%s`; F5's `NOT a released build` prints only on a build not declared released; F22's key variable is in the README's AcoustID section, not its table; F19 is not Safe, since Platterpus's source matches `Trying to quit`; and F25 is not Safe either, since files on disk are handshake material. The reviewer's own copy, which ends with lessons for the reviewer's skills, is archived with the other outside reviews on the evidence branch under `docs/outside-reviews-2026-11-17/` |

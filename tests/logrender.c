@@ -78,6 +78,7 @@
 #include "fun512.h"
 #include "stall_watchdog.h"
 #include "accurip.h"
+#include "acoustid.h"
 #include "cue_writer.h"
 
 static int failures;
@@ -125,6 +126,14 @@ char *crip_get_path(cyanrip_ctx *ctx, enum CRIPPathType type, int create_dirs,
 void crip_diag_record_text(const char *text, size_t len)
 {
     (void)text; (void)len;
+}
+
+/* Called only in a build with libchromaprint, where the test failed to link
+ * without it, and so did `ninja`, from .23 to .41 */
+int crip_acoustid_enabled(cyanrip_ctx *ctx)
+{
+    (void)ctx;
+    return 0;
 }
 
 void crip_log_fun512(const uint8_t *sha512_digest, int idx,

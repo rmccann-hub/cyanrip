@@ -11,6 +11,11 @@
 # --evidence adds refs/heads/evidence, which exactly one job does (8a);
 # tests/workflows.py counts them. Before the move there is no such branch, and
 # that is said rather than failed on; any other ls-remote failure fails.
+#
+# Each request is tried four times, 5, 15 and 45 seconds apart: on 2026-12-27
+# GitHub answered one job's fetch with a 403 a second after its checkout had
+# read the same repository, and the job failed with nothing built (push run
+# 52046574601). What still fails after a minute fails the job.
 set -eu
 set -f   # +refs/tags/*:refs/tags/* is a refspec, not a glob
 refspecs=""
@@ -22,9 +27,22 @@ for a in "$@"; do
         *) refspecs="$refspecs +refs/heads/$a:refs/remotes/origin/$a" ;;
     esac
 done
+# try COMMAND...: its status, after up to four tries. 2 is an answer, not a
+# failure: git ls-remote --exit-code found no such ref.
+try() {
+    for wait in 5 15 45 ""; do
+        rc=0
+        "$@" || rc=$?
+        if [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || [ -z "$wait" ]; then
+            return "$rc"
+        fi
+        echo "git failed ($rc); trying again in ${wait}s" >&2
+        sleep "$wait"
+    done
+}
 if [ "$evidence" = yes ]; then
     set +e
-    git ls-remote --exit-code origin refs/heads/evidence >/dev/null
+    try git ls-remote --exit-code origin refs/heads/evidence >/dev/null
     rc=$?
     set -e
     case $rc in
@@ -42,5 +60,5 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
 fi
 # Split on purpose: each refspec is one word, and none holds a space.
 # shellcheck disable=SC2086
-git fetch --no-tags --prune $deepen origin "$GITHUB_SHA" $refspecs
+try git fetch --no-tags --prune $deepen origin "$GITHUB_SHA" $refspecs
 echo "fetched $GITHUB_SHA with its history, and:$refspecs"

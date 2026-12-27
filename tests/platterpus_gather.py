@@ -139,6 +139,9 @@ def packed(path):
     out, tops = {}, set()
     with tarfile.open(path, "r:gz") as tar:
         for m in tar.getmembers():
+            if (m.uname, m.gname, m.uid, m.gid) != ("", "", 0, 0):
+                check(False, f"{m.name} names who ran the script: {m.uname}:{m.gname} "
+                      f"{m.uid}:{m.gid}")
             top, _, rest = m.name.partition("/")
             tops.add(top)
             if m.isfile():

@@ -49,12 +49,15 @@ HELD = {
         "shared with Platterpus; its v11 paragraph names the words v13 retired",
     "docs/OWNERSHIP.md":
         "shared with Platterpus; its §10 names the word v13 retired",
+    "docs/handshake/draft-shared-v15/PROTOCOL.md":
+        "v15 as drafted, v14's text but for its new parts; it goes when v15 lands",
+    "docs/handshake/draft-shared-v15/seam-rules.md":
+        "v13 as drafted, v12's text but for its new parts; it goes when v13 lands",
 }
 
 # Records: files that keep what was written when it was written.
 RECORD_PREFIXES = ("docs/handshake/inbound/", "docs/handshake/PROPOSAL-",
-                   "docs/handshake/PROTOCOL-v", "docs/handshake/run-additions-round-44",
-                   "docs/history/", "docs/upstream/", "tests/")
+                   "docs/handshake/PROTOCOL-v", "docs/history/", "docs/upstream/", "tests/")
 LAP = re.compile(r"^docs/handshake/round-\d+-lap-\d+\.md$")
 # A released section of the Changelog opens with its version's header line.
 RELEASED = re.compile(r"^\S.*\+platterpus\.\d+ — \d{4}-\d{2}-\d{2}")

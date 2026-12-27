@@ -804,6 +804,10 @@ test('Handshake wire conformance', python,
 ## handshake record exactly as designed.
 test('Release gate', python, args: [ files('release_gate.py') ],
      timeout: 120)
+## Each row of the shared table about one closing file, asked of both sides'
+## files: ours was held to them and Platterpus's was not (round 48 lap 2 S6).
+test('Gate reads both sides alike', python,
+     args: [ files('gate_reads_both_sides.py') ])
 
 ## Settled facts, and the seam checker
 ## ==================================

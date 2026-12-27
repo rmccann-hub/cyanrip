@@ -407,13 +407,21 @@ def run(drive, args, folder, log, rows, sleep=time.sleep):
                    "the drive then forgets everything this test set"))
 
 
+def nameless(member):
+    """A member without the user and group name of whoever ran this, which tar
+    writes into every header (Platterpus's round 48 lap 2 S39)."""
+    member.uid = member.gid = 0
+    member.uname = member.gname = ""
+    return member
+
+
 def pack(folder, target):
     """Pack folder's files and prove the archive holds each, byte for byte."""
     files = sorted(p for p in folder.rglob("*") if p.is_file())
     sums = {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     (folder / "SHA256SUMS").write_text("".join(f"{h}  {n}\n" for n, h in sums.items()), encoding="utf-8")
     with tarfile.open(target, "w:gz") as tar:
-        tar.add(folder, arcname=folder.name)
+        tar.add(folder, arcname=folder.name, filter=nameless)
     with tarfile.open(target) as tar:
         for name, want in sums.items():
             got = tar.extractfile(f"{folder.name}/{name}").read()
