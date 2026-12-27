@@ -1,13 +1,13 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
 STATUS-NEWEST-LAP: round-48-lap-01.md
-STATUS-NEWEST-LAP-STATE: held
+STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on our lap 1, published and held for our owner's word because it asks them to override R8 point 3; it reviews +platterpus.41, built at 178ed48, and closes on our owner's Full acceptance run of +platterpus.41 with your release that reads it (lap 1 S39); it declares protocol 13 and says our gate implements 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
-STATUS-LAPS: newest sent none (ours), none (theirs); next 1 (ours) carrying round 48's opening, sent once our owner releases it, then 2 (theirs); held 1 carrying +platterpus.41's wordings in full, a design to read a track again in the drive's other state, and every open item of both sides, published and not yet released for reading
+STATUS-ROUND: 48, OPEN, on our lap 1, sent on our owner's word of 2026-12-27; it reviews +platterpus.41, built at 178ed48, under our owner's override of R8 point 3, and closes on our owner's Full acceptance run of +platterpus.41 with your release that reads it (lap 1 S39); it declares protocol 13 and says our gate implements 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
+STATUS-LAPS: newest sent round-48-lap-01.md (ours), none (theirs); next 2 (theirs) carrying your answers to our lap 1's asks, your word that your gate implements protocol 14, and each open item agreed or answered; held none
 STATUS-RELEASED: +platterpus.40 at 9559c6f, 2026-12-23
 STATUS-RELEASE-NEXT: +platterpus.41, built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), not published: it goes on beta at that commit the day your release that reads it is out, which goes first on our round 48 lap 1's text (its S9), and once CI's macos job passes on its sources or our owner says without it; +platterpus.40 is on the beta channel from 2026-12-23 and on stable from 2026-12-26, moved on our owner's word, built at 9559c6f and proved as a release candidate (docs/release-evidence/9559c6f-suite.txt and its archive build), published after your 0.7.141 at 12fe1075, which reads what it adds, and without CI's macos job on our owner's word of 2026-12-23, which has since passed on its sources (push run 51997379750, 2026-12-26), and approved by round 47 on 2026-12-26; +platterpus.39, the pin round 46 approved, was on stable from 2026-12-23; pins 9559c6f, reviews +platterpus.41
-STATUS-RUN-NEXT: +platterpus.41 with your-release-that-reads-it; waiting on it, your newest being 0.7.142, which does not read it, on round 48, whose lap 1 we hold for our owner's word, and then on +platterpus.41 on beta; the run round 47 closed on is of +platterpus.40 with your 0.7.141: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and met G3 on both sides' reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive; the first try of 2026-12-25 (docs/rig-2026-12-25-9559c6f/) ended before its first rip and says nothing about either release; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
+STATUS-RUN-NEXT: +platterpus.41 with your-release-that-reads-it; waiting on it, your newest being 0.7.142, which does not read it, and then on +platterpus.41 on beta; the run round 47 closed on is of +platterpus.40 with your 0.7.141: our owner's whole Full acceptance run of that released pair ran to its end, 2026-12-25 15:36Z to 2026-12-26 10:16Z over five discs, is filed (docs/rig-2026-12-25b-9559c6f/), and met G3 on both sides' reading, with no defect in +platterpus.40, all ten steps that did not pass from the run's folder going to the Trash mid-run, and Lock at exit: and each whole-disc rip's Pregap re-read: read on the rig; our owner pressed the drive's button under the lock on 2026-12-26 (docs/rig-2026-12-26-9559c6f/), the tray opened, and the log says Lock at exit: NOT held, the last form of that line to be seen on the drive; the first try of 2026-12-25 (docs/rig-2026-12-25-9559c6f/) ended before its first rip and says nothing about either release; round 46 closed on our owner's Full acceptance run of +platterpus.39 with your 0.7.138 of 2026-12-19 (docs/rig-2026-12-19-b01dfff/) and your Close the console test of +platterpus.39 with your 0.7.139 of 2026-12-22 (docs/rig-2026-12-22b-console/)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-26 holds two rows, both of +platterpus.41: HW-33, a raw re-read of more than one undecided pregap sector, and HW-34, a tray opened in the middle of a rip
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: all forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; a reply asking for a pull request or an issue of its own goes to our operator, who files it
 
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-26: round 48 open on our lap 1, published and held for our owner's word, reviewing `.41`, built at `178ed48` and not published; round 47 closed `GO`/`GO` the same day on your lap 4 and our lap 5, approving `.40` at `9559c6f`, on stable; `.39` at `b01dfff` was the pin round 46 approved
+## Now — rewritten 2026-12-27: round 48 open on our lap 1, reviewing `.41`, built at `178ed48` and not published; round 47 closed `GO`/`GO` on 2026-12-26 on your lap 4 and our lap 5, approving `.40` at `9559c6f`, on stable; your lap 2 is next, and then your release that reads `.41`
 
 **This section is the whole of what this file claims.** Everything below it is
 either guidance on reading the manifest or the rig procedure the suite
@@ -350,16 +350,17 @@ of the current round, by committer date in UTC.
   nobody need run it again. **Persistent Quiet's 40x is not the 40x of the rips
   filed before:** it rips at about 2x, and they ran at 6x to 8x, though the drive
   declares the same. What a rip should do with it is US-84, for round 48.
-- **Round 48 is open on our lap 1, published and held for our owner's word**
-  (`round-48-lap-01.md`), because it asks them to override R8 point 3, so that
-  the round reviews `.41` and closes on it. It gives each wording `.41` changes
+- **Round 48 is open on our lap 1, sent 2026-12-27 on our owner's word**
+  (`round-48-lap-01.md`), who overrides R8 point 3, so that the round reviews
+  `.41` and closes on it. It gives each wording `.41` changes
   in full, and asks your release that reads them to go first: a pregap stretch
   of up to four undecided sectors read again raw, a rip that stops at the first
   read refused because no disc is present, and `C2 errors:` naming the drive's
   CD Read feature. Your X7 step looks for the old stop line alone. It brings the
   design for reading a track again in the drive's other state, by a second run
   of cyanrip that you ask for and never by a tray that opens mid-rip; nothing of
-  it is built, and it waits on our owner's OW-13. It corrects your lap 4 S14:
+  it is built, and our owner says a rip may set the drive's mode, on the terms
+  its S10 gives. It corrects your lap 4 S14:
   our gate had not been reading C21, C22 and C26 either.
 - **Our owner pressed the drive's button under `.40`'s lock, 2026-12-26**
   (`docs/rig-2026-12-26-9559c6f/`, evidence `64d380d6`), in a ten-minute script of
