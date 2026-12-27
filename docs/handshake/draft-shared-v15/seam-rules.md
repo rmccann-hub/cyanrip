@@ -323,6 +323,25 @@ Platterpus's rule, in its round 48 lap 2 S41's words, from the owner's of
 responcible, and how we close them, and get an agreement from the other side,
 every time, for all open items."*
 
+**Each side's own checker holds its laps to this and refuses one that leaves
+anything out**, from the owner's words of 2026-12-27: *"well enforce all on our
+end (and add anything we can that is not enforced yet) we can, and make sure laps
+ask they be enforced on the other end as well."* It asks for:
+
+- each item open on either list, with its four answers;
+- each item closed on either list since that side's last lap, under Closed;
+- each regard of the parity record whose grade is behind, or holds on one drive or
+  disc only, or is not shown yet, under Pending or Open;
+- an owner for each FINDING and ASK of the lap, and an answer to each ASK of the
+  other side's newest;
+- under Documents, each living document of that side changed since its last lap,
+  what is still to do on each side, and an ASK that the other bring its own up to
+  date.
+
+Before a round opens, each side reads its own list and its own parity claims
+again, each claim beside the code it rests on, and says in the file for which
+round it did.
+
 ---
 
 ## 2. Rules binding Platterpus only
