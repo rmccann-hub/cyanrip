@@ -49,6 +49,10 @@ HELD = {
         "shared with Platterpus; its v11 paragraph names the words v13 retired",
     "docs/OWNERSHIP.md":
         "shared with Platterpus; its §10 names the word v13 retired",
+    "docs/handshake/draft-shared-v15/PROTOCOL.md":
+        "v15 as drafted, v14's text but for its new parts; it goes when v15 lands",
+    "docs/handshake/draft-shared-v15/seam-rules.md":
+        "v13 as drafted, v12's text but for its new parts; it goes when v13 lands",
 }
 
 # Records: files that keep what was written when it was written.

@@ -155,7 +155,7 @@ mattering when round 31 closed.
 **A shared document's next version is drafted in a folder named for it**,
 `draft-shared-vN/`, from v11's (`draft-shared-v11/`) on, each removed
 when its version lands (`docs/README.md`); v13's left on 2026-12-09
-(`d00e2ba9`) and v14's on 2026-12-26 (`8857f659`), so none is held now. **Until v10 the drafts were in `proposed/`**,
+(`d00e2ba9`) and v14's on 2026-12-26 (`8857f659`); v15's is held from 2026-12-27. **Until v10 the drafts were in `proposed/`**,
 each removed when it landed, and the folder went with v10's texts on
 2026-11-17 (`1989c762`). Round 25 proposed `PROTOCOL.md` v6, `OWNERSHIP.md` v3
 and `seam-rules.md` v6 there, landed at `c07bf68` and `643631b`; round 30
@@ -241,8 +241,7 @@ from memory:
 | | |
 |---|---|
 | Their laps, as sent | `docs/handshake/outbound/`, as `round-NN-lap-LL.md`, padded (`round-45-lap-08.md`), with rounds 1 to 6 as `round-N.md`, read at `platterpus@3325c20e`; at `abd2eb8` they were named `round17lap02FROMplatterpusTOcyanrip.md`, unpadded, with no separators |
-| Their canonical/filed copies | `docs/handshake/verified/` |
-| Laps of ours they hold | `docs/handshake/inbound/` |
+| Laps of ours they hold | `docs/handshake/inbound/`; `docs/handshake/verified/` holds copies from rounds 1 to 21 and has taken no new file since |
 | Their standing status | `docs/handshake/outbound/platterpusstatus.md` — **not** named `STATUS.md`; a `STATUS*.md` search finds nothing in their tree |
 | Their copy of the protocol | `docs/handshake-protocol.md` — **a different path from ours** (`docs/handshake/PROTOCOL.md`); the other three shared files share our path |
 | Their gate | `scripts/handshake.py` |
