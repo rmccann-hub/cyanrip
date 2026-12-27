@@ -326,6 +326,13 @@ for need in ("CYANRIP_EVIDENCE_REQUIRED", "verify-rows", "--current",
              "'No personal details in new evidence'"):
     if need not in ev:
         fail(f"ci.yml: the evidence job does not run {need}")
+# A new lap is held to both sides' lists before it can merge (our owner,
+# 2026-12-27). It must not be able to pass by failing, or by a shell's `||`.
+lint = "\n".join(ln for ln in ci_jobs.get("lint", []) if not ln.lstrip().startswith("#"))
+if not re.search(r"if: github\.event_name == 'pull_request'\n\s+run: python3 tools/items-delta\.py new "
+                 r"refs/remotes/origin/platterpus-fork\n", lint + "\n") or "continue-on-error" in lint:
+    fail("ci.yml: the lint job does not hold a pull request's new laps to both "
+         "sides' open items (tools/items-delta.py new)")
 
 # I16 (round 34): the Windows build's sources, pinned as the actions are. A
 # call that names no commit, or a variable that is not a full SHA, would build

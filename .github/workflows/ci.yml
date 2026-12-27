@@ -230,6 +230,15 @@ jobs:
       - name: No secret in the history
         run: gitleaks detect --source . --redact --verbose
 
+      # Our owner, 2026-12-27: "enforce all on our end". A lap this pull
+      # request adds lists every item open on either side, with whose it is and
+      # what closes it, what closed, what parity has not settled and which
+      # documents moved, against Platterpus's public repository as it stands
+      # now. Nothing is fetched where it adds no lap.
+      - name: A new lap leaves nothing out
+        if: github.event_name == 'pull_request'
+        run: python3 tools/items-delta.py new refs/remotes/origin/platterpus-fork
+
       - name: Install actionlint and zizmor
         timeout-minutes: 10
         env:

@@ -152,9 +152,9 @@ A round decides one pin and must converge (round 7 took 39 laps).
 - No acknowledgement laps: **each lap carries many problems or one major issue**
   (owner, 2026-12-05); findings go in commits and the Changelog. **But an answer
   is not a settlement** (operator, 2026-09-30): ask for missing reasons.
-- **Every lap lists every open item of both sides, where it is, on whom and how it
-  closes, and asks the other to agree** (owner, 2026-12-26; `tools/items-delta.py
-  lap`): an item left out waits on nobody.
+- **Every lap says where everything stands**: each open item of both sides, parity too,
+  where, on whom, how it closes; what closed; which documents moved; and asks the other
+  to agree and enforce it (owner, 2026-12-26, 27; `tools/items-delta.py lap`, in CI).
 - **Give what you know, wait for the test** (operator, 2026-10-15): a lap goes
   once it carries something established, naming what only the run can settle.
 - A close needs both verdicts, both versions and pins, and `HANDSHAKE-TESTED`;
