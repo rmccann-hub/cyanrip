@@ -155,7 +155,7 @@ entries. Absent, not empty.
 ## Two observations, each with its status
 
 **1. The spawn path and the `Invoked as:` path differ, and both records are
-right.** Platterpus spawned `/home/rmccann/.local/bin/cyanrip`
+right.** Platterpus spawned `~/.local/bin/cyanrip`
 (`outcome.ripper_argv[0]`, and `adapters.rip_backend` at 19:36:50,838). Our
 log's `Invoked as:` records `/usr/local/bin/cyanrip`. `record_invocation()`
 (`src/cyanrip_main.c:1364-1380`) prints `argv[0]` verbatim — *"the command

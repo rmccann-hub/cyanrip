@@ -28,7 +28,7 @@ headers.
 * **No cyanrip `-j` record is in the bundle at all**, and none could be filed
   because none was collected. Every rip was invoked with
   `-j cyanrip-diagnostics.json` -- a *relative* path, resolved against
-  `cwd=/home/rmccann/Music/rips` -- so eight records exist on their disk and
+  `cwd=~/Music/rips` -- so eight records exist on their disk and
   none travelled. Worth asking for; see finding 2.
 
 ## Finding 1 -- THE CANCEL DID NOT CANCEL, AND IT IS NOT OUR SIGNAL HANDLING
@@ -59,7 +59,7 @@ No SIGKILL for the rip appears anywhere in the app log; the "5s force-stop
 rescue" logged at 00:04:52.150 has no matching kill line.
 
 **Why cyanrip ignored it: it never received it.** Platterpus launched
-`/home/rmccann/.local/bin/cyanrip`; the rip's own `Invoked as:` line reports
+`~/.local/bin/cyanrip`; the rip's own `Invoked as:` line reports
 `/usr/local/bin/cyanrip`. Two different paths for one process means an exec
 happened in between, and the transcript names the mechanism --
 `distrobox-enter -n ripping -- /usr/local/bin/cyanrip`. **The SIGTERM went to

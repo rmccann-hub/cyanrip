@@ -2143,7 +2143,7 @@ sessions on the tracks whose other checksums differ — read from
 `src/checksums.h:74`, it accumulates over **one sector** (588 samples at sector
 450), which is expected and is why the value carries "partially accurately
 ripped". And our `Invoked as:` naming `/usr/local/bin/cyanrip` where every
-Platterpus record names `/home/rmccann/.local/bin/cyanrip` is a
+Platterpus record names `~/.local/bin/cyanrip` is a
 `distrobox-enter` shim they probe on every run and record in their own report.
 
 **ROUND 19 CLOSED `GO`/`GO` on 2026-09-14**, on the unchanged pin `fe4d2c4`,

@@ -133,7 +133,7 @@ record of an incomplete rip is itself complete and attested.
 ### The ripper wrapper is a `distrobox-enter` shim, and they instrument it
 
 Our `Invoked as:` says `/usr/local/bin/cyanrip`; every Platterpus record of the
-same launch says `/home/rmccann/.local/bin/cyanrip`. That is not a
+same launch says `~/.local/bin/cyanrip`. That is not a
 contradiction and neither side is wrong — `record_invocation()`
 (`src/cyanrip_main.c:1364`) prints argv as **this process received it**, which
 is the whole reason the field exists.
