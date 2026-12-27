@@ -88,10 +88,12 @@ empty one are different claims.
 | *the lap's subjects* | as needed | one heading for each subject, in the writer's words |
 | `Corrections` | always | what this side said that was wrong, or *none* |
 | `Where everything stands: Landmarks` | always | what was reached since this side's last lap, and what is next |
-| `Where everything stands: Closed` | always | each item closed since then, on either list |
+| `Where everything stands: Closed` | always | each item finished since then, on either list, with `Documents:` and the path of each document changed for one of the writer's own, or *none* and why |
+| `Where everything stands: New` | always | each item found since then, already a row of its list |
 | `Where everything stands: Pending` | always | each item built, and waiting to be seen, published or answered |
 | `Where everything stands: Open` | always | each item not built or not decided, and the `ASK` to agree to every item |
-| `Where everything stands: Documents` | always | what each side brought up to date and has still to, and the `ASK` for it |
+| `Where everything stands: Documents` | always | what each side brought up to date and has still to, and the `ASK` that the other bring its documents and its list up to date |
+| `Where everything stands: Enforced` | always | each check of §5 by its name, any item the other side's last lap left out, and the `ASK` that its own tool refuse its own laps for each |
 | `Questions` | always | every `ASK` of this lap by its number, or *none* |
 | `Explicitly not asking` | always | what the reader need not do |
 | `The run and the close` | always | the Full acceptance run, the close conditions, and the `VERDICT` |
@@ -108,7 +110,7 @@ run and the close*, and the rest of this table still holds.
 | Answer | What it says |
 |---|---|
 | `Where:` | the file, lap or run that holds its detail |
-| `On:` | whose it is, opening with `us`, `you`, `both`, `neither`, `our owner` or `upstream`, and then what they are to do |
+| `On:` | whose it is, opening with `us`, `you`, `both`, `neither`, `our owner`, `your owner`, `upstream` or `GitHub`, and then what they are to do |
 | `Closes when:` | what will be seen when it is done |
 | `Agreed:` | `yes`, `no` or `asked here`, and where |
 
@@ -243,7 +245,7 @@ since a `GO` over nothing satisfies them by finding nothing.
 
 ## 4. The words
 
-- **One claim to a statement, in at most 150 words.** Its head line is counted,
+- **One claim to a statement, in at most 200 words**, and most in far fewer. Its head line is counted,
   its fields are not. An item list too long for that is several statements.
 - **One name for each thing.** Platterpus's list, *Terms both projects use*
   (`docs/ux-design-principles.md`; cyanrip's copy is `docs/TERMS.md`), gives the
@@ -269,6 +271,32 @@ since a `GO` over nothing satisfies them by finding nothing.
 4. its own check that nothing is left out (`seam-rules.md` S-22);
 5. the round's digest and the shared files' hashes, derived and not copied;
 6. its whole test suite.
+
+**What refuses a lap, by name.** Each side's own tools hold its own laps to every one
+of these, and its lap names them under *Enforced*, so that the other side is asked
+about all of them and never about a selection.
+
+| Check | A lap is refused unless |
+|---|---|
+| `every-item` | every item open on either side's list is under *Pending* or *Open* |
+| `four-answers` | each says where it is, on whom, what closes it and whether that is agreed |
+| `on-whom` | the party is one of §2's, by name |
+| `a-row-each` | each statement about an item names one, and it is a row: what is found becomes a row before a lap speaks of it |
+| `new` | each item opened on the writer's list since its last lap is under *New* |
+| `closed` | each one finished since is under *Closed*, and each document named for one did change |
+| `documents` | the other side is asked to bring its documents and its list up to date |
+| `agreement` | the other side is asked to agree to every item |
+| `fresh` | the other side's list is read from its branch of record as it is at the sending |
+| `read-back` | an open item of the writer's that the other side's last lap left out is named to it |
+| `enforced` | the other side is asked to refuse its own laps for each of these |
+| `parity` | each regard of the parity record graded behind, or on one drive or disc only, or not shown yet, is under *Pending* or *Open* by its `row <n>` |
+| `answered` | each `ASK` of the other side's newest lap is answered or named |
+| `own-work` | each `FINDING` and `ASK` of the lap itself is under *Pending* or *Open*, so that it has an owner |
+| `form` | the header, the sections, the keys and the words are as §1, §2 and §4 say |
+| `both-checkers` | `D7` names the commit of the other side's checker that read it |
+
+The first eleven are Platterpus's, by its names (`docs/cyanrip-handshake.md` §7.7n at
+`platterpus@d286a56e`); the last five are cyanrip's.
 
 **When it arrives**, the reader files it byte for byte, compares its hash and size
 with those announced, and runs its own checks of the language, of this file and of

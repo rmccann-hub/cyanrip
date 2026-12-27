@@ -150,6 +150,6 @@ for p in ours:
     check(got == [], f"{p.name} is laid out as the format says{''.join(chr(10) + '      ' + g for g in got)}")
 print(f"     {len(ours)} lap(s) of ours from round {FROM[0]} lap {FROM[1]} on")
 theirs = FORM.problems((ROOT / "docs/handshake/inbound/round-48-lap-04.md").read_text(encoding="utf-8"), fmt)
-check(len(theirs) == 4 and sum("words, over" in t for t in theirs) == 3 and "cyanrip checker" in theirs[0],
-      f"their round 48 lap 4 is read, and differs in four places: {theirs}")
+check(len(theirs) == 3 and sum("Where everything stands" in t for t in theirs) == 2 and "cyanrip checker" in theirs[2],
+      f"their round 48 lap 4 is read, and differs in three places: {theirs}")
 sys.exit(1 if fails else 0)

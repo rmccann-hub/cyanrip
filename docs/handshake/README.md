@@ -416,17 +416,20 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `meson test -C build 'Handshake wire conformance'` checks R6's pre-commit, and
   fails on any file of ours the gate refuses (C29, C46), except those pinned in
   `tests/handshake_wire.py` (round 32's lap 5, under C46).
-- **Where everything stands, in every lap,** under five headings, `## Where
-  everything stands: Landmarks`, `Closed`, `Pending`, `Open` and `Documents`, as
-  Platterpus heads its own (our owner, 2026-12-26: *"every lap should check for
-  open items, where they are, who is responcible, and how we close them, and get
-  an agreement from the other side, every time, for all open items"*; and
-  2026-12-27, for parity, finished work and the documents too: *"well enforce all
-  on our end (and add anything we can that is not enforced yet) we can, and make
-  sure laps ask they be enforced on the other end as well"*):
+- **Where everything stands, in every lap,** under seven headings, `## Where
+  everything stands: Landmarks`, `Closed`, `New`, `Pending`, `Open`, `Documents` and
+  `Enforced`, as Platterpus heads its own (our owner, 2026-12-26: *"every lap
+  should check for open items, where they are, who is responcible, and how we close
+  them, and get an agreement from the other side, every time, for all open items"*;
+  and 2026-12-27, for parity, finished work and the documents too: *"well enforce
+  all on our end (and add anything we can that is not enforced yet) we can, and make
+  sure laps ask they be enforced on the other end as well"*). The checks have the
+  same names on both sides, in the lap format's §5:
   - what moved since our last lap, from `tools/items-delta.py ours <the commit
     our last lap read> HEAD` and `tools/items-delta.py theirs <their clone>
     <their commit our last lap read> <their main>`, never by hand;
+  - **what the lap finds is a row of `docs/OPEN-ITEMS.md` first**, then named under
+    New, and each statement under New, Pending or Open names a row;
   - each open row of `docs/OPEN-ITEMS.md` and of their `TASKS.md` under Pending
     (built, waiting to be seen) or Open, in a statement that says `Where:`, `On:`,
     `Closes when:` and `Agreed: yes`, `no` or `asked here`; rows of theirs with
@@ -439,10 +442,13 @@ manifest regenerated, since `round_closed` is derived from the laps and
   - every FINDING and ASK of the lap, by its number, so that new work has an
     owner in the lap that finds it;
   - under Closed, every row that left either list since our last lap; one of ours
-    is in the Changelog too;
+    with `Documents:` and the files changed for it, or *none* and why, and in the
+    Changelog too;
   - under Documents, every living document of ours that changed since, what is
-    still to do on each side, and an ASK that theirs be brought up to date and
-    that their checker enforce this same list;
+    still to do on each side, and an ASK that their documents and list be brought up
+    to date;
+  - under Enforced, every check by its name, any open row of ours that their last lap
+    left out, and an ASK that their own tool refuse a lap of theirs for each;
   - an ACCEPT or AMEND for each item of their last list, and an ASK that they
     answer ours one by one. An item not answered is not agreed, and is asked
     again in the next lap.
