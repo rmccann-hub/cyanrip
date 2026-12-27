@@ -53,8 +53,7 @@ HELD = {
 
 # Records: files that keep what was written when it was written.
 RECORD_PREFIXES = ("docs/handshake/inbound/", "docs/handshake/PROPOSAL-",
-                   "docs/handshake/PROTOCOL-v", "docs/handshake/run-additions-round-44",
-                   "docs/history/", "docs/upstream/", "tests/")
+                   "docs/handshake/PROTOCOL-v", "docs/history/", "docs/upstream/", "tests/")
 LAP = re.compile(r"^docs/handshake/round-\d+-lap-\d+\.md$")
 # A released section of the Changelog opens with its version's header line.
 RELEASED = re.compile(r"^\S.*\+platterpus\.\d+ — \d{4}-\d{2}-\d{2}")
