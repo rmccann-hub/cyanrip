@@ -4,7 +4,7 @@
 installed). Anything a session asks of our owner comes as numbered steps
 (`CLAUDE.md`); these are the standing ones, so a session can point here instead
 of writing them again. **Everything a test leaves goes into one file**, which
-is our owner's word of 2026-12-05 (`OPEN-ITEMS.md` US-58). Since Platterpus
+is our owner's word of 2026-12-05. Since Platterpus
 0.7.135 the app makes that file itself, the test's **bundle**, in
 `~/platterpus-rig/bundles/`, carrying the app's log and its drive-speed history.
 The gather script below is for a test that leaves no bundle.
@@ -80,8 +80,8 @@ how Platterpus compares one test's read-speed cap with the last.
 `~/.local/share/platterpus/drive-speed-history.jsonl`. The bundle copies them.
 
 **A session may also ask you to run one read-only command** and paste what it
-prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP
-(`OPEN-ITEMS.md` HW-5). It always says what the command reads and that it
+prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP. It
+always says what the command reads and that it
 writes nothing.
 
 ## The Full acceptance run
@@ -94,9 +94,15 @@ evidence, so no round closes on it. It is still filed and read, as the runs of
 2026-12-10, 12-18, 12-22 and 12-23 were. Run it only when a session asks for it.
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
-0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). No round waits on one now.
-For the next, 0.7.142's in-app help puts it at about **5 to 17 hours** at this rig's
-recorded speed with every kind of disc, says the rig's last four runs on one disc
+0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 closes on the
+next one, and it cannot start yet:** it is of cyanrip `.41` with the Platterpus
+release that reads it, and neither is out. A session says when. For that run
+have the CD-R of your own recordings that MusicBrainz does not know among the
+discs (`OPEN-ITEMS.md` HW-33), and please press the eject button when the test
+asks (HW-34).
+
+0.7.142's in-app help puts it at about **5 to 17 hours** at this rig's recorded
+speed with every kind of disc, says the rig's last four runs on one disc
 alone took 11½ to 12½ hours, and adds about an hour while a newer cyanrip build is
 being tested, plus the time you take to change discs and the damaged disc's
 reads. Start it first thing in the day, after the drive has sat idle overnight.
@@ -119,7 +125,7 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
 6. A few minutes later it may ask you to press the drive's eject button once.
    Press it, then click **I pressed the eject button**. **If the tray opens,
    leave it open:** the test looks for that, and closes it itself. Nothing in the
-   run is lost if nobody presses it. The tray did open on 2026-12-26, and the log
+   run is lost if nobody presses it, but round 48 needs the press. The tray did open on 2026-12-26, and the log
    said the lock was not held (`docs/rig-2026-12-26-9559c6f/`).
 
 Then leave it. It ends by itself, and leaves one bundle.
@@ -129,8 +135,8 @@ same list, with the reference disc in: when it asks, close the script console
 with its own close button (the X), not Esc. Round 46 needed it, and it ran on
 2026-12-22 (`docs/rig-2026-12-22b-console/`). *Full acceptance, one disc* ends
 with the same step, some 12 hours in, and with nobody there it finishes the rip
-and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22 and 12-23. Round 47
-does not need it. When a session asks for this step, run the two-minute test.
+and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22 and 12-23. Round 48
+has not asked for it. When a session asks for this step, run the two-minute test.
 
 ## Where test files go
 
