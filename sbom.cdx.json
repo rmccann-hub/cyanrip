@@ -384,6 +384,10 @@
           "value": "True"
         },
         {
+          "name": "cyanrip-fork:measured:env:has-sed",
+          "value": "True"
+        },
+        {
           "name": "cyanrip-fork:measured:env:has-sh",
           "value": "True"
         },
@@ -968,6 +972,10 @@
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/downloads_folder.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/ingest_bundle.py"
         },
         {
@@ -993,7 +1001,7 @@
       "bom-ref": "run:cat",
       "name": "cat",
       "scope": "excluded",
-      "description": "the gather script: reads when it last ran, from `~/Downloads/output-gather/.last-gather`",
+      "description": "the gather script: reads when it last ran, from `.last-gather` beside the files it writes",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1343,7 +1351,7 @@
       "bom-ref": "run:mkdir",
       "name": "mkdir",
       "scope": "excluded",
-      "description": "the gather script: makes `~/Downloads/output-gather` and the folders of the send file",
+      "description": "the gather script: makes `bundles/` in the one folder both programs write to, `output-platterpus/` in Downloads, and the folders of the send file",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1457,6 +1465,19 @@
     },
     {
       "type": "application",
+      "bom-ref": "run:sed",
+      "name": "sed",
+      "scope": "excluded",
+      "description": "the gather script: reads where the desktop keeps Downloads, from `user-dirs.dirs`",
+      "properties": [
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/platterpus-gather.sh"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "run:sh",
       "name": "sh",
       "scope": "excluded",
@@ -1520,7 +1541,7 @@
       "bom-ref": "run:tar",
       "name": "tar",
       "scope": "excluded",
-      "description": "the gather script: packs the one send file, `~/Downloads/output-gather/send-<time>.tar.gz`",
+      "description": "the gather script: packs the one send file, `bundles/send-<time>.tar.gz` in `output-platterpus/`",
       "properties": [
         {
           "name": "cyanrip-fork:run-by",
@@ -1787,5 +1808,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:610af1a1-fc1f-54e2-83c2-b311b5d33228"
+  "serialNumber": "urn:uuid:644e3d59-9c7b-556b-b7f8-3382784f72fa"
 }
