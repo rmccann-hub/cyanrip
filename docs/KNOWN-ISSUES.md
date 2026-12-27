@@ -57,8 +57,9 @@ runs, at 95 frames (below). `.40` read two discs of the four-disc set and the
 records: disc 3's track 16 had none in both, disc 4's track 5 had 175 frames in
 both, and the 18-track disc's tracks 15, 16 and 18 had 98, 202 and 187 in all
 76. Two reads of a disc are too few to say it cannot happen, and discs 1 and 2
-of the set have not been read. What is open is the CD-R whose two sectors one
-search in seven left undecided (US-82, at the end of this entry).
+of the set have not been read. What a drive has still to show is `.41`'s raw
+re-read of the CD-R whose two sectors one search in seven left undecided (HW-33,
+at the end of this entry).
 
 **Found 2026-10-07, reading the run on `.21`** (`docs/rig-2026-10-07-ca3f3ea/`),
 and as old as the filed record: section P3 ripped track 1 twice, minutes apart,

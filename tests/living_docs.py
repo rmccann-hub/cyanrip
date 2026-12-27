@@ -37,7 +37,11 @@ sentence was right when it was written. So:
     writes;
   * STATUS.md's *Now* opens a bullet on no round older than the one before the
     current, and has at most eight rows of runs: it says what is true now, and
-    by 2026-12-27 it held every round back to 42, in 67 kB.
+    by 2026-12-27 it held every round back to 42, in 67 kB;
+  * no living document says that something waits, or is open or not built, and
+    names an item docs/OPEN-ITEMS.md no longer holds: the first run of this
+    found KNOWN-ISSUES.md calling US-82 open the day `.41` closed it. A row of
+    the round table says how things stood then, so it is left out.
 
 Usage: living_docs.py [root]   (default: the tree this file is in)
 """
@@ -135,6 +139,31 @@ if now and current_round:
     check(0 < len(rows) <= 8, f"STATUS.md's *Runs* has {len(rows)} rows",
           f"STATUS.md's *Runs* has {len(rows)} rows, and wants one to eight: "
           "an earlier run is its own folder's README under docs/")
+
+WAITING = re.compile(r"\b(?:is|are|stays?|remains?|still) open\b|\bwait(?:s|ing) (?:for|on)\b"
+                     r"|\bcloses (?:when|on|once)\b|\bnot yet\b|\bnot (?:published|released|built)\b", re.I)
+open_items = set(re.findall(r"^\| ([A-Z]{2,3}-\d+) \|", read("docs/OPEN-ITEMS.md"), re.M))
+kinds = "|".join(sorted(set(re.findall(r"`([A-Z]{2,3})-n`", read("docs/OPEN-ITEMS.md")))))
+
+
+def stale(text):
+    """Sentences that say something waits and name an item no longer open. A
+    table's cells are read apart, and a row of the round table not at all."""
+    prose = " ".join(line for line in text.splitlines() if not re.match(r"\| \d+ \| \*\*", line))
+    return [(sorted(gone), s) for s in re.split(r"(?<=[.;|])\s+", prose) if WAITING.search(s)
+            and (gone := set(re.findall(rf"\b(?:{kinds})-\d+\b", s)) - open_items)]
+
+
+living = [p.relative_to(ROOT).as_posix() for folder, names in (
+    (".", "README.md SECURITY.md CLAUDE.md"), ("docs", "*.md"), ("docs/handshake", "README.md STATUS.md"),
+    (".claude/skills", "**/*.md")) for name in names.split() for p in sorted((ROOT / folder).glob(name))]
+living.remove("docs/OPEN-ITEMS.md")
+check(len(living) > 15 and bool(kinds) and stale(f"{kinds.split('|')[0]}-9999 is still open.") != [],
+      f"{len(living)} living documents are read for items called open, and the check fires",
+      f"nothing to check: {len(living)} living documents, item kinds {kinds!r}")
+for path in living:
+    for gone, sentence in stale(read(path)):
+        check(False, "", f"{path} says {', '.join(gone)} waits, and it is not in docs/OPEN-ITEMS.md: {sentence[:160]}")
 
 if failures:
     print(f"{failures} failure(s)")
