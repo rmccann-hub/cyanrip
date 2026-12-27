@@ -41,7 +41,7 @@ set -euo pipefail
 downloads="$HOME/Downloads"
 while IFS= read -r v; do
     while [ "${v%/}" != "$v" ]; do v=${v%/}; done
-    if [[ "$v" == '$HOME/'* ]]; then
+    if [[ "$v" == "\$HOME/"* ]]; then
         v=${v#??????}
         while [ "${v#/}" != "$v" ]; do v=${v#/}; done
         downloads="$HOME/$v"; break

@@ -18,7 +18,7 @@ The gather script below is for a test that leaves no bundle.
 
 3. Check it is the script this guide describes:
 
-       echo "e2525a8ce850db5af1b472ce87c9ae261d8ba58be9d7a57f09f5df0c8afcf1ec  $HOME/Downloads/output-platterpus/platterpus-gather.sh" | sha256sum -c
+       echo "68696c4fab8404a7cbd2c65941455e37756ecd176a78a867826a94e694b3eea1  $HOME/Downloads/output-platterpus/platterpus-gather.sh" | sha256sum -c
 
    It prints `OK`. If it prints `FAILED`, do not run it; say so to the
    session, which gives you the right one.
