@@ -175,7 +175,7 @@ def case(tmp, name, env=None, wrapped=False, meanwhile=None, **drive_args):
         os.environ.pop(k, None)
     os.environ.update({"STUB_STATE": str(home / "state"), "STUB_ENDED": str(home / "ended"), **(env or {})})
     drive = FakeDrive(home / "state", **drive_args)
-    out = home / "Downloads" / "output-speed-states"
+    out = home / "Downloads" / "output-platterpus"
     if meanwhile:
         other = threading.Thread(target=meanwhile, args=(home / "ended.reading",), daemon=True)
         other.start()

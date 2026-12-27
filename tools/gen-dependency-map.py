@@ -157,7 +157,7 @@ PROGRAMS = {
     "basename": "the gather script: names each session folder, and the test "
                 "bundles it takes",
     "cat": "the gather script: reads when it last ran, from "
-           "`~/Downloads/output-gather/.last-gather`",
+           "`.last-gather` beside the files it writes",
     "cp": "the gather script: copies each session's test bundle or text "
           "files, the app's log and the drive-speed history, moving nothing; "
           "`--parents` needs GNU cp",
@@ -168,7 +168,8 @@ PROGRAMS = {
             "files and the bundles the app saved since it last ran; "
             "`-printf` needs GNU find, so its test asks find whether it is "
             "GNU's",
-    "mkdir": "the gather script: makes `~/Downloads/output-gather` and the "
+    "mkdir": "the gather script: makes `bundles/` in the one folder both "
+             "programs write to, `output-platterpus/` in Downloads, and the "
              "folders of the send file",
     "mktemp": "the gather script: the temporary folder it packs in",
     "mv": "the gather script: moves the SHA256SUMS it wrote into the folder "
@@ -177,10 +178,12 @@ PROGRAMS = {
              "on one line",
     "rm": "the gather script: removes its own temporary folder on exit, and "
           "nothing else",
+    "sed": "the gather script: reads where the desktop keeps Downloads, from "
+           "`user-dirs.dirs`",
     "sha256sum": "the gather script: a SHA256SUMS of every file it packs",
     "sort": "the gather script: orders that SHA256SUMS by path",
     "tar": "the gather script: packs the one send file, "
-           "`~/Downloads/output-gather/send-<time>.tar.gz`",
+           "`bundles/send-<time>.tar.gz` in `output-platterpus/`",
     "wc": "the gather script: counts the text files it took from a session "
           "with no test bundle",
     "systemd-inhibit": "the two-state test: keeps the rig awake while it "

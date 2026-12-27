@@ -273,7 +273,7 @@ EAC's 94 is explained, not shown, by
 the drive's formatted Q of 145567 being 145566's frame, which puts the sector
 in track 8.
 
-**Two undecided sectors were not read again, only one** (US-82, fixed for `.41`).
+**Two undecided sectors were not read again, only one** (US-82, fixed in `.41`, released 2026-12-27).
 On 2026-12-25 the first rip of a CD-R left track 2's pregap `unknown
 (sub-channel search bounds did not meet)`: 217 of the frames its 221 asks drew
 were another sector's, 35 reads failed their CRC, and LSN 21078 to 21079 stayed
@@ -995,7 +995,7 @@ against a hand. **From `.40` the log says so where it happens:** `Lock at exit: 
 drive's lock state read unlocked before cyanrip released it)`, seen on the drive on 2026-12-26,
 page 2Ah agreeing.
 
-**The stop after it could take a minute** (US-83, fixed for `.41`): on 2026-12-26 the drive
+**The stop after it could take a minute** (US-83, fixed in `.41`, released 2026-12-27): on 2026-12-26 the drive
 refused 490 reads as *tray open* over 65 s before cyanrip, which asks about the disc between
 frames, stopped. The rip ended as a failure, with no track claimed. `.41` stops at the first read
 the drive answers with sense key 2, ASC `3Ah`, medium not present, and gives that answer as the

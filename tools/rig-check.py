@@ -33,6 +33,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -585,6 +586,29 @@ def check_cdparanoia_cache(out, device):
 
 # --------------------------------------------------------------------------
 
+def downloads_folder(home=None, config=None):
+    """The desktop's own Downloads folder, whatever its name and wherever it is,
+    read as Platterpus's user_dirs.py reads it: a value that is not under $HOME
+    or /, or is the home folder itself, is passed over, and a Downloads that is
+    there and is no folder gives the home folder."""
+    home = Path(home or Path.home())
+    config = Path(config or os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    try:
+        text = (config / "user-dirs.dirs").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    folder = home / "Downloads"
+    for value in re.findall(r'^[ \t]*XDG_DOWNLOAD_DIR[ \t]*=[ \t]*"([^"\n]*)"[ \t]*$', text, re.M):
+        value = value.rstrip("/")
+        if value.startswith("$HOME/"):
+            folder = home / value[len("$HOME/"):].lstrip("/")
+            break
+        if value.startswith("/"):
+            folder = Path(value)
+            break
+    return home if os.path.lexists(folder) and not folder.is_dir() else folder
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -610,11 +634,14 @@ def main():
     # operator has asked both projects twice to stop doing that. The path is
     # still printed, still the thing to tar up, and now deletable in one go.
     #
-    # In Downloads, in a folder named for what made it, since 2026-12-26: the
-    # owner's rule for every test's files. It was `~/cyanrip-rig-checks/`.
-    out = args.out or (Path.home() / "Downloads" / "output-rig-check"
-                       / f"seam-check-{stamp}")
+    # In output-platterpus/ in Downloads, the one folder both programs write to
+    # (our owner, 2026-12-26): the working folder in tests/, the file to send in
+    # bundles/. It was `~/cyanrip-rig-checks/`, then `output-rig-check/`.
+    top = downloads_folder() / "output-platterpus"
+    out = args.out or top / "tests" / f"seam-check-{stamp}"
     out.mkdir(parents=True, exist_ok=True)
+    packed = (out.parent if args.out else top / "bundles") / f"{out.name}.tar.gz"
+    packed.parent.mkdir(exist_ok=True)
     print(f"cyanrip rig check -- output in {out}\n")
 
     check_build(out, crip)
@@ -664,9 +691,9 @@ def main():
     n_fail = sum(1 for r in results if r[1] == FAIL)
     n_skip = sum(1 for r in results if r[1] == SKIP)
     print(f"\n{len(results)} check(s): {n_fail} failed, {n_skip} skipped.")
-    print(f"Upload the whole directory: {out}")
-    print(f"  tar --owner=0 --group=0 --numeric-owner -czf {out.name}.tar.gz "
-          f"-C {out.parent} {out.name}")
+    print(f"Pack {out} and upload the one file this makes:")
+    print("  " + shlex.join(["tar", "--owner=0", "--group=0", "--numeric-owner", "-czf",
+                             str(packed), "-C", str(out.parent), out.name]))
     return 1 if n_fail else 0
 
 

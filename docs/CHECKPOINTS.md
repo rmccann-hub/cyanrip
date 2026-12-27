@@ -26,6 +26,7 @@ A pair qualifies only when all of these hold:
 - **`.38` with 0.7.135.** Its Full acceptance run of 2026-12-12 ended with 2 `fail` and 335 `blocked` steps on Platterpus's script (`docs/rig-2026-12-12-6366c07/`, point 1).
 - **`.39` with 0.7.138.** Its Full acceptance run of 2026-12-19 ran to its end with 3 `fail`, 1 `error` and 1 `blocked` step, none of them `.39`'s (`docs/rig-2026-12-19-b01dfff/`).
 - **`.40` with 0.7.141.** Its whole Full acceptance run of 2026-12-25 ran to its end with 5 `fail` and 5 `error` steps, every one from the run's own folder going to the Trash mid-run and none of them `.40`'s (`docs/rig-2026-12-25b-9559c6f/`, point 1). Points 2 and 3 are met from 2026-12-26: round 47 closed on it, and `.40` is on stable.
+- **`.41` with 0.7.143.** On stable from 2026-12-27 on our owner's word, before its round closed. Points 1 and 2 are not met: no Full acceptance run of the pair has been run, and round 48 is open.
 
 **Next to be asked:** the first pair whose whole Full acceptance run ends with no `fail`, `error` or `blocked` step.
 

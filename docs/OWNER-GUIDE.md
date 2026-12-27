@@ -6,7 +6,7 @@ installed). Anything a session asks of our owner comes as numbered steps
 of writing them again. **Everything a test leaves goes into one file**, which
 is our owner's word of 2026-12-05. Since Platterpus
 0.7.135 the app makes that file itself, the test's **bundle**, in
-`~/platterpus-rig/bundles/`, carrying the app's log and its drive-speed history.
+`~/Downloads/output-platterpus/bundles/`, carrying the app's log and its drive-speed history.
 The gather script below is for a test that leaves no bundle.
 
 ## Once: install the gather script, for a test that leaves no bundle
@@ -14,11 +14,11 @@ The gather script below is for a test that leaves no bundle.
 1. Open a terminal.
 2. Run:
 
-       mkdir -p ~/Downloads/output-gather && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/platterpus-gather.sh -o ~/Downloads/output-gather/platterpus-gather.sh && chmod +x ~/Downloads/output-gather/platterpus-gather.sh
+       mkdir -p ~/Downloads/output-platterpus && curl -fsSL https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/tools/platterpus-gather.sh -o ~/Downloads/output-platterpus/platterpus-gather.sh && chmod +x ~/Downloads/output-platterpus/platterpus-gather.sh
 
 3. Check it is the script this guide describes:
 
-       echo "3064a1a6d93a0449dd64dffe600daeea988948c9c7e670bb8f50d11661fccfd1  $HOME/Downloads/output-gather/platterpus-gather.sh" | sha256sum -c
+       echo "68696c4fab8404a7cbd2c65941455e37756ecd176a78a867826a94e694b3eea1  $HOME/Downloads/output-platterpus/platterpus-gather.sh" | sha256sum -c
 
    It prints `OK`. If it prints `FAILED`, do not run it; say so to the
    session, which gives you the right one.
@@ -53,8 +53,8 @@ how Platterpus compares one test's read-speed cap with the last.
 3. Open **Tools → Run tests…**, choose the test, and click **Run**.
 4. Leave the disc alone unless the console asks you to change it, and leave the
    PC awake. The app holds off sleep and the screen lock while a test runs.
-   Leave the test's folder under `~/platterpus-rig/` alone too, until step 8 is
-   done: on 2026-12-26 it went to the Trash with four hours left to read, and
+   Leave the test's folder, `tests/` in `~/Downloads/output-platterpus/`, alone
+   too, until step 8 is done: on 2026-12-26 it went to the Trash with four hours left to read, and
    the test could not write its own report (`docs/rig-2026-12-25b-9559c6f/`).
    From Platterpus 0.7.142 a test whose folder goes says so and makes it again.
 5. Follow any line in the console that starts with `>>>`: it is the test
@@ -64,20 +64,21 @@ how Platterpus compares one test's read-speed cap with the last.
    step 9 whether the tray opened.
 6. Wait for **DONE**, or for the window saying the run stopped early.
 7. Open the test's bundle folder: in Platterpus, **Help → Report a problem →
-   Open the folder of files to send** opens `~/platterpus-rig/bundles/`. The
+   Open the folder of files to send** opens `~/Downloads/output-platterpus/bundles/`. The
    newest file there, named for the test and the time it started (for example
    `platterpusFull20261219t130318z.tar.gz`), is this test's bundle.
 8. Upload that one file to the cyanrip session and to the Platterpus session.
    If the test left no bundle, run
-   `~/Downloads/output-gather/platterpus-gather.sh` instead: it prints
-   `UPLOAD THIS ONE FILE:` and a path in that same folder, and opens the folder;
-   upload that file.
+   `~/Downloads/output-platterpus/platterpus-gather.sh` instead: it prints
+   `UPLOAD THIS ONE FILE:` and a path in that same `bundles` folder, and opens
+   the folder; upload that file.
 9. Beside the upload, write a line or two: which discs went in, anything you
    did by hand, and anything odd you saw or heard. A session cannot know what
    happened at the PC unless you say.
 
-**Never move or delete** `~/.local/share/platterpus/log.txt` or
-`~/.local/share/platterpus/drive-speed-history.jsonl`. The bundle copies them.
+**Never move or delete** `~/Downloads/output-platterpus/logs/`: the app's log and its
+drive-speed history are there from 0.7.143, which moves them the first time it
+starts. The bundle copies them.
 
 **A session may also ask you to run one read-only command** and paste what it
 prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP. It
@@ -95,13 +96,13 @@ evidence, so no round closes on it. It is still filed and read, as the runs of
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
 0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 closes on the
-next one, and it cannot start yet:** it is of cyanrip `.41` with the Platterpus
-release that reads it, and neither is out. A session says when. For that run
+next one, and it can start:** it is of cyanrip `.41` with Platterpus 0.7.143, both
+released on 2026-12-27. For that run
 have the CD-R of your own recordings that MusicBrainz does not know among the
 discs (`OPEN-ITEMS.md` HW-33), and please press the eject button when the test
 asks (HW-34).
 
-0.7.142's in-app help puts it at about **5 to 17 hours** at this rig's recorded
+0.7.143's in-app help puts it at about **5 to 17 hours** at this rig's recorded
 speed with every kind of disc, says the rig's last four runs on one disc
 alone took 11½ to 12½ hours, and adds about an hour while a newer cyanrip build is
 being tested, plus the time you take to change discs and the damaged disc's
@@ -140,14 +141,18 @@ has not asked for it. When a session asks for this step, run the two-minute test
 
 ## Where test files go
 
-In `~/Downloads/`, in a folder named `output-` and the test: your rule of
-2026-12-26. Anything a session gives you to run follows it. Platterpus still uses
-`~/platterpus-rig/`, which is its own to move.
+In one folder, `~/Downloads/output-platterpus/`, for both programs: your words of
+2026-12-26. `bundles/` holds the files to send, `tests/` one folder for each test,
+and `logs/` Platterpus's log and its histories. Anything a session gives you to run
+writes there too, and nowhere else. If your desktop calls Downloads something else,
+both programs follow the desktop.
 
-**If you installed the gather script before that day,** delete
-`~/platterpus-gather.sh`, install it again by the steps at the top, run it once,
-and then delete `~/platterpus-send/`. The new one reads from the old folder when
-it last ran, so nothing is packed twice.
+**If you installed the gather script before 2026-12-27,** install it again by the
+steps at the top. The new one reads from the old folder when it last ran, so nothing
+is packed twice. What older versions left is listed for you to throw away in
+Platterpus, **Tools → Clean up old files…**: `~/platterpus-rig`, `~/platterpus-send`,
+`~/platterpus-gather.sh`, and `output-gather` and the other `output-` folders in
+Downloads.
 
 ## When something goes wrong
 
@@ -156,32 +161,38 @@ it last ran, so nothing is packed twice.
   something.
 - **The gather script says 0 test sessions:** it packs only sessions started
   since it last ran. Run the test first, then the script.
-- **No `~/Downloads/output-gather` folder opened:** the file is still there; the path
+- **No folder opened:** the file is still there; the path
   is the line the script printed.
 
 ## Sources
 
-What this guide says about Platterpus is read from their release 0.7.142,
-`platterpus@a18a0e15bda3e0ef8f893f1e854bcf3e8bf6ed38`:
-- **Getting the right pair:** `src/platterpus/rig_scripts/fullacceptance.txt:101`
-  to `:112`, and the stop on an older pair, `:402` to `:421`.
-- **Tools → Run tests…, the session folder under `~/platterpus-rig/`, the
-  sleep hold, and the one bundle in `~/platterpus-rig/bundles/`:** their
-  in-app help, `src/platterpus/help_content.py:809` to `:821`, and the folders'
-  names, `src/platterpus/paths.py:128` and `:129`.
+What this guide says about Platterpus is read from their release 0.7.143,
+`platterpus@fee762fc986fe38054a10224326b6022cd7c4564`:
+- **Getting the right pair:** `src/platterpus/rig_scripts/fullacceptance.txt:103`
+  to `:114`,
+  and the stop on an older pair, `src/platterpus/rig_scripts/fullacceptance.txt:402`
+  to `:414`.
+- **Tools → Run tests…, the sleep hold, the test's own folder and the one bundle:**
+  their in-app help, `src/platterpus/help_content.py:831`
+  to `:842`, and
+  the folders, `src/platterpus/paths.py:170` and `:171`.
 - **Help → Report a problem → Open the folder of files to send, and each bundle
-  carrying the app log:** `src/platterpus/help_content.py:772` to `:777`.
+  carrying the app log:** `src/platterpus/help_content.py:794`
+  to `:799`.
+- **The one folder, and Tools → Clean up old files…:** `src/platterpus/help_content.py:659`
+  to `:677`.
 - **The Full acceptance run's length, its disc needs and the order of your
-  turns, and what the one-disc run is:** `src/platterpus/help_content.py:831` to
-  `:867`.
+  turns, and what the one-disc run is:** `src/platterpus/help_content.py:853`
+  to `:889`.
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
 - **The album window, *Pick a MusicBrainz release*:** its title,
   `src/platterpus/ui/release_picker.py:95`, and *Pick this release*, from a
   picture of it in the bundle of 2026-12-25. That a test now waits for the disc:
-  `src/platterpus/rig_scripts/fullacceptance.txt:600` to `:616`.
+  `src/platterpus/rig_scripts/fullacceptance.txt:600`
+  to `:609`.
 - **The eject-button step and its *I pressed the eject button*:**
-  `src/platterpus/uiscript/locked_eject.py:109` to `:116`, and a tray that opened
+  `src/platterpus/uiscript/locked_eject.py:124`, and a tray that opened
   being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:986`
   to `:988`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in

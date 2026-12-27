@@ -682,6 +682,10 @@ test('Owner guide matches the gather script', python,
 ## coreutils and findutils, as on CI's macOS.
 test('Gather script packs one send file', python,
      args: [ files('platterpus_gather.py') ])
+## Each tool our owner runs finds Downloads where the desktop has it, as
+## Platterpus does, so both programs' files are in one folder (US-86).
+test('Test files go to one folder', python,
+     args: [ files('downloads_folder.py') ])
 ## The two-state test, the other script our owner runs: it changes a setting of
 ## their drive, so what it sends and what it leaves behind are checked against a
 ## drive simulated here. Skipped where there is no /proc, as on CI's macOS.
