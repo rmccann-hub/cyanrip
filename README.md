@@ -156,13 +156,13 @@ cyanrip can be also built and ran under Windows using MinGW
 
 
 ### Flatpak
-You can build and install with flatpak.
+You can build and install with flatpak, on the freedesktop runtime 26.08.
 The first 2 steps only need to be done once.
 
 ```bash
-flatpak install -y flathub org.flatpak.Builder
-
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+flatpak install -y --user flathub org.flatpak.Builder
 
 flatpak run --command=flathub-build org.flatpak.Builder --install com.github.cyanreg.cyanrip.yaml
 
