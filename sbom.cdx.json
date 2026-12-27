@@ -1241,6 +1241,10 @@
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/peer_check.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/personal_details.py"
         },
         {
@@ -1306,6 +1310,10 @@
         {
           "name": "cyanrip-fork:run-by",
           "value": "tools/lap-statements.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
+          "value": "tools/peer-check.py"
         },
         {
           "name": "cyanrip-fork:run-by",
@@ -1808,5 +1816,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:644e3d59-9c7b-556b-b7f8-3382784f72fa"
+  "serialNumber": "urn:uuid:684dd9b0-18b6-5ef7-bfb4-0dd4885478fd"
 }
