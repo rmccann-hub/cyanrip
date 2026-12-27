@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The handshake README and the steward skill, corrected where the tree had moved on.** The README said v14's draft was still here, that Platterpus's *skipped* and *blocked* mean the opposite of ours, which ended in September, and that four data were still to come (W2, X3, X4 and X5) when each had been given or landed. It now says that silence does not accept an open item, on our owner's rule of 2026-12-26. The skill names the fourth ruleset, the `fedora` job and where the drive rows live.
+
 **Known issues, settled facts and the pregap notes, brought up to the runs of December.** The pregap entry still waited for a run to read the four-disc set, and round 47's did: two of its discs twice and the 18-track disc 76 times, with no pregap differing between them. `SETTLED.md` said a second SIGTERM ends cyanrip, which it has not since `.39`, and that no rig build may declare itself released, where the runs of 2026-11-25 and 26 failed for want of exactly that. It also cited four commits that are in no clone and that GitHub does not know: dumbass us never looked one up. The real ones, found by their subjects, are there now.
 
 **The terms both projects use, read again in Platterpus's tree** at `e5189679`: the approved build is `.40` and the build under test `.41`, the Full acceptance run asks for the person's discs and the button first, *Setup & Updates* is retired, and *Run tests* is directly under Tools.

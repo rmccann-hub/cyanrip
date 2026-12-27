@@ -39,8 +39,8 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
    saying what a pull request proved, read the job's `SKIP` lines for any test it adds or
    changes.
 5. **Green covers this tree on disc images, not a drive.** No job has a CD drive. A change to
-   drive I/O names the row of `CLAUDE.md`'s drive table it touches, and a green run never
-   stands in for that row (`CLAUDE.md`, *No CD drive in this environment*).
+   drive I/O names the row of `docs/OPEN-ITEMS.md`'s *Needs a drive* it touches, and a green
+   run never stands in for that row (`CLAUDE.md`, *No CD drive in this environment*).
 6. **The base branch has its own runs.** A failure that is red on `platterpus-fork`'s head too
    is not the pull request's; read that commit's check runs the same way before blaming the
    diff.
@@ -50,6 +50,7 @@ It covers reading CI. A red job's causes and fixes are `steward-failures`'s, the
      also runs GCC's analyzer and installs valgrind for the suite's memcheck rip, and the
      `released` row builds with the oldest Meson `meson.build` allows and installs ruff for the
      suite's Python lint;
+   - `fedora`: the full suite on Fedora, on its newer libraries and compiler;
    - `macos`: the full suite on the `macos-26` runner, on Homebrew's libraries;
    - `mingw`: the Windows build from pinned sources, and a smoke test of the binary: its banner,
      and an info read of a committed disc image;
@@ -126,7 +127,7 @@ Versions, dates and defaults, each named elsewhere in this module by its ID. Che
 |---|---|---|---|---|---|
 | `steward-ci-jobs` | The suite rows' names come from the matrix, five of them, and the two Windows publishing jobs run only on a release or upstream's push | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "if: github.event_name == 'release'" | 2026-11-03 | 2027-02-03 |
 | `steward-pr-concurrency` | A pull request's run is cancelled when a newer commit is pushed to it; other runs are never cancelled | [ci.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/ci.yml) | "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" | 2026-11-03 | 2027-02-03 |
-| `steward-rulesets` | Three rulesets. Two, on the default branch with `master` and on `evidence`, block deletion and non-fast-forward pushes. The third, `platterpus-fork merges`, set by the owner on 2026-12-02 on the default branch alone, requires a pull request with no approval, merge commits only, and ten status checks: every job but `macos` | [rulesets](https://api.github.com/repos/rmccann-hub/cyanrip/rulesets) | "platterpus-fork merges" | 2026-12-02 | 2027-03-02 |
+| `steward-rulesets` | Four rulesets. Two, on the default branch with `master` and on `evidence`, block deletion and non-fast-forward pushes. A third, `Checkpoint branches`, blocks both and any update on `checkpoint/*`. The fourth, `platterpus-fork merges`, set by the owner on 2026-12-02 on the default branch alone, requires a pull request with no approval, merge commits only, and ten status checks: every job but `macos` | [rulesets](https://api.github.com/repos/rmccann-hub/cyanrip/rulesets) | "platterpus-fork merges" | 2026-12-02 | 2027-03-02 |
 | `steward-macos-runner` | The macOS job runs on the `macos-26` label | [macos.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/macos.yml) | "runs-on: macos-26" | 2026-12-27 | 2027-03-27 |
 | `steward-macos-off-pr` | The macOS job runs on a push to `platterpus-fork`, by hand, or on the weekly schedule, and not on a pull request | [macos.yml](https://raw.githubusercontent.com/rmccann-hub/cyanrip/platterpus-fork/.github/workflows/macos.yml) | "branches: [ platterpus-fork ]" | 2026-12-27 | 2027-03-27 |
 
