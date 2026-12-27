@@ -29,7 +29,8 @@ outside read of 2026-10-12 asked for, checked on the files rather than on a run:
   * a script that pipes one command into another, where the pipeline's status
     decides the step, sets pipefail first: Actions runs a script as `bash -e`,
     where that status is the last command's (review C item 3.6), and the
-    static-analysis step, run that way with a stub build that fails, fails.
+    static-analysis step, run that way with a stub build that fails, fails;
+  * the history fetch tries again when GitHub refuses it, and gives up.
 
 It reads the files line by line rather than with a YAML parser, which would be
 a dependency for one test; every count it relies on is asserted, so a pattern
@@ -439,6 +440,47 @@ else:
             if (r.returncode == 0) != want:
                 fail(f"ci.yml: the static-analysis step, run as `bash -e` with "
                      f"a {mode} build, exited {r.returncode}")
+
+# The history fetch tries again when GitHub refuses it, as it refused one job's
+# on 2026-12-27, and stops after four tries. Run on stubs of git and sleep:
+# git says the clone is shallow, and fails its first $FAILS network commands.
+fetch = ROOT / ".github" / "fetch-history.sh"
+FETCH_CASES = (
+    # what, arguments, network failures, ls-remote's answer, ok, network calls
+    ("clean", [], 0, 0, True, ["fetch"]),
+    ("refused once", [], 1, 0, True, ["fetch"] * 2),
+    ("refused every time", [], 99, 0, False, ["fetch"] * 4),
+    ("ls-remote refused once", ["--evidence"], 1, 0, True,
+     ["ls-remote"] * 2 + ["fetch"]),
+    ("no evidence branch", ["--evidence"], 0, 2, True, ["ls-remote", "fetch"]),
+)
+if bash is not None:
+    with tempfile.TemporaryDirectory(prefix="cyanrip-wf-") as d:
+        tmp = pathlib.Path(d)
+        stubs = tmp / "bin"
+        stubs.mkdir()
+        (stubs / "sleep").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        (stubs / "git").write_text(
+            "#!/bin/sh\n"
+            '[ "$1" = rev-parse ] && { echo true; exit 0; }\n'
+            'echo "$1" >> "$CALLS"\n'
+            '[ "$(wc -l < "$CALLS")" -le "$FAILS" ] && exit 128\n'
+            '[ "$1" = ls-remote ] && exit "$LS_REMOTE"\n'
+            "exit 0\n", encoding="utf-8")
+        for stub in stubs.iterdir():
+            stub.chmod(0o755)
+        for what, more, fails, answer, ok, want in FETCH_CASES:
+            calls_log = tmp / f"{what}.calls"
+            env = dict(os.environ, CALLS=str(calls_log), FAILS=str(fails),
+                       LS_REMOTE=str(answer), GITHUB_SHA="0" * 40,
+                       PATH=f"{stubs}{os.pathsep}{os.environ.get('PATH', '')}")
+            r = subprocess.run(["sh", str(fetch), "platterpus-fork", *more],
+                               cwd=tmp, env=env, capture_output=True, text=True,
+                               encoding="utf-8", timeout=60)
+            made = calls_log.read_text(encoding="utf-8").split()
+            if (r.returncode == 0) != ok or made != want:
+                fail(f"fetch-history.sh, {what}: exited {r.returncode} after "
+                     f"{made}, not {'0' if ok else 'a failure'} after {want}")
 
 if failures:
     print(f"{failures} failure(s)")
