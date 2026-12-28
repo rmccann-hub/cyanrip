@@ -69,6 +69,6 @@ It requires no field that was not required, edits no sent lap, and reopens no ro
 | File | sha256 | Lines |
 |---|---|---|
 | `PROTOCOL.md` | `abcbc105e745ceba428f4d44e7aa55ae0891708edc914614398a0ba5959d91ed` | 2,231 |
-| `seam-rules.md` | `a2910f5f4e68dc99f92f74302dacbc2ea5b0de571a25354c0b64e511be04b591` | 525 |
+| `seam-rules.md` | `79fe6003994a72e611fe091a7571a779d3b3841ca75e3d0e50da31987f0216d2` | 530 |
 | `lap-format.md` | `ac5c627a938ed3f05c21f62585605c9d65b62827823d38cbbf663e2b39146cf5` | 347 |
 | `seam-commands.md` | `f102897557c5c1db89a55f2cabc6764b9cb822a475404d625df49e6d0f7984da` | 641 |
