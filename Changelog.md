@@ -1,5 +1,14 @@
 Unreleased
 ==========
+**The version is `0.9.4-rc3+platterpus.42`, built and not published.** It waits for our owner's word, and for Platterpus to have read the one line it adds. For a user, over `.41`:
+
+- A disc with an unreadable sector at the start of a track no longer comes out as noise, hangs the rip or crashes it: that sector is lost, with a few beside it at most, and the rip goes on.
+- Finding the drive's offset stops when the disc is taken out.
+- After a rip at a speed you asked for, the drive is asked for its best speed again, so the next rip does not start slow. The log says what came of it.
+- `Speed:` says a speed was asked for, not that the drive reads at it.
+
+**What needs a drive** (HW-35, HW-36): the speed asked for again at exit, and `-f` ending when the drive's button is pressed. The first is a command `.41` did not send a second time; the second asks about the disc once a second at most, as a rip does.
+
 **`-f` stops when its disc is gone** (US-95), on the two answers a rip stops on, with the rip's own lines and exit 74: the drive saying no disc is present, and a media change. It asked neither, and went on reading an empty drive. An offset some tracks had agreed on before the disc went is not claimed as found: the record says `stopped`.
 
 **A rip goes on past an unreadable sector at the start of a track** (US-94), where it did not end, and past the disc's own first sector, where it crashed. libcdio-paranoia fills in from the start of the disc when it has verified nothing yet, so cyanrip steps out just before it does, reads that frame once by itself, counts it as an error, and carries on from the next. `bad_sector_places` holds it at eleven places a bad sector can have and six ways to read, and again at a drive's settings. What a bad sector takes with it is the library's, and as it was: up to three good sectors after it on a disc image, and on a drive's settings up to nine, or the one before it.
