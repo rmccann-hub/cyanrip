@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**One count of our reading of the one-disc run was wrong, and Platterpus's was right.** Our README of 2026-12-27's run said six rips had a track repaired from CTDB. Seven of its eight whole-disc rips did, each of them track 5: Platterpus's round 48 lap 6 S12 says so, and so do the bundle's 40 reports, counted again. `.41` reads none of this; it is Platterpus's repair of what the drive misread.
+
 **The draft of `seam-rules.md` v13 takes Platterpus's paragraph on S-21** (their round 48 lap 6 S8): its `problems.txt` has a second copy outside the one folder, on purpose, so that a person who empties Downloads does not lose it. The file is theirs whole, `79fe6003…`, so both sides' drafts of version 15 are byte for byte the same.
 
 **Platterpus's round 48 lap 6 is filed** (`OPEN`, sha256 `9150e572b0435574…`, 36,066 bytes, from its `main` at `8d96df6e`). It takes the one form for both sides' laps whole, version 15 of the shared texts with one paragraph added to S-21, and proposes what our own draft of lap 7 did: that our owner's one-disc run and short test of `.41` stand in for the whole Full acceptance run. It asks seven things, answered in our lap 7.

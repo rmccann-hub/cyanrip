@@ -37,7 +37,7 @@
 11. **The cap read 40x at one opening of the drive and 14x at every other.** After X5's first tray cycle the `-I` run `cyanrip-diagnostics-20261228T003624Z.json` reads 40x at its open and its exit; the next, after the second cycle, reads 14x. No track was read at 40x.
 12. **`.41` reads as `.40` does.** Timed over tracks 1 to 3, `.41`/`.40` = 0.995 and 1.005 (`compare-timings`, L1890). Track 3 read right in 3 of 4 rips under each (`compare-accuracy`, L2026).
 13. **The drive ignored every speed it was asked for, again (US-89).** The 13 logs of a rip with `-S`, at 1x, 4x, 24x, 40x and 48x, read their tracks at 2.9x to 3.4x whichever was asked, 1x among them at 3.0x.
-14. **Platterpus's 0.7.143 read every line on real output.** Nothing in its 40 reports, schema 60, is marked unrecognised. Six of its rips had a track repaired from CTDB. Read from the bundle; the reports are not filed.
+14. **Platterpus's 0.7.143 read every line on real output.** Nothing in its 40 reports, schema 60, is marked unrecognised. Seven of its eight whole-disc rips had track 5 repaired from CTDB. Read from the bundle; the reports are not filed. *(This said six until 2026-12-28; Platterpus counted seven, its round 48 lap 6 S12, and the 40 reports say seven.)*
 15. **The cache probe answers as on every run since 2026-09-17.** First probe: `128 to 255 sectors`, uncached read 363.0 ms, cached read 1.4 ms, three re-reads after a 256-sector run at 58.4 ms or more, beside `cd-paranoia -A`'s 140 sectors (`session/transcript.txt`). The offset search found +667 (confidence 14), and all 199 logs print `Recordable:     no, CD-ROM (drive's current profile)`.
 
 ## Not run in this test
