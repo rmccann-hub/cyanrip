@@ -13013,7 +13013,7 @@ def sc_album_tags_are_measured():
     """THE ALBUM'S GAIN IS ON EVERY TRACK, AND ONLY WHERE THE ALBUM HAS ONE.
 
     Found 2026-12-28 by a second reader of `.42`, under a line that said each
-    file had its final tags; both are older than the fork. A track split off a
+    file had its final tags; the first is older than the fork. A track split off a
     pregap (-p N=track) went without the album's gain, since the tracks were
     counted without it. And a rip stopped before any track finished, whose log
     says the album's loudness is `unknown`, tagged its part of a track with
