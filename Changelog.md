@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Two more reports for upstream are drafted and run on their code, 44 and 45, and US-104 closes** (`docs/upstream/defect-reports.md`). On a build of upstream's `648b1dd`, `kill -KILL` in track 3 leaves three empty files, and with the change in `report-44.diff` it leaves both finished tracks whole. The time-left estimate takes 31.0 s of an eight-minute image there, and 9.7 s with `report-45.diff`; it also keeps every other entry that is too old, which nobody had seen. Dumbass us nearly sent them a ring whose length was `1024 * 16` without the parentheses, so `%` took it for 1024; our own window test refused it. Reports 41 to 45 are now one comment to paste, `docs/upstream/comment-items-41-to-45.md` (OW-15).
+
 **Five smaller faults the same reader found in `.42`, each fixed with a test that fails without it.**
 - A track split off a pregap (`-p N=track`) has the album's ReplayGain, which it never had, and a rip stopped before any track finished no longer tags its part of one with an invented `REPLAYGAIN_ALBUM_GAIN=-18.00 dB`. `Final tags:` had said all was given over both.
 - A rip told to stop keeps its finished tracks' AcoustID fingerprints, in a build that has AcoustID. No test here reaches this one: it needs libchromaprint, which one CI row has.

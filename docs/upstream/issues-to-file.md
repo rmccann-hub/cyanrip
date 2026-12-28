@@ -1,16 +1,16 @@
-# 43 upstream issues for cyanreg/cyanrip, ready to paste
+# 45 upstream issues for cyanreg/cyanrip, ready to paste
 
-**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `8a1f6be786dd6de1`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
+**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `3a1217ca984721a0`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
 
 **Links were resolved against upstream's `master` at `648b1dd`**, our mirror's tip when this was rendered: a commit it reaches links to upstream, and any other commit our history reaches links to the fork. `--check` renders against that commit, not against what a clone's `master` holds, so every clone holding it gives the same answer; `git fetch origin master` brings it.
 
-**Items 1 to 23 were filed on 2026-10-16**, by the operator, as one issue combining them in the order of importance below: <https://github.com/cyanreg/cyanrip/issues/167>. **Items 24 to 40 were filed there on 2026-12-24**, by the operator, as two comments, 24 to 32 and 33 to 40, whose text is `comment-items-24-to-32.md` and `comment-items-33-to-40.md` at [`4e52cd80`](https://github.com/rmccann-hub/cyanrip/commit/4e52cd80). Both are the operator's word; this file's generator does not read upstream's tracker. An item asked for as an issue of its own is pasted from here. **Items 41 to 43 are not filed yet**: they go to the same issue as 1 comments, each a file here whose whole text is pasted: `comment-items-41-to-43.md`. GitHub takes 65,536 characters in one comment.
+**Items 1 to 23 were filed on 2026-10-16**, by the operator, as one issue combining them in the order of importance below: <https://github.com/cyanreg/cyanrip/issues/167>. **Items 24 to 40 were filed there on 2026-12-24**, by the operator, as two comments, 24 to 32 and 33 to 40, whose text is `comment-items-24-to-32.md` and `comment-items-33-to-40.md` at [`4e52cd80`](https://github.com/rmccann-hub/cyanrip/commit/4e52cd80). Both are the operator's word; this file's generator does not read upstream's tracker. An item asked for as an issue of its own is pasted from here. **Items 41 to 45 are not filed yet**: they go to the same issue as 1 comments, each a file here whose whole text is pasted: `comment-items-41-to-45.md`. GitHub takes 65,536 characters in one comment.
 
 **How to file one as an issue of its own**, if upstream asks: open <https://github.com/cyanreg/cyanrip/issues/new>, paste the **Title** line into the title box and everything between the two `BODY` markers into the body. An item named in another's text (*"item 4 of this set"*) is in the issue above. Before filing, a quick search of upstream's open issues for its title's key words avoids a duplicate; this list was not checked against their tracker.
 
 **The order of importance** 1 to 23 were filed in: 6 (apostrophes corrupt metadata on real rips), 8 (disc images rip corrupted audio with `Ripping errors: 0`), 19 (with libcdio 2.3.0 or later, every image rip without `-s` stops at `Offset is unset!`), 1 and 2 (a hung or cut-off process with the drive held), 4 and 5 (`-H` silently drops de-emphasis and the log claims it), then the rest.
 
-## Item 1 of 43
+## Item 1 of 45
 
 **Title:** The signal handler calls `cyanrip_log()`, which is not async-signal-safe
 
@@ -47,7 +47,7 @@ SIGTERM, and a -Z loop that ignored both").
 
 <!-- BODY END -->
 
-## Item 2 of 43
+## Item 2 of 45
 
 **Title:** SIGTERM is not handled at all
 
@@ -74,7 +74,7 @@ footer names the signal (`Rip completed:  no (interrupted by SIGTERM, …)`), in
 
 <!-- BODY END -->
 
-## Item 3 of 43
+## Item 3 of 45
 
 **Title:** `cyanrip_log_finish_report()` sits above `end:`, so every `goto end` skips it
 
@@ -106,7 +106,7 @@ state").
 
 <!-- BODY END -->
 
-## Item 4 of 43
+## Item 4 of 45
 
 **Title:** The filter graph is a ternary cascade, so `-H` discards de-emphasis
 
@@ -135,7 +135,7 @@ de-emphasis").
 
 <!-- BODY END -->
 
-## Item 5 of 43
+## Item 5 of 45
 
 **Title:** `(deemphasis applied)` is printed from the settings, not from what happened
 
@@ -160,7 +160,7 @@ fixed with the filter-graph issue (item 4 of this set) in [`b866900`](https://gi
 
 <!-- BODY END -->
 
-## Item 6 of 43
+## Item 6 of 45
 
 **Title:** A bare apostrophe in `-a` or `-t` swallows every later field
 
@@ -187,7 +187,7 @@ double-escaping the consumer's").
 
 <!-- BODY END -->
 
-## Item 7 of 43
+## Item 7 of 45
 
 **Title:** An invalid UTF-8 byte truncates a name, and can make `-D` absolute
 
@@ -215,7 +215,7 @@ truncating and logging").
 
 <!-- BODY END -->
 
-## Item 8 of 43
+## Item 8 of 45
 
 **Title:** Ripping a disc image at any paranoia level above 0 returns corrupted audio and reports `Ripping errors: 0`
 
@@ -328,7 +328,7 @@ with image size.
 
 <!-- BODY END -->
 
-## Item 9 of 43
+## Item 9 of 45
 
 **Title:** `-r` reaches libcdio-paranoia unrounded, and `-r 3` never returns on a bad sector
 
@@ -357,7 +357,7 @@ there.
 
 <!-- BODY END -->
 
-## Item 10 of 43
+## Item 10 of 45
 
 **Title:** `media` is tagged from the `-H` setting, so every `-H` rip says HDCD
 
@@ -379,7 +379,7 @@ says").
 
 <!-- BODY END -->
 
-## Item 11 of 43
+## Item 11 of 45
 
 **Title:** The AccurateRip tally counts a track whose read was interrupted
 
@@ -402,7 +402,7 @@ in a real rip.
 
 <!-- BODY END -->
 
-## Item 12 of 43
+## Item 12 of 45
 
 **Title:** A 450 lookup falls through to the whole-track checksum on a miss
 
@@ -432,7 +432,7 @@ fork's copy of the same code.
 
 <!-- BODY END -->
 
-## Item 13 of 43
+## Item 13 of 45
 
 **Title:** The AccurateRip disc status can never read `mismatch`
 
@@ -479,7 +479,7 @@ of the fetch, unchanged, so a recorded response can be tested with no network
 
 <!-- BODY END -->
 
-## Item 14 of 43
+## Item 14 of 45
 
 **Title:** A one-frame AccurateRip entry under the threshold is logged as `(not found)`
 
@@ -519,7 +519,7 @@ threshold rejects it"). The tally of partial matches is unchanged.
 
 <!-- BODY END -->
 
-## Item 15 of 43
+## Item 15 of 45
 
 **Title:** A track's success line ignores paranoia's skips and a `-Z` repeat limit
 
@@ -569,7 +569,7 @@ repeat limit as read with errors").
 
 <!-- BODY END -->
 
-## Item 16 of 43
+## Item 16 of 45
 
 **Title:** A failed track ends a rip of every track silently, and the album is finalised over it
 
@@ -611,7 +611,7 @@ under `-l`.
 
 <!-- BODY END -->
 
-## Item 17 of 43
+## Item 17 of 45
 
 **Title:** A stopped `-f` search is retried with a larger radius
 
@@ -660,7 +660,7 @@ was, and end a -f search on a stop").
 
 <!-- BODY END -->
 
-## Item 18 of 43
+## Item 18 of 45
 
 **Title:** The footer can count a one-frame match the track's lines never printed
 
@@ -705,7 +705,7 @@ match in the footer only where the track's line says so").
 
 <!-- BODY END -->
 
-## Item 19 of 43
+## Item 19 of 45
 
 **Title:** A disc image is taken for a drive with libcdio 2.3.0 or later
 
@@ -757,7 +757,7 @@ driver, not by CDIO_DRIVE_CAP_READ_ISRC").
 
 <!-- BODY END -->
 
-## Item 20 of 43
+## Item 20 of 45
 
 **Title:** `-Y` on a directory overflows a signed length
 
@@ -797,7 +797,7 @@ paths that skipped it").
 
 <!-- BODY END -->
 
-## Item 21 of 43
+## Item 21 of 45
 
 **Title:** A failed read in `-Y` is reported as a log with no checksum
 
@@ -834,7 +834,7 @@ as an I/O error, not as one without a checksum").
 
 <!-- BODY END -->
 
-## Item 22 of 43
+## Item 22 of 45
 
 **Title:** The paranoia counters are printed with `%lu` from `uint64_t`
 
@@ -877,7 +877,7 @@ build found this.
 
 <!-- BODY END -->
 
-## Item 23 of 43
+## Item 23 of 45
 
 **Title:** Three start-up failures return without tearing the context down
 
@@ -936,7 +936,7 @@ paths that skipped it").
 
 <!-- BODY END -->
 
-## Item 24 of 43
+## Item 24 of 45
 
 **Title:** An argument that is only its separator crashes with no message
 
@@ -978,7 +978,7 @@ giving the fork's argument probe a malformed-shape axis; it had no report until
 
 <!-- BODY END -->
 
-## Item 25 of 43
+## Item 25 of 45
 
 **Title:** A number past `INT_MAX` wraps and is used
 
@@ -1029,7 +1029,7 @@ fork's argument probe.
 
 <!-- BODY END -->
 
-## Item 26 of 43
+## Item 26 of 45
 
 **Title:** The AccurateRip tally divides by a count that includes data tracks
 
@@ -1069,7 +1069,7 @@ answering Platterpus's question.
 
 <!-- BODY END -->
 
-## Item 27 of 43
+## Item 27 of 45
 
 **Title:** A value the log echoes can start a line of its own
 
@@ -1116,7 +1116,7 @@ keep the value as it came. Found on 2026-10-26 by a review of the fork.
 
 <!-- BODY END -->
 
-## Item 28 of 43
+## Item 28 of 45
 
 **Title:** A path over 1,003 bytes is cut there, extension and all
 
@@ -1164,7 +1164,7 @@ the log, the CUE sheet and both tracks, each under its own name. Found on
 
 <!-- BODY END -->
 
-## Item 29 of 43
+## Item 29 of 45
 
 **Title:** `C2 errors: unsupported by drive` is printed for a disc image, and for a drive that returns C2 pointers
 
@@ -1282,7 +1282,7 @@ failure, which unchanged [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/6
 
 <!-- BODY END -->
 
-## Item 30 of 43
+## Item 30 of 45
 
 **Title:** A disc change mid-rip is reported as `Error ripping: Invalid argument`
 
@@ -1394,7 +1394,7 @@ Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) and ru
 
 <!-- BODY END -->
 
-## Item 31 of 43
+## Item 31 of 45
 
 **Title:** `Embedded cover art:` names the cover that was asked for, not what the file holds
 
@@ -1511,7 +1511,7 @@ In upstream's code there are two steps.
 
 <!-- BODY END -->
 
-## Item 32 of 43
+## Item 32 of 45
 
 **Title:** A cover whose codec parameters carry extradata, such as an AVIF, aborts the rip with a double free
 
@@ -1714,7 +1714,7 @@ offsets only. Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/6
 
 <!-- BODY END -->
 
-## Item 33 of 43
+## Item 33 of 45
 
 **Title:** A failed AccurateRip query can print a line holding only `!`, and log `AccurateRip: disabled`
 
@@ -1813,7 +1813,7 @@ day, while this report was drafted.
 
 <!-- BODY END -->
 
-## Item 34 of 43
+## Item 34 of 45
 
 **Title:** A JPEG XL cover, and four other formats, are saved under an extension no muxer takes, stopping the rip before its first track
 
@@ -1952,7 +1952,7 @@ cover before the rip; that was not tried.
 
 <!-- BODY END -->
 
-## Item 35 of 43
+## Item 35 of 45
 
 **Title:** `-f` never tests an offset of 0, and asks libcdio for each track by its position
 
@@ -2131,7 +2131,7 @@ sheets, each with confidence 3 and exit 0, and loads tracks 3, 4 and 5 from
 
 <!-- BODY END -->
 
-## Item 36 of 43
+## Item 36 of 45
 
 **Title:** A metadata key reaches the CUE sheet as typed, so an `-a` key can break its `REM` line or start a line of its own
 
@@ -2247,7 +2247,7 @@ will do.
 
 <!-- BODY END -->
 
-## Item 37 of 43
+## Item 37 of 45
 
 **Title:** `Appended:` and `Prepended:` count frames and call them silence, so 667 samples of silence are logged as `2 frames of silence`
 
@@ -2391,7 +2391,7 @@ to unpatched [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd)'s. A
 
 <!-- BODY END -->
 
-## Item 38 of 43
+## Item 38 of 45
 
 **Title:** `-f`'s scan reads up to 2,348 bytes past the end of its buffer
 
@@ -2543,7 +2543,7 @@ finds the same offset as before, and +2941 is still found at radius 12, after
 
 <!-- BODY END -->
 
-## Item 39 of 43
+## Item 39 of 45
 
 **Title:** A cover fetched by URL leaks that URL, which LeakSanitizer reports at exit
 
@@ -2663,7 +2663,7 @@ Applied to [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) by han
 
 <!-- BODY END -->
 
-## Item 40 of 43
+## Item 40 of 45
 
 **Title:** A second Ctrl-C kills cyanrip by the signal: `signal()` gives a one-shot handler in upstream's own build
 
@@ -2752,7 +2752,7 @@ The handler's own calls stay what report 1 says they are: `cyanrip_log()` and
 
 <!-- BODY END -->
 
-## Item 41 of 43
+## Item 41 of 45
 
 **Title:** One unreadable sector at the start of a track, and tracks with nothing wrong are ripped byte-reversed
 
@@ -2829,7 +2829,7 @@ sectors again before every read while the order is unknown, which this ends.
 
 <!-- BODY END -->
 
-## Item 42 of 43
+## Item 42 of 45
 
 **Title:** One unreadable sector among a track's first few, and the rip never moves on
 
@@ -2944,7 +2944,7 @@ works with the versions already installed.
 
 <!-- BODY END -->
 
-## Item 43 of 43
+## Item 43 of 45
 
 **Title:** `-f` never asks whether the disc is still there
 
@@ -3010,6 +3010,215 @@ radius or claiming what one track suggested. Applied to [`648b1dd`](https://gith
 41 and 42's changes, both runs above end in 1.3 s with that line and exit 1.
 By itself it is not enough: item 42's read does not return, so the check is
 not reached.
+
+---
+*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
+
+<!-- BODY END -->
+
+## Item 44 of 45
+
+**Title:** A rip that is killed loses every track it had finished
+
+<!-- BODY START -->
+
+**Where:** `src/cyanrip_encode.c:1060-1066` at [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd), the end of
+`cyanrip_track_encoding()`:
+
+```c
+        pthread_mutex_lock(&s->lock);
+        pthread_mutex_unlock(&s->lock);
+
+        if (atomic_load(&s->quit))
+            goto fail;
+
+        if ((ret = open_output(s->ctx, s)) < 0) {
+```
+
+With ReplayGain on, the default, or AcoustID, `separate_writeout` is set
+(`src/cyanrip_main.c:194`), and each track's encoder holds its packets in
+memory until this lock is let go. That happens after the last track is read
+(`:2437-2467`), because the album's tags are known only then. Until then each
+file exists and is empty.
+
+**What happens:** a `SIGKILL` in the last track leaves nothing of the ones
+before it. By the same reading so does anything else that ends the process at
+once: the kernel short of memory, a crash, a power cut. A second Ctrl-C loses
+what the first has not got to yet, since it ends the process there and then
+(item 40). A single Ctrl-C does not: the finished tracks are written on the
+way out.
+
+**How to reproduce:** any disc or image of three tracks or more, FLAC, and
+`kill -KILL` once track 3 is being read. On an image of three 60-second
+tracks of noise, taken for a drive as in item 41:
+
+| Ended in track 3 by | `1.flac` | `2.flac` |
+|---|---|---|
+| `kill -KILL` | 0 bytes | 0 bytes |
+| `kill -INT` twice, 10 ms apart | 10,774,430 bytes | 0 bytes |
+| `kill -KILL`, with `-K` | 10,774,092 bytes | 10,758,989 bytes |
+
+`-K` writes each file as it is encoded, and is the way round it today. Run on
+2026-12-28, on disc images only.
+
+**What the fork did:** [`0b8df1d3`](https://github.com/rmccann-hub/cyanrip/commit/0b8df1d3) ("Write each track's file when it is ripped,
+not at the end", 2026-12-28). A track's file is written when the track is
+ripped, with the tags known by then, its own ReplayGain among them. Once the
+album's are known it is written again beside the first, under a temporary
+name, and put in its place by one rename. The packets are in memory already,
+so it costs the writing alone. Not yet in a published release of the fork.
+
+In upstream's code, a change of 123 lines in and 31 out does the same:
+<https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-44.diff>,
+which `git apply` takes on [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd). With it both `kill -KILL` and two of
+`kill -INT` leave both finished tracks whole. After `kill -KILL` their audio
+was compared with the image and is the same. A rip that is not stopped gives
+files with the same audio and tags as before, in FLAC, MP3, Opus, WAV, AAC,
+TTA, WavPack and ALAC. It holds a second writing back by a second lock, and
+takes each track's tags in the main thread before letting go of one, so that
+adding the album's does not race with a file still being written. Three things
+it leaves:
+
+- **Killed in the last step, it can leave one `.part` file for each track
+  being written**, beside the whole one.
+- **`rename()` does not replace a file on Windows**, where it needs
+  `MoveFileExW()` with `MOVEFILE_REPLACE_EXISTING`.
+- **A file written over is a new file**, with this user's owner and mode and not
+  the old one's. The fork gives it the old one's ([`c259b89d`](https://github.com/rmccann-hub/cyanrip/commit/c259b89d)).
+
+---
+*Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
+
+<!-- BODY END -->
+
+## Item 45 of 45
+
+**Title:** The time-left estimate takes most of a disc image's rip
+
+<!-- BODY START -->
+
+**Where:** `src/utils.c:23-61` at [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd), `cr_sliding_win()`, which
+`src/cyanrip_main.c:717` calls once for each frame read:
+
+```c
+    for (int i = 0; i < ctx->num_entries; i++) {
+        last = &ctx->entries[i];
+        int64_t test = av_add_stable(last->tb, last->pts, tb, len);
+```
+
+**What happens:** each call goes through every entry of the window twice, once
+to drop what is too old and once to add up the rest. The window holds 20
+minutes, up to 16,384 entries, so a rip's later frames each cost up to 32,768
+steps. On an image of one eight-minute track, encoded to FLAC, it is most of
+the processor time: 31.0 s to rip it, and 9.7 s with the change below, the two
+run side by side, with the same audio. A drive takes minutes over the same
+audio, so there it should cost processor time and not the rip's length; that
+was not measured.
+
+A second fault is in the same loop. Dropping an entry moves the rest down by
+one, and `i` then steps over the one that took its place, so where several are
+too old at once, every other one stays until the next call. After a long
+stall the estimate still counts reads from before it.
+
+**How to reproduce:** `time cyanrip -d image.cue -N -A -U -s 0 -o flac` on an
+image of one eight-minute track. Run on 2026-12-28, on disc images only.
+
+**What the fork did:** [`5a07fdf3`](https://github.com/rmccann-hub/cyanrip/commit/5a07fdf3) ("Keep a running sum for the time-left
+estimate", 2026-12-28) makes the window a ring that keeps its sum. Its test, `tests/slidingwin.c`, compares every answer with one worked out from a list of
+all that was added. Not yet in a published release of the fork.
+
+In upstream's code, the whole change
+(<https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-45.diff>):
+
+```diff
+diff --git a/src/utils.c b/src/utils.c
+index 3eb41657..10c40198 100644
+--- a/src/utils.c
++++ b/src/utils.c
+@@ -23,41 +23,25 @@
+ int64_t cr_sliding_win(CRSlidingWinCtx *ctx, int64_t num, int64_t pts,
+                        AVRational tb, int64_t len, int do_avg)
+ {
+-    struct CRSlidingWinEntry *top, *last;
+-    int64_t sum = 0;
+-
+-    if (pts == INT64_MIN)
+-        goto calc;
+-
+-    if (!ctx->num_entries)
+-        goto add;
+-
+-    for (int i = 0; i < ctx->num_entries; i++) {
+-        last = &ctx->entries[i];
+-        int64_t test = av_add_stable(last->tb, last->pts, tb, len);
+-
+-        if (((ctx->num_entries + 1) > MAX_ROLLING_WIN_ENTRIES) ||
+-            av_compare_ts(test, last->tb, pts, tb) < 0) {
++    if (pts != INT64_MIN) {
++        while (ctx->num_entries) {
++            const struct CRSlidingWinEntry *old = &ctx->entries[ctx->first];
++            const int64_t until = av_add_stable(old->tb, old->pts, tb, len);
++
++            if (ctx->num_entries < MAX_ROLLING_WIN_ENTRIES &&
++                av_compare_ts(until, old->tb, pts, tb) >= 0)
++                break;
++            ctx->sum -= old->num;
++            ctx->first = (ctx->first + 1) % MAX_ROLLING_WIN_ENTRIES;
+             ctx->num_entries--;
+-            memmove(last, last + 1, sizeof(*last) * ctx->num_entries);
+         }
+-    }
+-
+-add:
+-    top = &ctx->entries[ctx->num_entries++];
+-    top->num = num;
+-    top->pts = pts;
+-    top->tb  = tb;
+ 
+-calc:
+-    /* Calculate the average */
+-    for (int i = 0; i < ctx->num_entries; i++)
+-        sum += ctx->entries[i].num;
+-
+-    if (do_avg && ctx->num_entries)
+-        sum /= ctx->num_entries;
++        ctx->entries[(ctx->first + ctx->num_entries++) % MAX_ROLLING_WIN_ENTRIES] =
++            (struct CRSlidingWinEntry){ .num = num, .pts = pts, .tb = tb };
++        ctx->sum += num;
++    }
+ 
+-    return sum;
++    return do_avg && ctx->num_entries ? ctx->sum / ctx->num_entries : ctx->sum;
+ }
+ 
+ char *cr_ffmpeg_file_path(const char *path)
+diff --git a/src/utils.h b/src/utils.h
+index 0a3a01c6..b0a59702 100644
+--- a/src/utils.h
++++ b/src/utils.h
+@@ -27,14 +27,16 @@
+ #include <libavutil/dict.h>
+ 
+ /* Sliding window */
+-#define MAX_ROLLING_WIN_ENTRIES 1024 * 16
++#define MAX_ROLLING_WIN_ENTRIES (1024 * 16)
+ typedef struct CRSlidingWinCtx {
+     struct CRSlidingWinEntry {
+         int64_t num;
+         int64_t pts;
+         AVRational tb;
+     } entries[MAX_ROLLING_WIN_ENTRIES];
++    int first;
+     int num_entries;
++    int64_t sum;
+ } CRSlidingWinCtx;
+ 
+ int64_t cr_sliding_win(CRSlidingWinCtx *ctx, int64_t num, int64_t pts,
+```
+
+The parentheses around `MAX_ROLLING_WIN_ENTRIES` are part of it: without them
+`% 1024 * 16` is not the ring's length. Built into [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd), it passes the
+fork's test, and [`648b1dd`](https://github.com/cyanreg/cyanrip/commit/648b1dd) as it is does not, by the second fault.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*

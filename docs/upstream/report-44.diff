@@ -1,0 +1,308 @@
+diff --git a/src/cyanrip_encode.c b/src/cyanrip_encode.c
+index 29627e1b..ec68ad97 100644
+--- a/src/cyanrip_encode.c
++++ b/src/cyanrip_encode.c
+@@ -66,6 +66,10 @@ struct cyanrip_enc_ctx {
+ 
+     mutex_status_t mutex_status;
+     pthread_mutex_t lock;
++    mutex_status_t again_status; /* the same, for the second writing */
++    pthread_mutex_t again;
++    char *path;
++    AVDictionary *meta, *again_meta;
+ 
+     AVStream *st_aud;
+     AVStream *st_img;
+@@ -889,6 +893,18 @@ static int audio_process_frame(cyanrip_enc_ctx *ctx, AVFrame **input, int flush)
+     return 0;
+ }
+ 
++/* The tags are taken before the thread may go on, so that setting more of them
++ * for the album does not race with a file still being written */
++static void let_write(mutex_status_t *status, pthread_mutex_t *lock,
++                      AVDictionary **meta, const cyanrip_track *t)
++{
++    if (*status != MUTEX_STATUS_ACQUIRED)
++        return;
++    av_dict_copy(meta, t->meta, 0);
++    pthread_mutex_unlock(lock);
++    *status = MUTEX_STATUS_FREE;
++}
++
+ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+ {
+     cyanrip_enc_ctx *ctx;
+@@ -897,10 +913,8 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+ 
+     ctx = *s;
+ 
+-    if (ctx->mutex_status == MUTEX_STATUS_ACQUIRED) {
+-        pthread_mutex_unlock(&ctx->lock);
+-        ctx->mutex_status = MUTEX_STATUS_FREE;
+-    }
++    let_write(&ctx->mutex_status, &ctx->lock, &ctx->meta, ctx->t);
++    let_write(&ctx->again_status, &ctx->again, &ctx->again_meta, ctx->t);
+ 
+     /* Send EOF, needed in case we haven't sent it yet and the user cancels. */
+     cr_frame_fifo_push(ctx->fifo, NULL);
+@@ -908,6 +922,8 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+         pthread_join(ctx->thread, NULL);
+     if (ctx->mutex_status != MUTEX_STATUS_NOT_INITIALIZED)
+         pthread_mutex_destroy(&ctx->lock);
++    if (ctx->again_status != MUTEX_STATUS_NOT_INITIALIZED)
++        pthread_mutex_destroy(&ctx->again);
+ 
+     swr_free(&ctx->swr);
+ 
+@@ -920,6 +936,9 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+     av_buffer_unref(&ctx->fifo);
+     av_buffer_unref(&ctx->packet_fifo);
+     av_packet_free(&ctx->cover_art_pkt);
++    av_dict_free(&ctx->meta);
++    av_dict_free(&ctx->again_meta);
++    av_freep(&ctx->path);
+ 
+     atomic_store(&ctx->quit, 0);
+ 
+@@ -928,23 +947,24 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+     return status;
+ }
+ 
+-static int open_output(cyanrip_ctx *ctx, cyanrip_enc_ctx *s)
++static int open_output(cyanrip_ctx *ctx, cyanrip_enc_ctx *s, AVFormatContext *avf,
++                       const AVDictionary *meta)
+ {
+     int ret;
+ 
+     /* Add metadata */
+-    av_dict_copy(&s->avf->metadata, s->t->meta, 0);
++    av_dict_copy(&avf->metadata, meta, 0);
+ 
+     /* ID3 has no frame for the fingerprint, it goes in a TXXX frame, under
+      * the description Picard reads it from */
+-    const char *fingerprint = dict_get(s->avf->metadata, "acoustid_fingerprint");
++    const char *fingerprint = dict_get(avf->metadata, "acoustid_fingerprint");
+     if (fingerprint && s->cfmt->codec == AV_CODEC_ID_MP3) {
+-        av_dict_set(&s->avf->metadata, "Acoustid Fingerprint", fingerprint, 0);
+-        av_dict_set(&s->avf->metadata, "acoustid_fingerprint", NULL, 0);
++        av_dict_set(&avf->metadata, "Acoustid Fingerprint", fingerprint, 0);
++        av_dict_set(&avf->metadata, "acoustid_fingerprint", NULL, 0);
+     }
+ 
+     /* Write header */
+-    ret = avformat_write_header(s->avf, NULL);
++    ret = avformat_write_header(avf, NULL);
+     if (ret < 0) {
+         cyanrip_log(ctx, 0, "Couldn't write header: %s!\n", av_err2str(ret));
+         goto fail;
+@@ -954,7 +974,7 @@ static int open_output(cyanrip_ctx *ctx, cyanrip_enc_ctx *s)
+     if (s->cover_art_pkt) {
+         AVPacket *pkt = av_packet_clone(s->cover_art_pkt);
+         pkt->stream_index = s->st_img->index;
+-        if ((ret = av_interleaved_write_frame(s->avf, pkt)) < 0) {
++        if ((ret = av_interleaved_write_frame(avf, pkt)) < 0) {
+             cyanrip_log(ctx, 0, "Error writing picture packet: %s!\n", av_err2str(ret));
+             goto fail;
+         }
+@@ -965,6 +985,68 @@ fail:
+     return ret;
+ }
+ 
++static int write_packets(cyanrip_enc_ctx *s, AVFormatContext *avf,
++                         const AVDictionary *meta)
++{
++    AVPacket *pkt;
++    int ret = open_output(s->ctx, s, avf, meta);
++
++    /* Each packet goes back in, for the second writing */
++    while (ret >= 0 && !atomic_load(&s->quit) &&
++           (pkt = cr_packet_fifo_pop(s->packet_fifo))) {
++        ret = cr_packet_fifo_push(s->packet_fifo, pkt);
++        if (ret >= 0)
++            ret = av_interleaved_write_frame(avf, pkt);
++        av_packet_free(&pkt);
++    }
++    if (ret >= 0)
++        ret = cr_packet_fifo_push(s->packet_fifo, NULL);
++    if (ret >= 0)
++        ret = av_write_trailer(avf);
++
++    int err = avio_closep(&avf->pb);
++    return ret < 0 ? ret : err;
++}
++
++/* The file again with every tag, beside the first until it is whole */
++static int write_again(cyanrip_enc_ctx *s)
++{
++    AVFormatContext *avf = NULL;
++    char *part = av_asprintf("%s.part", s->path);
++    char *ffpath = part ? cr_ffmpeg_file_path(part) : NULL;
++    int ret = ffpath ? avformat_alloc_output_context2(&avf, s->avf->oformat, NULL, ffpath) :
++                       AVERROR(ENOMEM);
++
++    for (int i = 0; ret >= 0 && i < s->avf->nb_streams; i++) {
++        const AVStream *from = s->avf->streams[i];
++        AVStream *to = avformat_new_stream(avf, NULL);
++        if (!to) {
++            ret = AVERROR(ENOMEM);
++            break;
++        }
++        ret = avcodec_parameters_copy(to->codecpar, from->codecpar);
++        to->time_base = from == s->st_img ? (AVRational){ 1, 25 } :
++                                            (AVRational){ 1, s->out_avctx->sample_rate };
++        to->disposition = from->disposition;
++        av_dict_copy(&to->metadata, from->metadata, 0);
++    }
++
++    if (ret >= 0)
++        ret = avio_open(&avf->pb, ffpath, AVIO_FLAG_WRITE);
++    if (ret >= 0) {
++        ret = write_packets(s, avf, s->again_meta);
++        if (ret >= 0 && !atomic_load(&s->quit) && rename(part, s->path) < 0)
++            ret = AVERROR(errno);
++        if (ret < 0 || atomic_load(&s->quit))
++            remove(part);
++    }
++
++    avformat_free_context(avf);
++    av_free(ffpath);
++    av_free(part);
++    return ret;
++}
++
+ static void *cyanrip_track_encoding(void *ctx)
+ {
+     cyanrip_enc_ctx *s = ctx;
+@@ -1063,20 +1145,17 @@ write_trailer:
+         if (atomic_load(&s->quit))
+             goto fail;
+ 
+-        if ((ret = open_output(s->ctx, s)) < 0) {
++        if ((ret = write_packets(s, s->avf, s->meta)) < 0) {
+             cyanrip_log(s->ctx, 0, "Error writing to file: %s!\n", av_err2str(ret));
+             goto fail;
+         }
+ 
+-        while (!atomic_load(&s->quit) && (out_pkt = cr_packet_fifo_pop(s->packet_fifo))) {
+-            /* Send frames to lavf */
+-            ret = av_interleaved_write_frame(s->avf, out_pkt);
+-            av_packet_free(&out_pkt);
+-            if (ret < 0) {
+-                cyanrip_log(s->ctx, 0, "Error writing packet: %s!\n", av_err2str(ret));
+-                goto fail;
+-            }
+-        }
++        pthread_mutex_lock(&s->again);
++        pthread_mutex_unlock(&s->again);
++
++        if (!atomic_load(&s->quit) && (ret = write_again(s)) < 0)
++            cyanrip_log(s->ctx, 0, "Error writing the file's final tags: %s!\n", av_err2str(ret));
++        goto fail;
+     }
+ 
+     if ((ret = av_write_trailer(s->avf)) < 0) {
+@@ -1094,14 +1173,15 @@ fail:
+ 
+ int cyanrip_writeout_track(cyanrip_ctx *ctx, cyanrip_enc_ctx *s)
+ {
+-    if (!s)
+-        return 0;
+-
+-    if (s->mutex_status == MUTEX_STATUS_ACQUIRED) {
+-        pthread_mutex_unlock(&s->lock);
+-        s->mutex_status = MUTEX_STATUS_FREE;
+-    }
++    if (s)
++        let_write(&s->mutex_status, &s->lock, &s->meta, s->t);
++    return 0;
++}
+ 
++int cyanrip_writeout_track_again(cyanrip_ctx *ctx, cyanrip_enc_ctx *s)
++{
++    if (s)
++        let_write(&s->again_status, &s->again, &s->again_meta, s->t);
+     return 0;
+ }
+ 
+@@ -1116,6 +1196,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+     const AVCodec *out_codec = NULL;
+ 
+     s->mutex_status = MUTEX_STATUS_NOT_INITIALIZED;
++    s->again_status = MUTEX_STATUS_NOT_INITIALIZED;
+     s->t = t;
+     s->ctx = ctx;
+     s->cfmt = cfmt;
+@@ -1127,6 +1208,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+ 
+     /* Filename with protocol override */
+     char *ffpath = cr_ffmpeg_file_path(filename);
++    s->path = av_strdup(filename);
+ 
+     /* lavf init; raw PCM needs the muxer matching the emitted codec */
+     const char *lavf_name = cfmt->lavf_name;
+@@ -1244,6 +1326,13 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+     }
+     pthread_mutex_lock(&s->lock);
+     s->mutex_status = MUTEX_STATUS_ACQUIRED;
++    ret = pthread_mutex_init(&s->again, NULL);
++    if (ret != 0) {
++        ret = AVERROR(ret);
++        goto fail;
++    }
++    pthread_mutex_lock(&s->again);
++    s->again_status = MUTEX_STATUS_ACQUIRED;
+ 
+     /* Packet fifo */
+     if (s->separate_writeout) {
+@@ -1251,7 +1340,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+         if (!s->packet_fifo)
+             goto fail;
+     } else {
+-        ret = open_output(ctx, s);
++        ret = open_output(ctx, s, s->avf, s->t->meta);
+         if (ret < 0)
+             goto fail;
+     }
+diff --git a/src/cyanrip_encode.h b/src/cyanrip_encode.h
+index 540cc44c..c615606b 100644
+--- a/src/cyanrip_encode.h
++++ b/src/cyanrip_encode.h
+@@ -45,6 +45,7 @@ int cyanrip_initialize_ebur128(cyanrip_ctx *ctx);
+ int cyanrip_finalize_ebur128(cyanrip_ctx *ctx, int log);
+ 
+ int cyanrip_writeout_track(cyanrip_ctx *ctx, cyanrip_enc_ctx *enc_ctx);
++int cyanrip_writeout_track_again(cyanrip_ctx *ctx, cyanrip_enc_ctx *enc_ctx);
+ 
+ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s);
+ void cyanrip_free_dec_ctx(cyanrip_ctx *ctx, cyanrip_dec_ctx **s);
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..aae7392b 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -1238,6 +1238,8 @@ end:
+         cyanrip_finalize_encoding(ctx, t);
+         if (ctx->settings.enable_replaygain)
+             crip_replaygain_meta_track(ctx, t);
++        for (int i = 0; ctx->separate_writeout && i < ctx->settings.outputs_num; i++)
++            cyanrip_writeout_track(ctx, t->enc_ctx[i]);
+         cyanrip_log_track_end(ctx, t);
+         cyanrip_cue_track(ctx, t);
+     } else {
+@@ -2319,7 +2321,7 @@ int main(int argc, char **argv)
+                     continue;
+ 
+                 for (int j = 0; j < ctx->settings.outputs_num; j++) {
+-                    int ret = cyanrip_writeout_track(ctx, t->enc_ctx[j]);
++                    int ret = cyanrip_writeout_track_again(ctx, t->enc_ctx[j]);
+                     if (ret < 0) {
+                         cyanrip_log(ctx, 0, "Error encoding: %s\n", av_err2str(ret));
+                         goto end;
+@@ -2457,7 +2459,7 @@ int main(int argc, char **argv)
+                     continue;
+ 
+                 for (j = 0; j < ctx->settings.outputs_num; j++) {
+-                    int ret = cyanrip_writeout_track(ctx, t->enc_ctx[j]);
++                    int ret = cyanrip_writeout_track_again(ctx, t->enc_ctx[j]);
+                     if (ret < 0) {
+                         cyanrip_log(ctx, 0, "Error encoding: %s\n", av_err2str(ret));
+                         goto end;

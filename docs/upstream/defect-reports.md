@@ -7,14 +7,14 @@ an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
 from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
-the operator's word again. **Reports 41 to 43, drafted on 2026-12-28, are not
-filed yet.** All forty-three are
+the operator's word again. **Reports 41 to 45, drafted on 2026-12-28, are not
+filed yet.** All forty-five are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
 its own file, `docs/history/upstream-cachemodel-report.md`. There are
-forty-three: forty-two here, and that one. The thirteenth found, report 13, was found the
+forty-five: forty-four here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -58,8 +58,10 @@ holding a read of the image. Reports 41 to 43 were drafted on 2026-12-28 for
 defects the fork fixed that day (`5db2b41a`, `3d900a94` and `310d81ba`),
 found when the operator asked whether a fix's tests look for errors of the
 same family, and run on a build of `648b1dd`, which the fork's mirror held
-that day, with preloaded libraries failing the reads. Each one's change was
-built into `648b1dd` and run too.
+that day, with preloaded libraries failing the reads. Reports 44 and 45 were
+drafted the same day for two more it fixed then (`0b8df1d3` and `5a07fdf3`),
+and run on the same build. Each one's change was built into `648b1dd` and run
+too; 44's and 45's are `report-44.diff` and `report-45.diff` beside this file.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
 https://github.com/cyanreg/cyanrip refs/heads/master` returned
@@ -2608,3 +2610,194 @@ radius or claiming what one track suggested. Applied to `648b1dd` with items
 41 and 42's changes, both runs above end in 1.3 s with that line and exit 1.
 By itself it is not enough: item 42's read does not return, so the check is
 not reached.
+
+## 44. A rip that is killed loses every track it had finished
+
+**Where:** `src/cyanrip_encode.c:1060-1066` at `648b1dd`, the end of
+`cyanrip_track_encoding()`:
+
+```c
+        pthread_mutex_lock(&s->lock);
+        pthread_mutex_unlock(&s->lock);
+
+        if (atomic_load(&s->quit))
+            goto fail;
+
+        if ((ret = open_output(s->ctx, s)) < 0) {
+```
+
+With ReplayGain on, the default, or AcoustID, `separate_writeout` is set
+(`src/cyanrip_main.c:194`), and each track's encoder holds its packets in
+memory until this lock is let go. That happens after the last track is read
+(`:2437-2467`), because the album's tags are known only then. Until then each
+file exists and is empty.
+
+**What happens:** a `SIGKILL` in the last track leaves nothing of the ones
+before it. By the same reading so does anything else that ends the process at
+once: the kernel short of memory, a crash, a power cut. A second Ctrl-C loses
+what the first has not got to yet, since it ends the process there and then
+(item 40). A single Ctrl-C does not: the finished tracks are written on the
+way out.
+
+**How to reproduce:** any disc or image of three tracks or more, FLAC, and
+`kill -KILL` once track 3 is being read. On an image of three 60-second
+tracks of noise, taken for a drive as in item 41:
+
+| Ended in track 3 by | `1.flac` | `2.flac` |
+|---|---|---|
+| `kill -KILL` | 0 bytes | 0 bytes |
+| `kill -INT` twice, 10 ms apart | 10,774,430 bytes | 0 bytes |
+| `kill -KILL`, with `-K` | 10,774,092 bytes | 10,758,989 bytes |
+
+`-K` writes each file as it is encoded, and is the way round it today. Run on
+2026-12-28, on disc images only.
+
+**What the fork did:** `0b8df1d3` ("Write each track's file when it is ripped,
+not at the end", 2026-12-28). A track's file is written when the track is
+ripped, with the tags known by then, its own ReplayGain among them. Once the
+album's are known it is written again beside the first, under a temporary
+name, and put in its place by one rename. The packets are in memory already,
+so it costs the writing alone. Not yet in a published release of the fork.
+
+In upstream's code, a change of 123 lines in and 31 out does the same:
+<https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-44.diff>,
+which `git apply` takes on `648b1dd`. With it both `kill -KILL` and two of
+`kill -INT` leave both finished tracks whole. After `kill -KILL` their audio
+was compared with the image and is the same. A rip that is not stopped gives
+files with the same audio and tags as before, in FLAC, MP3, Opus, WAV, AAC,
+TTA, WavPack and ALAC. It holds a second writing back by a second lock, and
+takes each track's tags in the main thread before letting go of one, so that
+adding the album's does not race with a file still being written. Three things
+it leaves:
+
+- **Killed in the last step, it can leave one `.part` file for each track
+  being written**, beside the whole one.
+- **`rename()` does not replace a file on Windows**, where it needs
+  `MoveFileExW()` with `MOVEFILE_REPLACE_EXISTING`.
+- **A file written over is a new file**, with this user's owner and mode and not
+  the old one's. The fork gives it the old one's (`c259b89d`).
+
+## 45. The time-left estimate takes most of a disc image's rip
+
+**Where:** `src/utils.c:23-61` at `648b1dd`, `cr_sliding_win()`, which
+`src/cyanrip_main.c:717` calls once for each frame read:
+
+```c
+    for (int i = 0; i < ctx->num_entries; i++) {
+        last = &ctx->entries[i];
+        int64_t test = av_add_stable(last->tb, last->pts, tb, len);
+```
+
+**What happens:** each call goes through every entry of the window twice, once
+to drop what is too old and once to add up the rest. The window holds 20
+minutes, up to 16,384 entries, so a rip's later frames each cost up to 32,768
+steps. On an image of one eight-minute track, encoded to FLAC, it is most of
+the processor time: 31.0 s to rip it, and 9.7 s with the change below, the two
+run side by side, with the same audio. A drive takes minutes over the same
+audio, so there it should cost processor time and not the rip's length; that
+was not measured.
+
+A second fault is in the same loop. Dropping an entry moves the rest down by
+one, and `i` then steps over the one that took its place, so where several are
+too old at once, every other one stays until the next call. After a long
+stall the estimate still counts reads from before it.
+
+**How to reproduce:** `time cyanrip -d image.cue -N -A -U -s 0 -o flac` on an
+image of one eight-minute track. Run on 2026-12-28, on disc images only.
+
+**What the fork did:** `5a07fdf3` ("Keep a running sum for the time-left
+estimate", 2026-12-28) makes the window a ring that keeps its sum. Its test, `tests/slidingwin.c`, compares every answer with one worked out from a list of
+all that was added. Not yet in a published release of the fork.
+
+In upstream's code, the whole change
+(<https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-45.diff>):
+
+```diff
+diff --git a/src/utils.c b/src/utils.c
+index 3eb41657..10c40198 100644
+--- a/src/utils.c
++++ b/src/utils.c
+@@ -23,41 +23,25 @@
+ int64_t cr_sliding_win(CRSlidingWinCtx *ctx, int64_t num, int64_t pts,
+                        AVRational tb, int64_t len, int do_avg)
+ {
+-    struct CRSlidingWinEntry *top, *last;
+-    int64_t sum = 0;
+-
+-    if (pts == INT64_MIN)
+-        goto calc;
+-
+-    if (!ctx->num_entries)
+-        goto add;
+-
+-    for (int i = 0; i < ctx->num_entries; i++) {
+-        last = &ctx->entries[i];
+-        int64_t test = av_add_stable(last->tb, last->pts, tb, len);
+-
+-        if (((ctx->num_entries + 1) > MAX_ROLLING_WIN_ENTRIES) ||
+-            av_compare_ts(test, last->tb, pts, tb) < 0) {
++    if (pts != INT64_MIN) {
++        while (ctx->num_entries) {
++            const struct CRSlidingWinEntry *old = &ctx->entries[ctx->first];
++            const int64_t until = av_add_stable(old->tb, old->pts, tb, len);
++
++            if (ctx->num_entries < MAX_ROLLING_WIN_ENTRIES &&
++                av_compare_ts(until, old->tb, pts, tb) >= 0)
++                break;
++            ctx->sum -= old->num;
++            ctx->first = (ctx->first + 1) % MAX_ROLLING_WIN_ENTRIES;
+             ctx->num_entries--;
+-            memmove(last, last + 1, sizeof(*last) * ctx->num_entries);
+         }
+-    }
+-
+-add:
+-    top = &ctx->entries[ctx->num_entries++];
+-    top->num = num;
+-    top->pts = pts;
+-    top->tb  = tb;
+ 
+-calc:
+-    /* Calculate the average */
+-    for (int i = 0; i < ctx->num_entries; i++)
+-        sum += ctx->entries[i].num;
+-
+-    if (do_avg && ctx->num_entries)
+-        sum /= ctx->num_entries;
++        ctx->entries[(ctx->first + ctx->num_entries++) % MAX_ROLLING_WIN_ENTRIES] =
++            (struct CRSlidingWinEntry){ .num = num, .pts = pts, .tb = tb };
++        ctx->sum += num;
++    }
+ 
+-    return sum;
++    return do_avg && ctx->num_entries ? ctx->sum / ctx->num_entries : ctx->sum;
+ }
+ 
+ char *cr_ffmpeg_file_path(const char *path)
+diff --git a/src/utils.h b/src/utils.h
+index 0a3a01c6..b0a59702 100644
+--- a/src/utils.h
++++ b/src/utils.h
+@@ -27,14 +27,16 @@
+ #include <libavutil/dict.h>
+ 
+ /* Sliding window */
+-#define MAX_ROLLING_WIN_ENTRIES 1024 * 16
++#define MAX_ROLLING_WIN_ENTRIES (1024 * 16)
+ typedef struct CRSlidingWinCtx {
+     struct CRSlidingWinEntry {
+         int64_t num;
+         int64_t pts;
+         AVRational tb;
+     } entries[MAX_ROLLING_WIN_ENTRIES];
++    int first;
+     int num_entries;
++    int64_t sum;
+ } CRSlidingWinCtx;
+ 
+ int64_t cr_sliding_win(CRSlidingWinCtx *ctx, int64_t num, int64_t pts,
+```
+
+The parentheses around `MAX_ROLLING_WIN_ENTRIES` are part of it: without them
+`% 1024 * 16` is not the ring's length. Built into `648b1dd`, it passes the
+fork's test, and `648b1dd` as it is does not, by the second fault.
