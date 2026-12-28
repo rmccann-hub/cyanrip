@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Platterpus's round 48 lap 6 is filed** (`OPEN`, sha256 `9150e572b0435574…`, 36,066 bytes, from its `main` at `8d96df6e`). It takes the one form for both sides' laps whole, version 15 of the shared texts with one paragraph added to S-21, and proposes what our own draft of lap 7 did: that our owner's one-disc run and short test of `.41` stand in for the whole Full acceptance run. It asks seven things, answered in our lap 7.
+
 **A claim about EAC corrected, and one word of a line given a row.** US-97's row said *"EAC reads each sector by itself"*, which nothing we hold supports: EAC's own page says it re-reads a bad sector up to 82 times and flags its position, and whether it loses the sectors beside it is not known. US-98 is new: the raw pregap re-read's line says `1 reads`, and Platterpus parses it, so the change waits for their answer.
 
 **The test suite no longer reaches GitHub, and the evidence job checks what it used to fetch.** After #226 merged, one job of `platterpus-fork`'s run was killed 240 s into *Lap statements are well formed*, which takes 44 to 139 s there, with every other test at its usual speed and nothing printed. The likeliest cause, not proved: that test fetched the evidence branch in the middle of the suite, and a stalled fetch had 600 s. Dumbass us wrote a rule that one CI job fetches that branch, and then had this test do it in every other one. Now:
