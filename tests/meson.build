@@ -1301,6 +1301,8 @@ rip_scenarios = [
     'offset_search_lost_disc',
     'killed_rip_keeps_tracks',
     'killed_last_step_keeps_tracks',
+    'two_rips_one_folder',
+    'final_step_replaces_alike',
     'final_tags_line',
     'cdtext_isrc_checked',
     'toc_starts_increase',

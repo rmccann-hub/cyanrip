@@ -12825,10 +12825,17 @@ def sc_killed_last_step_keeps_tracks():
         if len(list(out.rglob("*.part"))) != 1:
             fail(f"killed_last_step_keeps_tracks: {name}: the kill left "
                  f"{len(list(out.rglob('*.part')))} files beside the tracks, want 1")
+        # The next rip clears what the kill left, once it is ten minutes old: a
+        # newer one may be a rip's that is still writing it.
         if name in ("last_write5", "last_rename3"):
+            left = list(out.rglob("*.part"))
+            old = name == "last_write5"
+            for p in left if old else ():
+                os.utime(p, (time.time() - 700,) * 2)
             _, _, out = three_tracks(name, "--overwrite-existing")
             got = three_files(name, out)
-            if set(got.values()) != {"final", "whole"} or list(out.rglob("*.part")):
+            if (set(got.values()) != {"final", "whole"}
+                    or list(out.rglob("*.part")) != ([] if old else left)):
                 fail(f"killed_last_step_keeps_tracks: {name}, ripped again: {got}, "
                      f"{list(out.rglob('*.part'))}")
 
@@ -12856,6 +12863,105 @@ def sc_killed_last_step_keeps_tracks():
         list(ex.map(lambda c: killed(*c), (("write", 1), ("write", 5), ("fsync", 1),
                                            ("fsync", 3), ("rename", 1), ("rename", 3))))
         list(ex.map(full, ("write", "fsync", "rename")))
+
+
+def sc_two_rips_one_folder():
+    """TWO RIPS INTO ONE FOLDER KEEP THEIR OWN TRACKS.
+
+    Found 2026-12-28 by a second reader of `.42`, before it was published: the
+    step at the end wrote every track's file under a name made of the track's
+    number alone, so an album's two discs, ripped at once on two drives into
+    the one folder the default naming gives them, wrote and renamed each
+    other's. Disc 2's track 2 held disc 1's audio in a rip that exited 0 with
+    `Final tags:     given to 4 of 4 files`. Two images whose audio differs go
+    here, each write of that step slowed so that the two overlap, and each
+    file has to hold its own disc's audio and number.
+    """
+    needs_preload_shim("two_rips_one_folder")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("two_rips_one_folder: the laststep shim was not built or not passed")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    audio = {1: one, 2: one[2352 * 100:] + one[:2352 * 100]}
+    out = WORK / "out_two_rips"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_LAST_SLOW=".part",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    runs = []
+    for d in audio:
+        (WORK / f"two_{d}.bin").write_bytes(audio[d] * 3)
+        (WORK / f"two_{d}.cue").write_text(f'FILE "two_{d}.bin" BINARY\n' + "".join(
+            "  TRACK %02d AUDIO\n    INDEX 01 %02d:%02d:%02d\n"
+            % (i + 1, n * i // 4500, n * i // 75 % 60, n * i % 75) for i in range(3)),
+            encoding="utf-8")
+        runs.append(subprocess.Popen(
+            [CRIP, "-d", WORK / f"two_{d}.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", "flac",
+             "-a", "album=Album", "-c", f"{d}/2", "-D", out, "-F", "{disc}.{track}", "-L", f"log{d}",
+             "-M", f"sheet{d}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env))
+    for d, p in zip(audio, runs):
+        text = p.communicate(timeout=100)[0].decode("utf-8", "replace")
+        if p.returncode or "Final tags:     given to 3 of 3 files" not in text:
+            fail(f"two_rips_one_folder: disc {d}: exit {p.returncode}: {text[-700:]}")
+        for i in (1, 2, 3):
+            path = out / f"{d}.{i}.flac"
+            if not path.exists():
+                fail(f"two_rips_one_folder: {path.name} is not there")
+                continue
+            got = subprocess.run([FFMPEG, "-v", "error", "-i", path, "-map", "0:a", "-f", "s16le", "-"],
+                                 stdout=subprocess.PIPE, timeout=60).stdout
+            tags = subprocess.run([FFPROBE, "-v", "error", "-show_entries", "format_tags", "-of", "flat",
+                                   path], stdout=subprocess.PIPE, timeout=60).stdout.decode().upper()
+            whose = [k for k, a in audio.items() if a == got]
+            if whose != [d] or f'DISC="{d}' not in tags or "REPLAYGAIN_ALBUM_GAIN" not in tags:
+                fail(f"two_rips_one_folder: {path.name} holds the audio of disc {whose}: {tags[:300]}")
+    if list(out.rglob("*.part")):
+        fail(f"two_rips_one_folder: left {list(out.rglob('*.part'))}")
+
+
+def sc_final_step_replaces_alike():
+    """A FILE WRITTEN OVER IS THE ONE THAT WAS THERE, OWNER AND MODE ALIKE.
+
+    Found 2026-12-28 by a second reader of `.42`. The step at the end puts a
+    new file in the old one's place, where every build before wrote into the
+    old one: so with --overwrite-existing a file of mode 600 came out 644, and
+    another person's came out root's. And a folder that takes no new file, its
+    own files being writable, failed the step where it had passed. The new
+    file has the old one's owner and mode, and where it cannot be made, or not
+    alike, the old one is written over in place.
+    """
+    name = "alike"
+    three_tracks(name)
+    out = WORK / f"out_{name}"
+    files = sorted(out.rglob("*.flac")) + sorted(out.rglob("*.mp4"))
+    if len(files) != 6:
+        fail(f"final_step_replaces_alike: {len(files)} files to write over, want 6")
+    for p in files:
+        os.chmod(p, 0o600)
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            os.chown(p, 65534, 65534)
+    was = {p: (p.stat().st_mode, p.stat().st_uid, p.stat().st_gid) for p in files}
+    _, text, _ = three_tracks(name, "--overwrite-existing")
+    now = {p: (p.stat().st_mode, p.stat().st_uid, p.stat().st_gid) for p in files}
+    got = three_files(name, out)
+    if now != was or set(got.values()) != {"final", "whole"}:
+        fail(f"final_step_replaces_alike: {now}, were {was}; {got}")
+
+    needs_preload_shim("final_step_replaces_alike")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("final_step_replaces_alike: the laststep shim was not built or not passed")
+        return
+    inode = {p: p.stat().st_ino for p in files}
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_LAST_CALL="open", CRIP_LAST_NTH="2",
+               CRIP_LAST_DO="fail", CRIP_LAST_ERRNO=str(errno.EACCES))
+    _, text, _ = three_tracks(name, "--overwrite-existing", env=env)
+    got = three_files(name, out)
+    kept = [p for p in files if p.stat().st_ino == inode[p]]
+    if (set(got.values()) != {"final", "whole"} or len(kept) != 1
+            or "Final tags:     given to 6 of 6 files" not in text or list(out.rglob("*.part"))):
+        fail(f"final_step_replaces_alike: a folder that took no new file once: {got}, "
+             f"{len(kept)} written in place, want 1: {text[-500:]}")
 
 
 def sc_final_tags_line():

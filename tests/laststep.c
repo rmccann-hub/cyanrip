@@ -26,11 +26,13 @@
  * any moment of it leaves every file whole. No timer can aim at a moment that
  * lasts milliseconds, so this LD_PRELOAD shim acts at a named call of it.
  *
- *   CRIP_LAST_CALL  the call acted on, before it is made: `write` to a
- *                   `.part` file, `fsync` of one, or `rename` of one
+ *   CRIP_LAST_CALL  the call acted on, before it is made: `open` that makes a
+ *                   `.part` file, `write` to one, `fsync` of one, or `rename`
+ *                   of one
  *   CRIP_LAST_NTH   which such call of the run, from 1
  *   CRIP_LAST_DO    `kill`, which raises SIGKILL, or `fail`, which returns
- *                   the call's failure with ENOSPC
+ *                   the call's failure with ENOSPC, or with the number
+ *                   CRIP_LAST_ERRNO gives
  *   CRIP_LAST_SLOW  the end of a file's name, each write() to which takes
  *                   20 ms: the last track's own file, so that a step begun
  *                   before it was whole is killed before it is
@@ -44,11 +46,17 @@
  * /proc/self/fd, which is Linux's, as the shims are.
  */
 
+/* open() and open64() are two names here, as the program that calls them sees
+ * them, and not one renamed to the other */
+#undef _FILE_OFFSET_BITS
+#undef _FORTIFY_SOURCE
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -92,9 +100,33 @@ static int act(void)
         return 0;
     if (what && !strcmp(what, "kill"))
         kill(getpid(), SIGKILL);
-    errno = ENOSPC;
+    const char *err = getenv("CRIP_LAST_ERRNO");
+    errno = err ? atoi(err) : ENOSPC;
     return 1;
 }
+
+static int open_real(const char *sym, const char *path, int flags, mode_t mode)
+{
+    int (*real)(const char *, int, ...);
+
+    *(void **)&real = dlsym(RTLD_NEXT, sym);
+    if (wanted("open") && (flags & O_EXCL) && ends_in(path, ".part") && act())
+        return -1;
+    return real(path, flags, mode);
+}
+
+/* Both names: 64-bit file offsets make a program's open() open64() */
+#define OPEN(sym)                                                             \
+    int sym(const char *path, int flags, ...)                                 \
+    {                                                                         \
+        va_list ap;                                                           \
+        va_start(ap, flags);                                                  \
+        const mode_t mode = flags & (O_CREAT | O_TMPFILE) ? va_arg(ap, mode_t) : 0; \
+        va_end(ap);                                                           \
+        return open_real(#sym, path, flags, mode);                            \
+    }
+OPEN(open)
+OPEN(open64)
 
 ssize_t write(int fd, const void *buf, size_t n)
 {

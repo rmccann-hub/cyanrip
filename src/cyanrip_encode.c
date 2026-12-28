@@ -17,6 +17,7 @@
  */
 
 #include <time.h>
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdatomic.h>
 #include <strings.h>
@@ -27,6 +28,7 @@
 #include <libavfilter/buffersink.h>
 #include <libavfilter/buffersrc.h>
 #include <libavutil/opt.h>
+#include <libavutil/random_seed.h>
 
 #include "fifo_frame.h"
 #include "fifo_packet.h"
@@ -1534,6 +1536,87 @@ static int crip_write_trailer(cyanrip_enc_ctx *s)
  * disk beside the album is one more track */
 static pthread_mutex_t crip_final_lock = PTHREAD_MUTEX_INITIALIZER;
 
+/* What a rip killed in its last step left of this track, removed: a file of
+ * crip_new_beside()'s naming for the track and format, last written ten
+ * minutes before `part` was made. Both times are the folder's own, so another
+ * computer's clock does not matter, and a rip still writing one writes to it
+ * all the time. One removed in error costs that rip its final tags, which it
+ * reports, and no audio. */
+#define CRIP_LEFT_US (INT64_C(600) * 1000000)
+static void crip_remove_left(const char *part)
+{
+    const char *slash = strrchr(part, '/');
+    const char *name = slash ? slash + 1 : part;
+    /* A plain path, since the listing does not take the `file:` that a file's
+     * name is given, and one that starts `./` where it is not from the root,
+     * so that a colon in it cannot be read as the end of a protocol's name */
+    char *folder = av_asprintf("%s%.*s", strchr("/\\", part[0]) || part[1] == ':' ? "" : "./",
+                               slash ? (int)(slash + 1 - part) : 0, part);
+    const size_t head = sizeof("cyanrip-track00-") - 1;
+    int64_t now = INT64_MIN;
+
+    /* Once for the time `part` has, and once for the rest */
+    for (int pass = 0; folder && pass < 2; pass++) {
+        AVIODirContext *dir = NULL;
+        AVIODirEntry *e = NULL;
+        if (avio_open_dir(&dir, folder, NULL) < 0)
+            break;
+        while (avio_read_dir(dir, &e) >= 0 && e) {
+            const int own = !strcmp(e->name, name);
+            if (!pass && own) {
+                now = e->modification_timestamp;
+            } else if (pass && !own && now != INT64_MIN &&
+                       e->type == AVIO_ENTRY_FILE &&
+                       strlen(e->name) == strlen(name) &&
+                       !strncmp(e->name, name, head) &&
+                       strspn(e->name + head, "0123456789abcdef") == 8 &&
+                       !strcmp(e->name + head + 8, name + head + 8) &&
+                       e->modification_timestamp < now - CRIP_LEFT_US) {
+                char *left = av_asprintf("%s%s", folder, e->name);
+                if (left)
+                    cyanrip_remove(left);
+                av_free(left);
+            }
+            avio_free_directory_entry(&e);
+        }
+        avio_close_dir(&dir);
+    }
+    av_free(folder);
+}
+
+/* An empty file beside the track's, for the last step to write: its name in
+ * *part, or an error and none.
+ *
+ * A NAME NO OTHER cyanrip CAN HAVE. Two rips can share a folder, an album's
+ * two discs on two drives by the default naming alone, and until 2026-12-28
+ * this name was the track's number and nothing else: each rip removed the
+ * other's file, wrote its own under the same name, and renamed whichever was
+ * there onto its own track, so one disc's audio could end up under the other's
+ * name in a rip that ended `Ripping errors: 0`. Only a build that was never
+ * published had it. Eight digits at random, and the file is made by an open
+ * that fails where the name is taken, so chance costs another try. */
+static int crip_new_beside(cyanrip_enc_ctx *s, char **part)
+{
+    const char *slash = strrchr(s->path, '/');
+
+    for (int tries = 0; tries < 100; tries++) {
+        *part = av_asprintf("%.*scyanrip-track%02i-%08" PRIx32 ".%s.part",
+                            slash ? (int)(slash + 1 - s->path) : 0, s->path,
+                            s->t->number, av_get_random_seed(), s->cfmt->ext);
+        if (!*part)
+            return AVERROR(ENOMEM);
+        if (!cyanrip_make_like(*part, s->path)) {
+            crip_remove_left(*part);
+            return 0;
+        }
+        const int err = errno;
+        av_freep(part);
+        if (err != EEXIST)
+            return AVERROR(err);
+    }
+    return AVERROR(EEXIST);
+}
+
 /* Write a finished track's file again, with the tags known only now.
  *
  * NOTHING A KILL CAN DO HERE LOSES THE TRACK (US-102; Platterpus's round 48
@@ -1544,25 +1627,21 @@ static pthread_mutex_t crip_final_lock = PTHREAD_MUTEX_INITIALIZER;
  *
  * A name a rename would not only replace, a symbolic link, one of several
  * hard links or a device, is written over in place, as every file was before
- * `.42`; a kill then can cost that track. */
+ * `.42`; a kill then can cost that track. So is one in a folder that takes no
+ * new file, or whose owner a new one could not be given, which
+ * --overwrite-existing meets: the file there is ours to write and not to
+ * replace. */
 static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
 {
-    int ret;
-    const int swap = cyanrip_lone_file(s->path);
-    const char *slash = strrchr(s->path, '/');
+    int ret, swap = cyanrip_lone_file(s->path);
     char *part = NULL;
 
     pthread_mutex_lock(&crip_final_lock);
 
-    if (swap) {
-        part = av_asprintf("%.*scyanrip-track%02i.%s.part",
-                           slash ? (int)(slash + 1 - s->path) : 0, s->path,
-                           s->t->number, s->cfmt->ext);
-        if (!part) {
-            ret = AVERROR(ENOMEM);
+    if (swap && (ret = crip_new_beside(s, &part)) < 0) {
+        if (ret != AVERROR(EACCES) && ret != AVERROR(EPERM))
             goto end;
-        }
-        cyanrip_remove(part);
+        swap = 0;
     }
 
     const char *path = swap ? part : s->path;
