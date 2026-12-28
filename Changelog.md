@@ -1,5 +1,9 @@
 Unreleased
 ==========
+**Every track's log gives its checksum of frame 450** (US-101, for `.43`): `AccurateRip 450: 33334444 (not looked up: the whole track matched)`. It is one of the four values a submission to AccurateRip carries, and a track that ripped well had none in the log. Platterpus agreed the form in its round 48 lap 8 S9, and its 0.7.144 has to be out first, since every release of theirs before it would take the line for a match on one frame alone.
+
+**A test that could not fail now can.** The log's test that a matched track's frame 450 is not looked up ran on a track with no checksums worked out, whose block has no AccurateRip line of any kind, so dumbass us had been passing it for the absence of something it could never have printed.
+
 **One raw re-read is `1 read`** (US-98, for `.43`): `raw P-W of LSN 21078: 1 read; 0 failed the CRC; ...` was `1 reads`, in a track's block and in the closing one's. Platterpus's 0.7.144 takes both and has to be out first. Their readers copy ours word for word, so it took two repositories, two releases and a round to correct one letter of dumbass us's.
 
 **One bad sector costs one sector** (US-97, for `.43`). The library that reads the disc skips two sectors at a time and asks for many at once, so a single unreadable one took up to nine good ones into silence with it, in every build so far and in upstream's, and the log counted the errors and never the loss. Each such frame is now read once more by itself, and a track that needed it says how many came back: `Filled in:   10 frames paranoia gave no audio for, each read once without it: 9 used, unverified; 1 silent`. Measured on a disc image at eleven places, and with `-P 1`, `-P 2`, `-r 3` and `-Z 2`; on no drive yet (HW-37). The record says it as `filled_in_frames`, schema `/19`. The new log line goes to Platterpus in round 49 before any release has it.

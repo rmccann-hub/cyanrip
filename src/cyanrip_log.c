@@ -1452,6 +1452,14 @@ void cyanrip_log_track_end(cyanrip_ctx *ctx, cyanrip_track *t)
             } else {
                 cyanrip_log(ctx, 0, "\n");
             }
+        } else {
+            /* The value all the same, since `.43`: it is one of the four a
+             * submission to AccurateRip carries, and a track that ripped well
+             * had none in the log. Not looked up, and said so, so that a bare
+             * value is not taken for a comparison that found nothing (US-101;
+             * our round 48 lap 7 S9, Platterpus's lap 8 S9). */
+            cyanrip_log(ctx, 0, "    AccurateRip 450: %08X (not looked up: the whole track matched)\n",
+                        t->acurip_checksum_v1_450);
         }
 
         /* WHEN A FILTER CHANGED THE AUDIO WRITTEN, the lines above describe

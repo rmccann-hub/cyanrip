@@ -357,9 +357,12 @@ static void test_accurip_exact_match_reports_confidence(void)
     expect_no_line(out,
                    "    AccurateRip v2:  CCCCDDDD (not found, either a new pressing, or bad rip)",
                    "accurip/v1-exact");
-    /* And the 450 block is not reached at all when either version matched. */
-    if (strstr(out, "AccurateRip 450"))
-        FAIL("accurip/v1-exact: the 450 line was printed for a verified track");
+    /* And frame 450's value with no lookup of its own, since `.43` (US-101):
+     * said, or its absence would read as a comparison that found nothing. */
+    char line[96];
+    snprintf(line, sizeof(line), "    AccurateRip 450: %08X (not looked up: the whole track matched)",
+             t.acurip_checksum_v1_450);
+    expect_line(out, line, "accurip/v1-exact");
     free_ctx(ctx);
 }
 
@@ -439,9 +442,9 @@ static void test_zero_confidence_entry_is_spelled_asymmetrically(void)
                    "accurip/zero-confidence");
     /* And the 450 fallback is NOT reached: it is gated on both versions having
      * been compared and disagreed (`< 0`), which a confidence of 0 is not.
-     * Asserting the absence is what pins the `< 0` -- the presence assertions
-     * above are satisfied by `<= 0` just as well. */
-    if (strstr(out, "AccurateRip 450"))
+     * Asserting that it was not looked up is what pins the `< 0` -- the
+     * presence assertions above are satisfied by `<= 0` just as well. */
+    if (!strstr(out, "(not looked up: the whole track matched)\n"))
         FAIL("accurip/zero-confidence: the 450 fallback was reached for "
              "checksums that DID match the database");
     free_ctx(ctx);
@@ -713,7 +716,7 @@ static void test_accurip_450_gate_needs_both_compared_and_failed(void)
         cyanrip_log_track_end(ctx, &t);
         const char *out = drain(ctx);
 
-        if (strstr(out, "AccurateRip 450"))
+        if (!strstr(out, "    AccurateRip 450: 33334444 (not looked up: the whole track matched)\n"))
             FAIL("accurip/450-gate: the fallback was reached with %s matched "
                  "at confidence 0 -- that is a match, not a disagreement",
                  zero_is_v1 ? "v1" : "v2");
@@ -2242,11 +2245,15 @@ static void test_disc_tally_matches_the_per_track_450_gate(void)
     t->acurip_checksum_v2 = 0xFEEDFACE;       /* no entry, so -1 */
     t->acurip_checksum_v1_450 = 0x44444444;   /* entry 1's, at 8 > 6 */
 
+    /* Without it the block prints no AccurateRip line of any kind, which is
+     * all this looked for until `.43`: the absence of one it could not have. */
+    t->computed_crcs = 1;
+
     cyanrip_log_track_end(ctx, t);
     const char *track = drain(ctx);
-    if (strstr(track, "AccurateRip 450"))
-        FAIL("disc-tally/450-gate: the per-track 450 line was printed, so this "
-             "input no longer separates the two gates");
+    if (!strstr(track, "    AccurateRip 450: 44444444 (not looked up: the whole track matched)\n"))
+        FAIL("disc-tally/450-gate: the per-track 450 checksum was looked up, so "
+             "this input no longer separates the two gates");
 
     cyanrip_log_finish_report(ctx);
     const char *out = drain(ctx);
