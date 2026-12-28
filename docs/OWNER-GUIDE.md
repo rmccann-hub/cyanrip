@@ -95,11 +95,12 @@ evidence, so no round closes on it. It is still filed and read, as the runs of
 2026-12-10, 12-18, 12-22, 12-23 and 12-27 were. Run it only when a session asks for it.
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
-0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 was opened
-to close on the next one,** of cyanrip `.41` with Platterpus 0.7.143, both
-released on 2026-12-27. **Hold it for now:** what it had left to show, the eject
-button and the CD-R, your short test of 2026-12-28 showed (`docs/rig-2026-12-28-178ed48/`),
-and whether that will do in its place is for both sides to agree in a lap.
+0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 needs
+no long run.** Your one-disc run of 2026-12-27 and your short test of 2026-12-28
+(`docs/rig-2026-12-28-178ed48/`) showed on your drive everything cyanrip `.41`
+changed, and both sides take them in its place. **The next long run is round 49's,**
+of cyanrip `.42` with the Platterpus release after 0.7.143, once both are out. A
+session will ask for it.
 
 0.7.143's in-app help puts it at about **5 to 17 hours** at this rig's recorded
 speed with every kind of disc, says the rig's last four runs on one disc
@@ -125,7 +126,7 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
 6. A few minutes later it may ask you to press the drive's eject button once.
    Press it, then click **I pressed the eject button**. **If the tray opens,
    leave it open:** the test looks for that, and closes it itself. Nothing in the
-   run is lost if nobody presses it, but round 48 needs the press. The tray did open on 2026-12-26, and the log
+   run is lost if nobody presses it. The tray did open on 2026-12-26, and the log
    said the lock was not held (`docs/rig-2026-12-26-9559c6f/`).
 
 Then leave it. It ends by itself, and leaves one bundle.

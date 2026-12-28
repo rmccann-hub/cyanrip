@@ -1,6 +1,6 @@
 # Shared texts, v15: what changes and why
 
-**Accepted in Platterpus's round 48 lap 4 S9, with one cell of `seam-commands.md` as they give it, and landed in neither tree. P11, R1, R3, R5, R6 and `lap-format.md` came after, and are for them to accept or amend in answer to our round 48 lap 5.** Drafted 2026-12-27, the first three files from the three at `cyanrip@14753562`, each byte-identical to Platterpus's copy at `platterpus@824e18bc` by `tools/seam-sync-check.py --fetch`. `OWNERSHIP.md` stays v5. They land after round 48 closes, in both trees, and this folder goes with them.
+**Accepted whole by both sides, and landed in neither tree: it lands in both once round 48 closes.** Platterpus's round 48 lap 4 S9 took the first drafts, with one cell of `seam-commands.md` as they give it; its lap 6 S6 and S8 took P11, R1, R3, R5, R6 and `lap-format.md`, and added R7, which our lap 7 took. Drafted 2026-12-27, the first three files from the three at `cyanrip@14753562`, each byte-identical to Platterpus's copy at `platterpus@824e18bc` by `tools/seam-sync-check.py --fetch`. `OWNERSHIP.md` stays v5. They land after round 48 closes, in both trees, and this folder goes with them.
 
 Kinds: **(a)** text already agreed or proposed in a lap, in its words; **(b)** mechanical; **(d)** drafted here, for Platterpus to accept or amend.
 
@@ -29,6 +29,7 @@ Kinds: **(a)** text already agreed or proposed in a lap, in its words; **(b)** m
 | R3 | after S-21 | S-22, where everything stands in every lap, in the words they offer from 2026-12-27, not the ones we first drafted from their lap 2 S41 | `platterpus@d286a56e:docs/cyanrip-handshake.md`, §7.7n | a |
 | R5 | S-22's end | where the checks are named, and the reading before a round opens | our owner's word of 2026-12-27; `tests/parity_rows.py` | d |
 | R6 | after S-22 | S-23, one form for every lap, read by both sides' checkers before it is sent | our owner's word of 2026-12-27; `lap-format.md` | d |
+| R7 | S-21, after its first paragraph | the one file with a second copy outside the folder, Platterpus's `problems.txt`, in their words | their lap 6 S8 | a |
 | R4 | the history's end | v13's paragraph | | d |
 
 ## lap-format.md, new, v1
