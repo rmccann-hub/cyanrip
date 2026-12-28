@@ -364,8 +364,16 @@ def speed_caps(run):
             when = r.get("drive_opened_at") or r.get("started_at") or ""
             power = ((d.get("power_state") or {}).get("at_open") or {}).get("status")
             probe = bool(re.search(r"\s-I(?:\s|$)", str(r.get("invocation") or "")))
+            # With the tray open the drive answers for no disc: 22,160 kB/s on
+            # 2026-12-28, which this printed as a cap of 125.6x
+            gone = any(STOP_LINE_RE.match(ln) for m in r.get("messages") or []
+                       for ln in str(m).splitlines())
         except (OSError, ValueError, AttributeError):
             continue
+        if gone and at_open is not None:
+            print(f"  NO DISC AT EXIT: {p.name}: its disc was gone by then, so what the "
+                  "drive answered is not a CD's speed and is left out")
+            at_exit = None
         if at_open is not None:
             seen.append((when, p.name, at_open, at_exit, power, probe))
     if not seen:

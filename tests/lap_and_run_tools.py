@@ -322,7 +322,8 @@ def read_run(tmp):
         (lost / "ripperdiagnostics" / f"lost-{k}.json").write_text(json.dumps({
             "invocation": f"cyanrip -N -d /dev/sr0 --diagnostics lost-{k}.json", "exit_code": code,
             "drive_opened_at": f"2026-12-28T04:0{k}:00.000Z",
-            "drive_declared": {"read_performance": perf(kb)},
+            "drive_declared": {"read_performance": perf(kb), "declared_at_exit": {
+                "read_performance": perf(22160 if code else kb)}},
             "messages": ["DiscID:         LoSt-", "Pregap searches:", asked, *said],
             "rip": {"track_state": [{"number": 1, "failed_reads_dropped": 0, "failed_reads": [
                 {"lsn": 14310, "utc": u} for u in failed]}]}}), encoding="utf-8")
@@ -338,6 +339,10 @@ def read_run(tmp):
     again = o[o.find("PREGAP RE-READS"):o.find("DISC LOST")]
     gone = o[o.find("DISC LOST"):]
     check(rc == 0, f"read-run exits 0 on records of re-reads and a lost disc (exit {rc})")
+    caps = o[o.find("SPEED CAP"):o.find("PREGAP RE-READS")]
+    check(caps.count("NO DISC AT EXIT: ") == 2 and "NO DISC AT EXIT: lost-4.json" in caps
+          and "125.6x" not in caps and "2 record(s): 14.0x at open, not read at exit" in caps,
+          f"a speed answered with no disc in the drive is not given as a CD's: {caps[:600]}")
     check("disc LoSt-: 5 run(s) searched its pregaps, the drive's cap at open 14.0x in 3, "
           "40.0x in 2" in again
           and "raw P-W of LSN 145567, in 1 run(s): 1 x decided it" in again,
