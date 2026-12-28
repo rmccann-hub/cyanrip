@@ -133,16 +133,18 @@ typedef struct stat cyanrip_stat_t;
 #define cyanrip_replace rename
 
 /* What was written to `path` is on the disk and not only in the system's
- * memory, or -1 and errno. A file system that cannot say is not a failure. */
+ * memory, or -1 and errno where the disk says it is not: EIO, ENOSPC or
+ * EDQUOT. Any other answer is a file system, a network one say, that cannot
+ * do it or cannot tell, and the writes themselves were each checked. */
 static inline int cyanrip_sync(const char *path)
 {
     const int fd = open(path, O_RDONLY | O_CLOEXEC);
     if (fd < 0)
-        return -1;
+        return 0;
     const int ret = fsync(fd), err = errno;
     close(fd);
     errno = err;
-    return ret && err != EINVAL && err != ENOTSUP ? -1 : 0;
+    return ret && (err == EIO || err == ENOSPC || err == EDQUOT) ? -1 : 0;
 }
 
 /* `path` is an ordinary file with this one name: one a rename can replace

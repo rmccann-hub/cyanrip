@@ -136,7 +136,8 @@ without a whole file. It begins only when every finished track is whole on the d
   all thirteen formats, for a whole rip, one stopped by SIGTERM and one whose disc goes, with and without `-K`.
 - **What is new:** the closing block's `Final tags:` line, which says how many files have the tags of the end; a
   failure of the last step alone, which leaves the file whole, is named, counted in `Ripping errors:` and exits
-  1; and the step needs room on the disk for one more track.
+  1; and the step writes the album a second time, so it needs room on the disk for one more track and a moment:
+  0.5 s for 322 MB on one machine's disk, where the end took 0.2 s before.
 - **Where it does not hold:** a track's name that is already a symbolic link, one of several hard links or a
   device, with `--overwrite-existing`. Its file is written over in place, as before.
 - **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as

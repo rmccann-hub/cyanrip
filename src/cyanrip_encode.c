@@ -1577,7 +1577,10 @@ static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
         (ret = crip_close_file(s)) < 0)
         goto end;
 
-    if (swap && (cyanrip_sync(part) || cyanrip_replace(part, s->path)))
+    /* Told to stop, it holds what was written until then: not the file */
+    if (atomic_load(&s->quit))
+        ret = AVERROR_EXIT;
+    else if (swap && (cyanrip_sync(part) || cyanrip_replace(part, s->path)))
         ret = AVERROR(errno);
 
 end:

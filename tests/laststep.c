@@ -35,6 +35,10 @@
  *                   20 ms: the last track's own file, so that a step begun
  *                   before it was whole is killed before it is
  *
+ *   CRIP_SYNC_ERRNO  what every fsync() of a file of the rip fails with, as a
+ *                   number, for a disk that failed and for a file system that
+ *                   has none
+ *
  * A run it kills ends by SIGKILL, which nothing else in a test sends, so its
  * exit status is the proof that it fired. A descriptor's path is read through
  * /proc/self/fd, which is Linux's, as the shims are.
@@ -114,6 +118,11 @@ int fsync(int fd)
         *(void **)&real = dlsym(RTLD_NEXT, "fsync");
     if (wanted("fsync") && fd_ends_in(fd, ".part") && act())
         return -1;
+    const char *err = getenv("CRIP_SYNC_ERRNO");
+    if (err) {
+        errno = atoi(err);
+        return -1;
+    }
     return real(fd);
 }
 

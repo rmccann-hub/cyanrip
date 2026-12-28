@@ -12866,6 +12866,8 @@ def sc_final_tags_line():
     `.42` no line said so. A signal's stop gives them, over the tracks read,
     as it always has. Under -K, with -B for a build that has AcoustID, nothing
     waits for the end and there is no line.
+    A disk that says a file did not reach it is an encoder's failure, and a
+    file system that cannot say, as some network ones, is not one.
     And a name that is a symbolic link stays one: a rename would replace the
     link, so its file is written over in place.
     """
@@ -12902,6 +12904,19 @@ def sc_final_tags_line():
         if (line.findall(text) != ["Final tags:     given to 0 of 6 files"]
                 or set(first.values()) != {"early", "whole"}):
             fail(f"final_tags_line: the disc gone: {line.findall(text)}, {got}")
+
+    last = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not last or not Path(last).exists():
+        fail("final_tags_line: the laststep shim was not built or not passed")
+        return
+    for name, err, ec in (("nosys", errno.ENOSYS, 0), ("badf", errno.EBADF, 0),
+                          ("eio", errno.EIO, 1)):
+        env = dict(os.environ, LD_PRELOAD=last, CRIP_SYNC_ERRNO=str(err))
+        _, text, out = three_tracks(f"tags_{name}", want=ec, env=env)
+        want = [] if ec else ["Final tags:     given to 6 of 6 files"]
+        if (line.findall(text) != want or ("Error writing to file: Input/output error!"
+                                           in text) != bool(ec)):
+            fail(f"final_tags_line: fsync() failing with {name}: {line.findall(text)}")
 
     out = WORK / "out_tags_link"
     (out / "FLAC").mkdir(parents=True, exist_ok=True)
