@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g1afb4c4)`
+Build: `cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-gc747320)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -14,7 +14,7 @@ weaker provenance handle**: a build tag names a commit, not what was built.
 The source anchor below is content-derived, survives committing this file,
 and is the one to recompute.
 
-**Source anchor:** `sha256/16 = c6af4afd601f3877` over `src/*.c` and
+**Source anchor:** `sha256/16 = b68d577ce4e09410` over `src/*.c` and
 `src/*.h`. **Every `file:line` below refers to exactly that source.** Line
 numbers move between commits, so a citation without an anchor is not
 checkable -- recompute this hash before quoting one back.
@@ -365,8 +365,8 @@ where a device path or drive string carrying one would still start a line
 | `cyanrip_encode.c:1824` | `Couldn't copy codec params!` |
 | `cyanrip_encode.c:1843` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` |
 | `cyanrip_encode.c:1853` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
-| `cyanrip_log.c:2236` | `Log FUN512: %s` |
-| `cyanrip_log.c:2346` | `--- %zu earlier message(s) dropped: buffer full ---` |
+| `cyanrip_log.c:2239` | `Log FUN512: %s` |
+| `cyanrip_log.c:2349` | `--- %zu earlier message(s) dropped: buffer full ---` |
 | `cyanrip_log.c:63` | `%s%s:` |
 | `cyanrip_log.c:66` | `%s` |
 | `cyanrip_log.c:76` | `CD-TEXT:        none reported by libcdio (absent, or unreadable by this driver)` |
@@ -540,20 +540,20 @@ where a device path or drive string carrying one would still start a line
 | `cyanrip_log.c:1876` | `Total time:     %s` |
 | `cyanrip_log.c:1978` | `Tracks ripped accurately: %i/%i` |
 | `cyanrip_log.c:1980` | `Tracks matched on one frame only: %i/%i` |
-| `cyanrip_log.c:2009` | `Disc stop:      %s` |
-| `cyanrip_log.c:2013` | `Lock at exit:   %s` |
-| `cyanrip_log.c:2017` | `Speed at exit:  %s` |
-| `cyanrip_log.c:2038` | `Rip completed:  no (interrupted by %s, %i of %i tracks)` |
-| `cyanrip_log.c:2041` | `Rip completed:  no (interrupted by signal %i, %i of %i tracks)` |
-| `cyanrip_log.c:2059` | `Interrupted at: track %i, mid-read` |
-| `cyanrip_log.c:2062` | `Interrupted at: between tracks, no read in progress` |
-| `cyanrip_log.c:2076` | `Rip completed:  no (cue sheet only, %i of %i tracks)` |
-| `cyanrip_log.c:2079` | `Rip completed:  no (offset search only, %i of %i tracks)` |
-| `cyanrip_log.c:2082` | `Rip completed:  no (aborted, %i of %i tracks)` |
-| `cyanrip_log.c:2085` | `Rip completed:  yes (%i of %i tracks)` |
-| `cyanrip_log.c:2104` | `Output folder:  %s` |
-| `cyanrip_log.c:2108` | `Ripping finished at %s` |
-| `cyanrip_log.c:2265` | `Unable to write the log \"%s\": %s!` |
+| `cyanrip_log.c:2012` | `Disc stop:      %s` |
+| `cyanrip_log.c:2016` | `Lock at exit:   %s` |
+| `cyanrip_log.c:2020` | `Speed at exit:  %s` |
+| `cyanrip_log.c:2041` | `Rip completed:  no (interrupted by %s, %i of %i tracks)` |
+| `cyanrip_log.c:2044` | `Rip completed:  no (interrupted by signal %i, %i of %i tracks)` |
+| `cyanrip_log.c:2062` | `Interrupted at: track %i, mid-read` |
+| `cyanrip_log.c:2065` | `Interrupted at: between tracks, no read in progress` |
+| `cyanrip_log.c:2079` | `Rip completed:  no (cue sheet only, %i of %i tracks)` |
+| `cyanrip_log.c:2082` | `Rip completed:  no (offset search only, %i of %i tracks)` |
+| `cyanrip_log.c:2085` | `Rip completed:  no (aborted, %i of %i tracks)` |
+| `cyanrip_log.c:2088` | `Rip completed:  yes (%i of %i tracks)` |
+| `cyanrip_log.c:2107` | `Output folder:  %s` |
+| `cyanrip_log.c:2111` | `Ripping finished at %s` |
+| `cyanrip_log.c:2268` | `Unable to write the log \"%s\": %s!` |
 | `cyanrip_log.c:1830` | `Disc number:    %s` |
 | `cyanrip_log.c:1831` | `Total discs:    %s` |
 | `cyanrip_log.c:1843` | `DiscID:         %s` |
@@ -1218,7 +1218,7 @@ must carry the same class.
 | `cyanrip_encode.c:1824` | `Couldn't copy codec params!` | both | yes |
 | `cyanrip_encode.c:1843` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` | control flow | yes |
 | `cyanrip_encode.c:1853` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
-| `cyanrip_log.c:2265` | `Unable to write the log \"%s\": %s!` | wording | yes |
+| `cyanrip_log.c:2268` | `Unable to write the log \"%s\": %s!` | wording | yes |
 | `cyanrip_main.c:266` | `Unable to release the tray lock: libcdio returned \"%s\"; the tray may stay shut until the drive is closed or reset` | wording | **not directly** - see legend |
 | `cyanrip_main.c:358` | `Unable to ask the drive for its best speed again: it may keep the speed -S asked for until it is set again or reset` | wording | **not directly** - see legend |
 | `cyanrip_main.c:582` | `open(2) of %s: succeeded, so the refusal is libcdio's (any lines above are its own)` | control flow | yes |
