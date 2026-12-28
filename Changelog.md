@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**A lap of ours that is sent must say on whose word** (`sent-by`, Platterpus's round 48 lap 6 S9): the day and our owner's words, or the standing word by its date. Ours have said so, and nothing asked it. With it our tools hold all five of the checks that lap offers for the lap format's next version; the other four were there. **Three rows open with what our lap 7 takes from theirs:** US-99, the format's version 2; US-100, five points for the protocol; and US-101, `AccurateRip 450:` for every track, for the build after `.42`.
+
 **One count of our reading of the one-disc run was wrong, and Platterpus's was right.** Our README of 2026-12-27's run said six rips had a track repaired from CTDB. Seven of its eight whole-disc rips did, each of them track 5: Platterpus's round 48 lap 6 S12 says so, and so do the bundle's 40 reports, counted again. `.41` reads none of this; it is Platterpus's repair of what the drive misread.
 
 **The draft of `seam-rules.md` v13 takes Platterpus's paragraph on S-21** (their round 48 lap 6 S8): its `problems.txt` has a second copy outside the one folder, on purpose, so that a person who empties Downloads does not lose it. The file is theirs whole, `79fe6003…`, so both sides' drafts of version 15 are byte for byte the same.

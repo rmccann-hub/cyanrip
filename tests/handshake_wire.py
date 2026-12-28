@@ -456,6 +456,33 @@ for lap in laps:
               f"§192's 'never edit a file already sent' hinges on exactly that")
         fails += 1
 
+# --- `sent-by`: the line that sends a lap says on whose word ---------------
+#
+# Platterpus's name for it and its round 48 lap 6 S9: the day and our owner's
+# own words, or their standing word by its date. Ours, laps 1 to 5 of round 48
+# among them, said so already, and nothing asked it. Held from the lap that
+# took the check; a sent lap is never edited.
+SENT_BY_FROM = (48, 7)
+SENT_BY = re.compile(r'(?m)^HANDSHAKE-READY-TO-READ:[ \t]*yes — (?:operator, \d{4}-\d\d-\d\d, "[^"\n]+"'
+                     r"|[^\n]*\bstanding word of \d{4}-\d\d-\d\d\b)")
+for said, sends in (('yes — operator, 2026-12-28, "send it"', True),
+                    ("yes — released in the pull request that publishes it, under our owner's "
+                     "standing word of 2026-11-03 for a lap that answers", True),
+                    ("yes", False), ("yes — operator, 2026-12-28", False), ('yes — operator, "send it"', False),
+                    ("yes — under our owner's standing word", False)):
+    if bool(SENT_BY.search(f"HANDSHAKE-READY-TO-READ: {said}")) != sends:
+        print(f"FAIL: sent-by takes {said!r} {'for no word' if sends else 'as a word'}")
+        fails += 1
+for lap in laps:
+    text = lap.path.read_text(encoding="utf-8", errors="replace")
+    place = tuple(int(m.group(1)) if (m := re.search(rf"(?m)^HANDSHAKE-{k}:[ \t]*(\d+)[ \t]*$", text)) else 0
+                  for k in ("ROUND", "LAP"))
+    if place >= SENT_BY_FROM and re.search(r"(?m)^HANDSHAKE-FROM:[ \t]*cyanrip-fork\b", text) \
+            and (READY_RE.search(text) or [None, "no"])[1] == "yes" and not SENT_BY.search(text):
+        print(f"FAIL: {lap.path.name} is sent and does not say on whose word: the day and the words, "
+              "or the standing word by its date")
+        fails += 1
+
 # --- A header key the other side's gate can read, and our digest ----------
 #
 # Our round 38 lap 8 went out declaring `HANDSHAKE-ROUND-912eabfc5751adb2:`
