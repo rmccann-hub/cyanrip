@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The draft of `seam-rules.md` v13 takes Platterpus's paragraph on S-21** (their round 48 lap 6 S8): its `problems.txt` has a second copy outside the one folder, on purpose, so that a person who empties Downloads does not lose it. The file is theirs whole, `79fe6003…`, so both sides' drafts of version 15 are byte for byte the same.
+
 **Platterpus's round 48 lap 6 is filed** (`OPEN`, sha256 `9150e572b0435574…`, 36,066 bytes, from its `main` at `8d96df6e`). It takes the one form for both sides' laps whole, version 15 of the shared texts with one paragraph added to S-21, and proposes what our own draft of lap 7 did: that our owner's one-disc run and short test of `.41` stand in for the whole Full acceptance run. It asks seven things, answered in our lap 7.
 
 **A claim about EAC corrected, and one word of a line given a row.** US-97's row said *"EAC reads each sector by itself"*, which nothing we hold supports: EAC's own page says it re-reads a bad sector up to 82 times and flags its position, and whether it loses the sectors beside it is not known. US-98 is new: the raw pregap re-read's line says `1 reads`, and Platterpus parses it, so the change waits for their answer.

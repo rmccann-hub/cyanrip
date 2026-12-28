@@ -302,6 +302,11 @@ removes the person's music, or a folder that holds it; a rip a test made goes
 with that test's folder. What a clean-up may list is what one of the two wrote,
 by a name both know, and it goes to the Trash, not away.
 
+One file has a second copy outside that folder, on purpose: Platterpus's
+`problems.txt`, its warnings, errors and crashes alone, is also in
+`~/.local/state/platterpus`, where the desktop standard puts logs, so that a person
+who empties Downloads does not lose them.
+
 For cyanrip this binds the tools of its fork that a person runs. The ripper
 itself writes where its caller tells it to and nowhere else, and makes no folder
 in a Downloads folder of its own accord.
