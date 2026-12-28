@@ -185,7 +185,7 @@ This table follows the tip of `platterpus-fork`, which can be ahead of the relea
 | --reread-until-accuraterip `n` | Under `-Z`, an agreement on a read AccurateRip does not match, on a track it holds at confidence `n` or more, does not end the track: reading goes on until a read AccurateRip matches at `n` or more, which is kept, or until `-r` or `--reread-time-limit`, where `--prefer-accuraterip-match`'s keep rule applies. A match at frame 450 alone is no match. The `Done;` line names the agreement overruled, and so does the track's `Secure re-read:` row when a read AccurateRip matches ends the track. Refused without `-Z` (fork) |
 | --keep-every-read `dir` | Under `-Z`, save every distinct read of each track, the kept one too, as `dir/NN-CRC.wav`, the bytes its EAC CRC32 covers; the folder is made if it is not there. Each read not kept has an `Other read:` line in its track block and every read is in the `--diagnostics` record either way. Refused without `-Z` (fork) |
 | --read-vendor-settings | Send the drive one read-only vendor settings query, only where a row of cyanrip's table names the drive's INQUIRY vendor (so far Pioneer's settings block, READ BUFFER buffer `F4h`), and keep its reply whole in the `--diagnostics` record with PureRead's support and mode read from it. Any other drive is sent nothing more. Refused without `--diagnostics` (fork) |
-| -S, --speed `int` | Asks the drive to read at this speed; without it nothing is asked. A drive may accept the request and ignore it: a Pioneer BDR-209D does (`docs/rig-2026-12-26b-quietmode/`). The log's `Speed:` is what was asked, and each track's `Extraction speed:` is what the drive did |
+| -S, --speed `int` | Asks the drive to read at this speed; without it nothing is asked. A drive may accept the request and ignore it: a Pioneer BDR-209D does (`docs/rig-2026-12-26b-quietmode/`). The log's `Speed:` is what was asked, and each track's `Extraction speed:` is what the drive did. As cyanrip exits it asks the drive for its best speed again, and `Speed at exit:` says what came of that |
 | -p, --pregap `number=string` | Specifies what to do with the pregap, syntax is described below                             |
 | -P, --paranoia `int` | Sets the [paranoia level](#paranoia-level), default is max, 0 disables checking completely  |
 | -O, --overread | Overread into lead-in/lead-out areas, if unsupported by drive may freeze ripping            |
@@ -524,7 +524,8 @@ complete, derived list):
  * `Recordable:`, from the drive's current profile and, from `.39`, the disc's
    own ATIP where it answers one; `Read libraries:`, the libcdio and
    libcdio-paranoia loaded at run time (`.39`); and, under their flags,
-   `Tray lock:`, `Lock at exit:`, `Disc stop:` and `Accurate stream measured:`
+   `Tray lock:`, `Lock at exit:`, `Speed at exit:`, `Disc stop:` and
+   `Accurate stream measured:`
 
 `PROVIDER-CONTRACT.md` is generated from the source and the built binary by
 `tools/gen-provider-contract.py`, and documents every flag, every stable log

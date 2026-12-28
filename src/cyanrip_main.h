@@ -850,6 +850,9 @@ typedef struct cyanrip_ctx {
     /* `Lock at exit:`'s value (.40), NULL until it is known and wherever the
      * open's lock was not held, when no line prints */
     const char *lock_exit_text;
+    /* `Speed at exit:`'s value (crip_speed_at_exit_text()), NULL where -S
+     * asked nothing of a drive, or the drive did not take it */
+    const char *speed_exit_text;
 
     /* Metadata */
     AVDictionary *meta;
@@ -878,7 +881,8 @@ typedef struct cyanrip_ctx {
     /* Frames read outside the disc under -O, and those refused, over the
      * whole run; a track's share is taken as a delta. overread_resync makes
      * the next read inside the disc seek paranoia first, because a frame
-     * read outside it does not move paranoia's cursor. */
+     * read outside it does not move paranoia's cursor, nor does one it gave
+     * up (crip_read_frame_unplaced()). */
     int overread_frames;
     int overread_refused;
     int overread_resync;

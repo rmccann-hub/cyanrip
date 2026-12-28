@@ -47,7 +47,7 @@ say "probably" without saying what would settle it.
 
 ## Open, ours, and solvable
 
-### One unreadable sector at the start of a track, and the whole disc is ripped byte-reversed (US-96)
+### One unreadable sector at the start of a track, and the whole disc is ripped byte-reversed (US-96, fixed for `.42`, not released)
 
 **Found 2026-12-28, on a disc image with one sector made to fail, and on no drive.** With the
 first sector of track 2 unreadable, `.41` ripped track 1, in which nothing was wrong, with each
@@ -66,7 +66,11 @@ on the library's master.
 **What it takes on a drive** is a sector the drive refuses outright among the first five of a
 track. No log on file shows one. Most damage a drive reads through, and returns something for.
 
-### One unreadable sector at the start of a track, and the rip does not move on (US-94)
+**The fix** takes an order the library could not guess as the one the CD standard gives, low byte
+first, as `ctx->drive->bigendianp` in `cyanrip_ctx_init()`. An order it did guess is left alone.
+`sc_bad_sector_byte_order()` compares the audio with the image it came from.
+
+### One unreadable sector at the start of a track, and the rip does not move on (US-94, fixed for `.42`, not released)
 
 **Found the same day, the same way,** when our owner asked whether a fix's tests look for its
 family as well as for itself. `tests/badsector.c` had only ever failed a sector in the middle of
@@ -86,16 +90,39 @@ it has read as the root instead and copies half of it (`:2466`, fixed on master)
 reads past the end. The `-P 0` hang under *Known external bugs* is the same line, met another way.
 
 **What it takes on a drive** is a sector it refuses among a track's first few, or a drive that
-stops answering between tracks without saying that the disc is gone. No log on file shows either.
+stops answering between tracks without saying that the disc is gone. No log on file shows either:
+of 2,036 filed logs, 10 name a sector that could not be read, and none within 10,000 sectors after
+the start of a track.
 
-### `-f` does not notice that the disc has gone (US-95)
+**The fix** steps out of the read before the library fills in, since it calls back first and with a
+position only an empty root gives, reads the frame once by itself, counts it as read with an error,
+and seeks for the next (`status_cb()`, `crip_read_frame_unplaced()`). `sc_bad_sector_places()` holds
+eleven places, on the settings an image gets and on a drive's, and six sets of options: each rip ends,
+and what differs from the image is silence, at the bad sector and beside it.
+
+### One bad sector takes up to nine good ones with it (US-97)
+
+**Measured 2026-12-28, on a disc image taken for a drive, and on no drive.** One sector in the middle of
+a track was made to fail, and ten came out as silence: it and the nine after it, each of which reads. A
+build of upstream's `648b1dd` gives ten too. The log counts 4 errors (3 frame reads with errors, 1 paranoia
+skip), so it says that audio was lost and not how much, about 0.13 s. On the smaller block an image
+gets it is three, and at `-P 1`, which verifies nothing, 21 to 27.
+
+**The cause, as we read the library, is the size of its skip:** it fills in two sectors a time after what it
+has verified, and it verifies past a frame before it hands the frame back. Nothing asks for the good
+sectors by themselves. US-94's fix does, for the one frame it steps out for.
+
+### `-f` does not notice that the disc has gone (US-95, fixed for `.42`, not released)
 
 **Found the same day, the same way.** The offset search reads through the same code as a rip
-and has neither of a rip's two checks: whether the drive says no disc is present (US-83), and
-whether the disc has changed. With every read failing from the second track on, on a disc
+and has neither of a rip's two checks: whether the drive says no disc is present, which
+`.41` gave a rip, and whether the disc has changed. With every read failing from the second track on, on a disc
 image, `.41` made 1.1 million refused reads of one frame in two minutes, by US-94's fault, and
 one SIGTERM did not end it. Without that fault it would go on through every track, and then,
 with no offset found, again with twice the radius.
+
+**The fix** asks both, after every frame, stops on a rip's own lines in exit 74, and claims no offset
+(`crip_search_lost_disc()`, `sc_offset_search_lost_disc()`). Not shown on a drive (HW-36).
 
 ### A sub-channel pregap reads differently between rips, and the log states one value
 

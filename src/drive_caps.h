@@ -209,7 +209,10 @@ int crip_current_profile_parse(const uint8_t *buf, size_t len);
  * it, a speed that could not be set reads at the drive's own speed and says
  * so, and an image has no speed to set (our round 36 lap 12 S11 (a) and
  * round 37 lap 1 S8, accepted by Platterpus's round 36 lap 13 S5 and round
- * 37 lap 2 S6). Writes into buf and returns it. */
+ * 37 lap 2 S6). A speed that was taken says it was asked, not that it is the
+ * speed: the BDR-209D accepts 4x and reads on as it was, so `4x` alone said
+ * what no one had seen (US-89; our round 48 lap 3 S18, Platterpus's lap 4
+ * S8). Writes into buf and returns it. */
 const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
                             int failed);
 
@@ -314,6 +317,12 @@ enum CripLockAtExit {
 enum CripLockAtExit crip_lock_at_exit_parse(const uint8_t *buf, size_t len);
 /* The value of the `Lock at exit:` line */
 const char *crip_lock_at_exit_text(enum CripLockAtExit s);
+
+/* The value of `Speed at exit:` (US-91; Platterpus's round 48 lap 4 S7, our
+ * lap 5 S6), printed only where -S asked a speed of the drive and the drive
+ * reported no error: what came of asking for its best speed again. Like
+ * `Speed:`, what was asked and what was answered, not what the drive did. */
+const char *crip_speed_at_exit_text(int failed);
 
 /* --STOP-DISC-AT-EXIT (.38; Platterpus's round 45 lap 2 S11, answering our
  * lap 1 S15): START STOP UNIT (1Bh) with Start = 0, LoEj = 0 and Immed = 1,

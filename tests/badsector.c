@@ -34,6 +34,9 @@
  *   CRIP_BAD_SECTOR  the sector index within that file
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
  *                    test can prove the shim was active and not vacuous
+ *   CRIP_DISC_GONE   set to anything, the first read of CRIP_BAD_SECTOR is the
+ *                    moment the tray opens: it fails, and so does every read
+ *                    after it, wherever it is
  *
  * AND READS THAT DISAGREE, ON A SCHEDULE. An image reads the same bytes every
  * time, so `-Z` always converges on one and the repeat limit is unreachable.
@@ -138,6 +141,7 @@
 
 static FILE *victim;
 static long bad_sector = -1;
+static int disc_leaves, disc_gone;
 static long failed_reads;
 static long flip_sector = -1;
 static long flip_cycle = 1;
@@ -423,6 +427,7 @@ FILE *fopen(const char *path, const char *mode)
         real = dlsym(RTLD_NEXT, "fopen");
         if (s)
             bad_sector = atol(s);
+        disc_leaves = getenv("CRIP_DISC_GONE") != NULL;
         if ((s = getenv("CRIP_FLIP_SECTOR")))
             flip_sector = atol(s);
         if ((s = getenv("CRIP_FLIP_CYCLE")) && atol(s) > 0)
@@ -491,7 +496,8 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     if (victim && f == victim && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
         long lo = bad_sector * 2352, hi = lo + 2352;
-        if (a >= 0 && a < hi && b > lo) {
+        if (disc_gone || (a >= 0 && a < hi && b > lo)) {
+            disc_gone = disc_leaves;
             failed_reads++;
             errno = EIO;
             return 0;

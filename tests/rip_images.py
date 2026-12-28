@@ -2,7 +2,9 @@
 # Rips the disc image fixtures and verifies the finished files.
 # Usage: rip_images.py <cyanrip-binary> <fixtures-dir> <scenario>
 
+import array
 import calendar
+import concurrent.futures
 import difflib
 import errno
 import hashlib
@@ -10750,6 +10752,108 @@ def sc_read_c2():
              f"is not the shim's {asked[:5]}... in order, each with a time")
 
 
+def sc_speed_put_back():
+    """A SPEED -S SET IS PUT BACK ON EACH EXIT, AND THE LOG SAYS WHAT CAME OF IT.
+
+    US-91: Platterpus's round 48 lap 4 S7, our lap 5 S6. A drive that obeys
+    -S keeps that speed after cyanrip has gone. tests/imagecap.c takes an
+    image for a drive and writes down each speed cdio_set_speed() is given,
+    so what was sent is read from the calls and not from our own log:
+      * without -S: no call, and no `Speed at exit:`;
+      * -S 4 taken: 4, then 0, which is the best speed on Linux; the line
+        stands in the closing block, right above `Rip completed:`, after the
+        declarations at exit were asked, which are to be the rip's own speed;
+      * -S 4 taken and the second request refused: the line says it failed,
+        and the rip is no less a success;
+      * -S 4 refused: `Speed:` says so, and there is nothing to put back;
+      * a refusal after the open (-l 9, exit 64), SIGTERM (143) and -I: put
+        back, and said;
+      * a set-up that fails before there is a log (exit 74): put back, and a
+        request the drive refuses then is said on stdout;
+      * a disc image: no speed to set, so nothing to put back.
+    """
+    def rip(tag, extra, env=None):
+        out = WORK / f"out_speed_put_back_{tag}"
+        try:
+            return crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-l", "1",
+                        "-P", "0", *extra, "-o", "pcm", "-D", out, "-F", "{track}", env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"speed_put_back: {tag}: the rip did not return")
+            return None, ""
+
+    def values(log, label):
+        return [ln[16:] for ln in log.splitlines() if ln.startswith(label)]
+
+    _, log = rip("image", ["-S", "8"])
+    if values(log, "Speed:") != ["default (disc image, 8x not applied)"] \
+            or values(log, "Speed at exit:"):
+        fail(f"speed_put_back: an image reads {values(log, 'Speed')!r}")
+
+    needs_preload_shim("speed_put_back")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    raisesig = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not cap or not Path(cap).exists() or not raisesig or not Path(raisesig).exists():
+        fail(f"speed_put_back: a shim was not built or not passed ({cap!r}, {raisesig!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    asked = "4x asked of the drive, which reported no error"
+    back = "best speed asked of the drive again, which reported no error"
+    refused = "asking the drive for its best speed again failed"
+    marker = WORK / "speed_put_back.raised"
+    marker.unlink(missing_ok=True)
+    said = "Unable to ask the drive for its best speed again:"
+    for tag, extra, answers, more, want_ec, want_calls, want_header, want_exit in (
+            ("none", [], "0", {}, 0, [], None, None),
+            ("taken", ["-S", "4"], "0", {}, 0, ["4", "0"], asked, back),
+            ("not_again", ["-S", "4"], "0,-1", {}, 0, ["4", "0"], asked, refused),
+            ("refused", ["-S", "4"], "-1", {}, 0, ["4"], "default (setting 4x failed)", None),
+            ("refusal", ["-S", "4", "-l", "9"], "0", {}, 64, ["4", "0"], None, back),
+            ("info", ["-S", "4", "-I"], "0", {}, 0, ["4", "0"], asked, back),
+            ("sigterm", ["-S", "4"], "0",
+             {"CRIP_RAISE_ON": "Flushing encoders", "CRIP_RAISE_OUT": str(marker)},
+             143, ["4", "0"], asked, back),
+            ("no_setup", ["-S", "4"], "0", {"CRIP_FAIL_CDDA": "tracks"}, 74, ["4", "0"],
+             None, None),
+            ("no_setup_refused", ["-S", "4"], "0,-1", {"CRIP_FAIL_CDDA": "tracks"}, 74,
+             ["4", "0"], None, None)):
+        calls = WORK / f"speed_put_back_{tag}.calls"
+        calls.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=f"{cap}:{raisesig}", ASAN_OPTIONS=asan,
+                   CRIP_IMAGE_AS_DRIVE="1", CRIP_IMAGE_INQUIRY="1",
+                   CRIP_IMAGE_SPEED_RC=answers, CRIP_IMAGE_SPEED_OUT=str(calls),
+                   CRIP_IMAGE_MMC_OUT=str(calls), **more)
+        ec, log = rip(tag, extra, env)
+        if ec is None:
+            continue
+        sent = calls.read_text(encoding="utf-8").split() if calls.exists() else []
+        got = [c.removeprefix("speed=") for c in sent if c.startswith("speed=")]
+        if ec != want_ec:
+            fail(f"speed_put_back: {tag}: exit {ec}, want {want_ec}")
+        if got != want_calls:
+            fail(f"speed_put_back: {tag}: the drive was asked for {got}, want {want_calls}")
+        if want_header and values(log, "Speed:") != [want_header]:
+            fail(f"speed_put_back: {tag}: Speed: reads {values(log, 'Speed:')!r}, "
+                 f"want {want_header!r}")
+        if values(log, "Speed at exit:") != ([want_exit] if want_exit else []):
+            fail(f"speed_put_back: {tag}: Speed at exit: reads "
+                 f"{values(log, 'Speed at exit:')!r}, want {want_exit!r}")
+        if (said in log) != (tag == "no_setup_refused"):
+            fail(f"speed_put_back: {tag}: {'no' if said not in log else 'a'} line says the "
+                 f"request at a failed set-up was refused")
+        if tag == "taken":
+            lines = log.splitlines()
+            at = next((i for i, ln in enumerate(lines) if ln.startswith("Speed at exit:")), 0)
+            if not lines[at + 1].startswith("Rip completed:"):
+                fail(f"speed_put_back: below Speed at exit: stands {lines[at + 1]!r}")
+            # AC is GET PERFORMANCE, asked at the open and at the exit
+            perf = [i for i, c in enumerate(sent) if c == "ac"]
+            if len(perf) != 2 or sent.index("speed=0") < perf[-1]:
+                fail(f"speed_put_back: the drive was sent {sent}, so the declarations "
+                     f"at exit are not the rip's own speed")
+    if not marker.exists():
+        fail("speed_put_back: sigterm: the signal shim never fired, so no stop was tested")
+
+
 def sc_lock_tray():
     """--LOCK-TRAY HOLDS THE TRAY FROM THE OPEN AND RELEASES IT ON EACH EXIT.
 
@@ -12365,6 +12469,215 @@ def sc_offset_search():
             if loaded != [str(first + i) for i in range(3)]:
                 fail(f"offset_search: {what}: loaded tracks {loaded}, want "
                      f"{[str(first + i) for i in range(3)]}, the disc's own numbers")
+
+
+def sc_bad_sector_byte_order():
+    """A SECTOR THE LIBRARY CANNOT GUESS THE BYTE ORDER FROM REVERSES NOTHING.
+
+    US-96, 2026-12-28. libcdio-paranoia guesses a drive's byte order from the
+    first five sectors of the audio tracks, gives it up as unknown where one
+    of them cannot be read, and swaps an unknown order. With the first sector
+    of track 2 failed, track 1, in which nothing is wrong, was ripped with
+    every sample's bytes the other way round. So track 1 alone is ripped, and
+    compared with the image it came from.
+    """
+    needs_preload_shim("bad_sector_byte_order")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"bad_sector_byte_order: the shim was not built or not passed ({shim!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    (WORK / "order.bin").write_bytes(one * 2)
+    (WORK / "order.cue").write_text(
+        'FILE "order.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n'
+        "  TRACK 02 AUDIO\n    INDEX 01 %02d:%02d:%02d\n" % (n // 4500, n // 75 % 60, n % 75),
+        encoding="utf-8")
+    for name, bad in (("none", None), ("track 2's first", n)):
+        out = WORK / f"out_order_{'bad' if bad else 'good'}"
+        env = dict(os.environ, LD_PRELOAD=shim, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if bad:
+            env.update(CRIP_BAD_PATH="order.bin", CRIP_BAD_SECTOR=str(bad))
+        crip("-d", WORK / "order.cue", "-N", "-A", "-U", "-s", "0", "-l", "1", "-o", "pcm",
+             "-D", out, "-F", "{track}", "-L", "log", env=env)
+        files = [f for f in out.glob("*1.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        swapped = array.array("H", one)
+        swapped.byteswap()
+        if got != one:
+            fail(f"bad_sector_byte_order: bad sector {name}: track 1 is not the disc's audio, "
+                 f"{'byte-reversed' if got == swapped.tobytes() else f'{len(got)} bytes'}")
+
+
+def sc_bad_sector_places():
+    """ONE UNREADABLE SECTOR COSTS ITSELF AND ITS NEIGHBOURS, WHEREVER IT IS.
+
+    US-94 and US-96, 2026-12-28. sc_bad_sector() fails a sector in the middle
+    of a track, and until our owner asked whether a fix's tests look for its
+    family nothing failed one anywhere else. Among a track's first sectors it
+    is two faults of libcdio-paranoia's: its skip fills in from the start of
+    the disc, so the rip did not end, or at the disc's own first sector
+    crashed; and its guess of the byte order, made from those sectors, is
+    given up and every sample of the disc swapped.
+
+    So each place a bad sector can have, against the ways a rip reads: the
+    rip ends, with exit 1 and errors counted, and its audio is compared with
+    the image it came from, sector by sector. What differs is silence, at the
+    bad sector and beside it, the library's own skip: at most three sectors
+    after it with the block paranoia is given for an image, and with the
+    1,200 sectors it reads a drive by, which tests/imagecap.c reaches by
+    having the image taken for a drive, at most nine, or the one before. A
+    sector differing anywhere else, or one that is not silence, fails.
+    """
+    needs_preload_shim("bad_sector_places")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"bad_sector_places: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    disc = one * 3
+    (WORK / "places.bin").write_bytes(disc)
+    (WORK / "places.cue").write_text("\n".join(
+        ['FILE "places.bin" BINARY'] + [
+            ln for i in range(3) for ln in (
+                f"  TRACK {i + 1:02d} AUDIO",
+                "    INDEX 01 %02d:%02d:%02d" % (n * i // 4500, n * i // 75 % 60, n * i % 75))])
+        + "\n", encoding="utf-8")
+    whole = [("disc_first", 0), ("track_last", n - 1), ("first", n), ("second", n + 1),
+             ("third", n + 2), ("fifth", n + 4), ("twentieth", n + 19), ("middle", n + 300),
+             ("next_first", 2 * n), ("disc_last", 3 * n - 1)]
+    whole.append(("sixth", n + 5))
+    cases = [(name, bad, []) for name, bad in whole]
+    cases += [(f"drive_{name}", bad, []) for name, bad in whole]
+    cases += [("first_alone", n, ["-l", "2"]), ("first_not_ripped", n, ["-l", "1"]),
+              ("first_z", n, ["-Z", "2"]), ("first_p0", n, ["-P", "0"]),
+              ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"])]
+
+    def one_case(case):
+        name, bad, extra = case
+        out, count = WORK / f"out_places_{name}", WORK / f"places_{name}.failed"
+        drive = name.startswith("drive_")
+        near = range(-1, 10) if drive else range(4)
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="places.bin",
+                   CRIP_BAD_SECTOR=str(bad), CRIP_BAD_OUT=str(count),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if drive:
+            env["CRIP_IMAGE_AS_DRIVE"] = "1"
+        try:
+            ec, text = crip("-d", WORK / "places.cue", "-N", "-A", "-U", "-s", "0", *extra,
+                            "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+        except subprocess.TimeoutExpired:
+            return [f"{name}: the rip did not end"]
+        wrong = []
+        errors = re.findall(r"^Ripping errors: (\d+)", text, re.M)
+        failed = count.read_text(encoding="utf-8").strip() if count.exists() else "none"
+        if ec != 1 or not errors or errors == ["0"]:
+            wrong.append(f"{name}: exit {ec}, Ripping errors {errors}; want 1 and some")
+        if failed in ("none", "0"):
+            wrong.append(f"{name}: the shim failed no read, so nothing was tested")
+        tracks = [2] if extra[:2] == ["-l", "2"] else [1] if extra[:2] == ["-l", "1"] else [1, 2, 3]
+        for t in tracks:
+            files = [f for f in out.glob(f"*{t}.*") if f.suffix in (".pcm", ".raw")]
+            got = files[0].read_bytes() if len(files) == 1 else b""
+            want = disc[(t - 1) * n * 2352:t * n * 2352]
+            if len(got) != len(want):
+                wrong.append(f"{name}: track {t} is {len(got)} bytes, not {len(want)}")
+                continue
+            differ = [i for i in range(n) if got[i * 2352:(i + 1) * 2352]
+                      != want[i * 2352:(i + 1) * 2352]]
+            here = [(t - 1) * n + i - bad for i in differ]
+            loud = [i for i in differ if any(got[i * 2352:(i + 1) * 2352])]
+            if loud or any(d not in near for d in here):
+                wrong.append(f"{name}: track {t}: {len(differ)} sector(s) are not the disc's, "
+                             f"{len(loud)} of them not silence, at {here[:6]} from the bad one")
+            if (t - 1) * n <= bad < t * n and 0 not in here:
+                wrong.append(f"{name}: track {t} claims the sector no read returned")
+        return wrong
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for wrong in pool.map(one_case, cases):
+            for w in wrong:
+                fail(f"bad_sector_places: {w}")
+
+
+def sc_offset_search_lost_disc():
+    """-f STOPS WHERE A RIP DOES WHEN THE DISC IS GONE, AND CLAIMS NO OFFSET.
+
+    US-95, 2026-12-28. The search reads through the code a rip reads through
+    and asked neither of a rip's two questions, so with the disc gone it read
+    on. Track 1 answers, and every read from track 2's on fails, as when the
+    tray opens (CRIP_DISC_GONE): on a drive's sense for no disc; and on a
+    media change, or a change query that fails, from tests/imagecap.c. Each
+    ends in exit 74 on the line a rip gives, with few reads made, no `Drive
+    offset of` line though track 1 had suggested one, and `stopped` in the
+    record. The disc and its entry are sc_offset_search()'s.
+    """
+    needs_preload_shim("offset_search_lost_disc")
+    shims = [os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("FAKEAR", "BADSECTOR", "IMAGECAP")]
+    if not all(s and Path(s).exists() for s in shims):
+        fail(f"offset_search_lost_disc: a shim was not built or not passed ({shims!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    (WORK / "lost.bin").write_bytes(one * 3)
+    (WORK / "lost.cue").write_text("\n".join(
+        ['FILE "lost.bin" BINARY'] + [
+            ln for i in range(3) for ln in (
+                f"  TRACK {i + 1:02d} AUDIO",
+                "    INDEX 01 %02d:%02d:%02d" % (n * i // 4500, n * i // 75 % 60, n * i % 75))])
+        + "\n", encoding="utf-8")
+    urls, body = WORK / "lost.urls", WORK / "lost.dbar"
+    base = dict(os.environ, LD_PRELOAD=shims[0], CRIP_FAKEAR_URL=str(urls),
+                ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    _, text = crip("-d", WORK / "lost.cue", "-N", "-U", "-s", "0", "-o", "wav",
+                   "-D", WORK / "out_lost", "-L", "log", env=base)
+    crcs = re.findall(r"^\s*AccurateRip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
+    ids = re.findall(r"dBAR-(\d{3})-([0-9a-f]{8})-([0-9a-f]{8})-([0-9a-f]{8})\.bin",
+                     urls.read_text(encoding="utf-8") if urls.exists() else "")
+    if len(crcs) != 3 or not ids:
+        fail(f"offset_search_lost_disc: no entry to search with: {crcs}, {ids}")
+        return
+    count, id1, id2, cddb = ids[0]
+    body.write_bytes(bytes([int(count)])
+                     + struct.pack("<III", int(id1, 16), int(id2, 16), int(cddb, 16))
+                     + b"".join(bytes([5]) + struct.pack("<II", 0x11111111, int(c, 16))
+                                for c in crcs))
+    gone = {"CRIP_BAD_PATH": "lost.bin", "CRIP_BAD_SECTOR": str(n + 450), "CRIP_DISC_GONE": "1"}
+    # The change is asked about once a second at most, which an image outruns
+    slow = {"CRIP_BAD_PATH": "lost.bin", "CRIP_READ_DELAY_US": "20000"}
+    for name, more, line in (
+            ("no_disc", dict(gone, CRIP_BAD_SENSE="700002000000000a000000003a0200000000"),
+             "Drive answered a read with no disc present (sense key 2h, ASC 3Ah, "
+             "ASCQ 02h, tray open), stopping!"),
+            ("changed", dict(slow, CRIP_MEDIA_CHANGED="1"), "Drive media changed, stopping!"),
+            ("query", dict(slow, CRIP_MEDIA_CHANGED="-1"),
+             "Drive media change query failed (libcdio error -1): the drive stopped answering, "
+             "so nothing more is read; stopping!")):
+        if name == "no_disc" and not sys.platform.startswith("linux"):
+            continue
+        failed, rec = WORK / f"lost_{name}.failed", WORK / f"lost_{name}.json"
+        env = dict(base, LD_PRELOAD=":".join(shims), CRIP_FAKEAR_BODY=str(body),
+                   CRIP_BAD_OUT=str(failed), **more)
+        try:
+            ec, text = crip("-d", WORK / "lost.cue", "-f", "--diagnostics", rec, env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"offset_search_lost_disc: {name}: the search did not end")
+            continue
+        lines = text.splitlines()
+        if ec != 74 or lines.count(line) != 1:
+            fail(f"offset_search_lost_disc: {name}: exit {ec}, want 74 and {line!r}; got "
+                 f"{[ln for ln in lines if 'topping' in ln or 'ffset' in ln][:5]}")
+        if any(ln.startswith("Drive offset of") for ln in lines):
+            fail(f"offset_search_lost_disc: {name}: an offset is claimed as found")
+        n_failed = int(failed.read_text(encoding="utf-8")) if failed.exists() else -1
+        if name == "no_disc" and not 1 <= n_failed <= 50:
+            fail(f"offset_search_lost_disc: {name}: {n_failed} reads refused")
+        said = json.loads(rec.read_text(encoding="utf-8"))["offset_search"]
+        if said != {"result": "stopped", "offset_samples": None, "confidence": None}:
+            fail(f"offset_search_lost_disc: {name}: the record says {said}")
 
 
 def sc_offset_search_frame_edge():
@@ -14436,8 +14749,12 @@ def sc_progress_clause():
     by reading it, through the same delay; its sectors carry a sync
     pattern and mode 0, so none fails the EDC check and is retried.
     Each line is matched whole, from its start to its end, against the
-    lap's words; the seconds form is every line of a whole rip, one with a
-    bad sector so `, errors - N` follows the clause.
+    lap's words; the seconds form is a whole rip's, one with a bad sector so
+    `, errors - N` follows the clause. Its first lines may give minutes: the
+    estimate is the last frame's time over all that are left, and on a slow
+    runner one frame of 600 taking 0.1 s is a minute (CI's thread-sanitizer
+    row, 2026-12-28). So each line gives seconds or minutes, and each form,
+    with errors and without, is seen in seconds at least once.
     """
     needs_preload_shim("progress_clause")
     shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
@@ -14490,15 +14807,15 @@ def sc_progress_clause():
         fail(f"progress_clause: seconds: exit {ec}, and no progress line drawn")
         return
     head = r"Ripping and encoding track [12], progress - \d+\.\d\d%"
-    plain = [ln for ln in drawn
-             if re.fullmatch(head + re.escape(clause) + r"\d+s", ln)]
-    erred = [ln for ln in drawn
-             if re.fullmatch(head + re.escape(clause) + r"\d+s, errors - [1-9]\d*", ln)]
-    odd = [ln for ln in drawn if ln not in plain and ln not in erred]
+    said = [(ln, re.fullmatch(head + re.escape(clause)
+                              + r"\d+([ms])(, errors - [1-9]\d*)?", ln)) for ln in drawn]
+    odd = [ln for ln, m in said if not m]
+    plain = [ln for ln, m in said if m and m[1] == "s" and not m[2]]
+    erred = [ln for ln, m in said if m and m[1] == "s" and m[2]]
     if odd or not plain or not erred:
         fail(f"progress_clause: seconds: {len(plain)} line(s) in the plain "
              f"form, {len(erred)} with `, errors - N`, and {len(odd)} in "
-             f"neither, the first {odd[:1]}")
+             f"none of the forms, the first {odd[:1]}")
     if "ETA" in out:
         fail("progress_clause: `ETA` is still printed")
 

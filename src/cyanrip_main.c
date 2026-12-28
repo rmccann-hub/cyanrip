@@ -17,6 +17,7 @@
  */
 
 #include <errno.h>
+#include <setjmp.h>
 #include <string.h>
 #include <time.h>
 #include <inttypes.h>
@@ -316,6 +317,73 @@ static void crip_tray_lock(cyanrip_ctx *ctx)
 #else
     ctx->tray_lock_sense_read = CRIP_SENSE_READ_NOT_ASKED;
 #endif
+}
+
+/* THE SPEED -S ASKED FOR IS PUT BACK (US-91; Platterpus's round 48 lap 4 S7,
+ * our lap 5 S6). A drive that obeys -S reads on at that speed after cyanrip
+ * has gone, so the next rip, without -S, would start slow under a log that
+ * says the drive was not asked. The drive's best speed is asked for again on
+ * every exit cyanrip runs, as crip_tray_unlock() releases the lock: by
+ * crip_speed_at_exit() where the closing block can say what came of it, and
+ * otherwise by cyanrip_ctx_end() or atexit, which speak only of a failure.
+ * Only where the drive took -S without an error, and only once. A speed some
+ * other program had set before -S is not asked for, so it does not come back.
+ *
+ * libcdio's 0 is that request on Linux, where the kernel sends FFFFh for it
+ * (v6.12 drivers/scsi/sr_ioctl.c:436), and wherever libcdio sends the
+ * command itself (2.1.0 lib/driver/mmc/mmc_hl_cmds.c:209). Its FreeBSD
+ * driver multiplies whatever it is given by 177, so there the largest number
+ * that stays under FFFFh is asked. Drive I/O, verified on no drive here. */
+#ifdef __FreeBSD__
+#define CRIP_BEST_SPEED (0xffff / 177)
+#else
+#define CRIP_BEST_SPEED 0
+#endif
+static CdIo_t *crip_speed_set_cdio;
+
+/* 1 if the drive's best speed was asked for and it reported no error, -1 if
+ * asking failed, 0 where there was no speed to put back */
+static int crip_speed_put_back(void)
+{
+    CdIo_t *cdio = crip_speed_set_cdio;
+    if (!cdio)
+        return 0;
+    crip_speed_set_cdio = NULL;
+    return cdio_set_speed(cdio, CRIP_BEST_SPEED) == DRIVER_OP_SUCCESS ? 1 : -1;
+}
+
+static void crip_speed_put_back_unlogged(void)
+{
+    if (crip_speed_put_back() < 0)
+        cyanrip_log(NULL, 0, "Unable to ask the drive for its best speed again: it may "
+                    "keep the speed -S asked for until it is set again or reset\n");
+}
+
+static void crip_speed_was_set(cyanrip_ctx *ctx)
+{
+    static int registered;
+    crip_speed_set_cdio = ctx->cdio;
+    if (!registered) {
+        atexit(crip_speed_put_back_unlogged);
+        registered = 1;
+    }
+}
+
+/* After the declarations at exit, which are to be the rip's own speed, and
+ * before a disc stop, which a command after it could undo. A signal's stop
+ * sends it too: it is one command, and what it leaves behind outlasts the
+ * run. */
+static void crip_speed_at_exit(cyanrip_ctx *ctx)
+{
+    if (!crip_speed_set_cdio)
+        return;
+    crip_stall_wait_begin("the speed setting at exit");
+    const int r = crip_speed_put_back();
+    crip_stall_wait_end();
+    ctx->speed_exit_text = crip_speed_at_exit_text(r < 0);
+    /* -I has no closing block, as crip_stop_disc_at_exit() says */
+    if (ctx->settings.print_info_only)
+        cyanrip_log(ctx, 0, "Speed at exit:  %s\n", ctx->speed_exit_text);
 }
 
 /* .38'S DECLARATIONS AT EXIT (our round 45 lap 1 S13 (a) to (c), accepted in
@@ -629,6 +697,8 @@ static void cyanrip_ctx_end(cyanrip_ctx **s)
     /* Before the drive is closed or ejected: a held tray refuses an eject. */
     if (ctx->cdio && crip_tray_locked_cdio == ctx->cdio)
         crip_tray_unlock();
+    if (ctx->cdio && crip_speed_set_cdio == ctx->cdio)
+        crip_speed_put_back_unlogged();
 
     for (int i = 0; i < ctx->nb_tracks; i++)
         free_track(ctx, &ctx->tracks[i]);
@@ -1135,6 +1205,22 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
 
     cdio_cddap_verbose_set(ctx->drive, CDDA_MESSAGE_LOGIT, CDDA_MESSAGE_FORGETIT);
 
+    /* AN UNKNOWN BYTE ORDER IS THE STANDARD'S, NOT THE REVERSE (US-96).
+     *
+     * The open above guesses the drive's byte order from the first five
+     * sectors of each audio track (data_bigendianp(), libcdio-paranoia's
+     * lib/cdda_interface/common_interface.c), and where one of them cannot be
+     * read it gives the order up as -1. cdio_cddap_read_timed() then swaps
+     * whatever is not the host's order, so on a little-endian host -1 is
+     * swapped: one unreadable sector at the start of track 2 gave every
+     * sector of track 1 byte-reversed, on a disc image (2026-12-28). It also
+     * asks the five sectors again before every read, each refused again.
+     * READ CD returns a sample's low byte first (MMC), which 0 says. An order
+     * that was guessed, or that the library's list of old drives gives, is
+     * left as it is. */
+    if (ctx->drive->bigendianp == -1)
+        ctx->drive->bigendianp = 0;
+
     if (settings->lock_tray)
         crip_tray_lock(ctx);
 
@@ -1157,6 +1243,8 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
             cdio_cddap_free_messages(msg);
         }
         ctx->speed_failed = !!ret;
+        if (!ret)
+            crip_speed_was_set(ctx);
     }
 
     /* What the drive declares it will read at, once any -S above was sent
@@ -1612,10 +1700,42 @@ static int crip_reading_track;
  * pointer, as the counters above say. */
 static cyanrip_track *crip_positions_track;
 
+/* A FRAME PARANOIA CANNOT START FROM IS TAKEN BACK (US-94).
+ *
+ * Paranoia keeps the audio it has verified, its root, and where a frame will
+ * not verify within the retry limit, verify_skip_case() fills in after the
+ * root's end. A seek empties the root, as each track and each pass of -Z
+ * begins, and the end of an empty root is taken as word 0, the start of the
+ * disc (lib/paranoia/paranoia.c:2411, the same at 10.2+2.0.1, 10.2+2.0.2 and
+ * master on 2026-12-28). So with one unreadable sector among the first few
+ * after a seek it wrote silence from the start of the disc, two sectors a
+ * time with the whole retry limit before each, and the frame did not come
+ * back: on a disc image, not in 70 s at LSN 600, 1800 or 12000, where the
+ * same sector in the middle of a track costs 1.3 s. At the start of the disc
+ * itself it takes a block it has read as the root, half of it copied (:2466,
+ * fixed on master), and the rip crashed. Both on an image and on no drive.
+ *
+ * verify_skip_case() calls back before it changes anything, with 0 for an
+ * empty root's end, which no root that holds audio has. So the callback jumps
+ * out of the read there: cyanrip_read_frame() reads the frame by itself,
+ * once, counts it as read with an error whether or not that read passed,
+ * since nothing verified it, and seeks for the next, which frees what
+ * paranoia held. Nothing is allocated on the way out: the block just read is
+ * in paranoia's own cache by then. */
+static jmp_buf crip_frame_unplaced;
+static int crip_frame_armed;
+static lsn_t crip_frame_lsn;
+
 static void status_cb(long int n, paranoia_cb_mode_t status)
 {
     if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
         paranoia_status[status]++;
+    if (status == PARANOIA_CB_SKIP && !n && crip_frame_armed) {
+        crip_frame_armed = 0;
+        if (crip_positions_track)
+            crip_error_pos_add(crip_positions_track, crip_frame_lsn, CRIP_ERROR_POS_SKIP);
+        longjmp(crip_frame_unplaced, 1);
+    }
     /* n is in 16-bit words for both, as cd-paranoia reads it: the first
      * sector of a read that failed, and the end of what was verified. */
     if (crip_positions_track &&
@@ -1739,7 +1859,9 @@ static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sect
  * gives a frame up for at once, and libcdio's Linux driver never sets it for a
  * refused MMC read, so it is set here, and crip_no_disc keeps the sense's
  * ASCQ, -1 until then, for the line the rip stops with. Not where sense is
- * not read. */
+ * not read. In every read made through the cdda layer, whether or not a track
+ * is being ripped: until US-95 it was a track's reads alone, and -f's search,
+ * which reads the same way, went on asking an empty drive. */
 static int crip_no_disc = -1;
 
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
@@ -1747,7 +1869,7 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
 {
     crip_diag_note_cdda_read(begin);
     const long got = crip_cdda_read_audio_lib(d, p, begin, sectors);
-    if (got >= 0 || !crip_positions_track)
+    if (got >= 0)
         return got;
 
     /* The salvaging hook reads errno for ENOMEDIUM after this returns. */
@@ -1768,7 +1890,8 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
 #else
     e.sense_state = CRIP_SENSE_NOT_READ;
 #endif
-    crip_failed_read_add(crip_positions_track, &e);
+    if (crip_positions_track)
+        crip_failed_read_add(crip_positions_track, &e);
     errno = saved_errno;
 #ifdef ENOMEDIUM
     if (e.sense_state == CRIP_SENSE_PRESENT &&
@@ -1819,12 +1942,48 @@ static const uint8_t *crip_read_frame_beyond_disc(cyanrip_ctx *ctx, lsn_t lsn)
     return frame;
 }
 
+/* The next frame through paranoia, `lsn` where it is; or NULL and *unplaced
+ * set where paranoia could not start from it, by status_cb()'s jump. In a
+ * function of its own, so the jump passes over none of the caller's. */
+static const uint8_t *crip_paranoia_read(cyanrip_ctx *ctx, lsn_t lsn, int *unplaced)
+{
+    crip_frame_lsn = lsn;
+    crip_frame_armed = 1;
+    if (setjmp(crip_frame_unplaced)) {
+        *unplaced = 1;
+        return NULL;
+    }
+    const uint8_t *data = (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
+                                      crip_frame_retry_limit(ctx->settings.max_retries));
+    crip_frame_armed = 0;
+    return data;
+}
+
+/* The frame paranoia could not start from (status_cb()), read once without
+ * it: the drive's audio if it gives any, else silence */
+static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn)
+{
+    static uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
+
+    crip_stall_read_begin(crip_reading_track, lsn);
+    const long got = cdio_cddap_read(ctx->drive, frame, lsn, 1);
+    crip_stall_read_end();
+    char *msg = cdio_cddap_errors(ctx->drive);
+    if (msg)
+        cdio_cddap_free_messages(msg);
+
+    /* Paranoia did not move past the frame it gave up */
+    ctx->overread_resync = 1;
+    return got == 1 ? frame : silent_frame;
+}
+
 static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 {
     int err = 0;
     char *msg = NULL;
 
     const uint8_t *data;
+    int unplaced = 0;
 
     if (ctx->settings.overread_leadinout &&
         (lsn < ctx->start_lsn || lsn > ctx->audio_end_lsn))
@@ -1837,8 +1996,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 
     crip_stall_read_begin(crip_reading_track, lsn);
 
-    data = (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
-                                              crip_frame_retry_limit(ctx->settings.max_retries));
+    data = crip_paranoia_read(ctx, lsn, &unplaced);
 
     crip_stall_read_end();
 
@@ -1859,6 +2017,11 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         err = 1;
     }
 
+    if (unplaced) {
+        data = crip_read_frame_unplaced(ctx, lsn);
+        err = 1;
+    }
+
     if (!data) {
         if (!msg) {
             cyanrip_log(ctx, 0, "\nFrame read failed!\n");
@@ -1870,6 +2033,28 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     crip_count_error(ctx, CRIP_ERR_FRAME_READ, err);
 
     return data;
+}
+
+/* Whether the drive answered the last read with no disc present, or says the
+ * disc has changed or stops answering: said, as a rip's own loop says it, and
+ * the run's exit code set. For -f's search, which reads as a rip does and
+ * until US-95 asked neither. */
+static int crip_search_lost_disc(cyanrip_ctx *ctx)
+{
+    if (crip_no_disc >= 0) {
+        cyanrip_log(ctx, 0, "\nDrive answered a read with no disc present (sense key 2h, ASC 3Ah, ASCQ %02Xh%s), stopping!\n",
+                    crip_no_disc, crip_no_disc_tray(crip_no_disc));
+    } else {
+        const int changed = get_media_changed(ctx);
+        if (!changed)
+            return 0;
+        if (changed > 0)
+            cyanrip_log(ctx, 0, "\nDrive media changed, stopping!\n");
+        else
+            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
+    }
+    ctx->exit_class = CRIP_EXIT_IOERR;
+    return 1;
 }
 
 static int search_for_offset(cyanrip_track *t, int *offset_found,
@@ -1931,7 +2116,7 @@ static int search_for_offset(cyanrip_track *t, int *offset_found,
  * fatal message and the two lines that end a failed search as neither. */
 static int search_for_drive_offset(cyanrip_ctx *ctx, int range)
 {
-    int had_ar = 0, did_check = 0, stopped = 0;
+    int had_ar = 0, did_check = 0, stopped = 0, lost = 0;
     int offset_found = 0, offset_found_samples = 0;
     uint8_t *mem = av_malloc(2 * range * CDIO_CD_FRAMESIZE_RAW);
 
@@ -1976,6 +2161,8 @@ static int search_for_drive_offset(cyanrip_ctx *ctx, int range)
             const uint8_t *data = cyanrip_read_frame(ctx, start + i);
             memcpy(mem + bytes, data, CDIO_CD_FRAMESIZE_RAW);
             bytes += CDIO_CD_FRAMESIZE_RAW;
+            if ((lost = crip_search_lost_disc(ctx)))
+                goto end;
             if (quit_now) {
                 cyanrip_log(ctx, 0, "Stopping, offset finding incomplete!\n");
                 stopped = 1;
@@ -2029,8 +2216,15 @@ end:
      * the read loop, while a track's data is searched, is said here, so every
      * stopped search prints the line. Read from the source, not run: no
      * fixture's disc is in AccurateRip, which the search needs. Round 30. */
-    if (quit_now && !stopped)
+    if (quit_now && !stopped && !lost)
         cyanrip_log(ctx, 0, "Stopping, offset finding incomplete!\n");
+
+    /* Nor is an offset some tracks agreed on before the disc went claimed as
+     * found: the search did not end */
+    if (lost) {
+        ctx->offset_search = CRIP_OFFSET_SEARCH_STOPPED;
+        return 1;
+    }
 
     /* Each ending also records itself for the -j record's offset_search
      * (round 32, our lap 1 S10), where it prints its line, so the two cannot
@@ -6374,6 +6568,7 @@ end:
     /* .38: the drive's declarations at exit, then --stop-disc-at-exit,
      * whose line goes in the log before its footer */
     crip_read_exit_declarations(ctx);
+    crip_speed_at_exit(ctx);
     crip_stop_disc_at_exit(ctx);
     crip_read_lock_at_exit(ctx);
 
