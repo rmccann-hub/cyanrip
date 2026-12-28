@@ -85,6 +85,27 @@ prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP. It
 always says what the command reads and that it
 writes nothing.
 
+## Round 48's short test
+
+**Run this one first.** It takes about 35 minutes, and asks for the two things
+`.41` has not yet shown a drive: the eject button pressed under a rip (HW-34), and
+the CD-R whose track 2 leaves two sectors undecided (HW-33). It is Platterpus's
+[`round48short.txt`](https://github.com/rmccann-hub/Platterpus/blob/main/docs/rig-scripts/round48short.txt),
+and Platterpus's page on it is
+[here](https://github.com/rmccann-hub/Platterpus/blob/main/docs/rig-session.md).
+
+1. Put in a CD MusicBrainz knows, with five tracks or more. The reference disc will do.
+2. In Platterpus choose **Tools → Run tests… → Script file**, then the file, then **Run**.
+3. Within five minutes it asks you to press the drive's eject button. Press it
+   once, then click **I pressed the eject button**. If the tray opens, leave it
+   open: the test closes it.
+4. When it asks for a disc, put in your home-burned CD-R. That is the last change.
+5. When it ends, upload the bundle from `~/Downloads/output-platterpus/bundles/`.
+
+It may end without showing the two sectors, since the disc leaves them in about
+one look of six. That is not a fault. It is not the Full acceptance run, and
+whether it can stand in for it is for both sides to agree in a lap.
+
 ## The Full acceptance run
 
 Platterpus's whole **Full acceptance** test is the run a round closes on.

@@ -286,8 +286,11 @@ run. The same disc's other five logs of that run say 150 frames after 3 asks
 not the first time: the census of 2026-12-04 left the same two sectors of the
 same disc (`PKt4tUZ9zkm_5aEh6ButPQLlNs0-`) undecided under `.37`, with 217 frames
 another sector's and no read failing its CRC
-(`docs/rig-2026-12-04b-census/`). In every filed log of a drive whose
-sub-channel answered, the stretch left was one sector or these two. Since
+(`docs/rig-2026-12-04b-census/`). Counted on 2026-12-28, that is 2 of the 13
+times the disc's pregaps were searched, both with the drive declaring 40x at its
+open, as was a search of 2026-12-14 that placed track 2 only after 154 asks. Only
+one of the 13 was at 14x, so that is where to look and not a cause. In every filed
+log of a drive whose sub-channel answered, the stretch left was one sector or these two. Since
 `.41` up to four are read again raw (`src/pregap.c`,
 `pregap_search_subq_then_pw()`). What the raw reads of those two sectors say,
 only that disc in a drive can tell (HW-33); `.41`'s first run, on 2026-12-27, was
@@ -935,10 +938,14 @@ rip's, so compare within a row and not the rows' sizes; *alone* is single-track 
 | 2026-12-26c, Performance chosen | 14x | 3 of 12 | 0 of 12 |
 | 2026-12-26c, Persistent Quiet chosen | 40x, slow | 0 of 12 | 12 of 12 |
 
-**What chooses it at a load: the drive's Quiet Mode, 14 loads of 14** (our owner's own
+**What chooses it: the drive's Quiet Mode, set just before the load, 14 loads of 14** (our owner's own
 tests, 2026-12-26, `docs/rig-2026-12-26b-quietmode/`), and 6 of 6 in ours that afternoon.
-Loaded in Quiet or Persistent Quiet the drive declared 40x, 11 of 11; loaded in Performance
-or Standard, 14x, 9 of 9. The mode can be set without saving it, without root, and it takes
+Loaded so in Quiet or Persistent Quiet the drive declared 40x, 11 of 11; loaded in Performance
+or Standard, 14x, 9 of 9. **A mode that is only saved does not choose it,** which this entry
+missed until 2026-12-28 and Platterpus did not (its R255): on 2026-12-27 three tray cycles with
+Quiet saved, and nothing set, gave 40x, 14x and 14x, the drive's settings reply the same bytes
+each time. By Platterpus's count 10 of the 33 cycles on file gave 40x
+(`platterpus@92005306e:TASKS.md`, R255). The mode can be set without saving it, without root, and it takes
 a reload to matter. **So a run at 40x can be asked for,** where this entry said until that
 day that nobody could.
 
@@ -979,8 +986,7 @@ of each second gives a wrong track 3 in both states, and stopping at the first t
 agree would have kept a wrong read after 8 loads of 12, counting each track. Only a database
 match of the whole track says which is right.
 
-**Not established:** why so many of our own runs read 14x when the drive was in Quiet in all 216
-settings replies on file. The state falls while a disc is in, 4 times in the 2,115 records that hold
+**Not established:** why a load with Quiet saved gives 14x two times in three. The state falls while a disc is in, 4 times in the 2,115 records that hold
 it at both ends, and never rose; when and why is not known. A suspend, a reboot and a power-off left it at
 14x (`docs/rig-2026-12-05b-census-restarts/`). Nor has anyone timed Quiet for longer than
 five seconds after a load, to see it speed up. **What a rip should do with it** is US-84, for
