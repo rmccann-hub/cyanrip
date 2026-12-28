@@ -1939,6 +1939,46 @@ def sc_cue_rem_keys():
              f"sheet unchanged: {rems}")
 
 
+def sc_cue_names_its_files():
+    """EVERY FILE LINE NAMES A FILE THAT EXISTS, WHATEVER THE TITLE HOLDS.
+
+    A CUE sheet has no way to write a `"` or a line break inside a quoted
+    name. Under -T os_simple and os_unicode a title's own went into the file's
+    name, which Linux allows, and so into the sheet: David Bowie's "Heroes"
+    gave `FILE "1 - "Heroes".flac" WAVE`, whose name ends before it began, and
+    a title with a line break put a line of its own choosing in the sheet.
+    Found by our owner's session that keeps the skills, 2026-12-28. Both are
+    now substituted in every mode, as the default always has.
+
+    The sheet is held to the files on the disk: as many TRACK lines as tracks
+    were ripped, and each name between the quotes a file beside the sheet.
+    """
+    titles = ('"Heroes"', 'two\n  TRACK 09 AUDIO\r\nREM "x"')
+    for mode in ("simple", "os_simple", "unicode", "os_unicode"):
+        for where, scheme in (("name", "{track} - {title}"), ("folder", "{title}/{track}")):
+            out = WORK / f"out_cue_names_{mode}_{where}"
+            ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                         "-o", "flac,mp3", "-D", out / "{format}", "-F", scheme, "-L", "log",
+                         "-M", "sheet", "-T", mode,
+                         *(a for i, t in enumerate(titles) for a in ("-t", f"{i + 1}=title={t}")))
+            sheets = sorted(out.rglob("*.cue"))
+            if ec or len(sheets) != 2:
+                fail(f"cue_names_its_files: {mode}, {where}: exit {ec}, sheets {sheets}")
+                continue
+            for sheet in sheets:
+                lines = sheet.read_bytes().decode("utf-8").split("\n")
+                named = [re.fullmatch(r'FILE "([^"\r]+)" (?:WAVE|MP3)', ln)
+                         for ln in lines if ln.startswith("FILE")]
+                if (len(named) != 2 or not all(named)
+                        or sum(ln.lstrip().startswith("TRACK") for ln in lines) != 2):
+                    fail(f"cue_names_its_files: {mode}, {where}: {sheet.name} is not two files "
+                         f"of a track each: {lines}")
+                elif not all((sheet.parent / m[1]).is_file() for m in named):
+                    fail(f"cue_names_its_files: {mode}, {where}: {sheet.name} names "
+                         f"{[m[1] for m in named]}, and the files are "
+                         f"{sorted(str(p.relative_to(out)) for p in out.rglob('*.*'))}")
+
+
 def sc_tag_keys_in_capitals():
     """Every tag key we write is in capitals, and DISCTOTAL and TOTALDISCS are
     written as a pair. Platterpus's operator's ruling, their round 28 lap 6

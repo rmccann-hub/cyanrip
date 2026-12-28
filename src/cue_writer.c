@@ -261,9 +261,16 @@ void cyanrip_cue_track(cyanrip_ctx *ctx, cyanrip_track *t)
             av_free(cuepath);
         }
 
-        cue_printf(ctx, Z, "FILE \"%s\" %s\n", name,
-                ctx->settings.outputs[Z] == CYANRIP_FORMAT_MP3 ? "MP3" :
-                t->track_is_data ? "BINARY" : "WAVE");
+        /* A name has no `"` (naming.c), and a line break only where the
+         * scheme's own text has one, which the sheet cannot say */
+        char *quoted = cue_str(ctx, name);
+        if (quoted)
+            cue_printf(ctx, Z, "FILE \"%s\" %s\n", quoted,
+                       ctx->settings.outputs[Z] == CYANRIP_FORMAT_MP3 ? "MP3" :
+                       t->track_is_data ? "BINARY" : "WAVE");
+        else
+            cue_lost(ctx, Z);
+        av_free(quoted);
 
         if (!write_appended_pregap && !after_htoa)
             cue_printf(ctx, Z, "  TRACK %02d %s\n", tm->number,
@@ -325,8 +332,9 @@ int cyanrip_cue_end(cyanrip_ctx *ctx)
         if (!ctx->cuefile[i])
             continue;
 
-        /* The sheet is fully buffered, so the close is often the first write
-         * to fail. An error flag with none recorded is not expected, since
+        /* Each line goes out as it is written (cyanrip_cue_init()), so a full
+         * disk has mostly failed one by now; a network drive may say so only
+         * as the file is closed. An error flag with none recorded is not expected, since
          * every line is checked; it is still a lost write. */
         int *err = &ctx->cuefile_err[i];
         errno = 0;

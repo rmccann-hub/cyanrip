@@ -1357,6 +1357,7 @@ rip_scenarios = [
     'offset_silence',
     'contract_cdtext_row',
     'cue_rem_keys',
+    'cue_names_its_files',
     'cover_files_saved',
     'accuraterip_lookup_failed',
     'offset_search_frame_edge',

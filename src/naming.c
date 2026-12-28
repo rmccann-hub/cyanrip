@@ -201,11 +201,11 @@ static int crip_bprint_sanitize(cyanrip_ctx *ctx, AVBPrint *buf, const char *str
 
         /* A TAG VALUE'S CONTROL CHARACTERS, U+0001 to U+001F: `_` in the
          * simple modes and the character's Control Picture, U+2401 to
-         * U+241F, in the unicode ones, and in the os_ modes only where the
-         * system refuses them, which is Windows. The second of round 36 lap
-         * 12 S10's rules, which Platterpus's lap 13 S4 accepted: measured at
-         * ed37997, a U+0001 and a newline in a value went into a directory's
-         * name in all four modes. sanitize_fwdslash is 1 exactly when str is
+         * U+241F, in the unicode ones. The os_ modes do it on every system
+         * since `.43`, and only on Windows before (HAS_CH_CONTROL). The
+         * second of round 36 lap 12 S10's rules, which Platterpus's lap 13
+         * S4 accepted: measured at ed37997, a U+0001 and a newline in a
+         * value went into a directory's name in all four modes. sanitize_fwdslash is 1 exactly when str is
          * a tag value (P7d), and the scheme's own text stays the caller's.
          * Checked before the table, so a control character never moves the
          * quotes' parity. */
