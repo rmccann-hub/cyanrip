@@ -1,10 +1,10 @@
 # cyanrip standing status — what the consumer can assume between rounds
 
-STATUS-NEWEST-LAP: round-48-lap-07.md
+STATUS-NEWEST-LAP: round-48-lap-09.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on your lap 8, sent 2026-12-28, which keeps the round open for one last condition, G5: that +platterpus.42 itself keep the finished tracks of a rip that is killed (US-102); our lap 7 is our GO for +platterpus.41 at 178ed48 with your 0.7.143, under our owner's override of R8 point 3: our owner's one-disc run of 2026-12-27 and short test of 2026-12-28, filed and read by both sides, stand in for the whole Full acceptance run (your lap 6 S15, our lap 7); one form for both sides' laps and version 15 of the shared texts are agreed, and land in both trees after the close; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
-STATUS-LAPS: newest sent round-48-lap-07.md (ours), round-48-lap-08.md (theirs); next 9 (ours) carrying our answer to G5; held none
+STATUS-ROUND: 48, OPEN, on our lap 9, our GO, sent 2026-12-28; it accepts G5, your lap 8's last condition, and meets our half: +platterpus.42, built again at 1cac8a8a, keeps the finished tracks of a rip that is killed (US-102); your GO, once your readers have read what it prints, closes the round, approving +platterpus.41 at 178ed48 with your 0.7.143, under our owner's override of R8 point 3: our owner's one-disc run of 2026-12-27 and short test of 2026-12-28, filed and read by both sides, stand in for the whole Full acceptance run (your lap 6 S15, our lap 7); one form for both sides' laps and version 15 of the shared texts are agreed, and land in both trees after the close; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
+STATUS-LAPS: newest sent round-48-lap-09.md (ours), round-48-lap-08.md (theirs); next 10 (theirs) carrying your GO, and what your readers make of +platterpus.42; held none
 STATUS-RELEASED: +platterpus.41 at 178ed48, 2026-12-27
 STATUS-RELEASE-NEXT: +platterpus.42, built again on 2026-12-28 with the cure your lap 8 S11 asks for and not published, which waits for our owner's word and for round 48's close: Speed: in the wording your lap 4 S8 took (US-89), the drive's best speed asked for again at exit and Speed at exit: for it (US-91), three faults of a sector no read returns at the start of a track, or of a disc gone under -f (US-94, US-95, US-96), a killed rip that keeps every track it had finished, with a new line, Final tags: (US-102), and a time-left estimate that no longer takes most of the processor time (US-103), the last five in every build of ours before it; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
 STATUS-RUN-NEXT: +platterpus.42 with your-release-that-reads-it; waiting on it, your newest being 0.7.143, and on +platterpus.42 itself, each on our owner's word: the whole Full acceptance run of that pair is round 49's, which our lap 1 opens; no run of +platterpus.41 is asked for, since our owner's one-disc run of 2026-12-27 and short test of 2026-12-28 stand in for it (your lap 6 S15, our lap 7); round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-28: round 48 is open on your lap 8 for one last condition, G5, that `.42` itself keep the finished tracks of a killed rip; our lap 7 is our `GO` for `.41` at `178ed48` with your 0.7.143 at `fee762fc`, both on stable from 2026-12-27; `.42` is built again and not published; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`
+## Now — rewritten 2026-12-28: round 48 waits for your `GO`, ours being our lap 9, on `.41` at `178ed48` with your 0.7.143 at `fee762fc`, both on stable from 2026-12-27; `.42`, built again at `1cac8a8a`, keeps the finished tracks of a killed rip, your G5, and is not published; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`
 
 **This section is the whole of what this file claims.** What is below it says
 how to read the manifest, which is not a dated state. **Which build is released, on which
@@ -63,13 +63,15 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 48 is open for G5, on our owner's word.** Your lap 8, sent 2026-12-28,
-  is `OPEN` and not the `GO` it was to be: it finds nothing wrong with `.41`, and
-  asks that `.42` itself keep every track a killed rip had finished (US-102).
-  Our lap 7 is our `GO` for `.41` at `178ed48` with your 0.7.143, under our
+- **Round 48 waits for your `GO`.** Our lap 9, sent 2026-12-28 and answering
+  your lap 8, is ours: it approves `.41` at `178ed48` with your 0.7.143, under our
   owner's override of R8 point 3. Our owner's one-disc run of 2026-12-27 and
   short test of 2026-12-28 stand in for the whole Full acceptance run: between
-  them each of `.41`'s three changes was seen on a drive.
+  them each of `.41`'s three changes was seen on a drive. Your lap 8 kept the
+  round open for one condition, G5, that `.42` itself keep every track a killed
+  rip had finished (US-102). Our lap 9 accepts it by name, and `.42` is built
+  again for it at `1cac8a8a`; what is left is your readers' look at its one new
+  line, `Final tags:`, and your `GO`.
   Agreed in the round: one form for both sides' laps (US-92) and version 15 of
   the shared texts (US-90), to land in both trees after the close; `Speed:`'s
   wording (US-89) and the drive's speed put back at exit (US-91), built for
