@@ -1204,6 +1204,22 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
 
     cdio_cddap_verbose_set(ctx->drive, CDDA_MESSAGE_LOGIT, CDDA_MESSAGE_FORGETIT);
 
+    /* AN UNKNOWN BYTE ORDER IS THE STANDARD'S, NOT THE REVERSE (US-96).
+     *
+     * The open above guesses the drive's byte order from the first five
+     * sectors of each audio track (data_bigendianp(), libcdio-paranoia's
+     * lib/cdda_interface/common_interface.c), and where one of them cannot be
+     * read it gives the order up as -1. cdio_cddap_read_timed() then swaps
+     * whatever is not the host's order, so on a little-endian host -1 is
+     * swapped: one unreadable sector at the start of track 2 gave every
+     * sector of track 1 byte-reversed, on a disc image (2026-12-28). It also
+     * asks the five sectors again before every read, each refused again.
+     * READ CD returns a sample's low byte first (MMC), which 0 says. An order
+     * that was guessed, or that the library's list of old drives gives, is
+     * left as it is. */
+    if (ctx->drive->bigendianp == -1)
+        ctx->drive->bigendianp = 0;
+
     if (settings->lock_tray)
         crip_tray_lock(ctx);
 

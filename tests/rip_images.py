@@ -2,6 +2,7 @@
 # Rips the disc image fixtures and verifies the finished files.
 # Usage: rip_images.py <cyanrip-binary> <fixtures-dir> <scenario>
 
+import array
 import calendar
 import difflib
 import errno
@@ -12467,6 +12468,45 @@ def sc_offset_search():
             if loaded != [str(first + i) for i in range(3)]:
                 fail(f"offset_search: {what}: loaded tracks {loaded}, want "
                      f"{[str(first + i) for i in range(3)]}, the disc's own numbers")
+
+
+def sc_bad_sector_byte_order():
+    """A SECTOR THE LIBRARY CANNOT GUESS THE BYTE ORDER FROM REVERSES NOTHING.
+
+    US-96, 2026-12-28. libcdio-paranoia guesses a drive's byte order from the
+    first five sectors of the audio tracks, gives it up as unknown where one
+    of them cannot be read, and swaps an unknown order. With the first sector
+    of track 2 failed, track 1, in which nothing is wrong, was ripped with
+    every sample's bytes the other way round. So track 1 alone is ripped, and
+    compared with the image it came from.
+    """
+    needs_preload_shim("bad_sector_byte_order")
+    shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if not shim or not Path(shim).exists():
+        fail(f"bad_sector_byte_order: the shim was not built or not passed ({shim!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    (WORK / "order.bin").write_bytes(one * 2)
+    (WORK / "order.cue").write_text(
+        'FILE "order.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n'
+        "  TRACK 02 AUDIO\n    INDEX 01 %02d:%02d:%02d\n" % (n // 4500, n // 75 % 60, n % 75),
+        encoding="utf-8")
+    for name, bad in (("none", None), ("track 2's first", n)):
+        out = WORK / f"out_order_{'bad' if bad else 'good'}"
+        env = dict(os.environ, LD_PRELOAD=shim, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if bad:
+            env.update(CRIP_BAD_PATH="order.bin", CRIP_BAD_SECTOR=str(bad))
+        crip("-d", WORK / "order.cue", "-N", "-A", "-U", "-s", "0", "-l", "1", "-o", "pcm",
+             "-D", out, "-F", "{track}", "-L", "log", env=env)
+        files = [f for f in out.glob("*1.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        swapped = array.array("H", one)
+        swapped.byteswap()
+        if got != one:
+            fail(f"bad_sector_byte_order: bad sector {name}: track 1 is not the disc's audio, "
+                 f"{'byte-reversed' if got == swapped.tobytes() else f'{len(got)} bytes'}")
 
 
 def sc_offset_search_frame_edge():

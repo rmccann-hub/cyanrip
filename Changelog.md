@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**One unreadable sector at the start of a track no longer reverses the bytes of the whole disc** (US-96). libcdio-paranoia guesses a drive's byte order from the first sectors of the tracks, gives up where one cannot be read, and then swaps what it does not know. The order is the CD standard's where it could not guess, and an order it did guess is left alone. It also stops the library asking for those sectors again before every read of the rip, each refused again.
+
 **The speed `-S` set is put back as cyanrip exits** (US-91, Platterpus's round 48 lap 4 S7). A drive that obeys `-S` kept the speed after cyanrip had gone, so the next rip would have started slow under a log saying the drive was not asked. Where the drive took `-S`, its best speed is asked for again on every way out, a signal's stop and a failed set-up among them, and a new last line of the closing block says what came of it: `Speed at exit:  best speed asked of the drive again, which reported no error`, or `asking the drive for its best speed again failed`. No drive here obeys a speed, so that it works is still to be shown on one that does (HW-35).
 
 **`Speed:` says a speed was asked for, and no longer that it is the speed** (US-89): `-S 4` prints `4x asked of the drive, which reported no error`, where it printed `4x`. The one drive on file accepts every speed and reads on as it was, 1x asked and 3.0x read, so the old line was a claim nobody had checked. Platterpus read the new words with both its readers before they were built (its round 48 lap 4 S8).

@@ -1241,6 +1241,7 @@ rip_scenarios = [
     'consumer_argv',
     'abort_footer',
     'bad_sector',
+    'bad_sector_byte_order',
     'failed_reads',
     'lock_tray',
     'speed_put_back',
