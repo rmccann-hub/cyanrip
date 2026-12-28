@@ -226,9 +226,9 @@ fetches where hooks do not run: the handshake README's *Procedures*.
 
 Each of these is a confident wrong answer this repository has produced.
 
-- **Revert-prove every behavioural fix, one at a time**: the edit landed, the
-  build is green, and the reverted binary behaves differently. A test that
-  passes with the fix removed is decoration.
+- **Revert-prove every behavioural fix, one at a time**: edit landed, build green,
+  reverted binary behaves differently. **Then test its family** (owner, 2026-12-28):
+  the same fault at other positions, readers and exits; say which were not tried.
 - **Assert against an independent artifact**, not what you wrote or a sibling
   build (two builds with one bug agree). Silence equals silence: check the data
   is non-trivial.

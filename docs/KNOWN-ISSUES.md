@@ -47,6 +47,56 @@ say "probably" without saying what would settle it.
 
 ## Open, ours, and solvable
 
+### One unreadable sector at the start of a track, and the whole disc is ripped byte-reversed (US-96)
+
+**Found 2026-12-28, on a disc image with one sector made to fail, and on no drive.** With the
+first sector of track 2 unreadable, `.41` ripped track 1, in which nothing was wrong, with each
+of its 600 sectors byte-reversed, which plays as noise. The log does not call it a good rip:
+it counts ripping errors and exits 1, and AccurateRip would match none of it.
+
+**The cause is a guess the library gives up.** libcdio-paranoia guesses a drive's byte order as
+it opens the disc, from the first five sectors of the audio tracks (`data_bigendianp()`,
+`lib/cdda_interface/common_interface.c`). Where it cannot read one of them it says -1, and
+`cdio_cddap_read_timed()` swaps what is not the host's order, so on a PC an unknown order is
+swapped. It also asks for those sectors again before every read, which is where most of the
+refused reads and most of the errors counted come from. A `/dev/sr0` opens by the same way
+(`cddap_init_drive()`). The code is the same in 10.2+2.0.2, which our owner's computer has, and
+on the library's master.
+
+**What it takes on a drive** is a sector the drive refuses outright among the first five of a
+track. No log on file shows one. Most damage a drive reads through, and returns something for.
+
+### One unreadable sector at the start of a track, and the rip does not move on (US-94)
+
+**Found the same day, the same way,** when our owner asked whether a fix's tests look for its
+family as well as for itself. `tests/badsector.c` had only ever failed a sector in the middle of
+a track, which costs 345 refused reads and 1.3 s. With the bad sector among a track's first
+three, `.41` had not ended after 70 s, at LSN 600, 1800 and 12000 alike; over eleven positions
+and ten sets of options, 14 cases of 31 did not end. One SIGTERM does not end it, since a stop is looked
+for between frames and the frame never comes back; a second does. `-P 0` is not affected. **With the
+disc's own first sector unreadable `.41` crashed.**
+
+**The cause is where libcdio-paranoia fills in.** Each track, and each pass of `-Z`, starts with
+a seek, which empties the audio paranoia has verified (its root). If the frame asked for then
+cannot be placed within the retry limit, `verify_skip_case()` writes silence after the end of the
+root, and takes the end of an empty one as the start of the disc (`lib/paranoia/paranoia.c:2411`,
+the same in 10.2+2.0.1, 2.0.2 and on master). It adds two sectors a time, with the whole retry limit before each, until
+it reaches the frame: by that reading 6,000 rounds at LSN 12000. At the start of the disc it takes a block
+it has read as the root instead and copies half of it (`:2466`, fixed on master), and what follows
+reads past the end. The `-P 0` hang under *Known external bugs* is the same line, met another way.
+
+**What it takes on a drive** is a sector it refuses among a track's first few, or a drive that
+stops answering between tracks without saying that the disc is gone. No log on file shows either.
+
+### `-f` does not notice that the disc has gone (US-95)
+
+**Found the same day, the same way.** The offset search reads through the same code as a rip
+and has neither of a rip's two checks: whether the drive says no disc is present (US-83), and
+whether the disc has changed. With every read failing from the second track on, on a disc
+image, `.41` made 1.1 million refused reads of one frame in two minutes, by US-94's fault, and
+one SIGTERM did not end it. Without that fault it would go on through every track, and then,
+with no offset found, again with twice the radius.
+
 ### A sub-channel pregap reads differently between rips, and the log states one value
 
 **Where it stands, 2026-12-28.** The reference disc's track 9, which this entry
@@ -1017,7 +1067,8 @@ reason. It has raised no false alarm: none of its 193 logs of 2026-12-27 stopped
 (`docs/rig-2026-12-27-178ed48/`, point 5). **On the drive it stopped after two refused reads, 0.2 s apart** (HW-34,
 closed 2026-12-28; `docs/rig-2026-12-28-178ed48/`, point 1). In every record on file only the three presses of
 the button drew that sense. A data track's reads, and every read on a platform other than
-Linux, where the sense is not read, still stop at the check between frames.
+Linux, where the sense is not read, still stop at the check between frames. **`-f`'s offset
+search stopped at neither** (US-95).
 
 ### Track 1 of the reference disc reads wrong the same way now and then, with nothing reported
 
