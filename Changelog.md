@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**A claim about EAC corrected, and one word of a line given a row.** US-97's row said *"EAC reads each sector by itself"*, which nothing we hold supports: EAC's own page says it re-reads a bad sector up to 82 times and flags its position, and whether it loses the sectors beside it is not known. US-98 is new: the raw pregap re-read's line says `1 reads`, and Platterpus parses it, so the change waits for their answer.
+
 **The test suite no longer reaches GitHub, and the evidence job checks what it used to fetch.** After #226 merged, one job of `platterpus-fork`'s run was killed 240 s into *Lap statements are well formed*, which takes 44 to 139 s there, with every other test at its usual speed and nothing printed. The likeliest cause, not proved: that test fetched the evidence branch in the middle of the suite, and a stalled fetch had 600 s. Dumbass us wrote a rule that one CI job fetches that branch, and then had this test do it in every other one. Now:
 - **No network in the suite.** A citation of evidence the clone does not hold is left unchecked, and the test says how many. CI's evidence job has the branch and runs the test too, where a citation it cannot read is refused: all 103 laps, none unread.
 - **A fetch that does not answer is a failed fetch** (`tools/evidence.py`). It raised an error no caller caught, so a lap check would have ended in a traceback. A check that only wants to look now waits 60 s and not 600.
