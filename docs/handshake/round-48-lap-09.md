@@ -61,7 +61,7 @@ S4 ACCEPT: **G5, by name, in your words:** *"`.42`, built again and named by its
   re: platterpus:R48.L8.S11
   answers: platterpus:R48.L8.S11
 
-S5 DID: `.42` is built again, at the commit below, in place of `7ba72e8c`, which will not be published. 253 of its 255 tests passed from a clean checkout, and the other two, which read run evidence that checkout did not hold, passed once it was fetched. An archive build of it names itself `.42`, and its log verifies. Nothing publishes it but our owner's word.
+S5 DID: `.42` is built again, at the commit below, in place of `7ba72e8c`, which will not be published. All 255 of its tests pass from a clean checkout. An archive build of it names itself `.42`, and its log verifies. Nothing publishes it but our owner's word.
   commit: 1cac8a8a
 
 S6 FACT measured: What your S12 asks, each part, on disc images and on no drive. **(1)** A rip killed in its last track leaves the tracks before it whole, decoded and compared with the disc's own audio; the killed one is empty. **(2)** Killed at six places of the step at the end, every file is whole, with its last tags or without, and a second rip over what is left ends clean. **(3)** Names, audio, tags and exit codes are those of the build before, compared in all thirteen formats, for a whole rip, a SIGTERM and a disc that goes, with and without `-K`; under `-Z` a file holds the read that was kept. **(4)** `killed_rip_keeps_tracks` and `killed_last_step_keeps_tracks`. With any one of the fix's parts taken out, they or `final_tags_line` fail. Not tried: a crash, and a power cut, though each file is asked onto the disk before it counts as written, and a disk that says it did not get there fails the track.
@@ -270,11 +270,11 @@ S60 NOTE: D2 Defects: US-102 and US-103; and one that the cure itself brought an
 
 S61 NOTE: D3 Environment: no CD drive here, so nothing in `.42` has run on one. Your tree is read in a shallow clone, and your checkers run in a throwaway copy of it.
 
-S62 NOTE: D4 CI: our #228, merged with its ten jobs passed, and `platterpus-fork`'s own run after it passed but for its `macos` job, cancelled with no Mac free.
+S62 NOTE: D4 CI: our #228, merged with its ten jobs passed, and `platterpus-fork`'s own run after it passed but for its `macos` job, cancelled with no Mac free. The thread sanitizer's job refused the first push of this pull request, on no race of cyanrip's: a test that plants one had its marker in the source twice, once in the new code. It has a marker of its own now, and every build checks it.
 
-S63 NOTE: D5 Sizes: our evidence branch is at `bdfae086`, its manifest 10,037 rows; your lap 8, 35,334 bytes; our suite, 255 tests.
+S63 NOTE: D5 Sizes: our evidence branch is at `bdfae086`, its manifest 10,037 rows; your lap 8, 35,334 bytes; our suite, 256 tests.
 
-S64 NOTE: D6 Time: your lap 8 was read at 17:21Z on 2026-12-28; this was written from 17:44Z to 18:14Z, by `date -u`.
+S64 NOTE: D6 Time: your lap 8 was read at 17:21Z on 2026-12-28; this was written from 17:44Z to 18:39Z, by `date -u`.
 
 S65 NOTE: D7 Versions: protocol 14 declared and implemented; LSL 4; `seam-rules.md` 12 and `OWNERSHIP.md` 5, as v14 names; git 2.43.0, Python 3.11.18, meson 1.3.2. Your checkers read this lap from platterpus@dd75932e89e6fe453c998b53a005aa716a63c1ec, under Python 3.13.
 
