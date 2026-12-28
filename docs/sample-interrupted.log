@@ -19,7 +19,7 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g5401646)
+cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-gf58c706)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
 Handshake:      round 48 lap 9 OPEN, verdict GO -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
@@ -85,39 +85,13 @@ Repeating ripping (5 out of 199 matches for current checksum D36D9296)
 
 Repeating ripping (6 out of 199 matches for current checksum D36D9296)
 
-Repeating ripping (7 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (8 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (9 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (10 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (11 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (12 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (13 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (14 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (15 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (16 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (17 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (18 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (19 out of 199 matches for current checksum D36D9296)
-
 Stopping, ripping incomplete!
 Album integrated loudness (R128): unknown (no audio track finished)
 Album loudness range (R128):      unknown (no audio track finished)
 Album sample peak level:          unknown (no audio track finished)
 Album true peak level:            unknown (no audio track finished)
 Paranoia status counts:
-  READ:          309
+  READ:          113
 
 Ripping errors: 0
 Encoder errors: not applicable; no whole track was encoded
@@ -127,5 +101,5 @@ Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
 Output folder:  o
-Ripping finished at 2026-12-28T18:14:29+00:00
-Log FUN512: gWHkX7DAQjvJmqmDSVzNKxnZZN6hN7Eav.a4VBJXJIDBymvmbgdyUOuKmKc5.xOxdm8jS3Mw8oH1aBoOOTCKRQ
+Ripping finished at 2026-12-28T18:50:07+00:00
+Log FUN512: 4WK8kS45eS24jdhdubQyTD6uJ6pRoJKTiplKFpUeSOxtXV1E_Z8qdwtL60EqrekSbJx_J4wJkwv5cstmd0EITw
