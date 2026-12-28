@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`.41` has read a drive, and nothing failed.** Our owner's *Full acceptance, one disc* test of it with Platterpus 0.7.143, 2026-12-27, ended pass 1095, fail 0, blocked 0 (`docs/rig-2026-12-27-178ed48/`, evidence `15edd293`). `C2 errors:` now names the drive's CD Read feature, where `.40` in the same run still said `not declared` (US-85), and track 9's pregap is 95 frames in all 199 logs. It is not the run round 48 closes on: it never reached the CD-R that leaves two sectors undecided (HW-33), and nobody was at the drive, some 11 hours in, to press its button (HW-34). The link was reset once, the fourteenth time on file, on a C2 read in track 3 as every time before (HW-24), and that rip still read the track right.
+
 **A merge is not reported done until its own runs on `platterpus-fork` have been read** (the steward skill's *Steward merge*, step 8). Those are new runs, and a job that passed on the pull request can fail there. Dumbass us called #223 finished while they were going, and its red Fedora job sat unread for nearly seven hours, until our owner asked whether we were done.
 
 **The lap intake test has 120 seconds, where CI's Mac ran out of 30** (`tests/meson.build`). Each lap it takes in whole runs the release gate, about 2 seconds, and the check of a lap's form added a third such lap: 3.8 seconds before it and 8.6 after, here and alone. The Mac took 9 and 12 seconds for the shorter one, and passed 30 on the merge that sent our lap 5.

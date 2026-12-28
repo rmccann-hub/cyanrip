@@ -92,7 +92,7 @@ Platterpus's whole **Full acceptance** test is the run a round closes on.
 **Choose *Full acceptance*, not *Full acceptance, one disc*.** The second is the
 part on the disc you start with, about 12 hours, and its report says it is not
 evidence, so no round closes on it. It is still filed and read, as the runs of
-2026-12-10, 12-18, 12-22 and 12-23 were. Run it only when a session asks for it.
+2026-12-10, 12-18, 12-22, 12-23 and 12-27 were. Run it only when a session asks for it.
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
 0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 closes on the
@@ -136,7 +136,7 @@ same list, with the reference disc in: when it asks, close the script console
 with its own close button (the X), not Esc. Round 46 needed it, and it ran on
 2026-12-22 (`docs/rig-2026-12-22b-console/`). *Full acceptance, one disc* ends
 with the same step, some 12 hours in, and with nobody there it finishes the rip
-and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22 and 12-23. Round 48
+and logs `PP-13 NOT RUN`, as it did on 2026-12-18, 12-22, 12-23 and 12-27. Round 48
 has not asked for it. When a session asks for this step, run the two-minute test.
 
 ## Where test files go

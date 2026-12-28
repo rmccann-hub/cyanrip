@@ -49,9 +49,9 @@ say "probably" without saying what would settle it.
 
 ### A sub-channel pregap reads differently between rips, and the log states one value
 
-**Where it stands, 2026-12-27.** The reference disc's track 9, which this entry
-opened on, is settled on this drive: `.40` has decided it in every log of its
-runs, at 95 frames (below). `.40` read two discs of the four-disc set and the
+**Where it stands, 2026-12-28.** The reference disc's track 9, which this entry
+opened on, is settled on this drive: `.40` and `.41` have decided it in every log
+of their runs, at 95 frames (below). `.40` read two discs of the four-disc set and the
 18-track disc in round 47's Full acceptance run
 (`docs/rig-2026-12-25b-9559c6f/`), and no pregap of theirs differed between its
 records: disc 3's track 16 had none in both, disc 4's track 5 had 175 frames in
@@ -270,6 +270,8 @@ each one bit from passing, 6 from a raw read that passed, and 30 from the
 formatted-Q search alone. `.39`'s six logs in the same run all left it undecided.
 On 2026-12-25 it was 163 of 163, and `.39`'s six undecided again
 (`docs/rig-2026-12-25b-9559c6f/`, point 2).
+On 2026-12-27 it was all 199 logs, 193 of `.41`'s and six of `.40`'s (`docs/rig-2026-12-27-178ed48/`,
+point 2).
 EAC's 94 is explained, not shown, by
 the drive's formatted Q of 145567 being 145566's frame, which puts the sector
 in track 8.
@@ -288,7 +290,8 @@ another sector's and no read failing its CRC
 sub-channel answered, the stretch left was one sector or these two. Since
 `.41` up to four are read again raw (`src/pregap.c`,
 `pregap_search_subq_then_pw()`). What the raw reads of those two sectors say,
-only that disc in a drive can tell (HW-33).
+only that disc in a drive can tell (HW-33); `.41`'s first run, on 2026-12-27, was
+on the reference disc alone.
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 
@@ -680,7 +683,7 @@ hardware. Shipping a second unverifiable probe would repeat the mistake.
 
 **SETTLED IN DIRECTION, FALSIFIED IN MAGNITUDE — and the table below was
 INCOMPLETE for two days.** It carried three rows, then four. **Every filed rig
-session that produced a `Cache probe:` line is here now: fifty-one of them**, derived
+session that produced a `Cache probe:` line is here now: fifty-two of them**, derived
 by scanning `docs/rig-*/session/transcript.txt`, since round 42 an in-app bundle's
 `scriptrun/transcript.txt`, and since 2026-12-26 a transcript our owner saved from the
 app's window, `owner/platterpus-transcript.txt`, rather than by adding the ones
@@ -744,6 +747,7 @@ uncached read in the hundreds of milliseconds beside a cached read of a few."*
 | 2026-12-22 `b01dfff` | 363.0 ms | 1.2 ms | **6 ms** | 20%; `128 to 255 sectors`, three re-reads after 256 sectors at 59.1 ms or more, beside `cd-paranoia -A`'s 140 |
 | 2026-12-23 `9559c6f` | 362.6 ms | 1.8 ms | **6 ms** | 30%; `128 to 255 sectors`, three re-reads after 256 sectors at 58.9 ms or more, beside `cd-paranoia -A`'s 144 |
 | 2026-12-25b `9559c6f` | 363.1 ms | 1.1 ms | **6 ms** | 18%; `128 to 255 sectors`, three re-reads after 256 sectors at 59.1 ms or more, beside `cd-paranoia -A`'s 140 |
+| 2026-12-27 `178ed48` | 363.0 ms | 1.4 ms | **6 ms** | 23%; `128 to 255 sectors`, three re-reads after 256 sectors at 58.4 ms or more, beside `cd-paranoia -A`'s 140 |
 
 **Each row names its directory**, `docs/rig-<row>-<build>/` — so `2026-09-15` is
 the `00:58` session and `2026-09-15b` the `12:01` one, which is how they are
@@ -751,10 +755,10 @@ filed. `sc_cache_table_matches_the_transcripts()` resolves every row that way
 and fails on a row that names no session **and** on a session with no row; the
 label read `2026-09-15a` until that test was written and pointed at nothing.
 
-**Hundreds of ms uncached: confirmed, fifty-one times. "A cached read of a
-few ms": FALSIFIED** by the first sixteen — 42 to 82, not 2.2 — and seen thirty-five
-times, in the seventeenth to the fifty-first at 1.5, 1.7, 1.8, 1.6, 1.9, 1.7,
-1.5, 1.3, 1.4, 1.7, 2.0, 1.3, 1.2, 1.4, 1.2, 1.3, 1.4, 1.3, 1.3, 1.4, 1.5, 1.6, 1.6, 1.5, 1.2, 1.4, 1.4, 1.4, 1.6, 1.2, 1.6, 1.4, 1.2, 1.8 and 1.1 ms,
+**Hundreds of ms uncached: confirmed, fifty-two times. "A cached read of a
+few ms": FALSIFIED** by the first sixteen — 42 to 82, not 2.2 — and seen thirty-six
+times, in the seventeenth to the fifty-second at 1.5, 1.7, 1.8, 1.6, 1.9, 1.7,
+1.5, 1.3, 1.4, 1.7, 2.0, 1.3, 1.2, 1.4, 1.2, 1.3, 1.4, 1.3, 1.3, 1.4, 1.5, 1.6, 1.6, 1.5, 1.2, 1.4, 1.4, 1.4, 1.6, 1.2, 1.6, 1.4, 1.2, 1.8, 1.1 and 1.4 ms,
 each after a run inside the cache. This said "eighteen" and "twice" for five days after the
 nineteenth row was added, the stale tally this section is about, found adding
 the twentieth. It then said "twenty-two" and "six" from 2026-10-20, when the
@@ -880,9 +884,9 @@ commit each entry names.
 
 ### The SATA link resets on some C2 reads, and is not why reads differ (HW-24, closed 2026-12-24)
 
-**Thirteen link resets are on file**, 2026-12-05 to 2026-12-22, and all thirteen are one
+**Fourteen link resets are on file**, 2026-12-05 to 2026-12-27, and all fourteen are one
 thing: a READ CD asking for C2 pointers (`--read-c2`), in the reference disc's track 3,
-LBA 31171 to 49148. Each of the ten from 2026-12-12 on falls on the sector our record
+LBA 31171 to 49148. Each of the eleven from 2026-12-12 on falls on the sector our record
 says the drive refused, within 1.5 s. No reading on file shows the link slowed after.
 
 **They do not explain a read that differs.** In the one-disc runs of 2026-12-10 and
@@ -890,6 +894,8 @@ says the drive refused, within 1.5 s. No reading on file shows the link slowed a
 read 28 different ways in 89 reads (`docs/rig-2026-12-23-9559c6f/`, points 6 and 8).
 Nor was there one in the whole run of 2026-12-25, whose track 3 read 23 ways in 70
 (`docs/rig-2026-12-25b-9559c6f/`, points 4 and 8).
+And the one rip of 2026-12-27 whose link was reset read track 3 right, `59D352DD`
+(`docs/rig-2026-12-27-178ed48/`, point 8).
 That was the row's question: rule the link out before putting a difference down to
 the disc.
 
@@ -925,6 +931,7 @@ rip's, so compare within a row and not the rows' sizes; *alone* is single-track 
 | 2026-12-22 | 14x | 39 of 83 | 1 of 187 |
 | 2026-12-23 | 14x | 32 of 89 | 0 of 164 |
 | 2026-12-25b | 14x | 35 of 70 | 0 of 137 |
+| 2026-12-27 | 14x | 45 of 76 | 1 of 175 |
 | 2026-12-26c, Performance chosen | 14x | 3 of 12 | 0 of 12 |
 | 2026-12-26c, Persistent Quiet chosen | 40x, slow | 0 of 12 | 12 of 12 |
 
@@ -1000,7 +1007,8 @@ page 2Ah agreeing.
 refused 490 reads as *tray open* over 65 s before cyanrip, which asks about the disc between
 frames, stopped. The rip ended as a failure, with no track claimed. `.41` stops at the first read
 the drive answers with sense key 2, ASC `3Ah`, medium not present, and gives that answer as the
-reason. In every record on file only the two presses of the button, on 2026-12-19 and
+reason. It has raised no false alarm: none of its 193 logs of 2026-12-27 stopped on it
+(`docs/rig-2026-12-27-178ed48/`, point 5). In every record on file only the two presses of the button, on 2026-12-19 and
 2026-12-26, drew that sense. A data track's reads, and every read on a platform other than
 Linux, where the sense is not read, still stop at the check between frames.
 

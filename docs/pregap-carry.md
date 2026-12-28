@@ -375,5 +375,6 @@ reads one bit from passing.
 **From `.41`, released 2026-12-27.** Up to four undecided sectors are read again
 raw, not one alone (`SUBQ_RAWPW_MAX_SECTORS` in `src/pregap.c`; US-82), since a
 CD-R left two undecided on 2026-12-04 and again on 2026-12-25. Its lines name
-the stretch, `LSN A to B`. It has not run on a drive (`docs/OPEN-ITEMS.md`,
-HW-33).
+the stretch, `LSN A to B`. No drive has given it more than one yet: `.41`'s first
+run, on 2026-12-27, was on the reference disc, which leaves one (`docs/rig-2026-12-27-178ed48/`,
+point 3; `docs/OPEN-ITEMS.md`, HW-33).
