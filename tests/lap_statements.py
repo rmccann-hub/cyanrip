@@ -23,6 +23,8 @@ import subprocess
 import sys
 import tempfile
 
+import quiet_git  # noqa: F401  (no git tidies up behind this test)
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOL = ROOT / "tools" / "lap-statements.py"
 

@@ -36,6 +36,8 @@ import pathlib
 import sys
 import tempfile
 
+import quiet_git  # noqa: F401  (no git tidies up behind this test)
+
 HERE = pathlib.Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location(
     "release_gate", HERE.parent / "tools" / "release-gate.py")

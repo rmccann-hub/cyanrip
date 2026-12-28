@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+import quiet_git
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAP = "docs/handshake/round-48-lap-03.md"
 fails = 0
@@ -30,7 +32,7 @@ def git(repo, *args):
 
 def run(peer, lap=LAP):
     r = subprocess.run([sys.executable, "tools/peer-check.py", lap, "--peer", str(peer)], cwd=ROOT,
-                       capture_output=True, text=True, encoding="utf-8")
+                       capture_output=True, text=True, encoding="utf-8", env=NEWER)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -65,6 +67,9 @@ def ours():
 
 before = ours()
 with tempfile.TemporaryDirectory() as d:
+    # Under a git that tidies in the background, as a newer one does: the tool
+    # tells it not to, or it cannot delete its two clones and gives that as why.
+    NEWER = quiet_git.tidying(d)
     repo, sha = peer(d, "passes", 0, 0)
     code, out = run(repo)
     check(code == 0 and out.count("read ['HANDSHAKE-LAP: 3']") == 2, "both checkers are run on the lap itself")

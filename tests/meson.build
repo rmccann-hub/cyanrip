@@ -672,6 +672,10 @@ test('Items delta', python,
 ## the ones our statement checker refuses by (our owner, 2026-12-27).
 test('Lap form', python,
      args: [ files('lap_form.py') ])
+## A newer git tidies up in the background, and a temporary clone deleted then is
+## refused: every test and tool that makes one tells it not to.
+test('Git does not tidy up behind a test', python,
+     args: [ files('quiet_git.py') ])
 ## Platterpus's own checkers, run on a lap of ours before it is sent: a refusal, a
 ## checker that could not run and a pass are three answers.
 test('Peer check', python,

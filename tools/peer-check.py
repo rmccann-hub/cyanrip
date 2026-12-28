@@ -30,6 +30,9 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import evidence  # noqa: E402
+
 PEER = "/home/user/rmccann-hub/platterpus"
 RECORD = "platterpus-fork"
 
@@ -67,6 +70,7 @@ def main():
     ap.add_argument("--at", default="origin/main", help="their commit (origin/main)")
     a = ap.parse_args()
     lap = a.lap.resolve()
+    evidence.no_background_git()
     try:
         if not lap.is_file():
             raise CannotCheck(f"no lap at {a.lap}")

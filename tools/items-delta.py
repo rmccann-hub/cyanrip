@@ -69,6 +69,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import evidence  # noqa: E402
+
 OURS = re.compile(r"^\| ([A-Z]{2,3}-\d+) \| (.*?) \|")
 THEIRS = re.compile(r"^\| (R\d{1,5}) \| (.*)$")
 MARK = re.compile(r"^\[(x|~| |\?)\]\s*")
@@ -506,6 +509,7 @@ def report_new(repo, base, url):
     laps = [p for p in r.stdout.splitlines() if OUR_LAP.match(p)]
     if not laps:
         return [f"no lap of ours is new since {base}"], True
+    evidence.no_background_git()
     with tempfile.TemporaryDirectory(prefix="items-delta-") as d:
         for wait in (5, 15, 45, None):
             peer = f"{d}/{wait}"

@@ -30,6 +30,8 @@ import sys
 import tarfile
 import tempfile
 
+import quiet_git  # noqa: F401  (no git tidies up behind this test)
+
 HERE = pathlib.Path(__file__).resolve().parent
 TOOL = HERE.parent / "tools" / "ingest-bundle.py"
 failures = 0
