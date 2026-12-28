@@ -15304,6 +15304,111 @@ def sc_musicbrainz_exit_codes():
                  f"{made}")
 
 
+def musicbrainz_answer(discid, nb_discs):
+    """What MusicBrainz answers for a DiscID on one release of so many discs,
+    two tracks on each, the DiscID attached to the first."""
+    media = "".join(
+        f"<medium><position>{d}</position><format>CD</format>"
+        + (f'<disc-list count="1"><disc id="{discid}"/></disc-list>' if d == 1 else "")
+        + '<track-list count="2" offset="0">' + "".join(
+            f'<track id="track-{d}-{t}"><position>{t}</position><title>Disc {d} song {t}</title>'
+            f'<recording id="recording-{d}-{t}"><title>unused</title></recording></track>'
+            for t in (1, 2))
+        + "</track-list></medium>" for d in range(1, nb_discs + 1))
+    release = ('<release id="release-1"><title>An album</title><artist-credit><name-credit>'
+               '<artist id="artist-1"><name>Somebody</name></artist></name-credit></artist-credit>'
+               f'<medium-list count="{nb_discs}">{media}</medium-list></release>')
+    return ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<metadata xmlns="http://musicbrainz.org/ns/mmd-2.0#">' + (
+                f'<disc id="{discid}"><release-list count="1">{release}</release-list></disc>'
+                if discid else release) + "</metadata>").encode("utf-8")
+
+
+def rip_with_musicbrainz(name, nb_discs, *extra):
+    """Rip basic.cue with its MusicBrainz lookup answered by a loopback server
+    of this file's own: libmusicbrainz5 asks through `http_proxy`, so the
+    library itself fetches and reads the answer, and nothing leaves the
+    machine. Returns (exit, output, the paths asked for, out folder)."""
+    import http.server
+    import threading
+    asked = []
+
+    class MusicBrainz(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            by_disc = re.search(r"/ws/2/discid/([^/?]+)", self.path)
+            body = musicbrainz_answer(by_disc and by_disc[1], nb_discs)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), MusicBrainz)
+    threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+    out = WORK / f"out_{name}"
+    shutil.rmtree(out, ignore_errors=True)
+    env = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
+    env["http_proxy"] = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        ec, log = crip("-d", WORK / "basic.cue", "-A", "-U", "-s", "0", "-o", "flac",
+                       *extra, "-D", out, "-F", "{track}", "-L", "log", env=env)
+    finally:
+        server.shutdown()
+        server.server_close()
+    return ec, log, asked, out
+
+
+def sc_musicbrainz_disc_number():
+    """-c PAST THE RELEASE'S DISCS IS REFUSED, HOWEVER THE RELEASE WAS FOUND.
+
+    A release found by the disc's own DiscID was given to the code that reads
+    its discs and tracks, and what that returned was dropped, so `-c 3` on a
+    release of two discs printed `Invalid disc number 3` and ripped the whole
+    disc with every track `Unknown track`, at exit 0. By -R's ID the same was
+    refused. Found by our owner's session that keeps the skills, 2026-12-28.
+
+    The answer comes from a server here through the library itself, so the
+    controls also prove what no scenario had: a found release's titles in the
+    files, of the disc the DiscID names and of the one -c does.
+    """
+    cases = (("found", 2, (), 0, "Disc 1 song"),
+             ("c1", 2, ("-c", "1"), 0, "Disc 1 song"),
+             ("c2", 2, ("-c", "2"), 0, "Disc 2 song"),
+             ("c3", 2, ("-c", "3"), 64, None),
+             ("c2_of_one", 1, ("-c", "2"), 64, None),
+             ("index_c3", 2, ("-R", "1", "-c", "3"), 64, None),
+             ("listed_id_c3", 2, ("-R", "release-1", "-c", "3"), 64, None),
+             ("other_id_c3", 2, ("-R", "release-2", "-c", "3"), 64, None),
+             ("album_given_c3", 2, ("-a", "album=Kept", "-c", "3"), 64, None))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        ripped = list(pool.map(lambda c: rip_with_musicbrainz(f"mb_{c[0]}", c[1], *c[2]), cases))
+    for (name, nb_discs, extra, want_ec, want_title), (ec, log, asked, out) in zip(
+            cases, ripped, strict=True):
+        if not asked or "Found MusicBrainz release: An album - Somebody" not in log:
+            fail(f"musicbrainz_disc_number: {name}: the server was asked {asked}, and the "
+                 f"release was not found, so nothing is tested")
+            continue
+        if ec != want_ec:
+            fail(f"musicbrainz_disc_number: {name}: exit {ec}, not {want_ec}")
+        made = sorted(p.name for p in out.iterdir()) if out.exists() else []
+        if want_title is None:
+            number = extra[-1]
+            refusal = f"Invalid disc number {number}, release only has {nb_discs} CDs"
+            if refusal not in log.splitlines():
+                fail(f"musicbrainz_disc_number: {name}: no line {refusal!r}")
+            if made:
+                fail(f"musicbrainz_disc_number: {name}: a refusal before any read left {made}")
+            continue
+        titles = [probe(out / f"{t}.flac", "-show_entries", "format_tags=title")
+                  for t in (1, 2)] if made else []
+        if titles != [f"{want_title} {t}" for t in (1, 2)]:
+            fail(f"musicbrainz_disc_number: {name}: the files' titles are {titles}")
+
+
 def sc_user_agent_names_this_fork():
     """EVERY SERVICE IS TOLD THIS FORK'S REPOSITORY IN THE USER-AGENT (US-71).
 

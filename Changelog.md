@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`-c 3` on a release of two discs is refused, not ripped without titles** (for `.43`). For a release found by the disc's own ID, the program printed `Invalid disc number 3, release only has 2 CDs` and then ripped the whole disc with every track `Unknown track`, at exit 0: dumbass us said what was wrong and then did it anyway. It now ends at exit 64 before any read, as it always has for a release named by `-R`'s ID. The session that keeps our owner's skills found it by reading. The test answers the lookup from a server of its own, through the real MusicBrainz library, so for the first time the suite also shows a found release's titles in the files.
+
 **Every track's log gives its checksum of frame 450** (US-101, for `.43`): `AccurateRip 450: 33334444 (not looked up: the whole track matched)`. It is one of the four values a submission to AccurateRip carries, and a track that ripped well had none in the log. Platterpus agreed the form in its round 48 lap 8 S9, and its 0.7.144 has to be out first, since every release of theirs before it would take the line for a match on one frame alone.
 
 **A test that could not fail now can.** The log's test that a matched track's frame 450 is not looked up ran on a track with no checksums worked out, whose block has no AccurateRip line of any kind, so dumbass us had been passing it for the absence of something it could never have printed.
