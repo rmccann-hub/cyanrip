@@ -1007,8 +1007,12 @@ test('Bundle ingest', python, args: [ files('ingest_bundle.py') ])
 ## hand each time, and the hand reading of that day's run missed a securing
 ## pass and a pregap one list left out. The refusals and the report sections
 ## are checked on a peer repository and logs built here.
+## Not meson's 30 s default: each lap taken in whole runs the release gate. 8.6 s
+## alone on 2026-12-28, a third lap having been added, and CI's Mac, at 9 to 12 s
+## before that one, passed 30 on the merge of 2026-12-27.
 test('Lap intake and run reader', python,
-     args: [ files('lap_and_run_tools.py'), cyanrip_exe ])
+     args: [ files('lap_and_run_tools.py'), cyanrip_exe ],
+     timeout: 120)
 
 ## The build tag's short hash is seven characters however big the clone:
 ## git sizes `--short` by object count, this repository passed eight with
