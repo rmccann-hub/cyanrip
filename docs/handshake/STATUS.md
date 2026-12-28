@@ -9,7 +9,7 @@ STATUS-RELEASED: +platterpus.41 at 178ed48, 2026-12-27
 STATUS-RELEASE-NEXT: +platterpus.42, built on 2026-12-28 and not published, which waits for our owner's word and for our lap 7 to give you its lines first: Speed: in the wording your lap 4 S8 took (US-89), the drive's best speed asked for again at exit and a new line, Speed at exit:, for it (US-91, your S7), and three faults of a sector no read returns at the start of a track, or of a disc gone under -f (US-94, US-95, US-96), in every build of ours before it; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
 STATUS-RUN-NEXT: +platterpus.41 with 0.7.143; waiting on both sides agreeing in a lap whether our owner's one-disc run of 2026-12-27 and short test of 2026-12-28 stand in for the whole Full acceptance run round 48 was opened to close on; the short test showed the drive's button (HW-34) and the CD-R (HW-33), which is all that was left of +platterpus.41 to show; if not, that run; round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-28 holds none for +platterpus.41: HW-33 and HW-34 closed that day
-STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: all forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; a reply asking for a pull request or an issue of its own goes to our operator, who files it
+STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; reports 41 to 43, drafted on 2026-12-28, are our operator's to post (docs/OPEN-ITEMS.md OW-15); a reply asking for a pull request or an issue of its own goes to our operator, who files it
 
 **The block above is the proposal's D6, and it is checked, not trusted**
 (`sc_status_block_is_current()`): the round and its state against the release
@@ -156,9 +156,10 @@ Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
 commit on 2026-12-23, and `tools/upstream-delta.py` is how to check again.
-**All forty defects this fork found in upstream's code are filed there, on
-upstream issue 167**, by our operator: 1 to 23 on 2026-10-16, and 24 to 40 on
-2026-12-24 as two comments. The fork had report 33's defect too, and part
+**Forty of the forty-three defects this fork has reported in upstream's code
+are filed there, on upstream issue 167**, by our operator: 1 to 23 on
+2026-10-16, and 24 to 40 on 2026-12-24 as two comments. Reports 41 to 43 were
+drafted on 2026-12-28 and wait for our operator to post them (OW-15). The fork had report 33's defect too, and part
 of report 34's; `.36` fixes both, as each report now says.
 Both are our operator's word: this session cannot open upstream's tracker.
 

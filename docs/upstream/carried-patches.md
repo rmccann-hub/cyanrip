@@ -104,16 +104,17 @@ commit of ours added it; ours touch it only later (`81eedbf8`, `ed50558d`).
 ## 2. Fixes upstream could take
 
 The reports are in `docs/upstream/defect-reports.md`; report 8 is
-`docs/history/upstream-cachemodel-report.md`. Reports 1 to 40 are rendered for upstream's
+`docs/history/upstream-cachemodel-report.md`. Reports 1 to 43 are rendered for upstream's
 tracker in `docs/upstream/issues-to-file.md`. The operator says 1 to 23 were filed on
 2026-10-16 as upstream issue 167, and 24 to 40 on 2026-12-24 as two comments there;
-that is relayed, not read. Reports 1 to 28 had a check row in
+that is relayed, not read. 41 to 43, drafted on 2026-12-28, are not filed yet. Reports 1 to 28 had a check row in
 `docs/SETTLED.md`'s upstream section when this list was made, and all of that
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs
 the same day, each run against upstream's tree and ours, 32 its own
 the same day, 33 its own on 2026-11-17, and 34 and 35 theirs on 2026-11-26;
 36 to 39 theirs on 2026-12-24, the day they were filed, each run on a build of
-`648b1dd` when it was drafted; and 40 its own on 2026-12-19.
+`648b1dd` when it was drafted; and 40 its own on 2026-12-19;
+and 41 to 43 theirs on 2026-12-28, run on a build of `648b1dd` that day.
 
 **Retire when** a report's check fails against a synced `origin/master`: upstream
 has changed that code. At that sync, read upstream's fix, keep one, and delete
@@ -129,6 +130,7 @@ the row.
 | 17 | A stopped `-f` search is retried with a larger radius | `aa1f067` |
 | 23 | Three start-up failures return without tearing the context down | `3f0e161`, `72975de`, `a79ac9e` |
 | 30 | A media change returns `EINVAL`, so the log says `Error ripping: Invalid argument` (`src/cyanrip_main.c:904-905`, `:1075-1076` at `648b1dd`) | `30f16465` |
+| 43 | `-f` never asks whether the disc is still there (`src/cyanrip_main.c:578-586` at `648b1dd`) | `310d81ba` |
 | | **The audio and its tags** | |
 | 4 | The filter graph is a ternary cascade, so `-H` discards de-emphasis | `b866900` |
 | 5 | `(deemphasis applied)` is printed from the settings, not from what happened | `b866900` |
@@ -136,6 +138,8 @@ the row.
 | 9 | `-r` reaches libcdio-paranoia unrounded, and `-r 3` never returns on a bad sector | `2af669e` |
 | 10 | `media` is tagged from the `-H` setting, so every `-H` rip says HDCD | `ed4a377` |
 | 15 | A track's success line ignores paranoia's skips and a `-Z` repeat limit | `e5a0897`, `4529810` |
+| 41 | One unreadable sector at the start of a track, and tracks with nothing wrong are ripped byte-reversed (`src/cyanrip_main.c:233` at `648b1dd`) | `5db2b41a` |
+| 42 | One unreadable sector among a track's first few, and the rip never moves on (`src/cyanrip_main.c:474-487` at `648b1dd`) | `3d900a94` |
 | | **AccurateRip** | |
 | 11 | The tally counts a track whose read was interrupted | `f26668b` |
 | 12 | A 450 lookup falls through to the whole-track checksum on a miss | `10f36fe` |
@@ -167,7 +171,7 @@ the row.
 
 **Fixed here, still present at `648b1dd`, and not drafted.** Each row was read
 from source at `648b1dd` for this file and was not run on upstream's build. They
-are candidates for reports 41 and up. None has a `SETTLED.md` row, so none has
+are candidates for reports 44 and up. None has a `SETTLED.md` row, so none has
 an automatic retirement trigger.
 
 | Defect in upstream, where at `648b1dd` | Our fix |
@@ -212,6 +216,8 @@ floors are libcdio `>= 2.1.0` and libcdio-paranoia `>= 10.2` (`src/meson.build:1
 |---|---|---|
 | paranoia checks the per-frame retry limit only at multiples of 5 | `crip_frame_retry_limit()`, `2af669e` (report 9) | a paranoia release we require checks every retry |
 | paranoia at `-P 0` never returns on an unreadable sector | `crip_read_audio_salvaging()`, `c57b5963`. Upstream takes the same `PARANOIA_MODE_DISABLE` path (`src/cyanrip_main.c:145`), so it is inferred to have this defect; not run | paranoia fixes the disabled-mode skip |
+| paranoia's skip fills in from the start of the disc after a seek, so a frame it cannot place there does not come back | `status_cb()`'s jump and `crip_read_frame_unplaced()`, `3d900a94` (report 42) | paranoia takes an empty root's end as the cursor |
+| paranoia swaps a byte order it could not guess | `bigendianp` set to 0 where it is -1, `5db2b41a` (report 41) | paranoia takes an unknown order as low byte first |
 | paranoia's cache model doubles as its read chunk | 16 sectors on images, `22de22fe` (report 8) | paranoia separates the two, or upstream takes report 8 |
 | libcdio's default log handler `exit()`s and `abort()`s inside a library call | `crip_cdio_log_handler()`, `81eedbf8` | not by a library fix: the handler must keep terminating, and it exists to route the messages |
 | `mmc_get_disctype()` never reads the last profile descriptor | `crip_current_profile_parse()` in `src/drive_caps.c`, `571051e5` | a libcdio release fixes the bound, which is unchanged through 2.4.0 and master `68ea374` |

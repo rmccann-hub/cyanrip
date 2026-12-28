@@ -7,13 +7,14 @@ an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
 from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
-the operator's word again. All forty are
+the operator's word again. **Reports 41 to 43, drafted on 2026-12-28, are not
+filed yet.** All forty-three are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
-its own file, `docs/history/upstream-cachemodel-report.md`. There are forty:
-thirty-nine here, and that one. The thirteenth found, report 13, was found the
+its own file, `docs/history/upstream-cachemodel-report.md`. There are
+forty-three: forty-two here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -53,7 +54,12 @@ upstream itself, through this session's proxy, gave `648b1dd` for `master`
 that day. Report 40 was drafted on 2026-12-19 for a defect the fork fixed on
 2026-12-13 (`cbe9be3f`), and run on a build of `648b1dd`, which the fork's
 mirror of upstream's `master` held that day, with a preloaded library
-holding a read of the image.
+holding a read of the image. Reports 41 to 43 were drafted on 2026-12-28 for
+defects the fork fixed that day (`5db2b41a`, `3d900a94` and `310d81ba`),
+found when the operator asked whether a fix's tests look for errors of the
+same family, and run on a build of `648b1dd`, which the fork's mirror held
+that day, with preloaded libraries failing the reads. Each one's change was
+built into `648b1dd` and run too.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
 https://github.com/cyanreg/cyanrip refs/heads/master` returned
@@ -2365,3 +2371,240 @@ Building with `_DEFAULT_SOURCE` would give BSD semantics too, with
 `SA_RESTART`, which restarts an interrupted read instead of returning early.
 The handler's own calls stay what report 1 says they are: `cyanrip_log()` and
 `exit()` are not async-signal-safe, and this change does not make them so.
+
+## 41. One unreadable sector at the start of a track, and tracks with nothing wrong are ripped byte-reversed
+
+**Where:** `src/cyanrip_main.c:233` at `648b1dd`, in `cyanrip_ctx_init()`:
+
+```c
+    int ret = cdio_cddap_open(ctx->drive);
+```
+
+which nothing afterwards checks for a byte order the library gave up on. As
+it opens a disc, libcdio-paranoia guesses the drive's byte order from the
+first five sectors of each audio track (`data_bigendianp()`, in its
+`lib/cdda_interface/common_interface.c`). Where one of them cannot be read,
+it leaves `bigendianp` at -1, unknown, and `cdio_cddap_read_timed()` then
+swaps every sample whose order is not the host's. On a little-endian host, -1
+is swapped like big-endian data.
+
+**What happens:** one unreadable sector among the first five of any audio
+track, and the audio read is byte-reversed, which plays as noise. The track
+with the bad sector need not be the one ripped.
+
+- **Track 1 alone, with track 2's first sector unreadable:** 599 of track 1's
+  600 sectors are the disc's bytes with each pair swapped.
+- **The disc's first sector unreadable:** tracks 2 and 3 are byte-reversed
+  from end to end.
+- The rip does count errors, and exits 1. Nothing says that the whole of a
+  track is affected: `Ripping errors:` is a handful.
+
+**How to reproduce:** on a build of `648b1dd`, with GCC 13.3.0 on x86-64,
+against FFmpeg 6.1.1, libcdio 2.1.0 and libcdio-paranoia 10.2+2.0.1. No disc
+to hand has such a sector, so two preloaded libraries stood in for one: the
+fork's `tests/badsector.c`, which fails every read of a named sector, and
+`tests/imagecap.c`, which has the image taken for a drive, so that paranoia
+keeps the settings a drive gets. The image is the fork's
+`tests/fixtures/cdda.bin` three times over, behind a CUE sheet of three
+600-sector tracks:
+
+```
+CRIP_IMAGE_AS_DRIVE=1 CRIP_BAD_PATH=o.bin CRIP_BAD_SECTOR=600 \
+LD_PRELOAD=badsector.so:imagecap.so \
+cyanrip -d o.cue -N -A -U -B -s 0 -l 1 -o pcm -D out -F '{track}' -L log
+```
+
+Compare `out/1.pcm` with the first 600 sectors of `o.bin`. With no bad
+sector, all three tracks are byte for byte the image's. Run on 2026-12-28, on
+disc images only. That a drive goes the same way is read from the library,
+whose `cdio_cddap_open()` guesses for a drive as it does for an image. It
+takes a sector the drive refuses outright; most damage a drive reads through.
+
+**What the fork did:** `5db2b41a` ("Take an unknown byte order as the
+standard's", 2026-12-28) sets an unknown order to 0, low byte first, which is
+how `READ CD` returns a sample. An order the library did guess is left alone.
+Its test, `sc_bad_sector_byte_order`, compares the audio with the image. Not
+yet in a published release of the fork.
+
+In upstream's code the change goes after the drive is opened, for instance
+after `cdio_cddap_verbose_set()` at `:240`:
+
+```c
+    if (ctx->drive->bigendianp == -1)
+        ctx->drive->bigendianp = 0;
+```
+
+Applied to `648b1dd` by itself and run the same way, track 1 differs from the
+image in one sector, its last, where all 600 differed; and with the
+disc's first sector unreadable, tracks 2 and 3 are the image's bytes. With no
+bad sector the output is unchanged. The library also asks for those five
+sectors again before every read while the order is unknown, which this ends.
+
+## 42. One unreadable sector among a track's first few, and the rip never moves on
+
+**Where:** `src/cyanrip_main.c:474-487` at `648b1dd`, `status_cb()` and the
+read in `cyanrip_read_frame()`:
+
+```c
+    data = (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
+                                              ctx->settings.max_retries);
+```
+
+which does not return. The fault behind it is libcdio-paranoia's: a seek
+empties the audio paranoia has verified, its root, and cyanrip seeks at the
+start of every track (`:1028`). Where the frame then asked for cannot be
+verified within the retry limit, `verify_skip_case()` writes silence after
+the end of the root, and takes the end of an empty root as word 0, the start
+of the disc (`lib/paranoia/paranoia.c:2411` in 10.2+2.0.1; the same in
+10.2+2.0.2 and on its master on 2026-12-28). It adds two sectors a time from
+there, with the whole retry limit before each, until it reaches the frame.
+
+**What happens:** with one unreadable sector among the first three of a track
+that does not start the disc, the rip stops making progress there. By that
+reading it would end, thousands of rounds of retries later; it had not in the
+45 seconds it was given, where a bad sector in the middle of the track costs
+about two.
+
+- **One Ctrl-C does not end it.** `quit_now` is looked at between frames, and
+  the frame does not come back.
+- **A drive that stops answering does the same**, if it does so where a track
+  starts and does not say that its disc is gone.
+- With the disc's own first sector unreadable the rip ends, and with item
+  41's change applied the first 14 sectors of track 1 are wrong for the one
+  that is bad. The library copies half of a block there (`:2466`, fixed on
+  its master).
+
+**How to reproduce:** as item 41, whole disc, with the first or the third
+sector of track 2 unreadable:
+
+```
+CRIP_IMAGE_AS_DRIVE=1 CRIP_BAD_PATH=o.bin CRIP_BAD_SECTOR=602 \
+LD_PRELOAD=badsector.so:imagecap.so \
+cyanrip -d o.cue -N -A -U -B -s 0 -o pcm -D out -F '{track}' -L log
+```
+
+Both were still running after 45 s, and 1 s after one `kill -INT`. With no
+bad sector the same command takes 2 to 3 s, and with sector 900, in the
+middle of track 2, about 5. Run on 2026-12-28, on disc images only.
+
+**What the fork did:** `3d900a94` ("Go on past an unreadable sector at a
+track's start", 2026-12-28). `verify_skip_case()` calls back before it
+changes anything, and with position 0 only where the root is empty. So the
+callback jumps out of the read there, and the frame is read once by itself,
+counted as an error, and followed by a seek to the next. Its test,
+`sc_bad_sector_places`, rips with one bad sector at each of eleven places and
+compares the audio with the image. Not yet in a published release of the
+fork.
+
+In upstream's code, with `<setjmp.h>`:
+
+```c
+static jmp_buf frame_unplaced;
+
+static void status_cb(long int n, paranoia_cb_mode_t status)
+{
+    if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
+        paranoia_status[status]++;
+    if (status == PARANOIA_CB_SKIP && !n)
+        longjmp(frame_unplaced, 1);
+}
+
+/* NULL and *unplaced set where paranoia could not start from this frame */
+static const uint8_t *paranoia_read_frame(cyanrip_ctx *ctx, int *unplaced)
+{
+    if (setjmp(frame_unplaced)) {
+        *unplaced = 1;
+        return NULL;
+    }
+    return (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
+                                              ctx->settings.max_retries);
+}
+```
+
+and in `cyanrip_read_frame()`, which calls that, ahead of `if (!data)`:
+
+```c
+    if (unplaced) {
+        static uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
+        lsn_t lsn = cdio_paranoia_seek(ctx->paranoia, 1, SEEK_CUR);
+        data = cdio_cddap_read(ctx->drive, frame, lsn, 1) == 1 ? frame : silent_frame;
+        char *again = cdio_cddap_errors(ctx->drive);
+        if (again)
+            cdio_cddap_free_messages(again);
+        err = 1;
+    } else if (!data) {
+```
+
+`cdio_paranoia_seek()` returns the position it left. Applied to `648b1dd`
+with item 41's change and run the same way, each of the six runs ends in 2 to
+7 s. With track 2's first, track 2's third or the disc's first sector
+unreadable, the audio differs from the image in that sector alone, and for
+track 2's first also in the last sector of track 1, whose read runs over it.
+With no bad sector the output is unchanged. Without item 41's change it ends
+too, and what it writes is byte-reversed as item 41 says.
+
+A fix in libcdio-paranoia would serve every program that uses it; this one
+works with the versions already installed.
+
+## 43. `-f` never asks whether the disc is still there
+
+**Where:** `src/cyanrip_main.c:578-586` at `648b1dd`, the read loop of
+`search_for_drive_offset()`:
+
+```c
+        for (int i = 0; i < 2*range; i++) {
+            const uint8_t *data = cyanrip_read_frame(ctx);
+            memcpy(mem + bytes, data, CDIO_CD_FRAMESIZE_RAW);
+            bytes += CDIO_CD_FRAMESIZE_RAW;
+            if (quit_now) {
+```
+
+A rip asks `get_media_changed()` before each frame (`:1074`) and stops with
+`Drive media changed, stopping!`. The offset search reads through the same
+function and does not ask.
+
+**What happens:** with the disc taken out during `-f`, every read fails and
+the search goes on.
+
+- On `648b1dd` as it is, the search does not end: a read does not come back,
+  as in item 42.
+- With items 41 and 42 fixed, it reads every track that is left, finds
+  nothing, doubles its radius and starts again, from 6 frames to 96 on the
+  image below, and ends `No track was long enough, unable to find drive
+  offset!`, exit 1. That line is about the disc's length, and the disc was
+  gone.
+- If one track had already suggested an offset, the search would end by
+  giving it as found, with a confidence of 1, which its user would then put
+  after `-s`. That is read from `:639-641` and not run.
+
+**How to reproduce:** the image and libraries of item 41, with the fork's
+`tests/fakear.c` serving an AccurateRip entry that holds the image's own
+checksums at frame 450, and with `CRIP_BAD_SECTOR=1050 CRIP_DISC_GONE=1
+CRIP_MEDIA_CHANGED=1`: from the first read of sector 1050 on, every read
+fails, and the drive answers that its disc has changed. `cyanrip -d o.cue -f`
+was still running after 30 s, its last line `Loading data for track 1...`:
+paranoia reads ahead of where it seeks, to defeat the drive's cache, so the
+sector is reached while track 1 loads. With sector 1650 it was still running
+after 12 s, its last line `Loading data for track 3...`. Run on 2026-12-28,
+on disc images only.
+
+**What the fork did:** `310d81ba` ("Stop -f when its disc is gone",
+2026-12-28) asks after every frame, stops on the line a rip gives, and claims
+no offset. Its test is `sc_offset_search_lost_disc`. Not yet in a published
+release of the fork.
+
+In upstream's code, after the `quit_now` check:
+
+```c
+            if (get_media_changed(ctx)) {
+                cyanrip_log(ctx, 0, "\nDrive media changed, stopping!\n");
+                av_free(mem);
+                return 0;
+            }
+```
+
+Returning there, and not at `end:`, is what keeps it from trying a larger
+radius or claiming what one track suggested. Applied to `648b1dd` with items
+41 and 42's changes, both runs above end in 1.3 s with that line and exit 1.
+By itself it is not enough: item 42's read does not return, so the check is
+not reached.
