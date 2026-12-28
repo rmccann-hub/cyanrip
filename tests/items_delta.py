@@ -15,6 +15,8 @@ import subprocess
 import sys
 import tempfile
 
+import quiet_git
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOL = ROOT / "tools" / "items-delta.py"
 fails = 0
@@ -291,8 +293,10 @@ S15 ASK: Does your own tool refuse a lap of yours for each?
     commit(theirs, "docs/eac-parity.md", parity)
     commit(ours, "docs/handshake/inbound/round-48-lap-06.md", "S1 NOTE: theirs, and not checked.\n")
     commit(ours, "docs/handshake/round-48-lap-05.md", five)
-    rc, out = run("new", quiet, "--from", f"file://{theirs}", "--repo", str(ours))
-    check(rc == 0 and "round-48-lap-05.md: 3 open row(s) of ours" in out and "2 of theirs at origin/HEAD" in out
+    r = subprocess.run([sys.executable, str(TOOL), "new", quiet, "--from", f"file://{theirs}", "--repo", str(ours)],
+                       capture_output=True, text=True, encoding="utf-8", env=quiet_git.tidying(d))
+    rc, out = r.returncode, r.stdout + r.stderr
+    check(rc == 0 and "Traceback" not in out and "round-48-lap-05.md: 3 open row(s) of ours" in out and "2 of theirs at origin/HEAD" in out
           and "lap-06" not in out, f"a new lap is held to their list as it stands: {out}")
     commit(theirs, "TASKS.md", "| R2 | [~] **In part** x |\n| R11 | [ ] **Opened while the lap waited** x |\n")
     rc, out = run("new", quiet, "--from", f"file://{theirs}", "--repo", str(ours))

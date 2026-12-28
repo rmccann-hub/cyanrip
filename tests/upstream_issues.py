@@ -56,6 +56,8 @@ import subprocess
 import sys
 import tempfile
 
+import quiet_git  # noqa: F401  (no git tidies up behind this test)
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOL = ROOT / "tools" / "gen-upstream-issues.py"
 FILE = ROOT / "docs" / "upstream" / "issues-to-file.md"

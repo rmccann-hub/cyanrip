@@ -122,6 +122,17 @@ def git(repo, *args, data=None, env=None, check=False, timeout=None):
     return r
 
 
+def no_background_git(env=os.environ):
+    """Tell every git started from here, or by anything started from here, not to
+    tidy up in the background. A newer git does after a commit or a fetch, and a
+    temporary clone deleted meanwhile is refused with *Directory not empty*. The
+    settings are added to any the environment holds already."""
+    n = int(env.get("GIT_CONFIG_COUNT") or 0)
+    for i, (key, value) in enumerate((("gc.auto", "0"), ("maintenance.auto", "false")), n):
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
+    env["GIT_CONFIG_COUNT"] = str(n + 2)
+
+
 def out(r):
     return r.stdout.decode("utf-8", "surrogateescape").strip()
 
@@ -1085,6 +1096,7 @@ def parser():
 def main():
     ap = parser()
     args = ap.parse_args()
+    no_background_git()
 
     try:
         store = Store(args.root)
