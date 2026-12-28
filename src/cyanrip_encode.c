@@ -80,6 +80,7 @@ struct cyanrip_enc_ctx {
     int tags_final;
     AVDictionary *tags;             /* the track's, when a write was last asked for */
     /* The encoder thread's, read once it has been joined */
+    AVBPrint said;                  /* what it logged */
     int file_written;
     int file_final;                 /* it was given the final tags */
     int final_failed;
@@ -1289,6 +1290,8 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
         pthread_mutex_destroy(&ctx->lock);
     }
 
+    cyanrip_log_held(ctx->ctx, &ctx->said);
+    av_bprint_finalize(&ctx->said, NULL);
     ctx->t->files_written += ctx->file_written;
     ctx->t->files_final += ctx->file_final;
     ctx->t->final_failures += ctx->final_failed;
@@ -1604,6 +1607,9 @@ static void *cyanrip_track_encoding(void *ctx)
     AVDictionary *tags = NULL;
     int ret = 0, flushing = 0;
 
+    if (s->separate_writeout)
+        cyanrip_log_hold_thread(&s->said);
+
     /* Allocate output packet */
     AVPacket *out_pkt = av_packet_alloc();
     if (!out_pkt) {
@@ -1767,6 +1773,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
     const AVCodec *out_codec = NULL;
 
+    av_bprint_init(&s->said, 0, AV_BPRINT_SIZE_UNLIMITED);
     s->t = t;
     s->ctx = ctx;
     s->cfmt = cfmt;

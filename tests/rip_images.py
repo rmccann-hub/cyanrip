@@ -4575,6 +4575,14 @@ def sc_encode_failure_reaches_the_log():
     elif named != capped:
         fail(f"encfail: the footer names {named} as not written whole, and "
              f"the files the cap cut off are {capped}")
+    # Since `.42` a file is written while the next track is ripped (US-102),
+    # and what its encoder says of it waits for the end, as it did when every
+    # file was: a line of an encoder's own could land inside a track's.
+    errors = [i for i, ln in enumerate(lines) if "Error writing" in ln]
+    blocks = [i for i, ln in enumerate(lines) if ln == "  File(s):"]
+    if not errors or len(blocks) < 2 or min(errors) < max(blocks):
+        fail(f"encfail: the encoders' errors, at lines {errors}, are not all "
+             f"below the last track's block, at {blocks}")
     enc = next((i for i, ln in enumerate(lines)
                 if ln.startswith("Encoder errors:")), None)
     if enc is None or any(not ln.startswith(prefix)

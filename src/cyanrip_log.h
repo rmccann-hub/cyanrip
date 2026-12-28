@@ -19,6 +19,7 @@
 #pragma once
 
 #include <stdarg.h>
+#include <libavutil/bprint.h>
 
 #include "cyanrip_main.h"
 
@@ -61,6 +62,13 @@ void cyanrip_log(cyanrip_ctx *ctx, int verbose, const char *format, ...)
 /* While held, at a terminal with no --consumer only, stdout leaves out what
  * is logged; the log file keeps every line (S22; cyanrip_log.c says why). */
 void cyanrip_log_hold_stdout(cyanrip_ctx *ctx, int hold);
+
+/* What the calling thread logs from here goes to `to` and nowhere else, for
+ * cyanrip_log_held() to log once the thread is joined. An encoder writes its
+ * files while the main thread logs a track, whose lines are not each one
+ * message, so a line of its own could land inside one of them. */
+void cyanrip_log_hold_thread(AVBPrint *to);
+void cyanrip_log_held(cyanrip_ctx *ctx, const AVBPrint *held);
 
 void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
                   va_list args) av_printf_format(3, 0);

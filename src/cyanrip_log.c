@@ -2358,6 +2358,9 @@ static void crip_early_flush(cyanrip_ctx *ctx)
     pthread_mutex_unlock(&log_lock);
 }
 
+/* Where this thread's messages wait, or NULL: cyanrip_log_hold_thread() */
+static _Thread_local AVBPrint *thread_held;
+
 /* av_printf_format(3, 0): FFmpeg's format, passed on as a va_list. GCC lets
  * that pass -Wformat-nonliteral (-Wformat=2, review C item 3.9) as it is;
  * clang, CI's macOS compiler, does only for a function marked as one. */
@@ -2365,6 +2368,12 @@ static av_printf_format(3, 0) void av_log_capture(void *ptr, int lvl,
                                                   const char *format,
                                                   va_list args)
 {
+    /* Capture is on while the main thread frees a filter graph, for what the
+     * graph says then. What a muxer says at that moment, on an encoder's
+     * thread, is no more wanted than at any other. */
+    if (thread_held)
+        return;
+
     pthread_mutex_lock(&log_lock);
 
     if (lvl > av_max_log_level)
@@ -2454,6 +2463,8 @@ void cyanrip_log(cyanrip_ctx *ctx, int verbose, const char *format, ...)
     va_end(args);
 }
 
+static void log_formatted(cyanrip_ctx *ctx, const char *str, unsigned len);
+
 void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
                   va_list args)
 {
@@ -2464,11 +2475,33 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
     av_bprint_init(&msg, 0, AV_BPRINT_SIZE_UNLIMITED);
     crip_vbprintf_escaped(&msg, format, args);
 
+    if (thread_held)
+        av_bprint_append_data(thread_held, msg.str, msg.len);
+    else
+        log_formatted(ctx, msg.str, msg.len);
+
+    av_bprint_finalize(&msg, NULL);
+}
+
+void cyanrip_log_hold_thread(AVBPrint *to)
+{
+    thread_held = to;
+}
+
+void cyanrip_log_held(cyanrip_ctx *ctx, const AVBPrint *held)
+{
+    if (held->len)
+        log_formatted(ctx, held->str, held->len);
+}
+
+/* One message, or several held ones, already formatted and escaped */
+static void log_formatted(cyanrip_ctx *ctx, const char *str, unsigned len)
+{
     pthread_mutex_lock(&log_lock);
 
     /* Before any routing decision, so the diagnostics record is a record of
      * what the program said and not of what happened to reach a file. */
-    crip_diag_record_text(msg.str, msg.len);
+    crip_diag_record_text(str, len);
 
     int reached_a_logfile = 0;
 
@@ -2477,7 +2510,7 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
             if (!ctx->logfile[i])
                 continue;
 
-            crip_log_put(ctx, i, msg.str, msg.len);
+            crip_log_put(ctx, i, str, len);
             reached_a_logfile = 1;
         }
     }
@@ -2485,12 +2518,10 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
     /* No logfile took it -- either none is open yet, or the caller passed no
      * ctx. Keep it so it can be replayed once one exists. */
     if (!reached_a_logfile)
-        crip_early_append(msg.str, msg.len);
+        crip_early_append(str, len);
 
     if (!crip_stdout_held)
-        crip_stdout_put(msg.str, msg.len);
+        crip_stdout_put(str, len);
 
     pthread_mutex_unlock(&log_lock);
-
-    av_bprint_finalize(&msg, NULL);
 }
