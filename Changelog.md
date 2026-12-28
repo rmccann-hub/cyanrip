@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Platterpus's round 48 lap 8 is filed, and it is `OPEN`, not the `GO` it was to be** (sha256 `0a954f0bf3165168…`, 35334 bytes, from its `main` at `dd75932e`). Nothing is wrong with `.41`: our owner chose to have the cure for US-102, a killed rip that loses its finished tracks, in `.42` itself, and its S11 proposes that as the round's one last condition, G5. It answers our five questions, agrees `.42`'s lines, and corrects one record: an ordinary rip straight after the tray opened was made with `.41` after all, in a first try of the short test, and AccurateRip matches both its tracks.
+
 **The README opens with pictures, a real log and what was measured** (our owner, 2026-12-28: *"add images, charts, graphs, etc, make it look good professional and smart"*). Dumbass us met every visitor with a block about version strings. The first screen now says what cyanrip does, for whom, and how a rip works, in one picture.
 - **Three pictures, each in a light and a dark version,** and two with a narrow one for a phone. `tools/gen-readme-images.py` draws them, and reads every number from the text that measured it: track 5 of the reference disc read 175 times, 100 of them the same and wrong; and the memory `-K` saves.
 - **A real log, cut down, with what each line says,** *Is a track right?*, *Why trust it* with a link for each claim, and the limits beside them.
