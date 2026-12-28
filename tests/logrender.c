@@ -2554,8 +2554,9 @@ static void test_encoder_failure_counts_say_one_and_many(void)
  * accepted: the count, then each part that is not zero, in one order,
  * plural, and singular at 1. Every expected line is written out from S7's
  * list, not built from the table the writer uses, so a name, a plural or a
- * place that drifts from the lap fails here. No disc image reaches most of
- * the thirteen causes, so the counts are set as the counting leaves them:
+ * place that drifts from the lap fails here. The last, `final tag writes
+ * failed`, is `.42`'s (our round 48 lap 9). No disc image reaches most of
+ * the fourteen causes, so the counts are set as the counting leaves them:
  * total_error_count the sum of error_parts, the skips apart.
  * ===================================================================== */
 
@@ -2583,25 +2584,27 @@ static void test_ripping_errors_names_every_part(void)
     set_parts(ctx, 1, 1);
     cyanrip_log_finish_report(ctx);
     out = drain(ctx);
-    expect_line(out, "Ripping errors: 13 (1 frame read with errors, "
+    expect_line(out, "Ripping errors: 14 (1 frame read with errors, "
                      "1 sector failing EDC, 1 paranoia skip, 1 track not finished, "
                      "1 disc lookup failed, 1 disc ID not computed, "
                      "1 argument refused, 1 allocation failed, "
                      "1 cover art load failed, 1 cover art write failed, "
                      "1 decoder setup failed, 1 encoder setup failed, "
-                     "1 encoder failed)", "ripping-errors/every-singular");
+                     "1 encoder failed, 1 final tag write failed)",
+                "ripping-errors/every-singular");
 
     /* Every part at 2: each plural */
     set_parts(ctx, 2, 2);
     cyanrip_log_finish_report(ctx);
     out = drain(ctx);
-    expect_line(out, "Ripping errors: 26 (2 frame reads with errors, "
+    expect_line(out, "Ripping errors: 28 (2 frame reads with errors, "
                      "2 sectors failing EDC, 2 paranoia skips, 2 tracks not finished, "
                      "2 disc lookups failed, 2 disc IDs not computed, "
                      "2 arguments refused, 2 allocations failed, "
                      "2 cover art loads failed, 2 cover art writes failed, "
                      "2 decoder setups failed, 2 encoder setups failed, "
-                     "2 encoders failed)", "ripping-errors/every-plural");
+                     "2 encoders failed, 2 final tag writes failed)",
+                "ripping-errors/every-plural");
 
     /* S7's own examples, word for word */
     set_parts(ctx, 0, 2586);
@@ -2644,6 +2647,44 @@ static void test_ripping_errors_names_every_part(void)
     expect_line(out, "Ripping errors: 5 (1 track not finished, 3 disc lookups "
                      "failed, 1 disc ID not computed)", "ripping-errors/s8-place");
 
+    free_ctx(ctx);
+}
+
+/* `Final tags:` (US-102; our round 48 lap 9): a count of every file of every
+ * track, only where tags wait for the end, and only when a file was written */
+static void test_final_tags(void)
+{
+    cyanrip_ctx *ctx = new_ctx();
+    setup_disc(ctx, 3);
+    for (int i = 0; i < 3; i++) {
+        ctx->tracks[i].files_written = 2;
+        ctx->tracks[i].files_final = i ? 2 : 1;
+    }
+
+    ctx->separate_writeout = 0;
+    cyanrip_log_finish_report(ctx);
+    const char *out = drain(ctx);
+    if (strstr(out, "Final tags:"))
+        FAIL("final-tags/none-wait: a line, and no tag waits for the end");
+
+    ctx->separate_writeout = 1;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Final tags:     given to 5 of 6 files", "final-tags/plural");
+
+    for (int i = 0; i < 3; i++)
+        ctx->tracks[i].files_written = ctx->tracks[i].files_final = 0;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    if (strstr(out, "Final tags:"))
+        FAIL("final-tags/no-file: a line, and no file was written");
+
+    ctx->tracks[1].files_written = 1;
+    cyanrip_log_finish_report(ctx);
+    out = drain(ctx);
+    expect_line(out, "Final tags:     given to 0 of 1 file", "final-tags/singular");
+
+    ctx->separate_writeout = 0;
     free_ctx(ctx);
 }
 
@@ -2964,6 +3005,7 @@ int main(void)
 
     test_encoder_failure_counts_say_one_and_many();
     test_ripping_errors_names_every_part();
+    test_final_tags();
 
     test_embedded_cover_art_picks_front();
     test_embedded_cover_art_gating();

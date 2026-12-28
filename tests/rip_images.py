@@ -171,7 +171,8 @@ def crip(*args, cwd=None, env=None):
 
 # `Ripping errors:`'s parts in the order the line names them, each as
 # (singular, plural): our round 43 lap 1 S7, word for word, written out here
-# rather than read from the source, so the line is held to the lap
+# rather than read from the source, so the line is held to the lap; the last is
+# `.42`'s, our round 48 lap 9
 RIPPING_ERROR_PARTS = (
     ("frame read with errors", "frame reads with errors"),
     ("sector failing EDC", "sectors failing EDC"),
@@ -186,6 +187,7 @@ RIPPING_ERROR_PARTS = (
     ("decoder setup failed", "decoder setups failed"),
     ("encoder setup failed", "encoder setups failed"),
     ("encoder failed", "encoders failed"),
+    ("final tag write failed", "final tag writes failed"),
 )
 
 
@@ -14167,7 +14169,7 @@ def sc_contract_composed():
     # `.36`'s `Ripping errors:` is composed a part at a time in cyanrip_log.c
     # (our round 43 lap 1 S7), which the generator's two-file list left out,
     # so P2 read a bare `%s`. Its row, found by its prefix, must give the
-    # count and then S7's thirteen parts in S7's order, each written at an
+    # count and then its fourteen parts in order, each written at an
     # offset, singular with its `%s` empty and plural with it `s`: held to
     # the lap's table above, not to the source.
     start = re.search(r"^Fixed prefix: `Ripping errors: `$", contract, re.M)
@@ -14183,7 +14185,7 @@ def sc_contract_composed():
     if segs[:1] != ["%llu"] or segs[-1:] != [")"] or \
             got != list(RIPPING_ERROR_PARTS):
         fail(f"contract_composed: the `Ripping errors: ` row's segments are "
-             f"{segs!r}, not the count, S7's thirteen parts in order, and `)`")
+             f"{segs!r}, not the count, its fourteen parts in order, and `)`")
     want = (f"**Mixed: segment(s) 0 replace the buffer, "
             f"{', '.join(str(i) for i in range(1, len(segs)))} extend it.**")
     if want not in row.splitlines():
@@ -14690,7 +14692,7 @@ def sc_ripping_errors_name_their_cause():
     accepted: the count, then each part that is not zero, in S7's order,
     plural, and singular at 1. Every increment names its cause where it is
     made (crip_count_error()), and tests/logrender.c holds the rendering of
-    all thirteen; this holds two causes from a run, each against the refusal's
+    all fourteen; this holds two causes from a run, each against the refusal's
     own line, which the code that counted it printed, and the exit code.
 
       * `-t 9=...` on a two-track disc is refused after the log opens:
