@@ -1249,6 +1249,10 @@
         },
         {
           "name": "cyanrip-fork:run-by",
+          "value": "tests/quiet_git.py"
+        },
+        {
+          "name": "cyanrip-fork:run-by",
           "value": "tests/release_gate.py"
         },
         {
@@ -1816,5 +1820,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:684dd9b0-18b6-5ef7-bfb4-0dd4885478fd"
+  "serialNumber": "urn:uuid:2c8ae6d4-0f10-56f7-88e5-653a4a8d6455"
 }
