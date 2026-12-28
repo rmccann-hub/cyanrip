@@ -2302,12 +2302,18 @@ def scan_declarations(scope, pins):
     """
     from_round, from_lap = scope
     problems, seen = [], set()
+    # Each lap is judged over its own round's files, not over the whole record:
+    # check_lap() reads every file it is given, so 363 laps over 730 files were
+    # 228,000 reads and 12 of this test's 30 s on 2026-12-28, more with each lap
+    # filed. A digest covers one round, so no other round's file can move it.
+    laps, by_round = [], {}
     for path in rdg.candidates():
         parts = rdg.is_a_lap(path.read_bytes().decode("utf-8", errors="replace"))
-        if not parts:
-            continue
-        rnd, lap = int(parts[0]), int(parts[1])
-        status, decl, comp, _ = rdg.check_lap(path)
+        if parts:
+            laps.append((path, int(parts[0]), int(parts[1])))
+            by_round.setdefault(int(parts[0]), []).append(path)
+    for path, rnd, lap in laps:
+        status, decl, comp, _ = rdg.check_lap(path, by_round[rnd])
         if status == "undeclared":
             continue
         known = pins.get(path.name)
@@ -4483,6 +4489,21 @@ _watched("check", lambda got: [bool(got[0]) if len(got) == 2 and not isinstance(
 _watched("load_rounds", lambda got: [bool(r.closed) for r in got])
 _watched("version_refusal", lambda got: [got is None])
 _watched("main", lambda got: [got == 0])
+# `release_gate.py NAME...` runs those tests alone, for a check that rests on one
+# of them. A name that is no test is refused, so a renamed one cannot pass by
+# running nothing.
+only = sys.argv[1:]
+for name in only:
+    if not (name.startswith("test_") and callable(globals().get(name))):
+        sys.exit(f"release_gate.py: {name} is no test here")
+for name in only:
+    globals()[name]()
+if only:
+    if failures:
+        sys.exit(f"{failures} check(s) failed")
+    print(f"{len(only)} named test(s) passed")
+    sys.exit(0)
+
 seen_by_row = {}
 for name, fn in sorted(globals().items()):
     if name.startswith("test_") and callable(fn):
