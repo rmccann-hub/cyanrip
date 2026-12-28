@@ -8,7 +8,7 @@ Unreleased
 
 **Five smaller faults the same reader found in `.42`, each fixed with a test that fails without it.**
 - A track split off a pregap (`-p N=track`) has the album's ReplayGain, which it never had, and a rip stopped before any track finished no longer tags its part of one with an invented `REPLAYGAIN_ALBUM_GAIN=-18.00 dB`. `Final tags:` had said all was given over both.
-- A rip told to stop keeps its finished tracks' AcoustID fingerprints, in a build that has AcoustID. No test here reaches this one: it needs libchromaprint, which one CI row has.
+- A rip told to stop keeps its finished tracks' AcoustID fingerprints, in a build that has AcoustID.
 - An image that holds its samples high byte first, as cdrdao writes one, is ripped right with an unreadable sector at a track's start: US-96's cure took the order a drive uses for every image, and dumbass us had just reversed the discs it used to get right.
 - A track ends when it is over, whether or not the audio filter of `-E` and `-H` says so. FFmpeg 6.1.1's does; one that did not would have hung the rip in its last step.
 - Under `-K`, a file whose `close()` reports a lost write, as a network drive can, is an encoder's failure and exit 1. It was exit 0 and `Encoder errors: none`, in every build so far.

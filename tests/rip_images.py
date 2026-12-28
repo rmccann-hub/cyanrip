@@ -2780,6 +2780,25 @@ def sc_acoustid():
     if fingerprint("fp_off", 1):
         fail("fp_off: fingerprint tagged despite -B")
 
+    # A rip told to stop keeps its finished tracks' fingerprints, which it
+    # dropped until `.42`, and gives the part of a track it was in none. The
+    # shim slows the read, so that the signal lands inside track 2; without it
+    # the log still says how many tracks finished.
+    env, shim = dict(os.environ), os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if shim and Path(shim).exists():
+        env.update(LD_PRELOAD=shim, CRIP_BAD_PATH="fp_stop.bin", CRIP_READ_DELAY_US="1500")
+    _, text, out = three_tracks("fp_stop", want=143, env=env, kill_in=2, sig=signal.SIGTERM)
+    done = re.findall(r"^Rip completed: +no \(interrupted by SIGTERM, (\d) of 3 tracks\)", text, re.M)
+    has = [bool(re.search("ACOUSTID_FINGERPRINT=", subprocess.run(
+        [FFPROBE, "-v", "error", "-show_entries", "format_tags", "-of", "flat", p],
+        stdout=subprocess.PIPE, timeout=60).stdout.decode().upper()))
+           for p in sorted((out / "FLAC").glob("*.flac"))]
+    if len(done) != 1 or done == ["0"] or has != [i < int(done[0]) for i in range(len(has))]:
+        fail(f"fp_stop: {done} finished, and the files' fingerprints are {has}")
+    if not done or not re.search(rf"^AcoustID: {done[0]} fingerprints? saved to tags, not "
+                                 r"submitted: the rip was stopped$", text, re.M):
+        fail(f"fp_stop: the log does not say so: {re.findall('AcoustID:.*', text)}")
+
 
 def sc_cue_only():
     # -J generates and prints the CUE sheet without ripping anything
