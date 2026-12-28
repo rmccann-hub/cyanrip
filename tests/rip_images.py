@@ -14749,8 +14749,12 @@ def sc_progress_clause():
     by reading it, through the same delay; its sectors carry a sync
     pattern and mode 0, so none fails the EDC check and is retried.
     Each line is matched whole, from its start to its end, against the
-    lap's words; the seconds form is every line of a whole rip, one with a
-    bad sector so `, errors - N` follows the clause.
+    lap's words; the seconds form is a whole rip's, one with a bad sector so
+    `, errors - N` follows the clause. Its first lines may give minutes: the
+    estimate is the last frame's time over all that are left, and on a slow
+    runner one frame of 600 taking 0.1 s is a minute (CI's thread-sanitizer
+    row, 2026-12-28). So each line gives seconds or minutes, and each form,
+    with errors and without, is seen in seconds at least once.
     """
     needs_preload_shim("progress_clause")
     shim = os.environ.get("CYANRIP_BADSECTOR_SHIM")
@@ -14803,15 +14807,15 @@ def sc_progress_clause():
         fail(f"progress_clause: seconds: exit {ec}, and no progress line drawn")
         return
     head = r"Ripping and encoding track [12], progress - \d+\.\d\d%"
-    plain = [ln for ln in drawn
-             if re.fullmatch(head + re.escape(clause) + r"\d+s", ln)]
-    erred = [ln for ln in drawn
-             if re.fullmatch(head + re.escape(clause) + r"\d+s, errors - [1-9]\d*", ln)]
-    odd = [ln for ln in drawn if ln not in plain and ln not in erred]
+    said = [(ln, re.fullmatch(head + re.escape(clause)
+                              + r"\d+([ms])(, errors - [1-9]\d*)?", ln)) for ln in drawn]
+    odd = [ln for ln, m in said if not m]
+    plain = [ln for ln, m in said if m and m[1] == "s" and not m[2]]
+    erred = [ln for ln, m in said if m and m[1] == "s" and m[2]]
     if odd or not plain or not erred:
         fail(f"progress_clause: seconds: {len(plain)} line(s) in the plain "
              f"form, {len(erred)} with `, errors - N`, and {len(odd)} in "
-             f"neither, the first {odd[:1]}")
+             f"none of the forms, the first {odd[:1]}")
     if "ETA" in out:
         fail("progress_clause: `ETA` is still printed")
 
