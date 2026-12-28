@@ -112,6 +112,28 @@ gets it is three, and at `-P 1`, which verifies nothing, 21 to 27.
 has verified, and it verifies past a frame before it hands the frame back. Nothing asks for the good
 sectors by themselves. US-94's fix does, for the one frame it steps out for.
 
+### A sudden kill loses every track already ripped (US-102)
+
+**Found 2026-12-28 by our owner's session that keeps the skills, and measured again here the same day,
+on a disc image and on no drive.** A rip of four tracks was killed with SIGKILL in its fourth, with three
+reported read. All four files were 0 bytes. With `-K` the three were whole, and played.
+
+**The cause is by design, and upstream's too.** The ReplayGain tags of an album are known only when its last
+track is read, so with them on, which is the default, each track's audio stays in memory and every file is
+written at the end (`separate_writeout`, `src/cyanrip_main.c:1065`). AcoustID does the same. `README.md`
+said so of the memory, and not of the loss until that day.
+
+**What does not lose them,** in the same test: a stop by SIGTERM (exit 143) and a disc that goes in the
+fourth track (exit 74) each wrote the three finished tracks. So it takes what cyanrip cannot catch: SIGKILL,
+a crash, or the power. The last two are read from the code and were not tried.
+
+### The time-left estimate takes most of the processor time (US-103)
+
+**Found and measured the same way.** For every frame read, `cr_sliding_win()` (`src/utils.c`) goes through up
+to 16,384 past ones twice. On a disc image of eight minutes a rip took 21 to 23 s, and 8 s with a running
+sum in its place; each track's checksums were the same. On a drive the reading is the slow part, so we
+expect it to cost processor time there and little else; that was not measured. Upstream's function is the same.
+
 ### `-f` does not notice that the disc has gone (US-95, fixed for `.42`, not released)
 
 **Found the same day, the same way.** The offset search reads through the same code as a rip

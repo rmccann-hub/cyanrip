@@ -395,7 +395,7 @@ An incomplete list of releases mastered with preemphasis can be found at [this w
 
 ReplayGain
 ----------
-cyanrip will automatically compute ReplayGain tags and add them to all files while ripping. Note, that this requires to hold all **compressed** audio data for the entire CD in RAM while ripping, which may be from 300 to 600 megabytes, depending on the output used. Low-power and low-RAM devices can turn this off via the `-K` switch, along with [AcoustID](#acoustid) fingerprinting via `-B`, which needs the same.
+cyanrip will automatically compute ReplayGain tags and add them to all files while ripping. Note, that this requires to hold all **compressed** audio data for the entire CD in RAM while ripping, which may be from 300 to 600 megabytes, depending on the output used. Low-power and low-RAM devices can turn this off via the `-K` switch, along with [AcoustID](#acoustid) fingerprinting via `-B`, which needs the same. It also means that no file is written until the last track is read: if cyanrip is killed outright, or the power goes, the tracks already read are lost, where a stop by Ctrl-C or SIGTERM keeps them. `-K` writes each track as it is read.
 
 Measured on this fork on 2026-11-26, from the source of `+platterpus.35`: ripping a 74-minute disc image of white noise to FLAC, the worst case at 725 MB of output, peaked at 905 MiB resident at the defaults and 162 MiB with `-K` (`ru_maxrss` of the cyanrip process). Music compresses further than noise, so it needs less.
 
