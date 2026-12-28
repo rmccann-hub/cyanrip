@@ -4,6 +4,7 @@
 
 import array
 import calendar
+import concurrent.futures
 import difflib
 import errno
 import hashlib
@@ -12507,6 +12508,99 @@ def sc_bad_sector_byte_order():
         if got != one:
             fail(f"bad_sector_byte_order: bad sector {name}: track 1 is not the disc's audio, "
                  f"{'byte-reversed' if got == swapped.tobytes() else f'{len(got)} bytes'}")
+
+
+def sc_bad_sector_places():
+    """ONE UNREADABLE SECTOR COSTS ITSELF AND ITS NEIGHBOURS, WHEREVER IT IS.
+
+    US-94 and US-96, 2026-12-28. sc_bad_sector() fails a sector in the middle
+    of a track, and until our owner asked whether a fix's tests look for its
+    family nothing failed one anywhere else. Among a track's first sectors it
+    is two faults of libcdio-paranoia's: its skip fills in from the start of
+    the disc, so the rip did not end, or at the disc's own first sector
+    crashed; and its guess of the byte order, made from those sectors, is
+    given up and every sample of the disc swapped.
+
+    So each place a bad sector can have, against the ways a rip reads: the
+    rip ends, with exit 1 and errors counted, and its audio is compared with
+    the image it came from, sector by sector. What differs is silence, at the
+    bad sector and beside it, the library's own skip: at most three sectors
+    after it with the block paranoia is given for an image, and with the
+    1,200 sectors it reads a drive by, which tests/imagecap.c reaches by
+    having the image taken for a drive, at most nine, or the one before. A
+    sector differing anywhere else, or one that is not silence, fails.
+    """
+    needs_preload_shim("bad_sector_places")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"bad_sector_places: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    disc = one * 3
+    (WORK / "places.bin").write_bytes(disc)
+    (WORK / "places.cue").write_text("\n".join(
+        ['FILE "places.bin" BINARY'] + [
+            ln for i in range(3) for ln in (
+                f"  TRACK {i + 1:02d} AUDIO",
+                "    INDEX 01 %02d:%02d:%02d" % (n * i // 4500, n * i // 75 % 60, n * i % 75))])
+        + "\n", encoding="utf-8")
+    whole = [("disc_first", 0), ("track_last", n - 1), ("first", n), ("second", n + 1),
+             ("third", n + 2), ("fifth", n + 4), ("twentieth", n + 19), ("middle", n + 300),
+             ("next_first", 2 * n), ("disc_last", 3 * n - 1)]
+    whole.append(("sixth", n + 5))
+    cases = [(name, bad, []) for name, bad in whole]
+    cases += [(f"drive_{name}", bad, []) for name, bad in whole]
+    cases += [("first_alone", n, ["-l", "2"]), ("first_not_ripped", n, ["-l", "1"]),
+              ("first_z", n, ["-Z", "2"]), ("first_p0", n, ["-P", "0"]),
+              ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"])]
+
+    def one_case(case):
+        name, bad, extra = case
+        out, count = WORK / f"out_places_{name}", WORK / f"places_{name}.failed"
+        drive = name.startswith("drive_")
+        near = range(-1, 10) if drive else range(4)
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="places.bin",
+                   CRIP_BAD_SECTOR=str(bad), CRIP_BAD_OUT=str(count),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if drive:
+            env["CRIP_IMAGE_AS_DRIVE"] = "1"
+        try:
+            ec, text = crip("-d", WORK / "places.cue", "-N", "-A", "-U", "-s", "0", *extra,
+                            "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+        except subprocess.TimeoutExpired:
+            return [f"{name}: the rip did not end"]
+        wrong = []
+        errors = re.findall(r"^Ripping errors: (\d+)", text, re.M)
+        failed = count.read_text(encoding="utf-8").strip() if count.exists() else "none"
+        if ec != 1 or not errors or errors == ["0"]:
+            wrong.append(f"{name}: exit {ec}, Ripping errors {errors}; want 1 and some")
+        if failed in ("none", "0"):
+            wrong.append(f"{name}: the shim failed no read, so nothing was tested")
+        tracks = [2] if extra[:2] == ["-l", "2"] else [1] if extra[:2] == ["-l", "1"] else [1, 2, 3]
+        for t in tracks:
+            files = [f for f in out.glob(f"*{t}.*") if f.suffix in (".pcm", ".raw")]
+            got = files[0].read_bytes() if len(files) == 1 else b""
+            want = disc[(t - 1) * n * 2352:t * n * 2352]
+            if len(got) != len(want):
+                wrong.append(f"{name}: track {t} is {len(got)} bytes, not {len(want)}")
+                continue
+            differ = [i for i in range(n) if got[i * 2352:(i + 1) * 2352]
+                      != want[i * 2352:(i + 1) * 2352]]
+            here = [(t - 1) * n + i - bad for i in differ]
+            loud = [i for i in differ if any(got[i * 2352:(i + 1) * 2352])]
+            if loud or any(d not in near for d in here):
+                wrong.append(f"{name}: track {t}: {len(differ)} sector(s) are not the disc's, "
+                             f"{len(loud)} of them not silence, at {here[:6]} from the bad one")
+            if (t - 1) * n <= bad < t * n and 0 not in here:
+                wrong.append(f"{name}: track {t} claims the sector no read returned")
+        return wrong
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for wrong in pool.map(one_case, cases):
+            for w in wrong:
+                fail(f"bad_sector_places: {w}")
 
 
 def sc_offset_search_frame_edge():

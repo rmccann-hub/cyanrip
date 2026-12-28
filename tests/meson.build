@@ -1242,6 +1242,7 @@ rip_scenarios = [
     'abort_footer',
     'bad_sector',
     'bad_sector_byte_order',
+    'bad_sector_places',
     'failed_reads',
     'lock_tray',
     'speed_put_back',

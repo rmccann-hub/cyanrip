@@ -17,6 +17,7 @@
  */
 
 #include <errno.h>
+#include <setjmp.h>
 #include <string.h>
 #include <time.h>
 #include <inttypes.h>
@@ -1699,10 +1700,42 @@ static int crip_reading_track;
  * pointer, as the counters above say. */
 static cyanrip_track *crip_positions_track;
 
+/* A FRAME PARANOIA CANNOT START FROM IS TAKEN BACK (US-94).
+ *
+ * Paranoia keeps the audio it has verified, its root, and where a frame will
+ * not verify within the retry limit, verify_skip_case() fills in after the
+ * root's end. A seek empties the root, as each track and each pass of -Z
+ * begins, and the end of an empty root is taken as word 0, the start of the
+ * disc (lib/paranoia/paranoia.c:2411, the same at 10.2+2.0.1, 10.2+2.0.2 and
+ * master on 2026-12-28). So with one unreadable sector among the first few
+ * after a seek it wrote silence from the start of the disc, two sectors a
+ * time with the whole retry limit before each, and the frame did not come
+ * back: on a disc image, not in 70 s at LSN 600, 1800 or 12000, where the
+ * same sector in the middle of a track costs 1.3 s. At the start of the disc
+ * itself it takes a block it has read as the root, half of it copied (:2466,
+ * fixed on master), and the rip crashed. Both on an image and on no drive.
+ *
+ * verify_skip_case() calls back before it changes anything, with 0 for an
+ * empty root's end, which no root that holds audio has. So the callback jumps
+ * out of the read there: cyanrip_read_frame() reads the frame by itself,
+ * once, counts it as read with an error whether or not that read passed,
+ * since nothing verified it, and seeks for the next, which frees what
+ * paranoia held. Nothing is allocated on the way out: the block just read is
+ * in paranoia's own cache by then. */
+static jmp_buf crip_frame_unplaced;
+static int crip_frame_armed;
+static lsn_t crip_frame_lsn;
+
 static void status_cb(long int n, paranoia_cb_mode_t status)
 {
     if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
         paranoia_status[status]++;
+    if (status == PARANOIA_CB_SKIP && !n && crip_frame_armed) {
+        crip_frame_armed = 0;
+        if (crip_positions_track)
+            crip_error_pos_add(crip_positions_track, crip_frame_lsn, CRIP_ERROR_POS_SKIP);
+        longjmp(crip_frame_unplaced, 1);
+    }
     /* n is in 16-bit words for both, as cd-paranoia reads it: the first
      * sector of a read that failed, and the end of what was verified. */
     if (crip_positions_track &&
@@ -1906,12 +1939,48 @@ static const uint8_t *crip_read_frame_beyond_disc(cyanrip_ctx *ctx, lsn_t lsn)
     return frame;
 }
 
+/* The next frame through paranoia, `lsn` where it is; or NULL and *unplaced
+ * set where paranoia could not start from it, by status_cb()'s jump. In a
+ * function of its own, so the jump passes over none of the caller's. */
+static const uint8_t *crip_paranoia_read(cyanrip_ctx *ctx, lsn_t lsn, int *unplaced)
+{
+    crip_frame_lsn = lsn;
+    crip_frame_armed = 1;
+    if (setjmp(crip_frame_unplaced)) {
+        *unplaced = 1;
+        return NULL;
+    }
+    const uint8_t *data = (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
+                                      crip_frame_retry_limit(ctx->settings.max_retries));
+    crip_frame_armed = 0;
+    return data;
+}
+
+/* The frame paranoia could not start from (status_cb()), read once without
+ * it: the drive's audio if it gives any, else silence */
+static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn)
+{
+    static uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
+
+    crip_stall_read_begin(crip_reading_track, lsn);
+    const long got = cdio_cddap_read(ctx->drive, frame, lsn, 1);
+    crip_stall_read_end();
+    char *msg = cdio_cddap_errors(ctx->drive);
+    if (msg)
+        cdio_cddap_free_messages(msg);
+
+    /* Paranoia did not move past the frame it gave up */
+    ctx->overread_resync = 1;
+    return got == 1 ? frame : silent_frame;
+}
+
 static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 {
     int err = 0;
     char *msg = NULL;
 
     const uint8_t *data;
+    int unplaced = 0;
 
     if (ctx->settings.overread_leadinout &&
         (lsn < ctx->start_lsn || lsn > ctx->audio_end_lsn))
@@ -1924,8 +1993,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 
     crip_stall_read_begin(crip_reading_track, lsn);
 
-    data = (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
-                                              crip_frame_retry_limit(ctx->settings.max_retries));
+    data = crip_paranoia_read(ctx, lsn, &unplaced);
 
     crip_stall_read_end();
 
@@ -1943,6 +2011,11 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         crip_log_library_text(ctx, msg, NULL, 0);
         cyanrip_log(ctx, 0, "\n");
         cdio_cddap_free_messages(msg);
+        err = 1;
+    }
+
+    if (unplaced) {
+        data = crip_read_frame_unplaced(ctx, lsn);
         err = 1;
     }
 

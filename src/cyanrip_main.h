@@ -881,7 +881,8 @@ typedef struct cyanrip_ctx {
     /* Frames read outside the disc under -O, and those refused, over the
      * whole run; a track's share is taken as a delta. overread_resync makes
      * the next read inside the disc seek paranoia first, because a frame
-     * read outside it does not move paranoia's cursor. */
+     * read outside it does not move paranoia's cursor, nor does one it gave
+     * up (crip_read_frame_unplaced()). */
     int overread_frames;
     int overread_refused;
     int overread_resync;
