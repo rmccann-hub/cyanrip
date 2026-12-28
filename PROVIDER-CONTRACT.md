@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-gc747320)`
+Build: `cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-gcf0773b)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -14,7 +14,7 @@ weaker provenance handle**: a build tag names a commit, not what was built.
 The source anchor below is content-derived, survives committing this file,
 and is the one to recompute.
 
-**Source anchor:** `sha256/16 = b68d577ce4e09410` over `src/*.c` and
+**Source anchor:** `sha256/16 = 9565742d02677f46` over `src/*.c` and
 `src/*.h`. **Every `file:line` below refers to exactly that source.** Line
 numbers move between commits, so a citation without an anchor is not
 checkable -- recompute this hash before quoting one back.
@@ -355,16 +355,16 @@ where a device path or drive string carrying one would still start a line
 | `cyanrip_encode.c:1500` | `Error writing to file: %s!` |
 | `cyanrip_encode.c:1506` | `Error pushing packet to FIFO: %s!` |
 | `cyanrip_encode.c:1515` | `Error writing packet: %s!` |
-| `cyanrip_encode.c:1591` | `Unable to write %s again with its final tags: %s; it is whole without them` |
-| `cyanrip_encode.c:1594` | `Unable to write %s again with its final tags: %s; it may not be whole` |
-| `cyanrip_encode.c:1617` | `Error while encoding: %s!` |
-| `cyanrip_encode.c:1639` | `Error encoding: %s!` |
-| `cyanrip_encode.c:1793` | `Codec not found (not compiled in lavc?)!` |
-| `cyanrip_encode.c:1802` | `Unable to init output avctx!` |
-| `cyanrip_encode.c:1817` | `Could not open output codec context!` |
-| `cyanrip_encode.c:1824` | `Couldn't copy codec params!` |
-| `cyanrip_encode.c:1843` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` |
-| `cyanrip_encode.c:1853` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
+| `cyanrip_encode.c:1594` | `Unable to write %s again with its final tags: %s; it is whole without them` |
+| `cyanrip_encode.c:1597` | `Unable to write %s again with its final tags: %s; it may not be whole` |
+| `cyanrip_encode.c:1620` | `Error while encoding: %s!` |
+| `cyanrip_encode.c:1642` | `Error encoding: %s!` |
+| `cyanrip_encode.c:1796` | `Codec not found (not compiled in lavc?)!` |
+| `cyanrip_encode.c:1805` | `Unable to init output avctx!` |
+| `cyanrip_encode.c:1820` | `Could not open output codec context!` |
+| `cyanrip_encode.c:1827` | `Couldn't copy codec params!` |
+| `cyanrip_encode.c:1846` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` |
+| `cyanrip_encode.c:1856` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
 | `cyanrip_log.c:2239` | `Log FUN512: %s` |
 | `cyanrip_log.c:2349` | `--- %zu earlier message(s) dropped: buffer full ---` |
 | `cyanrip_log.c:63` | `%s%s:` |
@@ -1208,16 +1208,16 @@ must carry the same class.
 | `cyanrip_encode.c:1500` | `Error writing to file: %s!` | wording | yes |
 | `cyanrip_encode.c:1506` | `Error pushing packet to FIFO: %s!` | wording | yes |
 | `cyanrip_encode.c:1515` | `Error writing packet: %s!` | wording | yes |
-| `cyanrip_encode.c:1591` | `Unable to write %s again with its final tags: %s; it is whole without them` | wording | yes |
-| `cyanrip_encode.c:1594` | `Unable to write %s again with its final tags: %s; it may not be whole` | wording | yes |
-| `cyanrip_encode.c:1617` | `Error while encoding: %s!` | both | yes |
-| `cyanrip_encode.c:1639` | `Error encoding: %s!` | both | yes |
-| `cyanrip_encode.c:1793` | `Codec not found (not compiled in lavc?)!` | control flow | yes |
-| `cyanrip_encode.c:1802` | `Unable to init output avctx!` | both | yes |
-| `cyanrip_encode.c:1817` | `Could not open output codec context!` | both | yes |
-| `cyanrip_encode.c:1824` | `Couldn't copy codec params!` | both | yes |
-| `cyanrip_encode.c:1843` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` | control flow | yes |
-| `cyanrip_encode.c:1853` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
+| `cyanrip_encode.c:1594` | `Unable to write %s again with its final tags: %s; it is whole without them` | wording | yes |
+| `cyanrip_encode.c:1597` | `Unable to write %s again with its final tags: %s; it may not be whole` | wording | yes |
+| `cyanrip_encode.c:1620` | `Error while encoding: %s!` | both | yes |
+| `cyanrip_encode.c:1642` | `Error encoding: %s!` | both | yes |
+| `cyanrip_encode.c:1796` | `Codec not found (not compiled in lavc?)!` | control flow | yes |
+| `cyanrip_encode.c:1805` | `Unable to init output avctx!` | both | yes |
+| `cyanrip_encode.c:1820` | `Could not open output codec context!` | both | yes |
+| `cyanrip_encode.c:1827` | `Couldn't copy codec params!` | both | yes |
+| `cyanrip_encode.c:1846` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` | control flow | yes |
+| `cyanrip_encode.c:1856` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
 | `cyanrip_log.c:2268` | `Unable to write the log \"%s\": %s!` | wording | yes |
 | `cyanrip_main.c:266` | `Unable to release the tray lock: libcdio returned \"%s\"; the tray may stay shut until the drive is closed or reset` | wording | **not directly** - see legend |
 | `cyanrip_main.c:358` | `Unable to ask the drive for its best speed again: it may keep the speed -S asked for until it is set again or reset` | wording | **not directly** - see legend |
@@ -1979,15 +1979,15 @@ behaviour moves.
 
 | macro | default | set under | value there |
 |---|---|---|---|
-| `HAS_CH_LESS` | `1` (`os_compat.h:203`) | `HAVE_WMAIN` | `0` (`os_compat.h:189`) |
-| `HAS_CH_MORE` | `1` (`os_compat.h:206`) | `HAVE_WMAIN` | `0` (`os_compat.h:190`) |
-| `HAS_CH_COLUMN` | `1` (`os_compat.h:209`) | `HAVE_WMAIN`; `__MACH__` | `0` (`os_compat.h:191`); `0` (`os_compat.h:185`) |
-| `HAS_CH_OR` | `1` (`os_compat.h:212`) | `HAVE_WMAIN` | `0` (`os_compat.h:192`) |
-| `HAS_CH_Q` | `1` (`os_compat.h:215`) | `HAVE_WMAIN` | `0` (`os_compat.h:193`) |
-| `HAS_CH_ANY` | `1` (`os_compat.h:218`) | `HAVE_WMAIN` | `0` (`os_compat.h:194`) |
-| `HAS_CH_FWDSLASH` | `0` (`os_compat.h:221`, *default should be 0 here*) | `HAVE_WMAIN` | `0` (`os_compat.h:195`) |
-| `HAS_CH_BWDSLASH` | `1` (`os_compat.h:224`) | `HAVE_WMAIN` | `0` (`os_compat.h:196`) |
-| `HAS_CH_QUOTES` | `1` (`os_compat.h:227`) | `HAVE_WMAIN` | `0` (`os_compat.h:197`) |
+| `HAS_CH_LESS` | `1` (`os_compat.h:205`) | `HAVE_WMAIN` | `0` (`os_compat.h:191`) |
+| `HAS_CH_MORE` | `1` (`os_compat.h:208`) | `HAVE_WMAIN` | `0` (`os_compat.h:192`) |
+| `HAS_CH_COLUMN` | `1` (`os_compat.h:211`) | `HAVE_WMAIN`; `__MACH__` | `0` (`os_compat.h:193`); `0` (`os_compat.h:187`) |
+| `HAS_CH_OR` | `1` (`os_compat.h:214`) | `HAVE_WMAIN` | `0` (`os_compat.h:194`) |
+| `HAS_CH_Q` | `1` (`os_compat.h:217`) | `HAVE_WMAIN` | `0` (`os_compat.h:195`) |
+| `HAS_CH_ANY` | `1` (`os_compat.h:220`) | `HAVE_WMAIN` | `0` (`os_compat.h:196`) |
+| `HAS_CH_FWDSLASH` | `0` (`os_compat.h:223`, *default should be 0 here*) | `HAVE_WMAIN` | `0` (`os_compat.h:197`) |
+| `HAS_CH_BWDSLASH` | `1` (`os_compat.h:226`) | `HAVE_WMAIN` | `0` (`os_compat.h:198`) |
+| `HAS_CH_QUOTES` | `1` (`os_compat.h:229`) | `HAVE_WMAIN` | `0` (`os_compat.h:199`) |
 
 A macro appears once per row of P7b, so `HAS_CH_QUOTES` governs both
 quote rows together.
@@ -2016,9 +2016,9 @@ its title, rendered as the scheme's text, so these rules leave it alone.
 Rule 1 reads no availability macro, so it applies in every
 mode on every system.
 
-Rule 2's `os_` columns follow `HAS_CH_CONTROL`: `1` by default (`os_compat.h:230`); set under `HAVE_WMAIN`, where it is `0` (`os_compat.h:198`).
+Rule 2's `os_` columns follow `HAS_CH_CONTROL`: `1` by default (`os_compat.h:232`); set under `HAVE_WMAIN`, where it is `0` (`os_compat.h:200`).
 
-Rule 3's `os_` columns follow `HAS_NAME_DEVICES`: `1` by default (`os_compat.h:233`); set under `HAVE_WMAIN`, where it is `0` (`os_compat.h:199`).
+Rule 3's `os_` columns follow `HAS_NAME_DEVICES`: `1` by default (`os_compat.h:235`); set under `HAVE_WMAIN`, where it is `0` (`os_compat.h:201`).
 
 Rule 4 reads no availability macro, so it applies in every
 mode on every system.
