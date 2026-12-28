@@ -155,7 +155,8 @@ mattering when round 31 closed.
 **A shared document's next version is drafted in a folder named for it**,
 `draft-shared-vN/`, from v11's (`draft-shared-v11/`) on, each removed
 when its version lands (`docs/README.md`); v13's left on 2026-12-09
-(`d00e2ba9`) and v14's on 2026-12-26 (`8857f659`); v15's is held from 2026-12-27. **Until v10 the drafts were in `proposed/`**,
+(`d00e2ba9`), v14's on 2026-12-26 (`8857f659`), and v15's as it landed, after
+round 48 closed. **Until v10 the drafts were in `proposed/`**,
 each removed when it landed, and the folder went with v10's texts on
 2026-11-17 (`1989c762`). Round 25 proposed `PROTOCOL.md` v6, `OWNERSHIP.md` v3
 and `seam-rules.md` v6 there, landed at `c07bf68` and `643631b`; round 30
@@ -393,8 +394,7 @@ manifest regenerated, since `round_closed` is derived from the laps and
 - `python3 tools/lap-statements.py docs/handshake/round-NN-lap-LL.md --peer
   <clone>` must read it well formed; its warnings about our own commits clear
   when the branch merges.
-- **It has the form both sides' laps have**, `docs/handshake/draft-shared-v15/lap-format.md`
-  until that lands as `docs/lap-format.md`: `python3 tools/lap-form.py <lap>` names
+- **It has the form both sides' laps have**, `docs/lap-format.md`: `python3 tools/lap-form.py <lap>` names
   each field, section, key or word out of place, and *Lap form* in the suite holds
   every lap of ours from round 48 lap 5 on to it.
 - **Platterpus's checker must read it well formed too**, before our push. It is

@@ -105,7 +105,7 @@ is clever and specific, never generic self-abuse. Code and process don't change.
 
 **The log is an API.** Changing the text, indentation, field order or units of
 a line Platterpus parses is a breaking change, and needs a handshake round
-before it ships. The rules are `docs/handshake/PROTOCOL.md`. Four documents are
+before it ships. The rules are `docs/handshake/PROTOCOL.md`. Five documents are
 shared and owned by neither side (`tools/seam-sync-check.py`'s `SHARED` table;
 Platterpus keeps the protocol at `docs/handshake-protocol.md`): a change to one
 is a version both sides ship, never a local edit.

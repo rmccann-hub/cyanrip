@@ -153,13 +153,13 @@ Every earlier run is a `docs/rig-*` folder with its own README.
 
 ### The protocol
 
-**Both trees hold v14**, byte for byte, from 2026-12-26: yours since `2096b7c1`
-and ours since `b2bf2926`. Our gate
-implements 14 (`PROTOCOL_VERSION` in `tools/release-gate.py`). Rounds 46 and 47
-ran under v13. Your gate implements 14 too, as your round 48 lap 2 says, so our
-lap 3 declares it, and your lap 4 does. Version 15 is drafted in `docs/handshake/draft-shared-v15/`,
-for after this round (US-90), with a fifth shared file, `lap-format.md` (US-92). Our evidence manifest
-has HR-2.2's six fields from `f2cab437`.
+**Our tree holds v15**, byte for byte as your round 48 lap 8 S14 gives it, with
+`seam-rules.md` v13, `seam-commands.md` and a fifth shared file,
+`docs/lap-format.md`. Our gate implements 15 (`PROTOCOL_VERSION` in
+`tools/release-gate.py`), its one new check being C54. Round 48 ran under v14,
+and no lap declares 15 until both sides have said in a lap that their gate
+implements it, which our round 49 lap 1 will (US-105). Our evidence manifest has
+HR-2.2's six fields from `f2cab437`.
 
 ### Platterpus's side, read and not run
 

@@ -112,6 +112,7 @@ GitHub Actions. Each workflow, and what starts it:
 | seam-rules | `docs/seam-rules.md` | `docs/seam-rules.md` |
 | seam-commands | `docs/seam-commands.md` | `docs/seam-commands.md` |
 | ownership | `docs/OWNERSHIP.md` | `docs/OWNERSHIP.md` |
+| lap-format | `docs/lap-format.md` | `docs/lap-format.md` |
 
 - **Releases this tree publishes** are named by `release-manifest.json`, and only there.
 - **Libraries whose defects are worked around here** are named in the next section; their upstreams are in the libraries table.

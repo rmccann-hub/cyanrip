@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Are both projects holding the SAME rules? Answer before reading their lap.
 
-The four seam documents -- the protocol, the two seam sheets and the ownership
-split -- live at a path in EACH repository and neither project owns any of them.
+The five seam documents -- the protocol, the two seam sheets, the ownership
+split and the lap format -- live at a path in EACH repository and neither project owns any of them.
 A change is a version bump both sides ship. Restating one faithfully is still a
 second spec that can drift, and it already has: round 7 lap 30 found their
 protocol copy missing a paragraph ours carried, by diffing rather than assuming.
@@ -51,6 +51,7 @@ SHARED = [
     ("seam-rules",    "docs/seam-rules.md",         "docs/seam-rules.md"),
     ("seam-commands", "docs/seam-commands.md",      "docs/seam-commands.md"),
     ("ownership",     "docs/OWNERSHIP.md",          "docs/OWNERSHIP.md"),
+    ("lap-format",    "docs/lap-format.md",         "docs/lap-format.md"),
 ]
 
 DEFAULT_PEER = "/home/user/rmccann-hub/platterpus"

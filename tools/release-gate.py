@@ -111,7 +111,7 @@ LAP_DECL_RE = re.compile(r"(?m)^HANDSHAKE-LAP:")
 # The shared spec both projects implement. A file declaring a version this gate
 # does not implement is refused rather than guessed at -- see docs/handshake/
 # PROTOCOL.md, which is copied into both repositories.
-PROTOCOL_VERSION = 14
+PROTOCOL_VERSION = 15
 PROTOCOL_RE = re.compile(r"^HANDSHAKE-PROTOCOL:[ \t]*(\d+)[ \t]*$", re.M)
 PROTOCOL_DECL_RE = re.compile(r"^HANDSHAKE-PROTOCOL:[ \t]*(.*)$", re.M)
 
@@ -375,6 +375,12 @@ CLOSE_BY_RE = re.compile(r"^HANDSHAKE-CLOSE-BY:[ \t]*(\S+)", re.M)
 # closed with a `GO` where the two differ, so the rule starts at the round after
 # it, as every rule here does (C29_FROM_ROUND).
 PINS_AGREE_FROM_ROUND = 47
+
+# From v15 a closing lap says which lap of the other side it answered, or it
+# closes nothing (C54, PROTOCOL.md §5b step 5). v12 left that open: this gate
+# closed on such a lap with a note and Platterpus's refused it (its round 48 lap
+# 2 S7). Keyed on the version each lap declares.
+SOURCE_PLACED_FROM_PROTOCOL = 15
 
 # TWO `GO`s OVER TWO RECORDS ARE NOT AN AGREEMENT EITHER (§5a, C21 and C22, and
 # C35 and C36 with them), and until 2026-12-26 this gate read each lap's
@@ -840,6 +846,7 @@ class Lap:
                 return False
             if resolved is not None:
                 return (resolved in CLOSING and not self.missing_for_close()
+                        and not self.source_unplaced
                         and not self.pins_disagree and not self.misaddressed
                         and not self.record_differs)
         # Our GO alone is not agreement.
@@ -847,8 +854,9 @@ class Lap:
             return False
         if self.stale_peer_verdict:
             return False
-        return (not self.missing_for_close() and not self.pins_disagree
-                and not self.misaddressed and not self.record_differs)
+        return (not self.missing_for_close() and not self.source_unplaced
+                and not self.pins_disagree and not self.misaddressed
+                and not self.record_differs)
 
     @property
     def peer_fault(self):
@@ -1013,9 +1021,10 @@ class Lap:
         """Does THIS FILE ask to be judged by v12? Keyed on its declared
         version, as v5_active and v6_active are, so §5b step 5 is inert until a
         lap declares 12. This gate implements 12 from round 45's opening lap,
-        v12 being byte-identical in both trees, 13 from 2026-12-09 and 14 from
-        2026-12-26, as each became; no lap declares a version until both sides
-        have said in a lap that their gate implements it."""
+        v12 being byte-identical in both trees, 13 from 2026-12-09, 14 from
+        2026-12-26 and 15 from round 48's close, as each became; no lap declares
+        a version until both sides have said in a lap that their gate implements
+        it."""
         try:
             return self.protocol is not None and int(self.protocol) >= 12
         except (TypeError, ValueError):
@@ -1030,6 +1039,52 @@ class Lap:
         if refusal:
             return (None, None, refusal)
         return (verdict, f"{source}; {note}" if note else source, None)
+
+    def _laps_named(self, source, directory):
+        """(name, text) of each file in `directory` that is the lap `source`
+        names: by a lap file's name where it gives one, else by "lap N". Another
+        round's lap, in either form, is no lap of this one."""
+        fm = re.search(r"\bround-(\d+)-lap-(\d+)\.md\b", source)
+        lm = re.search(r"(?i)(?:\bround[ \t]*(\d+)[ \t]+)?\blap[ \t]*(\d+)\b", source)
+        m = fm or lm
+        if not m or (m.group(1) and int(m.group(1)) != self.number):
+            return []
+        out = []
+        for path in sorted(directory.glob(f"round-{self.number}*.md")):
+            text = strip_fences(path.read_text(encoding="utf-8"))
+            laps, rounds = LAP_RE.findall(text), ROUND_RE.findall(text)
+            if (len(laps) == 1 and len(rounds) == 1
+                    and int(rounds[0]) == self.number
+                    and int(laps[0]) == int(m.group(2))):
+                out.append((path.name, text))
+        return out
+
+    @functools.cached_property
+    def source_unplaced(self):
+        """Why a closing lap of either side does not say which lap it answered,
+        or "" (v15 §5b step 5, C54). C51 lets such a lap close, saying only that
+        its transcription was not checked. Each lap is asked for the version it
+        declares itself, and each side's source for a lap of the other's."""
+        ours = self.path.parent
+        for label, path in self._closing_laps():
+            try:
+                text = strip_fences(path.read_text(encoding="utf-8"))
+            except OSError:
+                return f"{label} could not be read, so what it answered was not"
+            declared = PROTOCOL_RE.findall(text)
+            if len(declared) != 1 or int(declared[0]) < SOURCE_PLACED_FROM_PROTOCOL:
+                continue
+            sources = PEER_VERDICT_SOURCE_RE.findall(text)
+            where = ours / "inbound" if path == self.path else ours
+            if len(sources) == 1 and len(self._laps_named(sources[0], where)) == 1:
+                continue
+            gave = (f'"{sources[0]}"' if len(sources) == 1
+                    else f"{len(sources)} times")
+            return (f"{label} gives HANDSHAKE-PEER-VERDICT-SOURCE {gave}, which "
+                    f"names no lap of the other side's in round {self.number} that "
+                    "this gate can place, so it does not say what it answered "
+                    "(§5b step 5, C54)")
+        return ""
 
     def own_verdict_transcription(self, peer_name):
         """v12 §5b step 5: the peer's transcription of THIS gate's verdict.
@@ -1057,25 +1112,10 @@ class Lap:
             return (None, f"the peer's transcription of our verdict was not "
                           f"checked: inbound/{peer_name} could not be read")
         sources = PEER_VERDICT_SOURCE_RE.findall(text)
-        named = None
-        if len(sources) == 1:
-            fm = re.search(r"\bround-(\d+)-lap-(\d+)\.md\b", sources[0])
-            if fm:
-                if int(fm.group(1)) == self.number:
-                    named = int(fm.group(2))
-            else:
-                lm = PEER_VERDICT_SOURCE_LAP_RE.search(sources[0])
-                if lm:
-                    named = int(lm.group(1))
         mine = []
-        if named is not None:
-            for path in sorted(directory.glob(f"round-{self.number}*.md")):
-                own = strip_fences(path.read_text(encoding="utf-8"))
-                laps, rounds = LAP_RE.findall(own), ROUND_RE.findall(own)
-                if (len(laps) == 1 and len(rounds) == 1
-                        and int(rounds[0]) == self.number
-                        and int(laps[0]) == named):
-                    mine.append((path.name, VERDICT_RE.findall(own)))
+        if len(sources) == 1:
+            mine = [(name, VERDICT_RE.findall(own))
+                    for name, own in self._laps_named(sources[0], directory)]
         if len(mine) != 1 or len(mine[0][1]) != 1:
             return (None, f"the peer's transcription of our verdict was not "
                           f"checked: the HANDSHAKE-PEER-VERDICT-SOURCE of "
@@ -1287,7 +1327,8 @@ class Lap:
                 if missing:
                     return (f"resolved per {self.rule_5b}, but missing "
                             + ", ".join(missing))
-                for wrong in (self.pins_disagree, self.misaddressed, self.record_differs):
+                for wrong in (self.source_unplaced, self.pins_disagree,
+                              self.misaddressed, self.record_differs):
                     if wrong:
                         return wrong
                 return (f"verdict GO, peer {resolved} resolved per {self.rule_5b} "
@@ -1303,7 +1344,8 @@ class Lap:
         missing = self.missing_for_close()
         if missing:
             return "both verdicts GO, but missing " + ", ".join(missing)
-        for wrong in (self.pins_disagree, self.misaddressed, self.record_differs):
+        for wrong in (self.source_unplaced, self.pins_disagree,
+                              self.misaddressed, self.record_differs):
             if wrong:
                 return wrong
         if self.v5_active:

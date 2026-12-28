@@ -33,9 +33,9 @@ def load(name):
 
 
 FORM, LANG = load("lap-form"), load("lap-statements")
-places = [ROOT / p for p in FORM.PLACES if (ROOT / p).is_file()]
-check(len(places) == 1, f"the format is in one place: {[str(p.relative_to(ROOT)) for p in places]}")
-text = places[0].read_text(encoding="utf-8")
+places = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "docs").rglob("lap-format.md"))
+check(places == ["docs/lap-format.md"], f"the format is in one place: {places}")
+text = FORM.FORMAT.read_text(encoding="utf-8")
 fmt = FORM.read_format(text)
 
 # 1. The language as the format gives it is the language our checker refuses by.

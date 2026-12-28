@@ -166,7 +166,7 @@ with tempfile.TemporaryDirectory() as d:
     commit(ours, "docs/OPEN-ITEMS.md", "## Ours\n\n| HW-3 | **Kept** | x |\n| US-9 | **Kept** | x |\n"
            "| US-10 | **Opened since** | x |\n")
     head = commit(ours, "Changelog.md", "US-1 is still open.\nUS-1 closed.\n")
-    checks = re.findall(r"(?m)^\| `([a-z-]+)` \|", (ROOT / "docs/handshake/draft-shared-v15/lap-format.md")
+    checks = re.findall(r"(?m)^\| `([a-z-]+)` \|", (ROOT / "docs/lap-format.md")
                         .read_text(encoding="utf-8").split("| Check |")[1].split("\n\n")[0])
     check(len(checks) == 16, f"sixteen checks are named by the format: {checks}")
     five = f"""HANDSHAKE-ROUND: 48

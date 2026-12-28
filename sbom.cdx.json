@@ -104,6 +104,10 @@
           "value": "ownership: ours docs/OWNERSHIP.md, theirs docs/OWNERSHIP.md"
         },
         {
+          "name": "cyanrip-fork:shared-document",
+          "value": "lap-format: ours docs/lap-format.md, theirs docs/lap-format.md"
+        },
+        {
           "name": "cyanrip-fork:local-mitigation",
           "value": "libcdio CDRDAO driver, relative `FILE` paths."
         },
@@ -1824,5 +1828,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:81d4971e-1461-5f0b-81df-be7d73bb6bde"
+  "serialNumber": "urn:uuid:9d6fc255-0ad7-5235-9ffa-603ff137e22f"
 }

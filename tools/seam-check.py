@@ -575,7 +575,8 @@ def check_lap(path):
     for label, rel in ((f"protocol(v{spec_v})", "docs/handshake/PROTOCOL.md"),
                        ("seam-rules", "docs/seam-rules.md"),
                        ("seam-commands", "docs/seam-commands.md"),
-                       ("ownership", "docs/OWNERSHIP.md")):
+                       ("ownership", "docs/OWNERSHIP.md"),
+                       ("lap-format", "docs/lap-format.md")):
         declared = re.search(rf"{re.escape(label)}=([0-9a-f]{{64}})", text)
         other_v = None
         if label.startswith("protocol(") and not declared:
