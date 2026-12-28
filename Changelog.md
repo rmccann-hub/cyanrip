@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The gather script takes what Platterpus 0.7.144 leaves, and US-93 closes.** That release keeps its logs in `~/.local/state/platterpus/`, with a new one of its warnings, errors and crashes alone, `problems.txt`; it gives a script run by hand a folder of its own, and a bundle of that script's name. Dumbass us would have packed the copies, left the older parts behind, and never seen the script's bundle at all. The script now reads the newest place that has a log, takes both logs with every older part, and packs a script's run as it packs a test's; the filing tool keeps `problems.txt` whole. `docs/OWNER-GUIDE.md` has the script's new hash, so install it again before the next test.
+
 **One claim about upstream is taken back.** `carried-patches.md` said that upstream gives a rip no track finished an album gain of -18.00 dB, as ours did. Run on a build of upstream's `648b1dd`, it is 52.00 dB, worked out from the part of the track that was read: another fault of ours that dumbass us had handed to them unread. That a track split off a pregap goes without the album's gain is theirs too, and was seen on that build.
 
 **`.42` is proved at `85394e6c`, and `STATUS.md` names it** in place of `1cac8a8a`: 262 tests from a clean checkout, and an archive build that names itself and signs a log that verifies. The whole suite, run just before, found a line of `SETTLED.md` that dumbass us had made false with our own fix, and a new test of ours that stopped the rip by watching its progress and once came too late; both were put right first.

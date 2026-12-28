@@ -18,7 +18,7 @@ The gather script below is for a test that leaves no bundle.
 
 3. Check it is the script this guide describes:
 
-       echo "68696c4fab8404a7cbd2c65941455e37756ecd176a78a867826a94e694b3eea1  $HOME/Downloads/output-platterpus/platterpus-gather.sh" | sha256sum -c
+       echo "ebe230fc26ee71a3ad0eaa74c05c3983ba6a2aa6cda544b91c7d01c7b8b71c4a  $HOME/Downloads/output-platterpus/platterpus-gather.sh" | sha256sum -c
 
    It prints `OK`. If it prints `FAILED`, do not run it; say so to the
    session, which gives you the right one.
@@ -147,9 +147,10 @@ and `logs/` Platterpus's log and its histories. Anything a session gives you to 
 writes there too, and nowhere else. If your desktop calls Downloads something else,
 both programs follow the desktop.
 
-**If you installed the gather script before 2026-12-27,** install it again by the
-steps at the top. The new one reads from the old folder when it last ran, so nothing
-is packed twice. What older versions left is listed for you to throw away in
+**If you installed the gather script before 2026-12-29,** install it again by the
+steps at the top. From Platterpus 0.7.144 the logs are kept in a folder of their own,
+and the new script reads them there and takes its log of problems too. It reads from
+the old folder when it last ran, so nothing is packed twice. What older versions left is listed for you to throw away in
 Platterpus, **Tools → Clean up old files…**: `~/platterpus-rig`, `~/platterpus-send`,
 `~/platterpus-gather.sh`, and `output-gather` and the other `output-` folders in
 Downloads.

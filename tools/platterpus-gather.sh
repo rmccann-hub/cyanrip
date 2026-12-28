@@ -21,15 +21,19 @@
 # ~/Downloads/output-platterpus/bundles/send-<time>.tar.gz.
 #
 # What goes in:
-#   - each test session folder started since the last gather: its bundle if
-#     the test made one, else the folder's text files (logs, transcripts,
-#     .json records, .cue, .toc), never audio or pictures;
+#   - each test session folder, and each folder of a script run by hand,
+#     started since the last gather: its bundle if the test made one, else the
+#     folder's text files (logs, transcripts, .json records, .cue, .toc), never
+#     audio or pictures;
 #   - any rip's report bundle Platterpus saved since the last gather;
-#   - the app log (log.txt, and any rotated log.txt.N) and the drive-speed
-#     history.
-# Platterpus keeps all of it in output-platterpus/ in Downloads from 0.7.143,
-# and kept it in ~/platterpus-rig/ and ~/.local/share/platterpus/ before. Both
-# places are read, since neither side deletes the old one by itself.
+#   - the app log (log.txt), its log of warnings, errors and crashes alone
+#     (problems.txt, from 0.7.144), any older part of either, and the
+#     drive-speed history.
+# Platterpus keeps tests and bundles in output-platterpus/ in Downloads from
+# 0.7.143, and kept them in ~/platterpus-rig/ and ~/.local/share/platterpus/
+# before. Its logs are in ~/.local/state/platterpus/ from 0.7.144, which leaves
+# copies in output-platterpus/logs, where 0.7.143 kept them. Every place is
+# read, since neither side deletes an old one by itself.
 # It only copies. Nothing is moved or deleted, so the speed history keeps
 # building from test to test.
 set -euo pipefail
@@ -81,22 +85,27 @@ trap 'rm -rf "$work"' EXIT
 dest="$work/send-$now"
 mkdir -p "$dest/app" "$dest/sessions"
 
-# 1. The app log and the drive-speed history, copied. 0.7.143 moves them to the
-#    new place when it first starts, so the old one is read only until then.
-logs="$top/logs"
-if [ ! -f "$logs/log.txt" ]; then logs="$data"; fi
-for f in "$logs"/log.txt "$logs"/log.txt.* "$logs"/drive-speed-history.jsonl; do
+# 1. The app's logs and the drive-speed history, copied from the newest place
+#    that has a log: each version moves them to its own when it first starts,
+#    and only the state folder has every older part.
+for logs in "${XDG_STATE_HOME:-$HOME/.local/state}/platterpus" "$top/logs" "$data"; do
+    if [ -f "$logs/log.txt" ]; then break; fi
+done
+for f in "$logs"/log.txt "$logs"/log.txt.* "$logs"/problems.txt "$logs"/problems.txt.* \
+         "$logs"/drive-speed-history.jsonl; do
     if [ -f "$f" ]; then cp -p "$f" "$dest/app/"; fi
 done
 
-# 2. Each test session started since the last gather. Session folders are
-#    named by their start time in UTC, so the names sort by time.
+# 2. Each test session started since the last gather, and from 0.7.144 each
+#    script run by hand. Their folders are named by their start time in UTC, so
+#    the names sort by time.
 sessions=0
 for tests in "$top/tests" "$rig"; do
-    for s in "$tests"/platterpustestsession*/; do
+    for s in "$tests"/platterpustestsession*/ "$tests"/scriptrun*/; do
         [ -d "$s" ] || continue
         name=$(basename "$s")
         stamp=${name#platterpustestsession}
+        stamp=${stamp#scriptrun}
         if [[ ! "$stamp" > "$since" ]]; then continue; fi
         mkdir -p "$dest/sessions/$name"
         # Platterpus 0.7.133 names a bundle platterpusbundle<stamp>.tar.gz
