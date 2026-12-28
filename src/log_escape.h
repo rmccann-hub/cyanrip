@@ -25,11 +25,13 @@
 #include <libavutil/bprint.h>
 
 /* Appends `len` bytes of `s` to `b`, with every character that could end a
- * line, or that a reader cannot see, written as text naming it:
+ * line or change the order it is shown in, and every control character, written as text naming it:
  *
  *   - a control character other than the tab, U+0000 to U+001F and U+007F,
  *     and U+0080 to U+009F, as <U+XXXX>;
  *   - the line and paragraph separators U+2028 and U+2029, as <U+XXXX>;
+ *   - the characters that reorder the text after them, U+202A to U+202E and
+ *     U+2066 to U+2069, as <U+XXXX>;
  *   - a byte that is not part of well-formed UTF-8, as <0xHH>.
  *
  * Everything else, the tab and every other well-formed character, is copied as
