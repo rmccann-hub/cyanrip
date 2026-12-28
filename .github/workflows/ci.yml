@@ -363,6 +363,8 @@ jobs:
   # run evidence with CYANRIP_EVIDENCE_REQUIRED=1, so a file it cannot read is
   # a failure here and not an unprobed 77. Before the move there is no evidence
   # branch, the files are in the checkout, and each check runs on them there.
+  # `Lap statements are well formed` is one of them from 2026-12-28: until then
+  # it fetched the branch by itself, in every job but this one.
   evidence:
     if: github.event_name != 'release' && github.event_name != 'schedule'
     runs-on: ubuntu-26.04
@@ -453,6 +455,7 @@ jobs:
           'Settled facts' cache_table_matches_the_transcripts
           filed_rig_is_mappable 'No personal details in new evidence'
           'Evidence readers and fixture copies' 'Evidence tool'
+          'Lap statements are well formed'
 
       # Meson prints a test's output only when it fails, so a Settled facts
       # that passes near its 120 s limit says nothing about its slow rows.

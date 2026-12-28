@@ -620,7 +620,7 @@ class Resolver:
         if len(sha) == 40:
             try:
                 EVIDENCE.fetch(store, [sha], EVIDENCE.remote_url(repo),
-                               branch=True)
+                               branch=True, timeout=EVIDENCE.LOOK_TIMEOUT)
             except (RuntimeError, OSError):
                 return None
             r = git(store.cache, "rev-parse", "--verify", "--quiet",
@@ -725,7 +725,7 @@ class Resolver:
             # repository, never into the clone given (HR-2 6b, 7).
             try:
                 EVIDENCE.fetch(store, [full], EVIDENCE.remote_url(repo),
-                               branch=True)
+                               branch=True, timeout=EVIDENCE.LOOK_TIMEOUT)
             except (RuntimeError, OSError) as e:
                 why = str(e).splitlines()[0][:160]
             data = data or store._blob(store.cache, full, path)

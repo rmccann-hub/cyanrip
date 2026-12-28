@@ -478,13 +478,24 @@ laps = [p for p in sorted((ROOT / "docs" / "handshake").glob("round-*.md"))
 #     had taken it to 95.3 s of its 120 s timeout on 2026-10-29. Two at a time,
 #     not one per core: this runs beside the suite's other long tests, and a
 #     check per core starved them. Results are reported in lap order.
+#     No network but in CI's evidence job, the one that may fetch the evidence
+#     branch (HR-2 8a) and refuses a citation it cannot read. Every other run
+#     is given a URL that is nowhere, so a citation this clone does not hold is
+#     `unchecked`, and says so. Each CI job used to fetch the branch here, and
+#     on 2026-12-28 one was killed at 240 s in a run whose other tests took
+#     their usual time, with nothing printed; a stalled fetch had 600 s.
 import concurrent.futures
+import evidence as _ev  # noqa: E402  (quiet_git put tools/ on the path)
+
+_LAPS_ENV = dict(os.environ)
+if not _ev.required():
+    _LAPS_ENV[_ev.URL_ENV] = str(ROOT / "no-network-in-the-suite.git")
 
 
 def _check_committed(p):
     return subprocess.run([sys.executable, str(TOOL), str(p)],
                           capture_output=True, text=True, cwd=ROOT,
-                          encoding="utf-8")
+                          encoding="utf-8", env=_LAPS_ENV)
 
 
 with concurrent.futures.ThreadPoolExecutor(2) as _pool:
@@ -494,7 +505,10 @@ for p, r in zip(laps, _committed):
         fail(f"{p.name} is not a well-formed LSL lap:\n{r.stdout}")
     else:
         print(f"ok   {p.name} is well formed")
-print(f"({len(laps)} committed LSL lap(s))")
+_unread = sum(r.stdout.count("an evidence citation whose commit could not be fetched")
+              for r in _committed)
+print(f"({len(laps)} committed LSL lap(s); citations of evidence this clone "
+      f"cannot read: {_unread})")
 
 # 11. LSL 2: A1-A8, each refusal on a lap built to trigger it and nothing
 #     else, and each rule that reads other laps on a round built for it in a
