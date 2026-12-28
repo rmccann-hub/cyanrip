@@ -3,13 +3,13 @@
 STATUS-NEWEST-LAP: round-48-lap-09.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on our lap 9, our GO, sent 2026-12-28; it accepts G5, your lap 8's last condition, and meets our half: +platterpus.42, built again at 1cac8a8a, keeps the finished tracks of a rip that is killed (US-102); your GO, once your readers have read what it prints, closes the round, approving +platterpus.41 at 178ed48 with your 0.7.143, under our owner's override of R8 point 3: our owner's one-disc run of 2026-12-27 and short test of 2026-12-28, filed and read by both sides, stand in for the whole Full acceptance run (your lap 6 S15, our lap 7); one form for both sides' laps and version 15 of the shared texts are agreed, and land in both trees after the close; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
+STATUS-ROUND: 48, OPEN, on our lap 9, our GO, sent 2026-12-28; it accepts G5, your lap 8's last condition, and meets our half: +platterpus.42 keeps the finished tracks of a rip that is killed (US-102), and is being built a third time, since 1cac8a8a, which our lap 9 names, is not to be published: two rips into one folder at once could take each other's tracks, which a second reader of ours found that day, before anything was published; your GO, once your readers have read what it prints, closes the round, approving +platterpus.41 at 178ed48 with your 0.7.143, under our owner's override of R8 point 3: our owner's one-disc run of 2026-12-27 and short test of 2026-12-28, filed and read by both sides, stand in for the whole Full acceptance run (your lap 6 S15, our lap 7); one form for both sides' laps and version 15 of the shared texts are agreed, and land in both trees after the close; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
 STATUS-LAPS: newest sent round-48-lap-09.md (ours), round-48-lap-08.md (theirs); next 10 (theirs) carrying your GO, and what your readers make of +platterpus.42; held none
 STATUS-RELEASED: +platterpus.41 at 178ed48, 2026-12-27
-STATUS-RELEASE-NEXT: +platterpus.42, built again on 2026-12-28 with the cure your lap 8 S11 asks for and not published, which waits for our owner's word and for round 48's close: Speed: in the wording your lap 4 S8 took (US-89), the drive's best speed asked for again at exit and Speed at exit: for it (US-91), three faults of a sector no read returns at the start of a track, or of a disc gone under -f (US-94, US-95, US-96), a killed rip that keeps every track it had finished, with a new line, Final tags: (US-102), and a time-left estimate that no longer takes most of the processor time (US-103), the last five in every build of ours before it; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
-STATUS-RUN-NEXT: +platterpus.42 with your-release-that-reads-it; waiting on it, your newest being 0.7.143, and on +platterpus.42 itself, each on our owner's word: the whole Full acceptance run of that pair is round 49's, which our lap 1 opens; no run of +platterpus.41 is asked for, since our owner's one-disc run of 2026-12-27 and short test of 2026-12-28 stand in for it (your lap 6 S15, our lap 7); round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
+STATUS-RELEASE-NEXT: +platterpus.42, built with the cure your lap 8 S11 asks for and not published, which waits for our owner's word and for round 48's close; not at 1cac8a8a, which our lap 9 names, but at the build after it, for the fault STATUS-ROUND gives, and it prints no line our lap 9 does not give: Speed: in the wording your lap 4 S8 took (US-89), the drive's best speed asked for again at exit and Speed at exit: for it (US-91), three faults of a sector no read returns at the start of a track, or of a disc gone under -f (US-94, US-95, US-96), a killed rip that keeps every track it had finished, with a new line, Final tags: (US-102), and a time-left estimate that no longer takes most of the processor time (US-103), the last five in every build of ours before it; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
+STATUS-RUN-NEXT: +platterpus.42 with your-release-that-reads-it; waiting on it, your newest being 0.7.143, and on +platterpus.42 itself, each on our owner's word; and the whole Full acceptance run waits, on our owner's word of 2026-12-28, until every fix and addition open on either side is in a release, over as many releases as that takes, so it is a later pair's than this one; no run of +platterpus.41 is asked for, since our owner's one-disc run of 2026-12-27 and short test of 2026-12-28 stand in for it (your lap 6 S15, our lap 7); round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
 STATUS-OPEN: hardware-unverified us cannot, because each needs a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-28 holds none for +platterpus.41: HW-33 and HW-34 closed that day
-STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; reports 41 to 43, drafted on 2026-12-28, are our operator's to post (docs/OPEN-ITEMS.md OW-15); a reply asking for a pull request or an issue of its own goes to our operator, who files it
+STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; reports 41 to 45, drafted on 2026-12-28, are our operator's to post (docs/OPEN-ITEMS.md OW-15); a reply asking for a pull request or an issue of its own goes to our operator, who files it
 
 **The block above is the proposal's D6, and it is checked, not trusted**
 (`sc_status_block_is_current()`): the round and its state against the release
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-28: round 48 waits for your `GO`, ours being our lap 9, on `.41` at `178ed48` with your 0.7.143 at `fee762fc`, both on stable from 2026-12-27; `.42`, built again at `1cac8a8a`, keeps the finished tracks of a killed rip, your G5, and is not published; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`
+## Now — rewritten 2026-12-28: round 48 waits for your `GO`, ours being our lap 9, on `.41` at `178ed48` with your 0.7.143 at `fee762fc`, both on stable from 2026-12-27; `.42` keeps the finished tracks of a killed rip, your G5, and is not published, and will not be at `1cac8a8a`, where two rips into one folder could swap tracks; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`
 
 **This section is the whole of what this file claims.** What is below it says
 how to read the manifest, which is not a dated state. **Which build is released, on which
@@ -69,10 +69,18 @@ of the current round, by committer date in UTC.
   short test of 2026-12-28 stand in for the whole Full acceptance run: between
   them each of `.41`'s three changes was seen on a drive. Your lap 8 kept the
   round open for one condition, G5, that `.42` itself keep every track a killed
-  rip had finished (US-102). Our lap 9 accepts it by name, and `.42` is built
-  again for it at `1cac8a8a`; what is left is your readers' look at its one new
-  line, `Final tags:`, and your `GO`.
-  Agreed in the round: one form for both sides' laps (US-92) and version 15 of
+  rip had finished (US-102). Our lap 9 accepts it by name; what is left is your
+  readers' look at its one new line, `Final tags:`, and your `GO`.
+- **Do not install `1cac8a8a`, the build our lap 9 names.** A second reader of
+  ours found on 2026-12-28, after that lap was sent, that two rips into one
+  folder at once could take each other's tracks: disc 2's track 2 held disc 1's
+  audio in a rip that exited 0. It was never published. The file the last step
+  writes beside a track's is now `cyanrip-trackNN-XXXXXXXX.EXT.part`, eight
+  random characters, where our lap 9 S8 says `cyanrip-trackNN.EXT.part`, and the
+  next rip of the track clears one left behind once it is ten minutes old. No
+  line of the log changes. The build that replaces it is named here once it is
+  proved.
+- **Agreed in round 48:** one form for both sides' laps (US-92) and version 15 of
   the shared texts (US-90), to land in both trees after the close; `Speed:`'s
   wording (US-89) and the drive's speed put back at exit (US-91), built for
   `.42`; and the design for a track read again in the drive's other state, which
@@ -106,7 +114,7 @@ of the current round, by committer date in UTC.
 | 0.7.141, 2026-12-25b | **`.40` with your 0.7.141, the whole Full acceptance run, five discs, 2026-12-25 from 15:36:22Z**, the run round 47 closes on. It ran 18 h 40 min to its end: pass 1449, fail 5, error 5, blocked 0, unreachable 1. Its session folder went to the Trash during `repeat rip 4`, so your `report.json` and transcript were never written, and all ten steps come from that (PP-30); our owner sent the folder's files, the window's transcript and the kernel's lines, and nothing of cyanrip's is missing: all 279 records your app log names are filed. **Track 9's pregap is decided in all 163 of `.40`'s logs**, at 95 frames. `Lock at exit:` printed in the 194 logs that held the lock, 187 `held` and 7 `not read` after a SIGTERM; nobody pressed the button. No link reset; no ripping error on any disc but the damaged one, whose track 18 your stop file ended; all 249 signed logs verify. The CD-R prints `Recordable:     yes, CD-R` in all 6 of its logs, and one of them could not place track 2's pregap (US-82). Track 1 of the reference disc read wrong once in 36 with nothing reported, as on three runs before. `.40`/`.39` timed 0.998 and 0.992 (`docs/rig-2026-12-25b-9559c6f/`, evidence `501a55b6`) |
 | 0.7.141, 2026-12-25 | **`.40` with your 0.7.141, Full acceptance, the reference disc, 2026-12-25 from 04:53:32Z**, meant as the run round 47 closes on, and ended at your section E before its first rip: pass 152, fail 5, blocked 2579, `ok: False`. It was started 22 s after your app opened, so your album picker opened under your section D, and a `cancel` meant for *Set up drive* closed it (PP-29). It says nothing about `.40`. Its app log also holds an attempt of 2026-12-24 02:07:06Z, closed while it waited for a second disc (`docs/rig-2026-12-25-9559c6f/`, evidence `5243cd60`) |
 | 0.7.141, 2026-12-23 | **`.40` with your 0.7.141, Full acceptance, one disc, the reference disc, 2026-12-23 from 12:34:11Z**, the first run of `.40`, and not the run round 47 closes on: your report says `counts_as_evidence: False`. Pass 1093, fail 0, blocked 2, unreachable 1, `ok: False`; the two blocked steps are your cover-art fetch, stopped by TLS errors on the way to coverartarchive.org. **Track 9's pregap is decided in all 197 of `.40`'s logs, at 95 frames**, 161 of them from 207 reads each one bit from passing, where `.39`'s six in the same run said `94 or 95`. `Lock at exit:` printed in the 151 logs that held the lock, 146 `held` and 5 `not read` after a SIGTERM; nobody pressed the button, so `NOT held` waited for the press of 2026-12-26. No link reset, no ripping error, all 102 signed files verify; the cap read 40x at the open of one `-I` after a tray cycle and 14x at its exit (HW-25) (`docs/rig-2026-12-23-9559c6f/`, evidence `f77bd8ed`) |
-| next | **Round 49's whole Full acceptance run, `.42` with your 0.7.144**, over every kind of disc, once both are released: with a rip given `-S` and `-f` stopped by the button (HW-35, HW-36) |
+| next | **The whole Full acceptance run of the pair that has everything**, over every kind of disc, with a rip given `-S` and `-f` stopped by the button (HW-35, HW-36). Our owner's word of 2026-12-28: not before every fix and addition open on either side is released, over as many releases as that takes, so after `.42` and your 0.7.144 |
 
 Every earlier run is a `docs/rig-*` folder with its own README.
 
@@ -154,11 +162,11 @@ Our `master` mirrors upstream at `648b1dd`, 0.9.4-rc3, merged into
 `platterpus-fork` at `56da02eb` on 2026-11-03
 (`docs/upstream/sync-2026-11-03-ci.md`); `git ls-remote` returned the same
 commit on 2026-12-23, and `tools/upstream-delta.py` is how to check again.
-**Forty of the forty-three defects this fork has reported in upstream's code
+**Forty of the forty-five defects this fork has reported in upstream's code
 are filed there, on upstream issue 167**, by our operator: 1 to 23 on
-2026-10-16, and 24 to 40 on 2026-12-24 as two comments. Reports 41 to 43 were
-drafted on 2026-12-28 and wait for our operator to post them (OW-15). The fork had report 33's defect too, and part
-of report 34's; `.36` fixes both, as each report now says.
+2026-10-16, and 24 to 40 on 2026-12-24 as two comments. Reports 41 to 45 were
+drafted on 2026-12-28 and wait for our operator to post them (OW-15). The fork
+had report 33's defect too, and part of report 34's; `.36` fixes both, as each report now says.
 Both are our operator's word: this session cannot open upstream's tracker.
 
 ## Earlier states of this file are in git history, not here

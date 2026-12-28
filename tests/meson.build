@@ -893,6 +893,8 @@ test('Gate reads both sides alike', python,
 ## -- the sweep skips, saying so: every image scenario here already runs
 ## under them, and a second instrumented tree would repeat them. The TSan
 ## row's binary carries neither, so the sweep runs there.
+test('Sanitizer sweep names what failed', python,
+     args: [ files('sanitize_report.py') ])
 test('Sanitizer sweep', python,
      args: [ files('../tools/sanitize-run.py'),
              '--unless-instrumented', cyanrip_exe.full_path() ],
@@ -1301,6 +1303,11 @@ rip_scenarios = [
     'offset_search_lost_disc',
     'killed_rip_keeps_tracks',
     'killed_last_step_keeps_tracks',
+    'two_rips_one_folder',
+    'final_step_replaces_alike',
+    'album_tags_are_measured',
+    'track_ends_without_eof',
+    'close_reports_a_lost_write',
     'final_tags_line',
     'cdtext_isrc_checked',
     'toc_starts_increase',

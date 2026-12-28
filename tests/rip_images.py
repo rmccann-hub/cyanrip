@@ -2780,6 +2780,25 @@ def sc_acoustid():
     if fingerprint("fp_off", 1):
         fail("fp_off: fingerprint tagged despite -B")
 
+    # A rip told to stop keeps its finished tracks' fingerprints, which it
+    # dropped until `.42`, and gives the part of a track it was in none. The
+    # shim slows the read, so that the signal lands inside track 2; without it
+    # the log still says how many tracks finished.
+    env, shim = dict(os.environ), os.environ.get("CYANRIP_BADSECTOR_SHIM")
+    if shim and Path(shim).exists():
+        env.update(LD_PRELOAD=shim, CRIP_BAD_PATH="fp_stop.bin", CRIP_READ_DELAY_US="1500")
+    _, text, out = three_tracks("fp_stop", want=143, env=env, kill_in=2, sig=signal.SIGTERM)
+    done = re.findall(r"^Rip completed: +no \(interrupted by SIGTERM, (\d) of 3 tracks\)", text, re.M)
+    has = [bool(re.search("ACOUSTID_FINGERPRINT=", subprocess.run(
+        [FFPROBE, "-v", "error", "-show_entries", "format_tags", "-of", "flat", p],
+        stdout=subprocess.PIPE, timeout=60).stdout.decode().upper()))
+           for p in sorted((out / "FLAC").glob("*.flac"))]
+    if len(done) != 1 or done == ["0"] or has != [i < int(done[0]) for i in range(len(has))]:
+        fail(f"fp_stop: {done} finished, and the files' fingerprints are {has}")
+    if not done or not re.search(rf"^AcoustID: {done[0]} fingerprints? saved to tags, not "
+                                 r"submitted: the rip was stopped$", text, re.M):
+        fail(f"fp_stop: the log does not say so: {re.findall('AcoustID:.*', text)}")
+
 
 def sc_cue_only():
     # -J generates and prints the CUE sheet without ripping anything
@@ -12519,6 +12538,32 @@ def sc_bad_sector_byte_order():
             fail(f"bad_sector_byte_order: bad sector {name}: track 1 is not the disc's audio, "
                  f"{'byte-reversed' if got == swapped.tobytes() else f'{len(got)} bytes'}")
 
+    # An image whose samples have the high byte first, as cdrdao writes one, is
+    # read right with every sector there, and has to be with one that is not:
+    # taking the standard's order for an image too reversed this one, which a
+    # second reader of `.42` found before it was published.
+    (WORK / "order_be.bin").write_bytes(swapped.tobytes() * 2)
+    length = "%02d:%02d:%02d" % (n // 4500, n // 75 % 60, n % 75)
+    (WORK / "order_be.toc").write_text(
+        f'CD_DA\nTRACK AUDIO\nFILE "order_be.bin" 0 {length}\n'
+        f'TRACK AUDIO\nFILE "order_be.bin" {length} {length}\n', encoding="utf-8")
+    for name, bad in (("none", None), ("track 1's first", 0), ("track 2's first", n)):
+        out = WORK / f"out_order_be_{bad}"
+        env = dict(os.environ, LD_PRELOAD=shim, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if bad is not None:
+            env.update(CRIP_BAD_PATH="order_be.bin", CRIP_BAD_SECTOR=str(bad))
+        track = 2 if bad == 0 else 1
+        subprocess.run([CRIP, "-d", "order_be.toc", "-N", "-A", "-U", "-s", "0", "-l", str(track),
+                        "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log"], cwd=WORK, env=env,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=100)
+        files = [f for f in out.glob(f"*{track}.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        if got != one:
+            fail(f"bad_sector_byte_order: an image with the high byte first, bad sector {name}: "
+                 f"track {track} is "
+                 f"{'byte-reversed' if got == swapped.tobytes() else f'{len(got)} bytes, not the disc'}")
+
 
 def sc_bad_sector_places():
     """ONE UNREADABLE SECTOR COSTS ITSELF AND ITS NEIGHBOURS, WHEREVER IT IS.
@@ -12690,10 +12735,10 @@ def sc_offset_search_lost_disc():
             fail(f"offset_search_lost_disc: {name}: the record says {said}")
 
 
-def three_tracks(name, *extra, want=0, env=None, kill_in=None):
+def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL):
     """Rip a disc of three tracks, each cdda.bin's audio, to FLAC and to MP4,
     whose index is at its end, with ReplayGain on; (exit, text, folder).
-    `kill_in` sends SIGKILL once that track's progress is at half or more."""
+    `kill_in` sends `sig` once that track's progress is at half or more."""
     one = (FIX / "cdda.bin").read_bytes()
     n = len(one) // 2352
     disc = WORK / f"{name}.bin"
@@ -12716,7 +12761,7 @@ def three_tracks(name, *extra, want=0, env=None, kill_in=None):
         while p.poll() is None and time.monotonic() < end:
             if kill_in and any(int(m) >= 50 for m in re.findall(
                     rb"track %d, progress - (\d+)\." % kill_in, said.read_bytes())):
-                p.kill()
+                p.send_signal(sig)
                 break
             time.sleep(0.01)
         if p.poll() is None and not kill_in:
@@ -12825,10 +12870,17 @@ def sc_killed_last_step_keeps_tracks():
         if len(list(out.rglob("*.part"))) != 1:
             fail(f"killed_last_step_keeps_tracks: {name}: the kill left "
                  f"{len(list(out.rglob('*.part')))} files beside the tracks, want 1")
+        # The next rip clears what the kill left, once it is ten minutes old: a
+        # newer one may be a rip's that is still writing it.
         if name in ("last_write5", "last_rename3"):
+            left = list(out.rglob("*.part"))
+            old = name == "last_write5"
+            for p in left if old else ():
+                os.utime(p, (time.time() - 700,) * 2)
             _, _, out = three_tracks(name, "--overwrite-existing")
             got = three_files(name, out)
-            if set(got.values()) != {"final", "whole"} or list(out.rglob("*.part")):
+            if (set(got.values()) != {"final", "whole"}
+                    or list(out.rglob("*.part")) != ([] if old else left)):
                 fail(f"killed_last_step_keeps_tracks: {name}, ripped again: {got}, "
                      f"{list(out.rglob('*.part'))}")
 
@@ -12856,6 +12908,210 @@ def sc_killed_last_step_keeps_tracks():
         list(ex.map(lambda c: killed(*c), (("write", 1), ("write", 5), ("fsync", 1),
                                            ("fsync", 3), ("rename", 1), ("rename", 3))))
         list(ex.map(full, ("write", "fsync", "rename")))
+
+
+def sc_two_rips_one_folder():
+    """TWO RIPS INTO ONE FOLDER KEEP THEIR OWN TRACKS.
+
+    Found 2026-12-28 by a second reader of `.42`, before it was published: the
+    step at the end wrote every track's file under a name made of the track's
+    number alone, so an album's two discs, ripped at once on two drives into
+    the one folder the default naming gives them, wrote and renamed each
+    other's. Disc 2's track 2 held disc 1's audio in a rip that exited 0 with
+    `Final tags:     given to 4 of 4 files`. Two images whose audio differs go
+    here, each write of that step slowed so that the two overlap, and each
+    file has to hold its own disc's audio and number.
+    """
+    needs_preload_shim("two_rips_one_folder")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("two_rips_one_folder: the laststep shim was not built or not passed")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    audio = {1: one, 2: one[2352 * 100:] + one[:2352 * 100]}
+    out = WORK / "out_two_rips"
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_LAST_SLOW=".part",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    runs = []
+    for d in audio:
+        (WORK / f"two_{d}.bin").write_bytes(audio[d] * 3)
+        (WORK / f"two_{d}.cue").write_text(f'FILE "two_{d}.bin" BINARY\n' + "".join(
+            "  TRACK %02d AUDIO\n    INDEX 01 %02d:%02d:%02d\n"
+            % (i + 1, n * i // 4500, n * i // 75 % 60, n * i % 75) for i in range(3)),
+            encoding="utf-8")
+        runs.append(subprocess.Popen(
+            [CRIP, "-d", WORK / f"two_{d}.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", "flac",
+             "-a", "album=Album", "-c", f"{d}/2", "-D", out, "-F", "{disc}.{track}", "-L", f"log{d}",
+             "-M", f"sheet{d}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env))
+    for d, p in zip(audio, runs):
+        text = p.communicate(timeout=100)[0].decode("utf-8", "replace")
+        if p.returncode or "Final tags:     given to 3 of 3 files" not in text:
+            fail(f"two_rips_one_folder: disc {d}: exit {p.returncode}: {text[-700:]}")
+        for i in (1, 2, 3):
+            path = out / f"{d}.{i}.flac"
+            if not path.exists():
+                fail(f"two_rips_one_folder: {path.name} is not there")
+                continue
+            got = subprocess.run([FFMPEG, "-v", "error", "-i", path, "-map", "0:a", "-f", "s16le", "-"],
+                                 stdout=subprocess.PIPE, timeout=60).stdout
+            tags = subprocess.run([FFPROBE, "-v", "error", "-show_entries", "format_tags", "-of", "flat",
+                                   path], stdout=subprocess.PIPE, timeout=60).stdout.decode().upper()
+            whose = [k for k, a in audio.items() if a == got]
+            if whose != [d] or f'DISC="{d}' not in tags or "REPLAYGAIN_ALBUM_GAIN" not in tags:
+                fail(f"two_rips_one_folder: {path.name} holds the audio of disc {whose}: {tags[:300]}")
+    if list(out.rglob("*.part")):
+        fail(f"two_rips_one_folder: left {list(out.rglob('*.part'))}")
+
+
+def sc_final_step_replaces_alike():
+    """A FILE WRITTEN OVER IS THE ONE THAT WAS THERE, OWNER AND MODE ALIKE.
+
+    Found 2026-12-28 by a second reader of `.42`. The step at the end puts a
+    new file in the old one's place, where every build before wrote into the
+    old one: so with --overwrite-existing a file of mode 600 came out 644, and
+    another person's came out root's. And a folder that takes no new file, its
+    own files being writable, failed the step where it had passed. The new
+    file has the old one's owner and mode, and where it cannot be made, or not
+    alike, the old one is written over in place.
+    """
+    name = "alike"
+    three_tracks(name)
+    out = WORK / f"out_{name}"
+    files = sorted(out.rglob("*.flac")) + sorted(out.rglob("*.mp4"))
+    if len(files) != 6:
+        fail(f"final_step_replaces_alike: {len(files)} files to write over, want 6")
+    for p in files:
+        os.chmod(p, 0o600)
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            os.chown(p, 65534, 65534)
+    was = {p: (p.stat().st_mode, p.stat().st_uid, p.stat().st_gid) for p in files}
+    _, text, _ = three_tracks(name, "--overwrite-existing")
+    now = {p: (p.stat().st_mode, p.stat().st_uid, p.stat().st_gid) for p in files}
+    got = three_files(name, out)
+    if now != was or set(got.values()) != {"final", "whole"}:
+        fail(f"final_step_replaces_alike: {now}, were {was}; {got}")
+
+    needs_preload_shim("final_step_replaces_alike")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("final_step_replaces_alike: the laststep shim was not built or not passed")
+        return
+    inode = {p: p.stat().st_ino for p in files}
+    env = dict(os.environ, LD_PRELOAD=shim, CRIP_LAST_CALL="open", CRIP_LAST_NTH="2",
+               CRIP_LAST_DO="fail", CRIP_LAST_ERRNO=str(errno.EACCES))
+    _, text, _ = three_tracks(name, "--overwrite-existing", env=env)
+    got = three_files(name, out)
+    kept = [p for p in files if p.stat().st_ino == inode[p]]
+    if (set(got.values()) != {"final", "whole"} or len(kept) != 1
+            or "Final tags:     given to 6 of 6 files" not in text or list(out.rglob("*.part"))):
+        fail(f"final_step_replaces_alike: a folder that took no new file once: {got}, "
+             f"{len(kept)} written in place, want 1: {text[-500:]}")
+
+
+def sc_album_tags_are_measured():
+    """THE ALBUM'S GAIN IS ON EVERY TRACK, AND ONLY WHERE THE ALBUM HAS ONE.
+
+    Found 2026-12-28 by a second reader of `.42`, under a line that said each
+    file had its final tags; both are older than the fork. A track split off a
+    pregap (-p N=track) went without the album's gain, since the tracks were
+    counted without it. And a rip stopped before any track finished, whose log
+    says the album's loudness is `unknown`, tagged its part of a track with
+    REPLAYGAIN_ALBUM_GAIN=-18.00 dB and a peak of 1.000000.
+    """
+    def album(path):
+        r = subprocess.run([FFPROBE, "-v", "error", "-show_entries", "format_tags", "-of", "flat", path],
+                           stdout=subprocess.PIPE, timeout=60)
+        return sorted(re.findall(r"(REPLAYGAIN_ALBUM_\w+|R128_ALBUM_GAIN)=", r.stdout.decode().upper()))
+
+    out = WORK / "out_album_split"
+    ec, text = crip("-d", WORK / "pregap.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-p", "1=track",
+                    "-o", "flac", "-D", out, "-F", "{track}", "-L", "log")
+    got = {p.name: album(p) for p in sorted(out.glob("*.flac"))}
+    want = ["R128_ALBUM_GAIN", "REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_PEAK", "REPLAYGAIN_ALBUM_RANGE"]
+    if ec or len(got) < 3 or any(v != want for v in got.values()):
+        fail(f"album_tags_are_measured: exit {ec}, a split pregap: {got}")
+
+    # Stopped by the shim as track 1 reports itself begun: a signal sent from
+    # here came after its last frame once on a busy machine, 2026-12-28
+    if os.environ.get("CYANRIP_PRELOAD_SHIMS") == "0":
+        print("album_tags_are_measured: the stopped rip is not tried, there is no "
+              "LD_PRELOAD here")
+        return
+    shim = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("album_tags_are_measured: the raisesig shim was not built or not passed")
+        return
+    _, text, out = three_tracks("album_none", want=143, env=dict(
+        os.environ, LD_PRELOAD=shim, CRIP_RAISE_ON="track 1, progress - "))
+    parts = sorted(out.rglob("*.flac"))
+    if "Album integrated loudness (R128): unknown (no audio track finished)" not in text or not parts:
+        fail(f"album_tags_are_measured: the stop did not come in track 1: {text[-500:]}")
+    if any(album(p) for p in parts):
+        fail(f"album_tags_are_measured: no track finished: {[album(p) for p in parts]}")
+
+
+def sc_track_ends_without_eof():
+    """A FILTER THAT DOES NOT SAY IT ENDED DOES NOT HOLD THE RIP.
+
+    Found 2026-12-28 by a second reader of `.42`. The audio of -E and -H goes
+    through a filter graph, whose answer at a track's end can be `nothing yet`
+    and not `the end`. The encoders were then never told that the track was
+    over, and the step at the end waits for each file, so the rip hung until it
+    was killed. FFmpeg 6.1.1 says `the end`, so the shim answers for it.
+    """
+    needs_preload_shim("track_ends_without_eof")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("track_ends_without_eof: the laststep shim was not built or not passed")
+        return
+    audio = {}
+    for name in ("eof", "no_eof"):
+        out = WORK / f"out_{name}"
+        env = dict(os.environ, LD_PRELOAD=shim,
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        if name == "no_eof":
+            env["CRIP_NO_EOF"] = "1"
+        try:
+            ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-E", "-o", "flac",
+                            "-D", out, "-F", "{track}", "-L", "log", env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"track_ends_without_eof: {name}: the rip did not end")
+            return
+        audio[name] = [subprocess.run([FFMPEG, "-v", "error", "-i", p, "-map", "0:a", "-f", "md5", "-"],
+                                      stdout=subprocess.PIPE, timeout=60).stdout
+                       for p in sorted(out.glob("*.flac"))]
+        if ec or "Final tags:     given to 2 of 2 files" not in text:
+            fail(f"track_ends_without_eof: {name}: exit {ec}: {text[-500:]}")
+    if len(audio["eof"]) != 2 or audio["eof"] != audio["no_eof"]:
+        fail(f"track_ends_without_eof: the audio differs: {audio}")
+
+
+def sc_close_reports_a_lost_write():
+    """A FILE THAT ITS CLOSE SAYS WAS NOT WRITTEN IS NOT CALLED WRITTEN.
+
+    Found 2026-12-28 by a second reader of `.42`, and older than it. A network
+    drive may report a write that was lost only when the file is closed. Under
+    -K, with -B for a build that has AcoustID, nothing waits for the rip's end
+    and that answer was dropped: exit 0, `Encoder errors: none`. The other way
+    is held here too, where the close is the first write's or the last step's.
+    """
+    needs_preload_shim("close_reports_a_lost_write")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("close_reports_a_lost_write: the laststep shim was not built or not passed")
+        return
+    for name, extra, end, count in (
+            ("close_k", ("-K", "-B"), "/2.flac", "Encoder errors: 1 track failed (2); 3 tracks encoded"),
+            ("close_first", (), "/2.flac", "Encoder errors: 1 track failed (2); 3 tracks encoded"),
+            ("close_last", (), ".flac.part", "Encoder errors: none; 3 tracks encoded")):
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_CLOSE_LOST=end)
+        _, text, out = three_tracks(name, *extra, want=1, env=env)
+        errors = re.findall(r"^(?:Encoder|Ripping) errors:.*$", text, re.M)
+        if count not in errors:
+            fail(f"close_reports_a_lost_write: {name}: {errors}, want {count!r}")
+        if "Disk quota exceeded" not in text:
+            fail(f"close_reports_a_lost_write: {name}: the reason is not given")
 
 
 def sc_final_tags_line():

@@ -45,6 +45,7 @@
 
 #ifdef _WIN32
 #include <direct.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <windows.h>
 #include <wchar.h>
@@ -112,6 +113,23 @@ static inline int cyanrip_replace(const char *from_utf8, const char *to_utf8)
     return ok ? 0 : -1;
 }
 
+/* A new, empty file, made by this call and by no other: 0, or -1 and errno,
+ * EEXIST where something has the name. It takes its folder's permissions, so
+ * there is nothing of `like` to give it. */
+static inline int cyanrip_make_like(const char *filename_utf8, const char *like)
+{
+    wchar_t *filename_w;
+    utf8towchar(filename_utf8, &filename_w);
+    const int fd = _wopen(filename_w, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
+                          _S_IREAD | _S_IWRITE);
+    const int err = errno;
+    av_free(filename_w);
+    if (fd >= 0)
+        return _close(fd);
+    errno = err;
+    return -1;
+}
+
 /* MOVEFILE_WRITE_THROUGH is as much as is asked for here */
 static inline int cyanrip_sync(const char *filename_utf8)
 {
@@ -145,6 +163,36 @@ static inline int cyanrip_sync(const char *path)
     close(fd);
     errno = err;
     return ret && (err == EIO || err == ENOSPC || err == EDQUOT) ? -1 : 0;
+}
+
+/* A new, empty file, made by this call and by no other, with the owner, group
+ * and mode of `like`, which it is to replace: 0, or -1 and errno, EEXIST where
+ * something has the name. EPERM where it cannot be made alike, as where `like`
+ * is another person's: then there is none. */
+static inline int cyanrip_make_like(const char *path, const char *like)
+{
+    struct stat want, got;
+    if (stat(like, &want))
+        return -1;
+    const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    if (fd < 0)
+        return -1;
+    /* The owner first, since changing it can clear bits of the mode. What
+     * came of each is asked and not assumed: a mounted folder may give every
+     * file one owner and mode and refuse to change them. */
+    int err = fstat(fd, &got) ? errno : 0;
+    if (!err && (got.st_uid != want.st_uid || got.st_gid != want.st_gid) &&
+        fchown(fd, want.st_uid, want.st_gid))
+        err = EPERM;
+    if (!err && got.st_mode != want.st_mode && fchmod(fd, want.st_mode & 07777))
+        err = EPERM;
+    if (close(fd) && !err)
+        err = errno;
+    if (!err)
+        return 0;
+    remove(path);
+    errno = err;
+    return -1;
 }
 
 /* `path` is an ordinary file with this one name: one a rename can replace

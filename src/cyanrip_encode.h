@@ -48,6 +48,7 @@ int cyanrip_finalize_encoding(cyanrip_ctx *ctx, cyanrip_track *t);
 
 int cyanrip_initialize_ebur128(cyanrip_ctx *ctx);
 int cyanrip_finalize_ebur128(cyanrip_ctx *ctx, int log);
+int crip_audio_track_finished(const cyanrip_ctx *ctx);
 
 /* With ctx->separate_writeout: ask the encoder for its file, once its track is
  * ripped, and with `final` for it again once every tag is known. */

@@ -127,8 +127,9 @@ file was written at the end (`separate_writeout`). AcoustID does the same.
 **The fix, on our owner's word that it go in `.42`** (Platterpus's round 48 lap 8 S10 to S12): each track's
 file is written as soon as its track is ripped, with the tags known by then, and again at the end with all of
 them (`crip_write_final()`, `src/cyanrip_encode.c`). The second is written whole beside the first, as
-`cyanrip-trackNN.<extension>.part`, one at a time, and takes its name in one step, so no moment of that step is
-without a whole file. It begins only when every finished track is whole on the disk.
+`cyanrip-trackNN-XXXXXXXX.<extension>.part`, one at a time, and takes its name in one step, so no moment of that
+step is without a whole file. It begins only when every finished track is whole on the disk. The eight characters
+are chosen at random, and the file has the owner and mode of the one it replaces.
 - **What a kill costs now:** the track being read, and one still being written if it comes in the moment after
   a track ends. `sc_killed_rip_keeps_tracks()` kills a rip in its last track, and
   `sc_killed_last_step_keeps_tracks()` kills it at six places in the step at the end.
@@ -138,8 +139,15 @@ without a whole file. It begins only when every finished track is whole on the d
   failure of the last step alone, which leaves the file whole, is named, counted in `Ripping errors:` and exits
   1; and the step writes the album a second time, so it needs room on the disk for one more track and a moment:
   0.5 s for 322 MB on one machine's disk, where the end took 0.2 s before.
-- **Where it does not hold:** a track's name that is already a symbolic link, one of several hard links or a
-  device, with `--overwrite-existing`. Its file is written over in place, as before.
+- **Where it does not hold:** with `--overwrite-existing`, a track's name that is already a symbolic link, one of
+  several hard links, a device or another person's file, or one in a folder that takes no new file. Its file is
+  written over in place, as before.
+- **What a kill can leave:** the `.part` file of the track in hand. The next rip of that track into that folder
+  removes it once it is ten minutes old.
+- **Two rips into one folder:** the first builds of this fix, `aee08b35` and `1cac8a8a`, neither of them published,
+  named that file by the track's number alone, so an album's two discs ripped at once into one folder could take
+  each other's: disc 2's track 2 held disc 1's audio, in a rip that exited 0. A second reader found it on
+  2026-12-28; `sc_two_rips_one_folder()` rips two at once.
 - **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as
   written, which is what a power cut needs, and no test here cuts the power.
 

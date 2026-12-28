@@ -2,7 +2,7 @@
   "contract": 1,
   "generated_from": {
     "version": "0.9.4-rc3+platterpus.42",
-    "commit": "cf0773b"
+    "commit": "9f08edb"
   },
   "options": [
     {

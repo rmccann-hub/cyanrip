@@ -107,6 +107,22 @@ def run(cmd, timeout=120, **kw):
                           timeout=timeout, **kw)
 
 
+def failed_tests(testlog):
+    """(name, how it ended, the end of its output) of each test in a meson test
+    log that neither passed nor was skipped. The end of meson's own output names
+    only what ran last: on 2026-12-28 a test failed in CI, the 146th of 165 or
+    before, and nothing it left said which."""
+    out = []
+    for part in re.split(r"(?m)^=+ +\d+/\d+ +=+$", testlog)[1:]:
+        name = re.search(r"(?m)^test: +(.+)$", part)
+        ended = re.search(r"(?m)^result: +(.+)$", part)
+        ended = ended.group(1) if ended else "no result"
+        if ended not in ("exit status 0", "exit status 77"):
+            out.append((name.group(1) if name else "unnamed", ended,
+                        part.split("- stdout -", 1)[-1].strip("-\n ")[-3000:]))
+    return out
+
+
 # 600 s for each build step: an uninstrumented cold setup and build took 5 s
 # here on 2026-12-02, 94 steps on 4 cores, and an instrumented one compiles
 # the same files.
@@ -200,9 +216,8 @@ def main():
     # finding, wrong diagnosis, inside the tool whose job is to tell the two
     # apart. Proved by injecting `_ub << 40` into crip_fill_discid().
     log = BUILD / "meson-logs" / "testlog.txt"
-    haystack = out
-    if log.exists():
-        haystack += "\n" + log.read_text(encoding="utf-8", errors="replace")
+    testlog = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    haystack = out + "\n" + testlog
 
     # "the rip broke" and "the rip was fine and UBSan objected" are different
     # findings that want different fixes, so say which.
@@ -217,7 +232,9 @@ def main():
         print("FAIL: the instrumented suite failed without a sanitizer "
               "finding, so the defect is in the rip and not in undefined "
               "behaviour:")
-        print(out[-2000:])
+        for name, ended, said in failed_tests(testlog):
+            print(f"\n{name}: {ended}\n{said}")
+        print(out[-600:])
 
     n_ran = len(QUICK) if args.quick else len(scenarios())
     scope = (f"{n_ran} scenario(s), --quick" if args.quick
