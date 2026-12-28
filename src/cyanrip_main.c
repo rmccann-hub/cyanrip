@@ -1859,7 +1859,9 @@ static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sect
  * gives a frame up for at once, and libcdio's Linux driver never sets it for a
  * refused MMC read, so it is set here, and crip_no_disc keeps the sense's
  * ASCQ, -1 until then, for the line the rip stops with. Not where sense is
- * not read. */
+ * not read. In every read made through the cdda layer, whether or not a track
+ * is being ripped: until US-95 it was a track's reads alone, and -f's search,
+ * which reads the same way, went on asking an empty drive. */
 static int crip_no_disc = -1;
 
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
@@ -1867,7 +1869,7 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
 {
     crip_diag_note_cdda_read(begin);
     const long got = crip_cdda_read_audio_lib(d, p, begin, sectors);
-    if (got >= 0 || !crip_positions_track)
+    if (got >= 0)
         return got;
 
     /* The salvaging hook reads errno for ENOMEDIUM after this returns. */
@@ -1888,7 +1890,8 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
 #else
     e.sense_state = CRIP_SENSE_NOT_READ;
 #endif
-    crip_failed_read_add(crip_positions_track, &e);
+    if (crip_positions_track)
+        crip_failed_read_add(crip_positions_track, &e);
     errno = saved_errno;
 #ifdef ENOMEDIUM
     if (e.sense_state == CRIP_SENSE_PRESENT &&
@@ -2032,6 +2035,28 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     return data;
 }
 
+/* Whether the drive answered the last read with no disc present, or says the
+ * disc has changed or stops answering: said, as a rip's own loop says it, and
+ * the run's exit code set. For -f's search, which reads as a rip does and
+ * until US-95 asked neither. */
+static int crip_search_lost_disc(cyanrip_ctx *ctx)
+{
+    if (crip_no_disc >= 0) {
+        cyanrip_log(ctx, 0, "\nDrive answered a read with no disc present (sense key 2h, ASC 3Ah, ASCQ %02Xh%s), stopping!\n",
+                    crip_no_disc, crip_no_disc_tray(crip_no_disc));
+    } else {
+        const int changed = get_media_changed(ctx);
+        if (!changed)
+            return 0;
+        if (changed > 0)
+            cyanrip_log(ctx, 0, "\nDrive media changed, stopping!\n");
+        else
+            cyanrip_log(ctx, 0, "\nDrive media change query failed (libcdio error %i): the drive stopped answering, so nothing more is read; stopping!\n", changed);
+    }
+    ctx->exit_class = CRIP_EXIT_IOERR;
+    return 1;
+}
+
 static int search_for_offset(cyanrip_track *t, int *offset_found,
                              const uint8_t *mem, int dir,
                              int guess, int bytes)
@@ -2091,7 +2116,7 @@ static int search_for_offset(cyanrip_track *t, int *offset_found,
  * fatal message and the two lines that end a failed search as neither. */
 static int search_for_drive_offset(cyanrip_ctx *ctx, int range)
 {
-    int had_ar = 0, did_check = 0, stopped = 0;
+    int had_ar = 0, did_check = 0, stopped = 0, lost = 0;
     int offset_found = 0, offset_found_samples = 0;
     uint8_t *mem = av_malloc(2 * range * CDIO_CD_FRAMESIZE_RAW);
 
@@ -2136,6 +2161,8 @@ static int search_for_drive_offset(cyanrip_ctx *ctx, int range)
             const uint8_t *data = cyanrip_read_frame(ctx, start + i);
             memcpy(mem + bytes, data, CDIO_CD_FRAMESIZE_RAW);
             bytes += CDIO_CD_FRAMESIZE_RAW;
+            if ((lost = crip_search_lost_disc(ctx)))
+                goto end;
             if (quit_now) {
                 cyanrip_log(ctx, 0, "Stopping, offset finding incomplete!\n");
                 stopped = 1;
@@ -2189,8 +2216,15 @@ end:
      * the read loop, while a track's data is searched, is said here, so every
      * stopped search prints the line. Read from the source, not run: no
      * fixture's disc is in AccurateRip, which the search needs. Round 30. */
-    if (quit_now && !stopped)
+    if (quit_now && !stopped && !lost)
         cyanrip_log(ctx, 0, "Stopping, offset finding incomplete!\n");
+
+    /* Nor is an offset some tracks agreed on before the disc went claimed as
+     * found: the search did not end */
+    if (lost) {
+        ctx->offset_search = CRIP_OFFSET_SEARCH_STOPPED;
+        return 1;
+    }
 
     /* Each ending also records itself for the -j record's offset_search
      * (round 32, our lap 1 S10), where it prints its line, so the two cannot

@@ -12603,6 +12603,83 @@ def sc_bad_sector_places():
                 fail(f"bad_sector_places: {w}")
 
 
+def sc_offset_search_lost_disc():
+    """-f STOPS WHERE A RIP DOES WHEN THE DISC IS GONE, AND CLAIMS NO OFFSET.
+
+    US-95, 2026-12-28. The search reads through the code a rip reads through
+    and asked neither of a rip's two questions, so with the disc gone it read
+    on. Track 1 answers, and every read from track 2's on fails, as when the
+    tray opens (CRIP_DISC_GONE): on a drive's sense for no disc; and on a
+    media change, or a change query that fails, from tests/imagecap.c. Each
+    ends in exit 74 on the line a rip gives, with few reads made, no `Drive
+    offset of` line though track 1 had suggested one, and `stopped` in the
+    record. The disc and its entry are sc_offset_search()'s.
+    """
+    needs_preload_shim("offset_search_lost_disc")
+    shims = [os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("FAKEAR", "BADSECTOR", "IMAGECAP")]
+    if not all(s and Path(s).exists() for s in shims):
+        fail(f"offset_search_lost_disc: a shim was not built or not passed ({shims!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    n = len(one) // 2352
+    (WORK / "lost.bin").write_bytes(one * 3)
+    (WORK / "lost.cue").write_text("\n".join(
+        ['FILE "lost.bin" BINARY'] + [
+            ln for i in range(3) for ln in (
+                f"  TRACK {i + 1:02d} AUDIO",
+                "    INDEX 01 %02d:%02d:%02d" % (n * i // 4500, n * i // 75 % 60, n * i % 75))])
+        + "\n", encoding="utf-8")
+    urls, body = WORK / "lost.urls", WORK / "lost.dbar"
+    base = dict(os.environ, LD_PRELOAD=shims[0], CRIP_FAKEAR_URL=str(urls),
+                ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    _, text = crip("-d", WORK / "lost.cue", "-N", "-U", "-s", "0", "-o", "wav",
+                   "-D", WORK / "out_lost", "-L", "log", env=base)
+    crcs = re.findall(r"^\s*AccurateRip 450:\s+([0-9A-F]{8})\s*$", text, re.M)
+    ids = re.findall(r"dBAR-(\d{3})-([0-9a-f]{8})-([0-9a-f]{8})-([0-9a-f]{8})\.bin",
+                     urls.read_text(encoding="utf-8") if urls.exists() else "")
+    if len(crcs) != 3 or not ids:
+        fail(f"offset_search_lost_disc: no entry to search with: {crcs}, {ids}")
+        return
+    count, id1, id2, cddb = ids[0]
+    body.write_bytes(bytes([int(count)])
+                     + struct.pack("<III", int(id1, 16), int(id2, 16), int(cddb, 16))
+                     + b"".join(bytes([5]) + struct.pack("<II", 0x11111111, int(c, 16))
+                                for c in crcs))
+    gone = {"CRIP_BAD_PATH": "lost.bin", "CRIP_BAD_SECTOR": str(n + 450), "CRIP_DISC_GONE": "1"}
+    # The change is asked about once a second at most, which an image outruns
+    slow = {"CRIP_BAD_PATH": "lost.bin", "CRIP_READ_DELAY_US": "20000"}
+    for name, more, line in (
+            ("no_disc", dict(gone, CRIP_BAD_SENSE="700002000000000a000000003a0200000000"),
+             "Drive answered a read with no disc present (sense key 2h, ASC 3Ah, "
+             "ASCQ 02h, tray open), stopping!"),
+            ("changed", dict(slow, CRIP_MEDIA_CHANGED="1"), "Drive media changed, stopping!"),
+            ("query", dict(slow, CRIP_MEDIA_CHANGED="-1"),
+             "Drive media change query failed (libcdio error -1): the drive stopped answering, "
+             "so nothing more is read; stopping!")):
+        if name == "no_disc" and not sys.platform.startswith("linux"):
+            continue
+        failed, rec = WORK / f"lost_{name}.failed", WORK / f"lost_{name}.json"
+        env = dict(base, LD_PRELOAD=":".join(shims), CRIP_FAKEAR_BODY=str(body),
+                   CRIP_BAD_OUT=str(failed), **more)
+        try:
+            ec, text = crip("-d", WORK / "lost.cue", "-f", "--diagnostics", rec, env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"offset_search_lost_disc: {name}: the search did not end")
+            continue
+        lines = text.splitlines()
+        if ec != 74 or lines.count(line) != 1:
+            fail(f"offset_search_lost_disc: {name}: exit {ec}, want 74 and {line!r}; got "
+                 f"{[ln for ln in lines if 'topping' in ln or 'ffset' in ln][:5]}")
+        if any(ln.startswith("Drive offset of") for ln in lines):
+            fail(f"offset_search_lost_disc: {name}: an offset is claimed as found")
+        n_failed = int(failed.read_text(encoding="utf-8")) if failed.exists() else -1
+        if name == "no_disc" and not 1 <= n_failed <= 50:
+            fail(f"offset_search_lost_disc: {name}: {n_failed} reads refused")
+        said = json.loads(rec.read_text(encoding="utf-8"))["offset_search"]
+        if said != {"result": "stopped", "offset_samples": None, "confidence": None}:
+            fail(f"offset_search_lost_disc: {name}: the record says {said}")
+
+
 def sc_offset_search_frame_edge():
     """-f'S SCAN STAYS INSIDE ITS BUFFER, AND FINDS AN OFFSET IN ITS LAST FRAME.
 

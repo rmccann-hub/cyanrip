@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`-f` stops when its disc is gone** (US-95), on the two answers a rip stops on, with the rip's own lines and exit 74: the drive saying no disc is present, and a media change. It asked neither, and went on reading an empty drive. An offset some tracks had agreed on before the disc went is not claimed as found: the record says `stopped`.
+
 **A rip goes on past an unreadable sector at the start of a track** (US-94), where it did not end, and past the disc's own first sector, where it crashed. libcdio-paranoia fills in from the start of the disc when it has verified nothing yet, so cyanrip steps out just before it does, reads that frame once by itself, counts it as an error, and carries on from the next. `bad_sector_places` holds it at eleven places a bad sector can have and six ways to read, and again at a drive's settings. What a bad sector takes with it is the library's, and as it was: up to three good sectors after it on a disc image, and on a drive's settings up to nine, or the one before it.
 
 **One unreadable sector at the start of a track no longer reverses the bytes of the whole disc** (US-96). libcdio-paranoia guesses a drive's byte order from the first sectors of the tracks, gives up where one cannot be read, and then swaps what it does not know. The order is the CD standard's where it could not guess, and an order it did guess is left alone. It also stops the library asking for those sectors again before every read of the rip, each refused again.

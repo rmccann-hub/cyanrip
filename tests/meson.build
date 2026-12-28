@@ -1273,6 +1273,7 @@ rip_scenarios = [
     'reread_until_accuraterip',
     'named_waits_after_the_open',
     'offset_search',
+    'offset_search_lost_disc',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',
