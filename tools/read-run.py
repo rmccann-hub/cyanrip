@@ -283,11 +283,16 @@ def link_resets(run):
     """US-75 and HW-24: each link reset the kernel logged, laid against the
     record that refused a read of that sector at that second. Done by hand
     for every reset from 2026-12-12 on; the record times refused C2 reads
-    (`c2_refusals`) and failed reads (`failed_reads`) from `.38`."""
+    (`c2_refusals`) and failed reads (`failed_reads`) from `.38`. A run takes
+    several of these logs, each from its own start to the moment it is taken;
+    the Full acceptance run ends on `fullrun`, and a run with none by that name
+    is read from all it has, each reset once (2026-12-28: Platterpus's
+    round48short.txt names its one `shortgaps`)."""
     head("KERNEL -- each link reset against the read the record refused")
-    k = sorted(run.glob("session/run/kernel*full*.txt"))
+    k = sorted(run.glob("session/run/kernel*full*.txt")) \
+        or sorted(run.glob("session/run/kernel*.txt"))
     if not k:
-        print("  no session/run/kernel*full*.txt, so nothing to lay")
+        print("  no session/run/kernel*.txt, so nothing to lay")
         return
     resets = []
     for f in k:
@@ -301,7 +306,8 @@ def link_resets(run):
                 cdb = (int("".join(b[1:5]), 16), int("".join(b[5:8]), 16), b[8])
             m = KERNEL_RESET.match(ln)
             if m:
-                resets.append((m.group(1), cdb))
+                if (m.group(1), cdb) not in resets:
+                    resets.append((m.group(1), cdb))
                 cdb = None
     print(f"  read {', '.join(f.relative_to(run).as_posix() for f in k)}")
     if not resets:
@@ -379,6 +385,113 @@ def speed_caps(run):
         if before and before[3] is not None and before[3] != o:
             print(f"  MOVED BETWEEN TWO: {before[3]}x at {before[1]}'s exit, {o}x at "
                   f"{name}'s open, {when}")
+
+
+# A raw P-W re-read's row: `track 9: raw P-W of LSN A[ to B]: ...` in the
+# `Pregap re-reads:` block (.40 on, `-I`'s too), and before that only in a
+# ripped track's block, as `Pregap re-read: raw P-W of LSN A: ...`
+# (src/cyanrip_log.c, cyanrip_log_pregap_searches() and print_offsets()).
+RAWPW_RE = re.compile(r"^\s+(?:track (\d+)|Pregap re-read): (raw P-W of LSN (-?\d+)"
+                      r"(?: to (-?\d+))?): (.*)$")
+SEARCH_RE = re.compile(r"^\s+track \d+: \d+ sectors asked;")
+STOP_LINE_RE = re.compile(r"^(Drive media changed, stopping!|Drive answered a read "
+                          r"with no disc present.*)$")
+
+
+def records(run):
+    """Each --diagnostics record of the run, as (when it opened the drive, name,
+    record, the lines it logged), in that order. A record holds what
+    cyanrip_log() printed, so an `-I` run's words are read here too, which
+    writes no log."""
+    out = []
+    for p in sorted((run / "ripperdiagnostics").glob("*.json")):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+            said = (r.get("messages") or []) + (r.get("messages_tail") or [])
+            when = r.get("drive_opened_at") or r.get("started_at") or ""
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+        out.append((when, p.name, r, "\n".join(map(str, said)).splitlines()))
+    return sorted(out, key=lambda x: x[:2])
+
+
+def pregap_rereads(run):
+    """HW-33: every raw P-W re-read of a pregap, by disc and by the stretch it
+    read, and every pregap a search could not place. Each run's read-speed cap
+    stands beside it: the CD-R whose two sectors were left undecided twice had
+    the drive declaring 40x both times, and one read of it on file is at 14x
+    (2026-12-28), so a run that never shows them says little if it read at 14x."""
+    head("PREGAP RE-READS -- each raw P-W re-read, from the records")
+    discs = collections.defaultdict(lambda: {"caps": collections.Counter(),
+                                             "one": collections.defaultdict(collections.Counter),
+                                             "named": []})
+    for when, name, r, said in records(run):
+        if not any(SEARCH_RE.match(ln) for ln in said):
+            continue
+        disc = next((ln[len("DiscID:"):].strip() for ln in said
+                     if ln.startswith("DiscID:")), "with no DiscID line")
+        cap = speed_cap((r.get("drive_declared") or {}).get("read_performance"))
+        cap = f"{cap}x" if cap is not None else "no cap read"
+        d = discs[disc]
+        d["caps"][cap] += 1
+        # A ripped track's block repeats the row of the list above it
+        seen = set()
+        for ln in said:
+            m, u = RAWPW_RE.match(ln), UNKNOWN_GAP_RE.match(ln)
+            if m and (m.group(2), m.group(5)) not in seen:
+                seen.add((m.group(2), m.group(5)))
+                if m.group(4):
+                    d["named"].append(f"MORE THAN ONE SECTOR: {name}, opened {when}, "
+                                      f"{cap}: {ln.strip()}")
+                else:
+                    how = re.sub(r"\d+", "N", m.group(5).rpartition("; ")[2])
+                    d["one"][m.group(2)][how] += 1
+            elif u:
+                d["named"].append(f"NOT PLACED: {name}, opened {when}, {cap}: {ln.strip()}")
+    if not discs:
+        print("  no record holds a pregap search")
+    for disc, d in sorted(discs.items()):
+        print(f"  disc {disc}: {sum(d['caps'].values())} run(s) searched its pregaps, the "
+              "drive's cap at open "
+              + ", ".join(f"{c} in {n}" for c, n in sorted(d["caps"].items())))
+        for what, how in sorted(d["one"].items()):
+            print(f"    {what}, in {sum(how.values())} run(s): "
+                  + "; ".join(f"{n} x {h}" for h, n in how.most_common()))
+        for ln in d["named"]:
+            print(f"    {ln}")
+        if not any(ln.startswith("MORE") for ln in d["named"]):
+            print("    no re-read of more than one sector")
+
+
+def disc_lost(run):
+    """HW-34: each run that ended because the disc was not there, with the
+    reads the drive refused before it stopped, and what `Lock at exit:` said
+    across the run. `.40` took 490 refused reads and 65 s to stop on
+    2026-12-26, in our owner's button test; `.41` is to stop at the first."""
+    head("DISC LOST -- each run stopped because the disc was not there, from the records")
+    locks, found = collections.Counter(), 0
+    for when, name, r, said in records(run):
+        lock = next((ln[len("Lock at exit:"):].strip() for ln in said
+                     if ln.startswith("Lock at exit:")), None)
+        locks[lock] += 1
+        stops = [ln.strip() for ln in said if STOP_LINE_RE.match(ln)]
+        if not stops and not (lock or "").startswith("NOT held"):
+            continue
+        found += 1
+        print(f"  {name}, opened {when}, exit {r.get('exit_code')}: "
+              + ("; ".join(stops) or "no line says why it stopped"))
+        print(f"    Lock at exit: {lock or 'not printed'}")
+        reads = [(t.get("failed_reads") or [], t.get("failed_reads_dropped") or 0)
+                 for t in (r.get("rip") or {}).get("track_state") or []]
+        kept = [x for some, _ in reads for x in some if isinstance(x, dict)]
+        times = [x["utc"] for x in kept if x.get("utc")]
+        print(f"    {len(kept) + sum(n for _, n in reads)} failed read(s) recorded"
+              + (f", the first at {min(times)}, the last one kept at {max(times)}"
+                 if times else ""))
+    if not found:
+        print("  none")
+    for lock, n in locks.most_common():
+        print(f"  {n} record(s): Lock at exit: {lock or 'not printed'}")
 
 
 def stamp(s):
@@ -737,6 +850,8 @@ def main():
     records_without_logs(run, logs, infos, sinfos)
     link_resets(run)
     speed_caps(run)
+    pregap_rereads(run)
+    disc_lost(run)
 
     # ---- the transcript ---------------------------------------------------
     head("TRANSCRIPT -- -f, the cache probe and cd-paranoia -A")
