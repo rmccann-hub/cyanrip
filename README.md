@@ -2,19 +2,32 @@
 ===================
 Fully featured CD ripping program able to take out most of the tedium. Fully accurate, has advanced features most rippers don't, yet has no bloat and is cross-platform.
 
-> **This is `platterpus-fork`, a fork of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip).**
-> It keeps upstream's version number and appends its own release as build
-> metadata: `cyanrip 0.9.4-rc2+platterpus.14 (platterpus-fork-g3e01bb3)` is
-> upstream's 0.9.4-rc2, fork release 14. That is an example, not a claim about
-> which release is current: `release-manifest.json` answers that, and nothing
-> keeps this sentence in step with it. Match on
-> `platterpus-fork` or on the `+platterpus.` suffix, never on upstream's version alone --
-> upstream answers to that too. **Never order two fork builds by that string**:
-> the part that advances is SemVer build metadata, which the spec says to ignore
-> for precedence. Order by `release_seq` in `release-manifest.json`. See [Fork differences](#fork-differences),
-> `Changelog.md` for what each fork release changed, `PROVIDER-CONTRACT.md` for
-> the generated interface contract, and `docs/handshake/` for the record of the
-> rounds that agreed it.
+[![This fork's checks](https://github.com/rmccann-hub/cyanrip/actions/workflows/ci.yml/badge.svg?branch=platterpus-fork)](https://github.com/rmccann-hub/cyanrip/actions/workflows/ci.yml?query=branch%3Aplatterpus-fork)
+[![Stable release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Frmccann-hub%2Fcyanrip%2Fplatterpus-fork%2Frelease-manifest.json&query=%24.channels.stable.version&label=stable&color=257de0)](release-manifest.json)
+[![Beta release](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Frmccann-hub%2Fcyanrip%2Fplatterpus-fork%2Frelease-manifest.json&query=%24.channels.beta.version&label=beta&color=55595f)](release-manifest.json)
+[![License: LGPL 2.1 or later](https://img.shields.io/badge/license-LGPL--2.1--or--later-55595f)](LICENSE.md)
+
+**This is `platterpus-fork`, a fork of [cyanreg/cyanrip](https://github.com/cyanreg/cyanrip)
+for rips you can check years later.** It reads an audio CD, compares each track
+with other people's rips of the same disc, and writes a log that says what it
+read, how, and what it could not. It works by itself in a terminal, and it does
+the ripping for [Platterpus](https://github.com/rmccann-hub/Platterpus), a
+desktop app for Linux by the same maintainer.
+[What it changes from upstream](#fork-differences) is listed below.
+
+<p>
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/how-a-rip-works-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/images/how-a-rip-works-narrow-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-a-rip-works-dark.svg">
+    <img alt="How a rip works, from an audio CD or an image of one, in three steps. 1, Read: cd-paranoia overlaps its reads, and re-reads what does not match; your drive's offset is corrected, and pregaps are found. 2, Check: each track's checksum is compared with other people's rips, through AccurateRip; -Z N reads a track until its checksum has repeated N times. 3, Write: FLAC, Opus, MP3 and more, several at once from one read; MusicBrainz tags, cover art, ReplayGain and a CUE sheet. The log records all of it: the drive, its offset and the build, every track's checksums, what was read again, and errors, stalls and early stops." src="docs/images/how-a-rip-works-light.svg">
+  </picture>
+</p>
+
+[Quick start](#quick-start) · [What the log tells you](#what-the-log-tells-you) ·
+[Is a track right?](#is-a-track-right) · [Why trust it](#why-trust-it) ·
+[Features](#features) · [Install](#installation) · [Options](#cli) ·
+[Fork differences](#fork-differences) · [When something fails](#when-something-fails-what-to-keep)
 
 Quick start
 -----------
@@ -37,6 +50,97 @@ give an absolute path, and with more than one format it must contain
 `{format}`. Since `.37` the log's `Output folder:` lines, near its end, name
 each folder the rip wrote in. The [naming scheme](#naming-scheme) section has
 the rest.
+
+What the log tells you
+----------------------
+Every rip writes a log beside its files. This is one, of a 14-track CD read on a
+Pioneer BDR-209D on 2026-12-27, cut down to the lines about track 5 and the
+end; `...` marks each cut. The drive reported no error, and track 5 still does
+not match other people's rips. The log says both.
+
+```text
+cyanrip 0.9.4-rc3+platterpus.41 (platterpus-fork-g178ed48)
+...
+Drive used:     PIONEER  BD-RW   BDR-209D (revision 1.51)
+...
+Offset:         +667 samples
+...
+Track 5 read with no error reported.
+...
+    Pregap length: 115 frames
+    Pregap source: sub-channel (not signalled by TOC)
+...
+  EAC CRC32:     E0036697
+  Secure re-read:  not attempted
+  AccurateRip:   disc found in database (max confidence: 200)
+    AccurateRip v1:  F5426D5F (not found, either a new pressing, or bad rip)
+    AccurateRip v2:  9EEB8843 (not found, either a new pressing, or bad rip)
+...
+Tracks ripped accurately: 13/14
+...
+Ripping errors: 0
+...
+Rip completed:  yes (14 of 14 tracks)
+...
+Log FUN512: 3KCxh5PWd3jXCkWzTHGK38WJNdzhLydtzPS6Ou.vE9fqaArHjrvC39Y0L8kFoo.VdTXkMbWi01zPioLqHKFllw
+```
+
+| Line | What it says |
+|---|---|
+| `Offset:` | How many samples this drive's reads were moved, as `-s` asked |
+| `EAC CRC32:` | The track's checksum, to compare with another rip of it |
+| `Secure re-read:` | How many reads it took for a checksum to repeat, if `-Z` asked |
+| `AccurateRip v1:`, `v2:` | Whether other people's rips gave the same audio |
+| `Ripping errors:` | What failed to read; `0` is not proof that a track is right |
+| `Log FUN512:` | A checksum of the log itself |
+
+`cyanrip -Y rip.log` checks that last line and says whether the log has changed
+since it was written. Anyone can work the checksum out, so it shows a damaged or
+edited log, not who wrote it.
+
+Is a track right?
+-----------------
+Reading a track twice and getting the same answer shows that the drive is
+consistent, not that it is right. In one 12-hour run on the disc above, 12 of the
+14 tracks gave AccurateRip's checksum on every read. Track 5 was read 175 times:
+100 of them agreed on one checksum, and it was not AccurateRip's, which came up
+once.
+
+<p>
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/repeated-reads-narrow-dark.svg">
+    <source media="(max-width: 600px)" srcset="docs/images/repeated-reads-narrow-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/repeated-reads-dark.svg">
+    <img alt="Two charts, headed: Agreeing reads can still be wrong. One disc, one drive, 14 tracks, cyanrip .40 and .41, 2026-12-27. First, the share of each track's reads that match AccurateRip: 100% for every track but track 3, 59%, and track 5, 0.6%. Second, track 5's 175 reads by the checksum they gave: E0036697 100 times, 6902BCF0 71, 2FD37C54 2, 4065BECC 1, and C96464AB, the one AccurateRip matches, 1." src="docs/images/repeated-reads-light.svg">
+  </picture>
+</p>
+
+So the log keeps the two apart: `Secure re-read:` says whether reads agreed, and
+the `AccurateRip` lines whether anyone else got the same audio. A match there is
+the stronger evidence, because it comes from other people's drives. No match can
+mean a bad read or another pressing of the disc. The counts are in
+[the reading of that run](docs/rig-2026-12-27-178ed48/README.md), point 10.
+
+Why trust it
+------------
+| What we found | See for yourself |
+|---|---|
+| All 199 logs of a 12-hour run on a drive pass `cyanrip -Y` | [The run of 2026-12-27](docs/rig-2026-12-27-178ed48/README.md), *Checks* |
+| Every rip stopped by a signal in that run left a complete log | The same, point 7 |
+| A tray opened during a rip stopped it 0.2 s after the first refused read | [The run of 2026-12-28](docs/rig-2026-12-28-178ed48/README.md), point 1 |
+| The disc above holds 60 minutes of audio, and took 17 minutes to read | [Its log](tests/fixtures/evidence/rig-2026-12-27-178ed48/album/repeat-rip-2.log), each track's `Elapsed:` |
+| Every change passes the whole test suite before it is merged | [The checks](https://github.com/rmccann-hub/cyanrip/actions/workflows/ci.yml), and [the tests](tests/) |
+| Faults that upstream has too are written up for upstream | [The reports](docs/upstream/defect-reports.md) |
+| What is still open or untested is listed | [Open items](docs/OPEN-ITEMS.md) |
+
+**The limits:**
+
+- Every run on a real drive has been on one model, a Pioneer BDR-209D. The test
+  suite rips disc images, not discs.
+- This fork has no ready-made program to download. It is
+  [built from source](#compiling).
+- A disc AccurateRip does not know can only be checked against itself, and the
+  section above shows what that is worth.
 
 Features
 --------
@@ -112,10 +216,9 @@ docker pull ep76/cyanrip
 ### Automated Windows builds ![upstream cyanreg/cyanrip Windows CI](https://github.com/cyanreg/cyanrip/workflows/CI/badge.svg)
 **That badge and every link in this section are UPSTREAM's**, and are left here
 because upstream is where the Windows builds come from. It is not a status for
-this fork: `platterpus-fork` publishes no Windows build, and its own CI,
-`.github/workflows/ci.yml`, first ran on 2026-10-12 and has no badge here
-(`docs/SETTLED.md`). A green badge on
-a fork's README reads as the fork's, which is why it now says whose it is.
+this fork: `platterpus-fork` publishes no Windows build, and the badge of its
+own checks is at the top of this page. A green badge on a fork's README reads as
+the fork's, which is why this one says whose it is.
 
 [Latest release Windows build](https://github.com/cyanreg/cyanrip/releases/latest/download/cyanrip-win64.exe)
 
@@ -399,6 +502,11 @@ cyanrip will automatically compute ReplayGain tags and add them to all files whi
 
 Measured on this fork on 2026-11-26, from the source of `+platterpus.35`: ripping a 74-minute disc image of white noise to FLAC, the worst case at 725 MB of output, peaked at 905 MiB resident at the defaults and 162 MiB with `-K` (`ru_maxrss` of the cyanrip process). Music compresses further than noise, so it needs less.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/replaygain-memory-dark.svg">
+  <img alt="Peak memory for a 74-minute disc image ripped to FLAC: 905 MiB at the defaults, 162 MiB with -K." src="docs/images/replaygain-memory-light.svg">
+</picture>
+
 The tags generated are ReplayGain 2.0 compliant, which is backwards-compatible with ReplayGain 1.0. The **true peak** value is calculated and used.
 
 AcoustID
@@ -419,56 +527,48 @@ which parses this program's log as an archival record. That makes the log an
 interface, so the fork's additions are mostly *reporting* rather than behaviour,
 and it never renumbers upstream's version.
 
-Behaviour differences from upstream. **This list is kept by hand and names the
-main ones**; the complete, dated record is `Changelog.md`, and the defects found
-here that upstream still has are in `docs/upstream/defect-reports.md`:
+```mermaid
+flowchart LR
+    up["cyanreg/cyanrip<br/>upstream"]
+    fork["platterpus-fork<br/>this repository"]
+    app["Platterpus<br/>desktop app"]
+    up -- "its changes, merged in" --> fork
+    fork -- "defect reports" --> up
+    fork -- "the log, the CUE sheet and exit codes" --> app
+    app -- "test runs on a real drive" --> fork
+```
+
+### Which build you have
+
+`cyanrip --version` prints upstream's version with this fork's release after it:
+`cyanrip 0.9.4-rc2+platterpus.14 (platterpus-fork-g3e01bb3)` is upstream's
+0.9.4-rc2, fork release 14, at commit `3e01bb3`. That is an example; the newest
+releases are at the top of this page and in `release-manifest.json`.
+
+- **To tell it from upstream,** look for `platterpus-fork` or `+platterpus.`:
+  upstream's version alone fits both.
+- **To tell which of two builds is newer,** compare `release_seq` in
+  `release-manifest.json`, never the version text. The part that counts up is
+  SemVer build metadata, which the specification says to ignore in ordering.
+
+### What behaves differently
+
+**This list is kept by hand and names the main ones**; the complete, dated
+record is `Changelog.md`, and the defects found here that upstream still has are
+in `docs/upstream/defect-reports.md`.
+
+#### Reading the disc
 
  * **Disc images rip correctly at the default paranoia level.** Upstream sets
    paranoia's cache model to 1 sector for image drivers; because that size is
    also the read chunk size, the verification logic is left no overlap and
    returns one correct sector followed by silence. This fork uses 16. Real
    drives are unaffected either way, and `-P 0` is byte-perfect on both.
- * **`-V` is accepted as an alias for `--version`.** Upstream moved this flag
-   from `-V` to `-v` when it replaced getopt with genopt after 0.9.3, which
-   makes any caller probing with `-V` see exit 1 and a parse error -- which
-   reads as "not installed" rather than "flag renamed". **Do not "prefer
-   `--version`" either**: builds before genopt use plain `getopt()` with no long
-   options and reject `--version` outright. Across stock builds `-V` and
-   `--version` are exactly complementary, so a probe that must work on both
-   needs both; this fork accepts `--version`, `-v` and `-V`. The measured matrix
-   is `PROVIDER-CONTRACT.md` P6.
- * **A signal stops a rip with a complete, checksummed record.** SIGINT and
-   SIGTERM, and from `.20` SIGHUP, end the read, write the completion footer
-   naming the signal, the `Log FUN512:` checksum and the `--diagnostics` record. Upstream
-   handles only SIGINT, and logs from inside its signal handler, which can
-   deadlock. SIGQUIT and SIGKILL still end the process with no footer, and
-   SIGPIPE does not stop it at all: libneon, linked through libmusicbrainz5,
-   ignores SIGPIPE process-wide, so a caller that stops reading keeps the rip
-   running. From `.39` the handlers stay installed: a second SIGTERM or SIGHUP
-   during a stop asks the same stop, which still writes its footer and record,
-   and only a second Ctrl-C quits at once. Upstream's handler is one-shot in
-   its own build, so a second Ctrl-C kills it by the signal (upstream report
-   40 in `docs/upstream/defect-reports.md`).
- * **The completion footer is written on the abort paths too**: upstream's
-   `goto end` skips it on every one. A process killed outright still leaves
-   none, above.
  * **`-r` is rounded up to a multiple of 5 for the per-frame limit**, because
    libcdio-paranoia checks the limit only there: upstream's `-r 3` never returns
    on an unreadable sector. The `Retry limit:` line says both numbers when they
    differ. **`-Z N` with an `-r` too small to let it converge is refused** at
    argument parsing, with the `-r` that would work.
- * **`-H` with de-emphasis applies both**, and `(deemphasis applied)` is printed
-   only when it happened. Upstream's filter string is a ternary cascade that
-   drops de-emphasis under `-H`. `media` is tagged `CD` under `-H`, not `HDCD`.
- * **`-a`/`-t` values keep apostrophes and colons**, and an invalid UTF-8 byte
-   no longer truncates a name.
- * **AccurateRip**: an interrupted track is left out of the tally, an
-   `AccurateRip 450` lookup compares only 450 checksums, and the disc-level
-   `AccurateRip:` line can read `mismatch` or `not found` as well as `found`.
- * **Tag keys are written in capitals**, with `DISCTOTAL` beside `TOTALDISCS`
-   (`.19`).
- * **Log and cue files are line-buffered**, so a cancelled rip leaves a partial
-   record rather than an empty file.
  * **Read liveness while a frame read is blocked.** A single frame read can sit
    inside libcdio-paranoia for minutes on a damaged sector, and until it returns
    the rip prints nothing -- indistinguishable, from outside, from a wedged
@@ -490,8 +590,54 @@ here that upstream still has are in `docs/upstream/defect-reports.md`:
    figures, is a row of the cache table in `docs/KNOWN-ISSUES.md`, and the
    mechanism is there too; do not cite a figure from `.19` or earlier.
 
-Reporting additions, all in the rip log (P2 of `PROVIDER-CONTRACT.md` is the
-complete, derived list):
+#### Stopping and failing
+
+ * **A signal stops a rip with a complete, checksummed record.** SIGINT and
+   SIGTERM, and from `.20` SIGHUP, end the read, write the completion footer
+   naming the signal, the `Log FUN512:` checksum and the `--diagnostics` record. Upstream
+   handles only SIGINT, and logs from inside its signal handler, which can
+   deadlock. SIGQUIT and SIGKILL still end the process with no footer, and
+   SIGPIPE does not stop it at all: libneon, linked through libmusicbrainz5,
+   ignores SIGPIPE process-wide, so a caller that stops reading keeps the rip
+   running. From `.39` the handlers stay installed: a second SIGTERM or SIGHUP
+   during a stop asks the same stop, which still writes its footer and record,
+   and only a second Ctrl-C quits at once. Upstream's handler is one-shot in
+   its own build, so a second Ctrl-C kills it by the signal (upstream report
+   40 in `docs/upstream/defect-reports.md`).
+ * **The completion footer is written on the abort paths too**: upstream's
+   `goto end` skips it on every one. A process killed outright still leaves
+   none, above.
+ * **Log and cue files are line-buffered**, so a cancelled rip leaves a partial
+   record rather than an empty file.
+
+#### Audio, tags and AccurateRip
+
+ * **`-H` with de-emphasis applies both**, and `(deemphasis applied)` is printed
+   only when it happened. Upstream's filter string is a ternary cascade that
+   drops de-emphasis under `-H`. `media` is tagged `CD` under `-H`, not `HDCD`.
+ * **`-a`/`-t` values keep apostrophes and colons**, and an invalid UTF-8 byte
+   no longer truncates a name.
+ * **AccurateRip**: an interrupted track is left out of the tally, an
+   `AccurateRip 450` lookup compares only 450 checksums, and the disc-level
+   `AccurateRip:` line can read `mismatch` or `not found` as well as `found`.
+ * **Tag keys are written in capitals**, with `DISCTOTAL` beside `TOTALDISCS`
+   (`.19`).
+
+#### The command line
+
+ * **`-V` is accepted as an alias for `--version`.** Upstream moved this flag
+   from `-V` to `-v` when it replaced getopt with genopt after 0.9.3, which
+   makes any caller probing with `-V` see exit 1 and a parse error -- which
+   reads as "not installed" rather than "flag renamed". **Do not "prefer
+   `--version`" either**: builds before genopt use plain `getopt()` with no long
+   options and reject `--version` outright. Across stock builds `-V` and
+   `--version` are exactly complementary, so a probe that must work on both
+   needs both; this fork accepts `--version`, `-v` and `-V`. The measured matrix
+   is `PROVIDER-CONTRACT.md` P6.
+
+### What the log adds
+
+P2 of `PROVIDER-CONTRACT.md` is the complete list, derived from the source.
 
  * `Handshake:` and `Consumer:`, saying which agreed pair a rip came from; a
    build not configured with `-Ddeclare_released=true`, or built from a dirty
@@ -590,6 +736,7 @@ A security weakness goes the private way `SECURITY.md` gives, not there.
 ### Documentation
 
 - `man cyanrip`, generated from `--help` (`cyanrip.1`).
+- `Changelog.md`: what each fork release changed.
 - `PROVIDER-CONTRACT.md`: every flag, log line and message, derived.
 - `docs/README.md`: a map of `docs/`, and which files are current.
 - `docs/OPEN-ITEMS.md`: everything still open.

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="372" viewBox="0 0 880 372" role="img" font-family="'Segoe UI', system-ui, sans-serif">
+  <!-- Drawn by tools/gen-readme-images.py: change that, not this. -->
+  <title>How a rip works: read the disc, check each track, write the files, and record all of it in a log</title>
+  <rect x="0.5" y="0.5" width="879" height="371" rx="12" fill="#1e1e20" stroke="#4a4a50"/>
+  <circle cx="90" cy="116" r="58" fill="#2b2b2e" stroke="#8b8f97" stroke-width="1.5"/>
+  <circle cx="90" cy="116" r="20.88" fill="#1e1e20" stroke="#8b8f97" stroke-width="1.5"/>
+  <circle cx="90" cy="116" r="29" fill="none" stroke="#4a4a50"/>
+  <circle cx="90" cy="116" r="37.12" fill="none" stroke="#4a4a50"/>
+  <circle cx="90" cy="116" r="45.24" fill="none" stroke="#4a4a50"/>
+  <circle cx="90" cy="116" r="52.2" fill="none" stroke="#4a4a50"/>
+  <path d="M90,74.82 A41.18,41.18 0 0 1 131.18,116" fill="none" stroke="#338ced" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="90" cy="116" r="6.96" fill="#4a4a50"/>
+  <text x="90" y="202" font-size="16" font-weight="600" text-anchor="middle" fill="#e8e8ea">An audio CD</text>
+  <text x="90" y="222" font-size="13" text-anchor="middle" fill="#b1b4ba">or an image of one</text>
+  <path d="M156,116 L187,116" stroke="#8b8f97" stroke-width="1.5" fill="none"/>
+  <path d="M193,116 L186,112 L186,120 Z" fill="#8b8f97"/>
+  <rect x="196" y="24" width="204" height="206" rx="10" fill="#2b2b2e" stroke="#4a4a50"/>
+  <circle cx="222" cy="52" r="12" fill="#338ced"/>
+  <text x="222" y="57" font-size="14" font-weight="600" text-anchor="middle" fill="#ffffff">1</text>
+  <text x="244" y="58" font-size="17" font-weight="600" fill="#e8e8ea">Read</text>
+  <text x="210" y="90" font-size="14" fill="#e8e8ea">cd-paranoia overlaps its</text>
+  <text x="210" y="109" font-size="14" fill="#e8e8ea">reads, and re-reads what</text>
+  <text x="210" y="128" font-size="14" fill="#e8e8ea">does not match.</text>
+  <text x="210" y="157" font-size="14" fill="#e8e8ea">Your drive's offset is</text>
+  <text x="210" y="176" font-size="14" fill="#e8e8ea">corrected, and pregaps</text>
+  <text x="210" y="195" font-size="14" fill="#e8e8ea">are found.</text>
+  <path d="M298,230 L298,254" stroke="#8b8f97" stroke-width="1.5" fill="none"/>
+  <path d="M298,260 L294,253 L302,253 Z" fill="#8b8f97"/>
+  <path d="M402,116 L415,116" stroke="#8b8f97" stroke-width="1.5" fill="none"/>
+  <path d="M421,116 L414,112 L414,120 Z" fill="#8b8f97"/>
+  <rect x="424" y="24" width="204" height="206" rx="10" fill="#2b2b2e" stroke="#4a4a50"/>
+  <circle cx="450" cy="52" r="12" fill="#338ced"/>
+  <text x="450" y="57" font-size="14" font-weight="600" text-anchor="middle" fill="#ffffff">2</text>
+  <text x="472" y="58" font-size="17" font-weight="600" fill="#e8e8ea">Check</text>
+  <text x="438" y="90" font-size="14" fill="#e8e8ea">Each track's checksum is</text>
+  <text x="438" y="109" font-size="14" fill="#e8e8ea">compared with other</text>
+  <text x="438" y="128" font-size="14" fill="#e8e8ea">people's rips, through</text>
+  <text x="438" y="147" font-size="14" fill="#e8e8ea">AccurateRip.</text>
+  <text x="438" y="176" font-size="14" fill="#e8e8ea">-Z N reads a track until</text>
+  <text x="438" y="195" font-size="14" fill="#e8e8ea">its checksum has repeated</text>
+  <text x="438" y="214" font-size="14" fill="#e8e8ea">N times.</text>
+  <path d="M526,230 L526,254" stroke="#8b8f97" stroke-width="1.5" fill="none"/>
+  <path d="M526,260 L522,253 L530,253 Z" fill="#8b8f97"/>
+  <path d="M630,116 L643,116" stroke="#8b8f97" stroke-width="1.5" fill="none"/>
+  <path d="M649,116 L642,112 L642,120 Z" fill="#8b8f97"/>
+  <rect x="652" y="24" width="204" height="206" rx="10" fill="#2b2b2e" stroke="#4a4a50"/>
+  <circle cx="678" cy="52" r="12" fill="#338ced"/>
+  <text x="678" y="57" font-size="14" font-weight="600" text-anchor="middle" fill="#ffffff">3</text>
+  <text x="700" y="58" font-size="17" font-weight="600" fill="#e8e8ea">Write</text>
+  <text x="666" y="90" font-size="14" fill="#e8e8ea">FLAC, Opus, MP3 and</text>
+  <text x="666" y="109" font-size="14" fill="#e8e8ea">more, several at once</text>
+  <text x="666" y="128" font-size="14" fill="#e8e8ea">from one read.</text>
+  <text x="666" y="157" font-size="14" fill="#e8e8ea">MusicBrainz tags, cover</text>
+  <text x="666" y="176" font-size="14" fill="#e8e8ea">art, ReplayGain and a CUE</text>
+  <text x="666" y="195" font-size="14" fill="#e8e8ea">sheet.</text>
+  <path d="M754,230 L754,254" stroke="#8b8f97" stroke-width="1.5" fill="none"/>
+  <path d="M754,260 L750,253 L758,253 Z" fill="#8b8f97"/>
+  <rect x="24" y="264" width="832" height="84" rx="10" fill="#1e1e20" stroke="#338ced"/>
+  <text x="44" y="297" font-size="17" font-weight="600" fill="#e8e8ea">The log</text>
+  <text x="44" y="319" font-size="14" fill="#b1b4ba">records all of it</text>
+  <circle cx="206" cy="292" r="3" fill="#338ced"/>
+  <text x="219" y="297" font-size="14" fill="#e8e8ea">The drive, its offset and the build</text>
+  <circle cx="498" cy="292" r="3" fill="#338ced"/>
+  <text x="511" y="297" font-size="14" fill="#e8e8ea">Every track's checksums</text>
+  <circle cx="206" cy="318" r="3" fill="#338ced"/>
+  <text x="219" y="323" font-size="14" fill="#e8e8ea">What was read again</text>
+  <circle cx="498" cy="318" r="3" fill="#338ced"/>
+  <text x="511" y="323" font-size="14" fill="#e8e8ea">Errors, stalls and early stops</text>
+</svg>

@@ -650,6 +650,10 @@ test('Checkpoint record', python,
 ## that decides it (the owner, 2026-12-23).
 test('Living documents are current', python,
      args: [ files('living_docs.py') ])
+## The README's pictures, sample log, figures and links, each held to its
+## source (the owner, 2026-12-28).
+test('README shows what is true', python,
+     args: [ files('readme_page.py') ])
 ## A burn writes a disc (the owner, 2026-11-11, in Platterpus's round 39 lap 4
 ## S10): no living text of ours calls a read one; the records keep their words.
 test('Burn means writing a disc', python,
