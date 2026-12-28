@@ -33,17 +33,23 @@
 #include <libavutil/error.h>
 #include <libavutil/mem.h>
 
-/* Sliding window */
-#define MAX_ROLLING_WIN_ENTRIES 1024 * 16
+/* Sliding window: a ring, oldest entry first, and the sum of what it holds,
+ * so an entry costs the same however many there are. Zeroed, it is empty. */
+#define MAX_ROLLING_WIN_ENTRIES (1024 * 16)
 typedef struct CRSlidingWinCtx {
     struct CRSlidingWinEntry {
         int64_t num;
         int64_t pts;
         AVRational tb;
     } entries[MAX_ROLLING_WIN_ENTRIES];
+    int first;
     int num_entries;
+    int64_t sum;
 } CRSlidingWinCtx;
 
+/* Add `num`, seen at `pts`, after dropping every entry more than `len` older
+ * and the oldest of a full window; then the sum of what is left, or with
+ * do_avg their mean. pts must not go back. INT64_MIN adds and drops nothing. */
 int64_t cr_sliding_win(CRSlidingWinCtx *ctx, int64_t num, int64_t pts,
                        AVRational tb, int64_t len, int do_avg);
 

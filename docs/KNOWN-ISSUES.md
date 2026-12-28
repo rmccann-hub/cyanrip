@@ -142,12 +142,14 @@ without a whole file. It begins only when every finished track is whole on the d
 - **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as
   written, which is what a power cut needs, and no test here cuts the power.
 
-### The time-left estimate takes most of the processor time (US-103)
+### The time-left estimate takes most of the processor time (US-103, fixed for `.42`, not released)
 
-**Found and measured the same way.** For every frame read, `cr_sliding_win()` (`src/utils.c`) goes through up
-to 16,384 past ones twice. On a disc image of eight minutes a rip took 21 to 23 s, and 8 s with a running
-sum in its place; each track's checksums were the same. On a drive the reading is the slow part, so we
-expect it to cost processor time there and little else; that was not measured. Upstream's function is the same.
+**Found and measured the same way.** For every frame read, `cr_sliding_win()` (`src/utils.c`) went through up
+to 16,384 past ones twice. It is a ring with a running sum now, and an entry costs the same however many there
+are: a disc image of eight minutes took 28.7 and 29.3 s before and 7.6 s twice after, on one machine, with the
+same checksums. On a drive the reading is the slow part, so we expect it to save processor time there and
+little else; that was not measured. Upstream's function is the old one. `tests/slidingwin.c` holds the new
+one to a plain list over 81,920 entries.
 
 ### `-f` does not notice that the disc has gone (US-95, fixed for `.42`, not released)
 

@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**A disc image rips in about a quarter of the time** (US-103). For every frame read, the time-left estimate went through up to 16,384 past ones twice, which was most of cyanrip's processor time. It keeps a ring and a running sum now: an eight-minute image took 29 s before and 7.6 s after, with the same checksums. On a drive the reading is the slow part, so expect less work there and not a faster rip; that was not measured. `tests/slidingwin.c` holds it to a plain list, and five wrong versions of it were each refused.
+
 **A rip that is killed keeps every track it had finished** (US-102, on our owner's word that it go in `.42`: Platterpus's round 48 lap 8 S10). Dumbass us kept a whole album in memory until its last track was read, because ReplayGain's album tags are known only then, so one SIGKILL in track 14 threw away thirteen finished tracks, and Platterpus's *Force stop* is exactly that.
 - **Each file is written when its track is ripped,** with the tags known by then, and again at the end with all of them. The second is written whole beside the first and takes its name in one step, one file at a time, once every finished track is on the disk, so a kill in that step costs nothing either.
 - **Nothing else moves:** names, audio, tags and exit codes are those of the build before, compared in all thirteen formats for a whole rip, a SIGTERM and a disc that goes, with and without `-K`.

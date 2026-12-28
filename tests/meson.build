@@ -179,6 +179,15 @@ fifo_test = executable('fifo_test',
 )
 test('FIFO spurious wakeup', fifo_test, timeout: 60)
 
+## The time-left estimate's window against a plain list (US-103)
+slidingwin_test = executable('slidingwin_test',
+    sources: [ 'slidingwin.c' ],
+    include_directories: [ '../src' ],
+    objects: cyanrip_exe.extract_objects([ 'utils.c' ]),
+    dependencies: unit_test_deps,
+)
+test('Sliding window', slidingwin_test)
+
 ## Pins every wording of the `Cache probe:` line. Eight of the nine are
 ## reachable only from a real drive, and no real drive ran this code until
 ## 2026-08-10 -- so until now the only wording anyone could read was whichever
