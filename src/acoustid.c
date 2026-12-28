@@ -319,10 +319,12 @@ end:
 
 void crip_acoustid_finish(cyanrip_ctx *ctx)
 {
-    if (!ctx->fingerprint || quit_now)
+    if (!ctx->fingerprint)
         return;
 
-    const char *reason = submission_blocker(ctx);
+    /* A rip told to stop submits nothing, and its finished tracks keep their
+     * fingerprints: they were dropped until `.42` */
+    const char *reason = quit_now ? "the rip was stopped" : submission_blocker(ctx);
     if (!reason) {
         if (!submit_fingerprints(ctx))
             return;
@@ -334,7 +336,8 @@ void crip_acoustid_finish(cyanrip_ctx *ctx)
     int nb = 0;
     for (int i = 0; i < ctx->nb_tracks; i++) {
         cyanrip_track *t = &ctx->tracks[i];
-        if (!t->acoustid_fingerprint)
+        /* Not a part of one, which the read a stop ended has */
+        if (!t->acoustid_fingerprint || !t->audio_ripped)
             continue;
 
         av_dict_set(&t->meta, "acoustid_fingerprint", t->acoustid_fingerprint, 0);

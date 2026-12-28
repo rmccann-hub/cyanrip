@@ -139,7 +139,17 @@
 #include <time.h>
 #include <unistd.h>
 
-static FILE *victim;
+/* Each stream open on the image: a cdrdao .toc's driver has one for each track,
+ * where a .cue's has one in all */
+static FILE *victims[16];
+
+static int is_victim(const FILE *f)
+{
+    for (int i = 0; f && i < 16; i++)
+        if (victims[i] == f)
+            return 1;
+    return 0;
+}
 static long bad_sector = -1;
 static int disc_leaves, disc_gone;
 static long failed_reads;
@@ -443,8 +453,25 @@ FILE *fopen(const char *path, const char *mode)
     }
     f = real(path, mode);
     if (f && want && strstr(path, want))
-        victim = f;
+        for (int i = 0; i < 16; i++)
+            if (!victims[i]) {
+                victims[i] = f;
+                break;
+            }
     return f;
+}
+
+/* A closed stream's address can be another file's next */
+int fclose(FILE *f)
+{
+    static int (*real)(FILE *);
+
+    if (!real)
+        real = dlsym(RTLD_NEXT, "fclose");
+    for (int i = 0; i < 16; i++)
+        if (victims[i] == f)
+            victims[i] = NULL;
+    return real(f);
 }
 
 FILE *fopen64(const char *path, const char *mode)
@@ -477,9 +504,9 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     static size_t (*real)(void *, size_t, size_t, FILE *);
     if (!real)
         real = dlsym(RTLD_NEXT, "fread");
-    if (victim && f == victim && read_delay_us > 0)
+    if (is_victim(f) && read_delay_us > 0)
         usleep(read_delay_us * (long)((size * n + 2351) / 2352));
-    if (victim && f == victim && read_hold) {
+    if (is_victim(f) && read_hold) {
         int told = 0;
         while (access(read_hold, F_OK) == 0) {
             if (!told && read_hold_out) {
@@ -493,7 +520,7 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
                 ;
         }
     }
-    if (victim && f == victim && bad_sector >= 0) {
+    if (is_victim(f) && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
         long lo = bad_sector * 2352, hi = lo + 2352;
         if (disc_gone || (a >= 0 && a < hi && b > lo)) {
@@ -503,7 +530,7 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
             return 0;
         }
     }
-    if (victim && f == victim && flip_sector >= 0) {
+    if (is_victim(f) && flip_sector >= 0) {
         long a = ftell(f);
         long lo = flip_sector * 2352;
         size_t got = real(ptr, size, n, f);

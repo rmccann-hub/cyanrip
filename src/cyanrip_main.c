@@ -40,7 +40,9 @@
 #include <cdio/read.h>
 #include <cdio/util.h>
 
+#include <libavutil/avconfig.h>
 #include <libavutil/bprint.h>
+#include <libavutil/bswap.h>
 #include <libavutil/avstring.h>
 #include <libavutil/crc.h>
 #include <libavutil/time.h>
@@ -1049,6 +1051,47 @@ static void crip_setup_failed(cyanrip_ctx **s)
     cyanrip_ctx_end(s);
 }
 
+/* An image's byte order from the sectors of it that read, where the library
+ * gave it up for one that does not: 1 for the high byte first. Music moves
+ * little from one sample to the next, and read the wrong way round it jumps,
+ * so it is the order that jumps less than half as much as the other. The five
+ * first sectors of each audio track that read and are not silent, looked for
+ * in its first ten seconds. Where that does not say, as for noise, the low
+ * byte first, as a drive gives it. */
+static int crip_guess_bigendian(cdrom_drive_t *d)
+{
+    int16_t buf[CD_FRAMEWORDS];
+    uint64_t jumps[2] = { 0 }; /* as it is held, and swapped */
+
+    /* This machine's own order, so that a read swaps nothing */
+    d->bigendianp = AV_HAVE_BIGENDIAN;
+
+    for (int i = 1; i <= d->tracks; i++) {
+        if (cdio_cddap_track_audiop(d, i) != 1)
+            continue;
+        const lsn_t first = cdio_cddap_track_firstsector(d, i);
+        const lsn_t last = FFMIN(cdio_cddap_track_lastsector(d, i), first + 749);
+        int got = 0;
+        for (lsn_t lsn = first; lsn <= last && got < 5; lsn++) {
+            uint64_t j[2] = { 0 };
+            if (cdio_cddap_read(d, buf, lsn, 1) != 1)
+                continue;
+            for (int w = 2; w < CD_FRAMEWORDS; w++) {
+                j[0] += FFABS(buf[w] - buf[w - 2]);
+                j[1] += FFABS((int16_t)av_bswap16(buf[w]) - (int16_t)av_bswap16(buf[w - 2]));
+            }
+            got += j[0] || j[1];
+            jumps[0] += j[0];
+            jumps[1] += j[1];
+        }
+    }
+
+    char *msg = cdio_cddap_errors(d);
+    if (msg)
+        cdio_cddap_free_messages(msg);
+    return jumps[!AV_HAVE_BIGENDIAN] * 2 < jumps[AV_HAVE_BIGENDIAN];
+}
+
 static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
 {
     cyanrip_ctx *ctx = av_mallocz(sizeof(cyanrip_ctx));
@@ -1215,11 +1258,12 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
      * swapped: one unreadable sector at the start of track 2 gave every
      * sector of track 1 byte-reversed, on a disc image (2026-12-28). It also
      * asks the five sectors again before every read, each refused again.
-     * READ CD returns a sample's low byte first (MMC), which 0 says. An order
-     * that was guessed, or that the library's list of old drives gives, is
-     * left as it is. */
+     * READ CD returns a sample's low byte first (MMC), which 0 says. An image
+     * may hold either, a cdrdao .bin the high byte first, so there it is asked
+     * of the sectors that read. An order that was guessed, or that the
+     * library's list of old drives gives, is left as it is. */
     if (ctx->drive->bigendianp == -1)
-        ctx->drive->bigendianp = 0;
+        ctx->drive->bigendianp = ctx->is_image ? crip_guess_bigendian(ctx->drive) : 0;
 
     if (settings->lock_tray)
         crip_tray_lock(ctx);
@@ -1611,11 +1655,18 @@ static void crip_ask_final_files(cyanrip_ctx *ctx)
             cyanrip_writeout_track(ctx, ctx->tracks[i].enc_ctx[j], 1);
 }
 
+/* The album's gain, on every track, one split off a pregap (-p N=track) among
+ * them, which nb_cd_tracks does not count: it went without until `.42`. And on
+ * none where no track finished, since then nothing measured the album: the log
+ * says `unknown`, and the tags said -18.00 dB with a peak of 1.000000. */
 static int crip_replaygain_meta_album(cyanrip_ctx *ctx)
 {
     char temp[32];
 
-    for (int i = 0; i < ctx->nb_cd_tracks; i++) {
+    if (!crip_audio_track_finished(ctx))
+        return 0;
+
+    for (int i = 0; i < ctx->nb_tracks; i++) {
         cyanrip_track *t = &ctx->tracks[i];
 
         snprintf(temp, sizeof(temp), "%.2f dB", REPLAYGAIN_REF_LOUDNESS - ctx->ebu_integrated);

@@ -40,6 +40,10 @@
  *   CRIP_SYNC_ERRNO  what every fsync() of a file of the rip fails with, as a
  *                   number, for a disk that failed and for a file system that
  *                   has none
+ *   CRIP_CLOSE_LOST  the end of a file's name whose close() after writing says
+ *                   EDQUOT, as a network drive reports a write it lost
+ *   CRIP_NO_EOF     set, a filter graph asked for its end answers `nothing
+ *                   yet`, as one that holds a frame back would
  *
  * A run it kills ends by SIGKILL, which nothing else in a test sends, so its
  * exit status is the proof that it fired. A descriptor's path is read through
@@ -167,4 +171,42 @@ int rename(const char *from, const char *to)
     if (wanted("rename") && ends_in(from, ".part") && act())
         return -1;
     return real(from, to);
+}
+
+int close(int fd)
+{
+    static int (*real)(int);
+
+    if (!real)
+        *(void **)&real = dlsym(RTLD_NEXT, "close");
+    const char *lost = getenv("CRIP_CLOSE_LOST");
+    const int say = lost && (fcntl(fd, F_GETFL) & O_ACCMODE) != O_RDONLY && fd_ends_in(fd, lost);
+    const int ret = real(fd);
+    if (!say)
+        return ret;
+    errno = EDQUOT;
+    return -1;
+}
+
+/* FFmpeg's, by their C names and types enough: AVERROR_EOF is -'EOF ' */
+#define AV_EOF (-0x20464f45)
+int avfilter_graph_request_oldest(void *graph);
+int av_buffersink_get_frame_flags(void *sink, void *frame, int flags);
+
+int avfilter_graph_request_oldest(void *graph)
+{
+    int (*real)(void *);
+
+    *(void **)&real = dlsym(RTLD_NEXT, "avfilter_graph_request_oldest");
+    const int ret = real(graph);
+    return ret == AV_EOF && getenv("CRIP_NO_EOF") ? 0 : ret;
+}
+
+int av_buffersink_get_frame_flags(void *sink, void *frame, int flags)
+{
+    int (*real)(void *, void *, int);
+
+    *(void **)&real = dlsym(RTLD_NEXT, "av_buffersink_get_frame_flags");
+    const int ret = real(sink, frame, flags);
+    return ret == AV_EOF && getenv("CRIP_NO_EOF") ? -EAGAIN : ret;
 }

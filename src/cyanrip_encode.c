@@ -873,7 +873,7 @@ static int filter_frame(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
                         int num_enc, cyanrip_dec_ctx *dec_ctx, AVFrame *frame,
                         int calc_global_peak)
 {
-    int ret = 0;
+    int ret = 0, drained;
     AVFrame *dec_frame = NULL;
 
     /* The read-path witness, on the frame built from the read buffer. */
@@ -894,6 +894,8 @@ static int filter_frame(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
         goto fail;
     }
 
+request:
+    drained = 0;
     ret = avfilter_graph_request_oldest(dec_ctx->filt.graph);
     if (ret == AVERROR_EOF) {
         ret = measure_frame(ctx, dec_ctx, NULL, 0);
@@ -936,13 +938,22 @@ static int filter_frame(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
         }
         push_frame_to_encs(ctx, enc_ctx, num_enc, dec_frame);
         av_frame_free(&dec_frame);
+        drained = 1;
     }
 
-    /* The end of a track that the filter graph has not reported as EOF yet
-     * still ends its measurement: before this change the loudness graph was
-     * given NULL whenever this function was, so it must still be. */
-    if (!frame)
+    /* The end of a track that the filter graph has not reported as EOF: it is
+     * asked again for as long as it gives a frame, and then the track ends
+     * all the same, its measurement and its encoders both. The encoders were
+     * not told here until 2026-12-28, but when the rip ended; and from US-102
+     * the last step waits for each file first, so a graph that answered so
+     * would have hung the rip. FFmpeg 6.1.1's says EOF at once. */
+    if (!frame) {
+        if (drained)
+            goto request;
         ret = measure_frame(ctx, dec_ctx, NULL, 0);
+        if (ret >= 0)
+            ret = push_frame_to_encs(ctx, enc_ctx, num_enc, NULL);
+    }
 
 fail:
     return ret;
@@ -1045,7 +1056,7 @@ fail:
 /* Whether any audio track's read finished, which is what the album rows
  * measure: audio_ripped is set beside tracks_completed, at the one place an
  * audio track's read is finished and encoded. */
-static int crip_audio_track_finished(const cyanrip_ctx *ctx)
+int crip_audio_track_finished(const cyanrip_ctx *ctx)
 {
     for (int i = 0; i < ctx->nb_tracks; i++)
         if (!ctx->tracks[i].track_is_data && ctx->tracks[i].audio_ripped)
@@ -1302,8 +1313,15 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
 
     avcodec_free_context(&ctx->out_avctx);
 
-    if (ctx->avf)
-        avio_closep(&ctx->avf->pb);
+    /* With nothing to add at the end, under -K, the file is closed here. A
+     * network drive may say only then that what was written is lost. */
+    if (ctx->avf) {
+        const int ret = avio_closep(&ctx->avf->pb);
+        if (ret < 0 && ctx->status >= 0 && !atomic_load(&ctx->quit)) {
+            cyanrip_log(ctx->ctx, 0, "Error writing to file: %s!\n", av_err2str(ret));
+            atomic_store(&ctx->status, ret);
+        }
+    }
     avformat_free_context(ctx->avf);
 
     av_buffer_unref(&ctx->fifo);
