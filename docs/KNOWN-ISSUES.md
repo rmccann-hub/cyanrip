@@ -100,7 +100,7 @@ and seeks for the next (`status_cb()`, `crip_read_frame_unplaced()`). `sc_bad_se
 eleven places, on the settings an image gets and on a drive's, and six sets of options: each rip ends,
 and what differs from the image is silence, at the bad sector and beside it.
 
-### One bad sector takes up to nine good ones with it (US-97)
+### One bad sector takes up to nine good ones with it (US-97, fixed for `.43`, not released)
 
 **Measured 2026-12-28, on a disc image taken for a drive, and on no drive.** One sector in the middle of
 a track was made to fail, and ten came out as silence: it and the nine after it, each of which reads. A
@@ -111,6 +111,21 @@ gets it is three, and at `-P 1`, which verifies nothing, 21 to 27.
 **The cause, as we read the library, is the size of its skip:** it fills in two sectors a time after what it
 has verified, and it verifies past a frame before it hands the frame back. Nothing asks for the good
 sectors by themselves. US-94's fix does, for the one frame it steps out for.
+
+**The fix:** the library tells its caller where it skips and which of its reads failed, so the places whose
+silence may be its own are known. Each such frame is read once more by itself, without the library
+(`crip_fill_silence()`, `src/cyanrip_main.c`). Only zeros are replaced, and only where the rest of the frame
+agrees with what the library had verified. A track that needed it says so, and nothing else about the errors
+changes:
+
+```text
+    Filled in:   10 frames paranoia gave no audio for, each read once without it: 9 used, unverified; 1 silent
+```
+
+- **Measured on the same image:** one bad sector now costs that sector and nothing else, at eleven places in a
+  disc, at both block sizes and at `-P 1`, `-P 2`, `-r 3` and `-Z 2` (`sc_bad_sector_places()`).
+- **Not verified:** the audio it gives back was read once, and the line says so.
+- **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
 ### Two faults of `-P 1` at the ends of a disc (US-110, US-111)
 

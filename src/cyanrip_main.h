@@ -407,6 +407,14 @@ typedef struct crip_read {
     char *file;
 } crip_read;
 
+/* Frames of one whole read of a track that paranoia gave no verified audio
+ * for, each then read once without it, and those of them that read gave
+ * nothing for, which are silent (crip_fill_silence(), cyanrip_main.c) */
+typedef struct CRIPFilledIn {
+    int frames;
+    int silent;
+} CRIPFilledIn;
+
 typedef struct cyanrip_track {
     int number; /* Human readable track number, may be 0 */
     int cd_track_number; /* Actual track on the CD, may be 0 */
@@ -575,6 +583,7 @@ typedef struct cyanrip_track {
      * them were refused and written as silence. */
     int overread_frames;
     int overread_refused;
+    CRIPFilledIn filled_in; /* in the read the track keeps */
 
     lsn_t pregap_lsn;
     enum cyanrip_pregap_source pregap_source; /* Provenance of pregap_lsn */

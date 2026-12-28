@@ -1200,7 +1200,8 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                                    ",\"error_positions\":null"
                                    ",\"error_positions_dropped\":null"
                                    ",\"failed_reads\":null"
-                                   ",\"failed_reads_dropped\":null}");
+                                   ",\"failed_reads_dropped\":null"
+                                   ",\"filled_in_frames\":null}");
                 } else {
                     av_bprintf(&b, ",\"paranoia_all_reads\":{");
                     for (int k = 0; k <= PARANOIA_CB_FINISHED; k++)
@@ -1230,8 +1231,10 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                     for (int k = 0; k < t->nb_failed_reads_tail; k++)
                         diag_failed_read_entry(&b, &t->failed_reads[CRIP_FAILED_READS_HALF +
                                                (ffrom + k) % CRIP_FAILED_READS_HALF], !n++);
-                    av_bprintf(&b, "],\"failed_reads_dropped\":%" PRIu64 "}",
-                               t->failed_reads_dropped);
+                    av_bprintf(&b, "],\"failed_reads_dropped\":%" PRIu64
+                                   ",\"filled_in_frames\":{\"frames\":%i,\"silent\":%i}}",
+                               t->failed_reads_dropped,
+                               t->filled_in.frames, t->filled_in.silent);
                 }
 
                 if (av_bprint_is_complete(&b))
@@ -1424,8 +1427,13 @@ void crip_diag_write(void)
      * libraries that read the disc, which a record from a run that failed
      * before the log's header had nowhere else. And drive_declared is filled
      * where the drive answered and the run then failed to set the disc up,
-     * where /17 said null, as for a drive never asked. */
-    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/18\",\n");
+     * where /17 said null, as for a drive never asked.
+     *
+     * /19 ADDS, for .43 (US-97), per track filled_in_frames: the frames of the
+     * read the track keeps that paranoia gave no audio for, each then read once
+     * without it, and how many of those are silent. An addition; the version moves for
+     * the same reason. */
+    av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/19\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");
     av_bprintf(&b, "    \"version\": ");

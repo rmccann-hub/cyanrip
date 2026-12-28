@@ -1405,6 +1405,36 @@ static void test_c2_from_the_feature(void)
     }
 }
 
+/* `Filled in:`, the frames paranoia gave no audio for (US-97): both numbers
+ * always, so a reader need not work one out, and no line for a read that had
+ * none, which is every read of an undamaged disc. */
+static void test_filled_in(void)
+{
+    static const struct { int frames, silent; const char *want; } cases[] = {
+        { 10, 1, "    Filled in:   10 frames paranoia gave no audio for, each read once without it: "
+                 "9 used, unverified; 1 silent" },
+        { 1, 1, "    Filled in:   1 frame paranoia gave no audio for, each read once without it: "
+                "0 used, unverified; 1 silent" },
+        { 2, 0, "    Filled in:   2 frames paranoia gave no audio for, each read once without it: "
+                "2 used, unverified; 0 silent" },
+        { 0, 0, NULL },
+    };
+    for (int i = 0; i < FF_ARRAY_ELEMS(cases); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        base_track(&t);
+        t.filled_in.frames = cases[i].frames;
+        t.filled_in.silent = cases[i].silent;
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        if (cases[i].want)
+            expect_line(out, cases[i].want, "filled in");
+        else if (strstr(out, "Filled in:"))
+            FAIL("filled in: a line for a read that filled in nothing");
+        free_ctx(ctx);
+    }
+}
+
 /* The two disc-level blocks after `Gaps:`, for tracks ripped or not: every
  * searched track's record, the search's own ending in it, then, only where a
  * raw P-W re-read ran, those tracks' re-reads, word for word as each track's
@@ -2972,6 +3002,7 @@ int main(void)
     test_pregap_rawpw();
     test_pregap_rawpw_stretch();
     test_c2_from_the_feature();
+    test_filled_in();
     test_pregap_searches();
     test_cue_undecided_pregap();
     test_merged_pregap_counts_to_index_01();

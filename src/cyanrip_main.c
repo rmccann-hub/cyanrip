@@ -21,6 +21,7 @@
 #include <string.h>
 #include <time.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -1814,6 +1815,75 @@ static jmp_buf crip_frame_unplaced;
 static int crip_frame_armed;
 static lsn_t crip_frame_lsn;
 
+/* WHERE PARANOIA'S SILENCE IS ITS OWN (US-97).
+ *
+ * Zeros it made up reach a frame two ways, both by verify_skip_case(), where
+ * the audio will not verify within the retry limit. Holding nothing for the
+ * place, it puts two frames of zeros after the end of what it has verified.
+ * Holding a block that covers it, it takes audio from that block unverified,
+ * and where a read of the block failed the whole of that read is zeros
+ * (i_read_c_block()). A read asks for many sectors at once, so for one that
+ * is unreadable up to ten came back silent, nine of which read
+ * (docs/KNOWN-ISSUES.md).
+ *
+ * Both are told to the callback, with the place: the skip before it is made,
+ * and a failed read as READERR where it begins and READ at its last sector.
+ * So each stretch is kept here, in 16-bit words from the start of the disc,
+ * until the frames it covers are handed over; crip_fill_silence() reads those
+ * by themselves. Before the first skip after a seek every frame is verified,
+ * whatever failed. A seek empties paranoia, and this with it. */
+#define CRIP_FILL_WORDS (2 * CD_FRAMEWORDS)
+static struct { long from, to; } crip_fills[64];
+static int crip_nb_fills;
+static long crip_fill_failed_from = -1; /* a failed read not yet ended */
+static long crip_fill_first_skip = LONG_MAX;
+
+static void crip_fill_note(long from, long to)
+{
+    /* Taken as one with every stretch it touches. With no room for another,
+     * it is taken as one with the last, which only widens where zeros are
+     * looked for. */
+    for (int i = 0; i < crip_nb_fills; i++) {
+        if (from > crip_fills[i].to || to < crip_fills[i].from)
+            continue;
+        from = FFMIN(from, crip_fills[i].from);
+        to = FFMAX(to, crip_fills[i].to);
+        crip_fills[i--] = crip_fills[--crip_nb_fills];
+    }
+    if (crip_nb_fills == FF_ARRAY_ELEMS(crip_fills)) {
+        crip_nb_fills--;
+        from = FFMIN(from, crip_fills[crip_nb_fills].from);
+        to = FFMAX(to, crip_fills[crip_nb_fills].to);
+    }
+    crip_fills[crip_nb_fills].from = from;
+    crip_fills[crip_nb_fills++].to = to;
+}
+
+static void crip_fill_status(long n, paranoia_cb_mode_t status)
+{
+    if (status == PARANOIA_CB_SKIP) {
+        crip_fill_first_skip = FFMIN(crip_fill_first_skip, n);
+        crip_fill_note(n, n + CRIP_FILL_WORDS);
+    } else if (status == PARANOIA_CB_READERR) {
+        crip_fill_failed_from = n;
+    } else if (status == PARANOIA_CB_READ && crip_fill_failed_from >= 0) {
+        crip_fill_note(crip_fill_failed_from, n + CD_FRAMEWORDS);
+        crip_fill_failed_from = -1;
+    }
+}
+
+/* What this read of a track has filled in so far */
+static CRIPFilledIn crip_filled_in;
+
+static void crip_seek(cyanrip_ctx *ctx, lsn_t lsn)
+{
+    cdio_paranoia_seek(ctx->paranoia, lsn, SEEK_SET);
+    crip_nb_fills = 0;
+    crip_fill_failed_from = -1;
+    /* At -P 1 nothing is verified, so a failed read's zeros need no skip */
+    crip_fill_first_skip = ctx->settings.paranoia_level < 2 ? 0 : LONG_MAX;
+}
+
 static void status_cb(long int n, paranoia_cb_mode_t status)
 {
     if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
@@ -1824,6 +1894,7 @@ static void status_cb(long int n, paranoia_cb_mode_t status)
             crip_error_pos_add(crip_positions_track, crip_frame_lsn, CRIP_ERROR_POS_SKIP);
         longjmp(crip_frame_unplaced, 1);
     }
+    crip_fill_status(n, status);
     /* n is in 16-bit words for both, as cd-paranoia reads it: the first
      * sector of a read that failed, and the end of what was verified. */
     if (crip_positions_track &&
@@ -2047,22 +2118,76 @@ static const uint8_t *crip_paranoia_read(cyanrip_ctx *ctx, lsn_t lsn, int *unpla
     return data;
 }
 
-/* The frame paranoia could not start from (status_cb()), read once without
- * it: the drive's audio if it gives any, else silence */
-static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn)
+/* One frame read once without paranoia, through the cdda layer it reads
+ * through, so in the same byte order. Whether the drive gave it. */
+static int crip_read_frame_alone(cyanrip_ctx *ctx, lsn_t lsn, uint8_t *frame)
 {
-    static uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
-
     crip_stall_read_begin(crip_reading_track, lsn);
     const long got = cdio_cddap_read(ctx->drive, frame, lsn, 1);
     crip_stall_read_end();
     char *msg = cdio_cddap_errors(ctx->drive);
     if (msg)
         cdio_cddap_free_messages(msg);
+    return got == 1;
+}
 
+/* The frame paranoia could not start from (status_cb()): the drive's audio if
+ * it gives any, else silence */
+static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn)
+{
+    static uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
+    const int got = crip_read_frame_alone(ctx, lsn, frame);
+
+    crip_filled_in.frames++;
+    crip_filled_in.silent += !got;
     /* Paranoia did not move past the frame it gave up */
     ctx->overread_resync = 1;
-    return got == 1 ? frame : silent_frame;
+    return got ? frame : silent_frame;
+}
+
+/* `data`, a frame from paranoia, with what the drive gives for it by itself
+ * wherever its silence may be paranoia's own. Only zeros are replaced: the
+ * rest of the frame was verified, or read and handed over as it was, and the
+ * drive's has to agree with it, or the drive did not return the sector where
+ * it was asked and its audio does not fit here. A disc's own silence comes
+ * back as it was, and is not counted.
+ *
+ * Read once, since paranoia has asked for it at least five times already and
+ * the cdda layer asks up to eight times more for each. Nothing verifies it,
+ * so the errors the skip counted stand, and the track's block says how many
+ * frames were read so (`Filled in:`). */
+static const uint8_t *crip_fill_silence(cyanrip_ctx *ctx, lsn_t lsn, const uint8_t *data)
+{
+    static int16_t out[CD_FRAMEWORDS];
+    const long begin = (long)lsn * CD_FRAMEWORDS, end = begin + CD_FRAMEWORDS;
+    const int16_t *in = (const int16_t *)data;
+    uint8_t zero[CD_FRAMEWORDS] = { 0 };
+    int zeros = 0;
+
+    if (crip_fill_first_skip < end)
+        for (int i = 0; i < crip_nb_fills; i++)
+            for (long w = FFMAX(crip_fills[i].from, begin); w < FFMIN(crip_fills[i].to, end); w++)
+                if (!in[w - begin])
+                    zeros += zero[w - begin] = 1;
+
+    /* Those whose last frame this is are done with */
+    for (int i = 0; i < crip_nb_fills; i++)
+        if (crip_fills[i].to <= end)
+            crip_fills[i--] = crip_fills[--crip_nb_fills];
+
+    if (!zeros)
+        return data;
+
+    int fits = crip_read_frame_alone(ctx, lsn, (uint8_t *)out), differs = 0;
+    for (int w = 0; fits && w < CD_FRAMEWORDS; w++) {
+        fits = zero[w] || out[w] == in[w];
+        differs |= out[w] != in[w];
+    }
+    if (fits && !differs)
+        return data;
+    crip_filled_in.frames++;
+    crip_filled_in.silent += !fits;
+    return fits ? (const uint8_t *)out : data;
 }
 
 static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
@@ -2078,7 +2203,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         return crip_read_frame_beyond_disc(ctx, lsn);
 
     if (ctx->overread_resync) {
-        cdio_paranoia_seek(ctx->paranoia, lsn, SEEK_SET);
+        crip_seek(ctx, lsn);
         ctx->overread_resync = 0;
     }
 
@@ -2117,6 +2242,9 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         }
         data = silent_frame;
     }
+
+    if (crip_nb_fills && !unplaced)
+        data = crip_fill_silence(ctx, lsn, data);
 
     crip_count_error(ctx, CRIP_ERR_FRAME_READ, err);
 
@@ -2241,7 +2369,7 @@ static int search_for_drive_offset(cyanrip_ctx *ctx, int range)
         size_t bytes = 0;
 
         cyanrip_log(ctx, 0, "Loading data for track %i...\n", t->number);
-        cdio_paranoia_seek(ctx->paranoia, start, SEEK_SET);
+        crip_seek(ctx, start);
 
         crip_reading_track = t->number;
 
@@ -3390,7 +3518,8 @@ repeat_ripping:;
     const ptrdiff_t offs = t->partial_frame_byte_offs;
     start_frames_read = ctx->frames_read;
 
-    cdio_paranoia_seek(ctx->paranoia, t->start_lsn, SEEK_SET);
+    crip_seek(ctx, t->start_lsn);
+    crip_filled_in = (CRIPFilledIn){ 0 };
 
     int start_err = ctx->total_error_count;
 
@@ -3485,7 +3614,7 @@ repeat_ripping:;
 
         /* Flush paranoia cache if overreading into lead-out - no idea why */
         if ((t->start_lsn + i) > ctx->audio_end_lsn)
-            cdio_paranoia_seek(ctx->paranoia, t->start_lsn + i, SEEK_SET);
+            crip_seek(ctx, t->start_lsn + i);
 
         int bytes = CDIO_CD_FRAMESIZE_RAW;
         const uint8_t *data = cyanrip_read_frame(ctx, t->start_lsn + i);
@@ -3621,6 +3750,7 @@ repeat_ripping:;
     if (!ctx->settings.ripping_retries) {
         crip_finalize_fingerprint(ctx, t);
         t->kept_read_began = pass_began;
+        t->filled_in = crip_filled_in;
     }
 
     if (ctx->settings.ripping_retries) {
@@ -3652,6 +3782,8 @@ repeat_ripping:;
             spools[filed].reads++;
             spools[filed].last_read = total_repeats + 1;
             spools[filed].began = pass_began;
+            spools[filed].filled_in = crip_filled_in.frames;
+            spools[filed].filled_silent = crip_filled_in.silent;
             spools[filed].read_us = pass_us;
             fclose(pass_spool);
         } else {
@@ -3674,6 +3806,8 @@ repeat_ripping:;
                                               .began = pass_began,
                                               .read_us = pass_us,
                                               .ar_conf = ar_conf,
+                                              .filled_in = crip_filled_in.frames,
+                                              .filled_silent = crip_filled_in.silent,
                                               .f = pass_spool,
                                               .ar_v1 = t->acurip_checksum_v1,
                                               .ar_v2 = t->acurip_checksum_v2 };
@@ -4006,6 +4140,7 @@ stop_requested: {
 spool_encode: {
         crip_spool *k = &spools[kept];
         t->kept_read_began = k->began;
+        t->filled_in = (CRIPFilledIn){ k->filled_in, k->filled_silent };
         t->kept_read_us = k->read_us;
         cyanrip_checksum_ctx kept_ctx;
         uint8_t buf[CDIO_CD_FRAMESIZE_RAW];

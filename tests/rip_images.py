@@ -4778,9 +4778,9 @@ def sc_encode_failure_reaches_the_log():
     except Exception as exc:
         fail(f"encfail: could not read the --diagnostics record: {exc}")
     else:
-        if rec["schema"] != "cyanrip-diagnostics/18":
+        if rec["schema"] != "cyanrip-diagnostics/19":
             fail(f"encfail: --diagnostics schema is {rec['schema']!r}, not "
-                 f"'cyanrip-diagnostics/18'; a schema move needs its own "
+                 f"'cyanrip-diagnostics/19'; a schema move needs its own "
                  f"announcement, as round 32's had")
         else:
             truncated = {int(Path(path).stem) for path in named
@@ -6502,7 +6502,7 @@ def sc_diagnostics():
     # on each read, announced in our round 45 lap 1 S20 (2) and accepted in
     # Platterpus's lap 2 S16: sc_drive_state_at_exit(), sc_read_c2(),
     # sc_failed_reads() and tests/diagrecord.c.
-    if d.get("schema") != "cyanrip-diagnostics/18":
+    if d.get("schema") != "cyanrip-diagnostics/19":
         fail(f"diagnostics: schema is {d.get('schema')!r}")
 
     # TWO INSTANTS, AND THEY MUST BE TWO. The record is written from atexit, so
@@ -10122,7 +10122,7 @@ def sc_failed_reads():
         n = int(asked.read_text(encoding="utf-8").strip()) if asked.exists() else 0
         return states, n
 
-    for tag, extra in (("once", []), ("z3", ["-Z", "3"])):
+    for tag, extra in (("once", []), ("z5", ["-Z", "5"])):
         states, asked = rip(tag, extra, True)
         if not states:
             continue
@@ -10140,8 +10140,8 @@ def sc_failed_reads():
                  f"and the shim was asked for sense {asked} time(s)")
         if len(fr) > 64:
             fail(f"failed_reads: {tag}: {len(fr)} entries, more than the cap of 64")
-        if tag == "z3" and (len(fr) != 64 or dropped < 1):
-            fail(f"failed_reads: z3: three reads of track 2 keep {len(fr)} with "
+        if tag == "z5" and (len(fr) != 64 or dropped < 1):
+            fail(f"failed_reads: z5: the reads of track 2 keep {len(fr)} with "
                  f"{dropped} dropped; they should pass the cap of 64")
         for e in fr:
             if not (e["lsn"] <= bad < e["lsn"] + e["sectors"]):
@@ -12234,7 +12234,7 @@ def sc_stop_track_file():
         fail(f"stop_track_file/between: the Done; line names a limit: {done}")
     whole_reads = block_reads(lines)
     rec, t = track_state(diag, 1)
-    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/18" or
+    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/19" or
                           t.get("stopped_on_request") != "between_reads" or
                           t.get("stopped_read") is not None or
                           t.get("audio_ripped") is not True):
@@ -12572,7 +12572,7 @@ def sc_bad_sector_byte_order():
 
 
 def sc_bad_sector_places():
-    """ONE UNREADABLE SECTOR COSTS ITSELF AND ITS NEIGHBOURS, WHEREVER IT IS.
+    """ONE UNREADABLE SECTOR COSTS ITSELF AND NOTHING ELSE, WHEREVER IT IS.
 
     US-94 and US-96, 2026-12-28. sc_bad_sector() fails a sector in the middle
     of a track, and until our owner asked whether a fix's tests look for its
@@ -12584,12 +12584,17 @@ def sc_bad_sector_places():
 
     So each place a bad sector can have, against the ways a rip reads: the
     rip ends, with exit 1 and errors counted, and its audio is compared with
-    the image it came from, sector by sector. What differs is silence, at the
-    bad sector and beside it, the library's own skip: at most three sectors
-    after it with the block paranoia is given for an image, and with the
-    1,200 sectors it reads a drive by, which tests/imagecap.c reaches by
-    having the image taken for a drive, at most nine, or the one before. A
-    sector differing anywhere else, or one that is not silence, fails.
+    the image it came from, sector by sector. What differs is the bad sector
+    alone, which is silent. Until `.43` it was up to ten, the library's own
+    skip taking good ones with it, at both block sizes, an image's and a
+    drive's, which tests/imagecap.c reaches by having the image taken for a
+    drive: each frame paranoia gave no audio for is now read once more without
+    it (US-97). `Filled in:` has to count as silent exactly the sectors that
+    are, and -P 0 asks paranoia for nothing, so it has none.
+
+    A sector that fails and then reads leaves the audio whole. And the disc's
+    own silence beside a bad sector is not counted as filled in: the drive
+    gives the same.
     """
     needs_preload_shim("bad_sector_places")
     shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
@@ -12607,20 +12612,20 @@ def sc_bad_sector_places():
                 "    INDEX 01 %02d:%02d:%02d" % (n * i // 4500, n * i // 75 % 60, n * i % 75))])
         + "\n", encoding="utf-8")
     whole = [("disc_first", 0), ("track_last", n - 1), ("first", n), ("second", n + 1),
-             ("third", n + 2), ("fifth", n + 4), ("twentieth", n + 19), ("middle", n + 300),
-             ("next_first", 2 * n), ("disc_last", 3 * n - 1)]
-    whole.append(("sixth", n + 5))
+             ("third", n + 2), ("fifth", n + 4), ("sixth", n + 5), ("twentieth", n + 19),
+             ("middle", n + 300), ("next_first", 2 * n), ("disc_last", 3 * n - 1)]
     cases = [(name, bad, []) for name, bad in whole]
     cases += [(f"drive_{name}", bad, []) for name, bad in whole]
     cases += [("first_alone", n, ["-l", "2"]), ("first_not_ripped", n, ["-l", "1"]),
               ("first_z", n, ["-Z", "2"]), ("first_p0", n, ["-P", "0"]),
-              ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"])]
+              ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"]),
+              ("middle_p1", n + 300, ["-P", "1"]), ("drive_p1", n + 300, ["-P", "1"]),
+              ("middle_z", n + 300, ["-Z", "2"]), ("drive_z", n + 300, ["-Z", "2"])]
 
     def one_case(case):
         name, bad, extra = case
         out, count = WORK / f"out_places_{name}", WORK / f"places_{name}.failed"
         drive = name.startswith("drive_")
-        near = range(-1, 10) if drive else range(4)
         env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="places.bin",
                    CRIP_BAD_SECTOR=str(bad), CRIP_BAD_OUT=str(count),
                    ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
@@ -12651,17 +12656,65 @@ def sc_bad_sector_places():
                       != want[i * 2352:(i + 1) * 2352]]
             here = [(t - 1) * n + i - bad for i in differ]
             loud = [i for i in differ if any(got[i * 2352:(i + 1) * 2352])]
-            if loud or any(d not in near for d in here):
+            if loud or any(here):
                 wrong.append(f"{name}: track {t}: {len(differ)} sector(s) are not the disc's, "
                              f"{len(loud)} of them not silence, at {here[:6]} from the bad one")
             if (t - 1) * n <= bad < t * n and 0 not in here:
                 wrong.append(f"{name}: track {t} claims the sector no read returned")
+        filled = [tuple(map(int, m)) for m in re.findall(
+            r"^    Filled in:   (\d+) frames? paranoia gave no audio for, each read once "
+            r"without it: (\d+) used, unverified; (\d+) silent$", text, re.M)]
+        holds = any((t - 1) * n <= bad < t * n for t in tracks)
+        if (any(a != u + s for a, u, s in filled) or "Filled in:   0" in text
+                or sum(s for _, _, s in filled) != (holds and extra != ["-P", "0"])):
+            wrong.append(f"{name}: Filled in: {filled}")
+        if name in ("drive_middle", "drive_p1") and max(u for _, u, _ in filled) < 9:
+            wrong.append(f"{name}: nothing was filled in, so nothing was tested: {filled}")
         return wrong
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for wrong in pool.map(one_case, cases):
             for w in wrong:
                 fail(f"bad_sector_places: {w}")
+
+    # Sectors 880 to 930 silent on the disc and 900 of them bad, where nothing
+    # may be counted as given back; and 900 bad for its first reads alone, so
+    # many that paranoia gives up and the read after it does not. How many that
+    # is depends on the library's version, so each of several is tried: the
+    # audio is whole wherever nothing is left silent, and one has to have been
+    # given back whole.
+    quiet = bytearray(one * 3)
+    quiet[880 * 2352:930 * 2352] = bytes(50 * 2352)
+    (WORK / "quiet.bin").write_bytes(quiet)
+    (WORK / "quiet.cue").write_text((WORK / "places.cue").read_text(encoding="utf-8")
+                                    .replace("places.bin", "quiet.bin"), encoding="utf-8")
+
+    def late(case):
+        image, times = case
+        out = WORK / f"out_{image}_{times}"
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH=f"{image}.bin",
+                   CRIP_BAD_SECTOR=str(n + 300), CRIP_IMAGE_AS_DRIVE="1",
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        if times:
+            env["CRIP_BAD_TIMES"] = str(times)
+        _, text = crip("-d", WORK / f"{image}.cue", "-N", "-A", "-U", "-s", "0", "-l", "2",
+                       "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+        files = [f for f in out.glob("*2.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        filled = re.findall(r"^    Filled in:   \d+ .*: (\d+) used, unverified; (\d+) silent$",
+                            text, re.M)
+        return (got == (WORK / f"{image}.bin").read_bytes()[n * 2352:2 * n * 2352],
+                *map(int, filled[0] if filled else (0, 0)))
+
+    whole, used, _ = late(("quiet", None))
+    if not whole or used:
+        fail(f"bad_sector_places: the disc's own silence: whole {whole}, {used} given back")
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        got = list(pool.map(late, (("places", k) for k in range(112, 176, 8))))
+    if any(not whole and not silent for whole, _, silent in got):
+        fail(f"bad_sector_places: a sector that reads late: audio is wrong and not said silent: {got}")
+    if not any(whole and used >= 9 and not silent for whole, used, silent in got):
+        fail(f"bad_sector_places: a sector that reads late was never given back: {got}")
 
 
 def sc_offset_search_lost_disc():
@@ -13994,9 +14047,9 @@ def sc_every_read():
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             fail(f"every_read: {tag}: no record of track 1 to read: {e}")
             continue
-        if record.get("schema") != "cyanrip-diagnostics/18":
+        if record.get("schema") != "cyanrip-diagnostics/19":
             fail(f"every_read: {tag}: the record is {record.get('schema')!r}, "
-                 f"not cyanrip-diagnostics/18")
+                 f"not cyanrip-diagnostics/19")
         reads = track.get("reads")
         if not isinstance(reads, list) or len(reads) != 3:
             fail(f"every_read: {tag}: track 1's reads are {reads!r}, not the "

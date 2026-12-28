@@ -42,6 +42,7 @@ typedef struct crip_spool {
                      * higher; below 1 when none does, or without either */
     FILE *f;        /* their bytes, as checksummed */
     uint32_t ar_v1, ar_v2;   /* this read's AccurateRip checksums */
+    int filled_in, filled_silent; /* the newest of them's, as CRIPFilledIn */
     uint32_t *block_crcs;    /* this read's per-second CRCs, or NULL */
     int nb_block_crcs;
 } crip_spool;
