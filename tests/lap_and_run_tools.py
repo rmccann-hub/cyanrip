@@ -287,6 +287,80 @@ def read_run(tmp):
                 "power_state": {"at_open": {"answered": True, "status": "idle"}},
                 "declared_at_exit": {"read_performance": perf(e_kb)} if e_kb else None}}),
             encoding="utf-8")
+    # HW-33 and HW-34, in a run folder of their own for the same reason. The
+    # rows are filled from the program's own format strings: one stretch of one
+    # sector, in a list and again in a ripped track's block; one of two; a
+    # pregap not placed at all; and a rip whose disc was taken out.
+    log_c = (ROOT / "src" / "cyanrip_log.c").read_text(encoding="utf-8")
+    fmt_row = re.search(r'"(    track %i: raw P-W of LSN %i%s: %i reads; %i failed "\s+'
+                        r'"the CRC; %i frames were another sector\'s; %s)\\n"', log_c)
+    fmt_own = re.search(r'"(    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "\s+'
+                        r'"the CRC; %i frames were another sector\'s; decided it)\\n"', log_c)
+    fmt_gone = re.search(r'"\\n(Drive answered a read with no disc present '
+                         r'\(sense key 2h, ASC 3Ah, ASCQ )', src)
+    check(fmt_row and fmt_own and fmt_gone,
+          "the program no longer prints the re-read or no-disc lines these sections read")
+    def fill(m, *values):
+        out = re.sub(r'"\s+"', "", m.group(1)) if m else ""
+        for v in values:
+            out = re.sub("%[is]", str(v), out, count=1)
+        return out
+    asked = "    track 2: 3 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it"
+    lost = run_dir.parent / "rig-2026-12-28-lost"
+    (lost / "album").mkdir(parents=True)
+    (lost / "ripperdiagnostics").mkdir()
+    one = fill(fmt_row, 9, 145567, "", 12, 11, 0, "decided it")
+    for k, (kb, code, failed, said) in enumerate((
+            (2469, 0, [], [one, fill(fmt_own, 145567, "", 12, 11, 0)]),
+            (7056, 0, [], [fill(fmt_row, 2, 21078, " to 21079", 414, 300, 0, "left it undecided"),
+                           "Lock at exit:   held (x)"]),
+            (7056, 0, [], ["    pregap of track 2 unknown (sub-channel search bounds did not meet)"]),
+            (2469, 74, ["2026-12-28T04:00:02.000Z"],
+             [(fmt_gone.group(1) if fmt_gone else "") + "02h, tray open), stopping!",
+              "Lock at exit:   NOT held (y)"]),
+            (2469, 74, [], ["Drive media changed, stopping!"])), 1):
+        (lost / "ripperdiagnostics" / f"lost-{k}.json").write_text(json.dumps({
+            "invocation": f"cyanrip -N -d /dev/sr0 --diagnostics lost-{k}.json", "exit_code": code,
+            "drive_opened_at": f"2026-12-28T04:0{k}:00.000Z",
+            "drive_declared": {"read_performance": perf(kb), "declared_at_exit": {
+                "read_performance": perf(22160 if code else kb)}},
+            "messages": ["DiscID:         LoSt-", "Pregap searches:", asked, *said],
+            "rip": {"track_state": [{"number": 1, "failed_reads_dropped": 0, "failed_reads": [
+                {"lsn": 14310, "utc": u} for u in failed]}]}}), encoding="utf-8")
+    # two kernel logs of one run, neither named `full`, both holding its reset
+    (lost / "session" / "run").mkdir(parents=True)
+    for name in ("kernelone.txt", "kernelshortgaps.txt"):
+        (lost / "session" / "run" / name).write_text(
+            "2026-12-28T04:00:09+00:00 ata2: hard resetting link\n", encoding="utf-8")
+    rc, o = run(ROOT / "tools" / "read-run.py", lost)
+    check(o.count("NOT TIED: 2026-12-28T04:00:09+00:00") == 1,
+          "a kernel log not named `full` is read, and a reset in two is given once: "
+          f"{o[o.find('KERNEL'):][:400]}")
+    again = o[o.find("PREGAP RE-READS"):o.find("DISC LOST")]
+    gone = o[o.find("DISC LOST"):]
+    check(rc == 0, f"read-run exits 0 on records of re-reads and a lost disc (exit {rc})")
+    caps = o[o.find("SPEED CAP"):o.find("PREGAP RE-READS")]
+    check(caps.count("NO DISC AT EXIT: ") == 2 and "NO DISC AT EXIT: lost-4.json" in caps
+          and "125.6x" not in caps and "2 record(s): 14.0x at open, not read at exit" in caps,
+          f"a speed answered with no disc in the drive is not given as a CD's: {caps[:600]}")
+    check("disc LoSt-: 5 run(s) searched its pregaps, the drive's cap at open 14.0x in 3, "
+          "40.0x in 2" in again
+          and "raw P-W of LSN 145567, in 1 run(s): 1 x decided it" in again,
+          f"a re-read of one sector is counted once, beside its disc's caps: {again}")
+    check(again.count("MORE THAN ONE SECTOR:") == 1 and "no re-read of more" not in again
+          and "MORE THAN ONE SECTOR: lost-2.json, opened 2026-12-28T04:02:00.000Z, 40.0x: "
+              "track 2: raw P-W of LSN 21078 to 21079: 414 reads" in again,
+          f"a re-read of more than one sector is named with its run (HW-33): {again}")
+    check(again.count("NOT PLACED:") == 1 and "NOT PLACED: lost-3.json" in again,
+          f"a pregap no read placed is named with its run: {again}")
+    check(gone.count("opened ") == 2 and "lost-5.json, opened 2026-12-28T04:05:00.000Z, "
+          "exit 74: Drive media changed, stopping!" in gone and "lost-4.json, opened 2026-12-28T04:04:00.000Z, exit 74: "
+          "Drive answered a read with no disc present (sense key 2h, ASC 3Ah, ASCQ 02h" in gone
+          and "1 failed read(s) recorded, the first at 2026-12-28T04:00:02.000Z" in gone
+          and "Lock at exit: NOT held (y)" in gone,
+          f"a rip whose disc was taken out is named, with its refused reads (HW-34): {gone[:900]}")
+    check("3 record(s): Lock at exit: not printed" in gone,
+          f"what Lock at exit: said is counted over the records: {gone[:900]}")
     rc, o = run(ROOT / "tools" / "read-run.py", run_dir,
                 *(["--cyanrip", CRIP] if CRIP else []))
     check(rc == 0, f"read-run exits 0 on a filed session (exit {rc})")

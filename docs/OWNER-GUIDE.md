@@ -95,12 +95,11 @@ evidence, so no round closes on it. It is still filed and read, as the runs of
 2026-12-10, 12-18, 12-22, 12-23 and 12-27 were. Run it only when a session asks for it.
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
-0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 closes on the
-next one, and it can start:** it is of cyanrip `.41` with Platterpus 0.7.143, both
-released on 2026-12-27. For that run
-have the CD-R of your own recordings that MusicBrainz does not know among the
-discs (`OPEN-ITEMS.md` HW-33), and please press the eject button when the test
-asks (HW-34).
+0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 was opened
+to close on the next one,** of cyanrip `.41` with Platterpus 0.7.143, both
+released on 2026-12-27. **Hold it for now:** what it had left to show, the eject
+button and the CD-R, your short test of 2026-12-28 showed (`docs/rig-2026-12-28-178ed48/`),
+and whether that will do in its place is for both sides to agree in a lap.
 
 0.7.143's in-app help puts it at about **5 to 17 hours** at this rig's recorded
 speed with every kind of disc, says the rig's last four runs on one disc

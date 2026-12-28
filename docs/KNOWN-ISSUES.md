@@ -47,6 +47,56 @@ say "probably" without saying what would settle it.
 
 ## Open, ours, and solvable
 
+### One unreadable sector at the start of a track, and the whole disc is ripped byte-reversed (US-96)
+
+**Found 2026-12-28, on a disc image with one sector made to fail, and on no drive.** With the
+first sector of track 2 unreadable, `.41` ripped track 1, in which nothing was wrong, with each
+of its 600 sectors byte-reversed, which plays as noise. The log does not call it a good rip:
+it counts ripping errors and exits 1, and AccurateRip would match none of it.
+
+**The cause is a guess the library gives up.** libcdio-paranoia guesses a drive's byte order as
+it opens the disc, from the first five sectors of the audio tracks (`data_bigendianp()`,
+`lib/cdda_interface/common_interface.c`). Where it cannot read one of them it says -1, and
+`cdio_cddap_read_timed()` swaps what is not the host's order, so on a PC an unknown order is
+swapped. It also asks for those sectors again before every read, which is where most of the
+refused reads and most of the errors counted come from. A `/dev/sr0` opens by the same way
+(`cddap_init_drive()`). The code is the same in 10.2+2.0.2, which our owner's computer has, and
+on the library's master.
+
+**What it takes on a drive** is a sector the drive refuses outright among the first five of a
+track. No log on file shows one. Most damage a drive reads through, and returns something for.
+
+### One unreadable sector at the start of a track, and the rip does not move on (US-94)
+
+**Found the same day, the same way,** when our owner asked whether a fix's tests look for its
+family as well as for itself. `tests/badsector.c` had only ever failed a sector in the middle of
+a track, which costs 345 refused reads and 1.3 s. With the bad sector among a track's first
+three, `.41` had not ended after 70 s, at LSN 600, 1800 and 12000 alike; over eleven positions
+and ten sets of options, 14 cases of 31 did not end. One SIGTERM does not end it, since a stop is looked
+for between frames and the frame never comes back; a second does. `-P 0` is not affected. **With the
+disc's own first sector unreadable `.41` crashed.**
+
+**The cause is where libcdio-paranoia fills in.** Each track, and each pass of `-Z`, starts with
+a seek, which empties the audio paranoia has verified (its root). If the frame asked for then
+cannot be placed within the retry limit, `verify_skip_case()` writes silence after the end of the
+root, and takes the end of an empty one as the start of the disc (`lib/paranoia/paranoia.c:2411`,
+the same in 10.2+2.0.1, 2.0.2 and on master). It adds two sectors a time, with the whole retry limit before each, until
+it reaches the frame: by that reading 6,000 rounds at LSN 12000. At the start of the disc it takes a block
+it has read as the root instead and copies half of it (`:2466`, fixed on master), and what follows
+reads past the end. The `-P 0` hang under *Known external bugs* is the same line, met another way.
+
+**What it takes on a drive** is a sector it refuses among a track's first few, or a drive that
+stops answering between tracks without saying that the disc is gone. No log on file shows either.
+
+### `-f` does not notice that the disc has gone (US-95)
+
+**Found the same day, the same way.** The offset search reads through the same code as a rip
+and has neither of a rip's two checks: whether the drive says no disc is present (US-83), and
+whether the disc has changed. With every read failing from the second track on, on a disc
+image, `.41` made 1.1 million refused reads of one frame in two minutes, by US-94's fault, and
+one SIGTERM did not end it. Without that fault it would go on through every track, and then,
+with no offset found, again with twice the radius.
+
 ### A sub-channel pregap reads differently between rips, and the log states one value
 
 **Where it stands, 2026-12-28.** The reference disc's track 9, which this entry
@@ -57,9 +107,9 @@ of their runs, at 95 frames (below). `.40` read two discs of the four-disc set a
 records: disc 3's track 16 had none in both, disc 4's track 5 had 175 frames in
 both, and the 18-track disc's tracks 15, 16 and 18 had 98, 202 and 187 in all
 76. Two reads of a disc are too few to say it cannot happen, and discs 1 and 2
-of the set have not been read. What a drive has still to show is `.41`'s raw
-re-read of the CD-R whose two sectors one search in seven left undecided (HW-33,
-at the end of this entry).
+of the set have not been read. `.41`'s raw re-read has settled the CD-R whose two
+sectors one search in fifteen leaves undecided (HW-33, closed 2026-12-28, at the
+end of this entry).
 
 **Found 2026-10-07, reading the run on `.21`** (`docs/rig-2026-10-07-ca3f3ea/`),
 and as old as the filed record: section P3 ripped track 1 twice, minutes apart,
@@ -286,12 +336,14 @@ run. The same disc's other five logs of that run say 150 frames after 3 asks
 not the first time: the census of 2026-12-04 left the same two sectors of the
 same disc (`PKt4tUZ9zkm_5aEh6ButPQLlNs0-`) undecided under `.37`, with 217 frames
 another sector's and no read failing its CRC
-(`docs/rig-2026-12-04b-census/`). In every filed log of a drive whose
-sub-channel answered, the stretch left was one sector or these two. Since
+(`docs/rig-2026-12-04b-census/`). In every filed
+log of a drive whose sub-channel answered, the stretch left was one sector or these two. Since
 `.41` up to four are read again raw (`src/pregap.c`,
-`pregap_search_subq_then_pw()`). What the raw reads of those two sectors say,
-only that disc in a drive can tell (HW-33); `.41`'s first run, on 2026-12-27, was
-on the reference disc alone.
+`pregap_search_subq_then_pw()`). **On the drive it settled them** (HW-33, closed
+2026-12-28): one of 34 searches of the disc that day left the two undecided, and
+one raw read of them passed its CRC and gave track 2's pregap as 150 frames, as the
+other 33 did (`docs/rig-2026-12-28-178ed48/`, point 2). Over every search on file it is 3 of 47,
+all three with the drive declaring 40x, as it did in 46 of them.
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 
@@ -935,10 +987,14 @@ rip's, so compare within a row and not the rows' sizes; *alone* is single-track 
 | 2026-12-26c, Performance chosen | 14x | 3 of 12 | 0 of 12 |
 | 2026-12-26c, Persistent Quiet chosen | 40x, slow | 0 of 12 | 12 of 12 |
 
-**What chooses it at a load: the drive's Quiet Mode, 14 loads of 14** (our owner's own
+**What chooses it: the drive's Quiet Mode, set just before the load, 14 loads of 14** (our owner's own
 tests, 2026-12-26, `docs/rig-2026-12-26b-quietmode/`), and 6 of 6 in ours that afternoon.
-Loaded in Quiet or Persistent Quiet the drive declared 40x, 11 of 11; loaded in Performance
-or Standard, 14x, 9 of 9. The mode can be set without saving it, without root, and it takes
+Loaded so in Quiet or Persistent Quiet the drive declared 40x, 11 of 11; loaded in Performance
+or Standard, 14x, 9 of 9. **A mode that is only saved does not choose it,** which this entry
+missed until 2026-12-28 and Platterpus did not (its R255): on 2026-12-27 three tray cycles with
+Quiet saved, and nothing set, gave 40x, 14x and 14x, the drive's settings reply the same bytes
+each time. By Platterpus's count 10 of the 33 cycles on file gave 40x
+(`platterpus@92005306e:TASKS.md`, R255). The mode can be set without saving it, without root, and it takes
 a reload to matter. **So a run at 40x can be asked for,** where this entry said until that
 day that nobody could.
 
@@ -979,8 +1035,7 @@ of each second gives a wrong track 3 in both states, and stopping at the first t
 agree would have kept a wrong read after 8 loads of 12, counting each track. Only a database
 match of the whole track says which is right.
 
-**Not established:** why so many of our own runs read 14x when the drive was in Quiet in all 216
-settings replies on file. The state falls while a disc is in, 4 times in the 2,115 records that hold
+**Not established:** why a load with Quiet saved gives 14x two times in three. The state falls while a disc is in, 4 times in the 2,115 records that hold
 it at both ends, and never rose; when and why is not known. A suspend, a reboot and a power-off left it at
 14x (`docs/rig-2026-12-05b-census-restarts/`). Nor has anyone timed Quiet for longer than
 five seconds after a load, to see it speed up. **What a rip should do with it** is US-84, for
@@ -994,8 +1049,9 @@ looking for what moves it. The row, run by run, at `1a79d0c3:docs/OPEN-ITEMS.md`
 
 ### The drive's own button opens the tray under `--lock-tray` (HW-26, HW-32, closed 2026-12-26)
 
-**Two presses of two opened the tray under a lock the log reports held,** 2026-12-19
-(`docs/rig-2026-12-19-b01dfff/`, point 5) and 2026-12-26 (`docs/rig-2026-12-26-9559c6f/`).
+**Three presses of three opened the tray under a lock the log reports held,** 2026-12-19
+(`docs/rig-2026-12-19-b01dfff/`, point 5), 2026-12-26 (`docs/rig-2026-12-26-9559c6f/`) and
+2026-12-28 (`docs/rig-2026-12-28-178ed48/`, point 1).
 The software eject X7 sends while a rip reads was refused on 2026-12-19, 12-23 and 12-25. What fits is
 udev's rule for the button (`60-cdrom_id.rules`), which unlocks the drive and then opens it;
 no run shows that it is what acted. So on this host the flag guards against software and not
@@ -1008,9 +1064,11 @@ refused 490 reads as *tray open* over 65 s before cyanrip, which asks about the 
 frames, stopped. The rip ended as a failure, with no track claimed. `.41` stops at the first read
 the drive answers with sense key 2, ASC `3Ah`, medium not present, and gives that answer as the
 reason. It has raised no false alarm: none of its 193 logs of 2026-12-27 stopped on it
-(`docs/rig-2026-12-27-178ed48/`, point 5). In every record on file only the two presses of the button, on 2026-12-19 and
-2026-12-26, drew that sense. A data track's reads, and every read on a platform other than
-Linux, where the sense is not read, still stop at the check between frames.
+(`docs/rig-2026-12-27-178ed48/`, point 5). **On the drive it stopped after two refused reads, 0.2 s apart** (HW-34,
+closed 2026-12-28; `docs/rig-2026-12-28-178ed48/`, point 1). In every record on file only the three presses of
+the button drew that sense. A data track's reads, and every read on a platform other than
+Linux, where the sense is not read, still stop at the check between frames. **`-f`'s offset
+search stopped at neither** (US-95).
 
 ### Track 1 of the reference disc reads wrong the same way now and then, with nothing reported
 
