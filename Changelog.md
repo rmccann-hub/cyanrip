@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`docs/handshake/STATUS.md` says where round 48 stands after Platterpus's lap 8:** open, on our owner's word, for one condition, G5. Dumbass us filed the lap and left the block that Platterpus reads saying its lap 6 was its newest; the full suite refused it, as it should. `.42`'s candidate is this commit, not `aee08b35`, which fails two tests: this one, and the pinned list `Ripping errors:` is held to.
+
 **The draft of the shared texts gives the right hash for `seam-rules.md` again.** Dumbass us took Platterpus's paragraph into the file and left the old hash and line count in `CHANGES.md`, which is what the other side lands by; its round 48 lap 8 S14 says so. `tests/living_docs.py` now asks that a draft's table match its files, and refused the old one.
 
 **A rip of the same disc straight after the tray opened was made with `.41` after all.** Our reading of the short test said it had not been shown. It was, in a first try our owner ended by closing the window, which left no bundle: Platterpus found it in the app's older log (its round 48 lap 8 S20), and we read it there. The button ended a rip with exit 74, and tracks 1 and 2 of the same disc then read with no error reported, both matched by AccurateRip.
