@@ -269,9 +269,17 @@ static int fetch_image(cyanrip_ctx *ctx, CURL *curl_ctx, CRIPArt *art,
         goto end;
     }
     if (res != CURLE_OK) {
-        /* Filter out the majority of 404 errors here */
+        /* An answer, and no image. Every code from 400 up was called `not
+         * found!` until `.43`, though a busy server's 503 says nothing of
+         * whether the release has a cover. */
         if (res == CURLE_HTTP_RETURNED_ERROR) {
-            cyanrip_log(ctx, 0, "Unable to get cover art \"%s\": not found!\n", type);
+            long code = 0;
+            curl_easy_getinfo(curl_ctx, CURLINFO_RESPONSE_CODE, &code);
+            if (code == 404 || code == 410)
+                cyanrip_log(ctx, 0, "Unable to get cover art \"%s\": not found!\n", type);
+            else
+                cyanrip_log(ctx, 0, "Unable to get cover art \"%s\": the server answered "
+                            "with HTTP code %li!\n", type, code);
             crip_free_art(art);
             ret = own_url ? AVERROR(EINVAL) : 0;
             goto end;

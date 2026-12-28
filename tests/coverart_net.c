@@ -161,6 +161,7 @@ static void test_a_db_fetch_is_https_only(void)
  * copies every time. */
 typedef struct Server {
     int fd, port, unsized;
+    int refuse; /* the HTTP code to answer with and no image, or 0 */
     pthread_t thread;
 } Server;
 
@@ -172,7 +173,10 @@ static void *serve_one(void *opaque)
     if (c < 0)
         return NULL;
     (void)!recv(c, req, sizeof(req), 0);
-    if (s->unsized)
+    if (s->refuse)
+        n = snprintf(head, sizeof(head), "HTTP/1.1 %i No\r\n"
+                     "Content-Length: 0\r\nConnection: close\r\n\r\n", s->refuse);
+    else if (s->unsized)
         n = snprintf(head, sizeof(head), "HTTP/1.1 200 OK\r\n"
                      "Content-Type: image/png\r\nConnection: close\r\n\r\n"
                      "0123456789abcdef");
@@ -215,7 +219,7 @@ static void server_stop(Server *s)
  * names the cap */
 static void test_a_fetch_past_the_cap_is_refused(void)
 {
-    Server s;
+    Server s = { 0 };
     CRIPArt art = { 0 };
     curl_off_t got = -1;
     char url[64];
@@ -246,7 +250,7 @@ static void test_a_fetch_past_the_cap_is_refused(void)
  * an unsized body and it is the cap that refuses it. */
 static int fetch_unsized(CRIPArt *art, int info_only)
 {
-    Server s;
+    Server s = { 0 };
     char url[64];
     CURL *c = curl_easy_init();
     if (!c || server_start(&s, 1)) {
@@ -279,6 +283,43 @@ static void test_an_unsized_fetch_past_the_cap_is_cut_off(void)
     crip_free_art(&art);
 }
 
+/* What a server answers in place of an image is said as it was: only a 404
+ * and a 410 say there is none, and a 503 from a busy one does not. The result
+ * is the same for each: the DB's cover is gone without, and one -C named ends
+ * the run. */
+static void test_a_refusal_is_said_as_it_was(void)
+{
+    static const struct { int code; const char *want; } cases[] = {
+        { 404, "Unable to get cover art \"Front\": not found!\n" },
+        { 410, "Unable to get cover art \"Front\": not found!\n" },
+        { 400, "Unable to get cover art \"Front\": the server answered with HTTP code 400!\n" },
+        { 403, "Unable to get cover art \"Front\": the server answered with HTTP code 403!\n" },
+        { 429, "Unable to get cover art \"Front\": the server answered with HTTP code 429!\n" },
+        { 503, "Unable to get cover art \"Front\": the server answered with HTTP code 503!\n" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); i++) {
+        Server s = { .refuse = cases[i].code };
+        CRIPArt art = { 0 };
+        char url[64], what[96];
+        CURL *c = curl_easy_init();
+        if (!c || server_start(&s, 0)) {
+            check(0, "a curl handle and a loopback server");
+            if (c)
+                curl_easy_cleanup(c);
+            return;
+        }
+        snprintf(url, sizeof(url), "http://127.0.0.1:%i/front.png", s.port);
+        last_log[0] = '\0';
+        int ret = fetch_image(NULL, c, &art, NULL, "Front", 0, url);
+        curl_easy_cleanup(c);
+        server_stop(&s);
+        snprintf(what, sizeof(what), "HTTP code %i is refused, and said as it was", cases[i].code);
+        check(ret < 0 && !strcmp(last_log, cases[i].want), what);
+        check(!art.data && !art.size, "no image is kept");
+        crip_free_art(&art);
+    }
+}
+
 int main(void)
 {
     /* Every fetch here is to the loopback, not through a proxy the
@@ -296,6 +337,7 @@ int main(void)
     test_a_db_fetch_is_https_only();
     test_a_fetch_past_the_cap_is_refused();
     test_an_unsized_fetch_past_the_cap_is_cut_off();
+    test_a_refusal_is_said_as_it_was();
 
     if (failures) {
         fprintf(stderr, "%i check(s) failed\n", failures);
