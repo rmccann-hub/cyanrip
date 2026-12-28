@@ -56,15 +56,21 @@ release*, which this module names and does not restate.
    restarts the designated branch from `platterpus-fork` and opens a new pull request. Then
    delete the local branch, unsubscribe from the pull request's activity, delete the check-in
    scheduled for it, and update the task list.
-8. **Report it** with the merge commit, what it carried, the time in US Eastern with the zone
+8. **Wait for the merge's own runs on `platterpus-fork`,** CI and macOS, and read each job at the
+   merge commit before calling the work done. They are new runs: a job that passed on the pull
+   request can fail there. On 2026-12-27 the report on #223 went out while they ran, `fedora`
+   failed five minutes after the merge, and nobody read it for nearly seven hours. A red job there is
+   treated as one on a pull request you opened, but for `macos` with no runner free
+   (`steward-failures`).
+9. **Report it** with the merge commit, what it carried, the time in US Eastern with the zone
    and UTC, and the owner's word that covered it. End with the handoff block when the merge sent
    a lap, published a release, or merged anything Platterpus needs; otherwise `HANDOFF: none`
    (`CLAUDE.md`, *The operator, and Platterpus*).
-9. **Keep one check-in while a pull request waits** on CI or reviewers: one about 50 minutes
-   after the last activity, and its message self-contained, naming the pull request, its head,
-   what to read and what to do on each outcome, because it fires into a context that may have
-   been summarized. Delete it once the pull request merges or closes.
-10. **A merged pull request is finished.** Follow-up work is a new pull request from a branch
+10. **Keep one check-in while a pull request waits** on CI or reviewers: one about 50 minutes
+    after the last activity, and its message self-contained, naming the pull request, its head,
+    what to read and what to do on each outcome, because it fires into a context that may have
+    been summarized. Delete it once the pull request merges or closes.
+11. **A merged pull request is finished.** Follow-up work is a new pull request from a branch
     restarted at `platterpus-fork`; never stack commits on a merged branch.
 
 ## Mistakes
