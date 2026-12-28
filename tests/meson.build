@@ -893,6 +893,8 @@ test('Gate reads both sides alike', python,
 ## -- the sweep skips, saying so: every image scenario here already runs
 ## under them, and a second instrumented tree would repeat them. The TSan
 ## row's binary carries neither, so the sweep runs there.
+test('Sanitizer sweep names what failed', python,
+     args: [ files('sanitize_report.py') ])
 test('Sanitizer sweep', python,
      args: [ files('../tools/sanitize-run.py'),
              '--unless-instrumented', cyanrip_exe.full_path() ],

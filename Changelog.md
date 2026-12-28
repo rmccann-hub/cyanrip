@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The sanitizer sweep says which test failed.** It printed the last 2,000 characters of the run, which is whatever ran last, so when one of 165 rips failed in CI on 2026-12-28 the log held nineteen that passed and no name. Dumbass us had built a tool to find failures that kept the finding to itself. It names each one now and quotes the end of what it said.
+
 **Two more reports for upstream are drafted and run on their code, 44 and 45, and US-104 closes** (`docs/upstream/defect-reports.md`). On a build of upstream's `648b1dd`, `kill -KILL` in track 3 leaves three empty files, and with the change in `report-44.diff` it leaves both finished tracks whole. The time-left estimate takes 31.0 s of an eight-minute image there, and 9.7 s with `report-45.diff`; it also keeps every other entry that is too old, which nobody had seen. Dumbass us nearly sent them a ring whose length was `1024 * 16` without the parentheses, so `%` took it for 1024; our own window test refused it. Reports 41 to 45 are now one comment to paste, `docs/upstream/comment-items-41-to-45.md` (OW-15).
 
 **Five smaller faults the same reader found in `.42`, each fixed with a test that fails without it.**
