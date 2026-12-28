@@ -306,6 +306,7 @@ enum CRIPErrorCause {
     CRIP_ERR_DECODER_SETUP,     /* decoder setups failed */
     CRIP_ERR_ENCODER_SETUP,     /* encoder setups failed */
     CRIP_ERR_ENCODER,           /* encoders failed */
+    CRIP_ERR_FINAL_TAGS,        /* final tag writes failed, over files that are whole without them */
     CRIP_ERR_NB,
 };
 
@@ -723,6 +724,12 @@ typedef struct cyanrip_track {
      * and not again as a track not finished (US-41: our round 42 lap 1 S15,
      * which Platterpus's lap 2 S9 accepted). */
     int encoder_stopped_read;
+    /* For `Final tags:`, where files are written before every tag is known
+     * (separate_writeout), counted as the encoders are joined: this track's
+     * files, those given the final tags, and those that could not be */
+    int files_written;
+    int files_final;
+    int final_failures;
 
     struct cyanrip_dec_ctx *dec_ctx;
     struct cyanrip_enc_ctx *enc_ctx[CYANRIP_FORMATS_NB];
@@ -873,7 +880,9 @@ typedef struct cyanrip_ctx {
 
     /* State */
     int success;
-    int separate_writeout; /* Files are only written once the disc is ripped */
+    /* Some tags are known only once the disc is ripped, so each file is written
+     * when its track is ripped and again with them at the end */
+    int separate_writeout;
     /* Never incremented directly: crip_count_error() moves it and its cause's
      * part in error_parts together */
     int total_error_count;

@@ -45,12 +45,6 @@
 #endif
 
 
-typedef enum {
-    MUTEX_STATUS_NOT_INITIALIZED,
-    MUTEX_STATUS_ACQUIRED,
-    MUTEX_STATUS_FREE,
-} mutex_status_t;
-
 struct cyanrip_enc_ctx {
     cyanrip_ctx *ctx;
     AVBufferRef *fifo;
@@ -64,15 +58,31 @@ struct cyanrip_enc_ctx {
     int audio_stream_index;
     cyanrip_track *t;
 
-    mutex_status_t mutex_status;
-    pthread_mutex_t lock;
-
     AVStream *st_aud;
     AVStream *st_img;
     const cyanrip_out_fmt *cfmt;
-    int separate_writeout;
-    AVBufferRef *packet_fifo;
     AVPacket *cover_art_pkt;
+    char *path;
+    AVCodecParameters *audio_par;   /* what each muxer's audio stream is given */
+
+    /* With tags known only after the last track (ctx->separate_writeout), a
+     * file is written once its track is ripped, with the tags known by then,
+     * and again with all of them at the end. The packets are kept between. */
+    int separate_writeout;
+    AVBufferRef *packet_fifo;       /* for the next write */
+    AVBufferRef *packets_kept;      /* for the one after it */
+    int lock_ready;
+    pthread_mutex_t lock;           /* of the next five */
+    pthread_cond_t cond;
+    int writes_asked;
+    int first_over;                 /* the first write is done, or never will be */
+    int no_more_writes;
+    int tags_final;
+    AVDictionary *tags;             /* the track's, when a write was last asked for */
+    /* The encoder thread's, read once it has been joined */
+    int file_written;
+    int file_final;                 /* it was given the final tags */
+    int final_failed;
 };
 
 typedef struct cyanrip_filt_ctx {
@@ -1259,17 +1269,29 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
 
     ctx = *s;
 
-    if (ctx->mutex_status == MUTEX_STATUS_ACQUIRED) {
+    /* A file nothing asked for yet, of a track whose read stopped, is written
+     * with what was read of it and the tags it has. */
+    if (ctx->lock_ready) {
+        pthread_mutex_lock(&ctx->lock);
+        if (!ctx->writes_asked)
+            av_dict_copy(&ctx->tags, ctx->t->meta, 0);
+        ctx->no_more_writes = 1;
+        pthread_cond_broadcast(&ctx->cond);
         pthread_mutex_unlock(&ctx->lock);
-        ctx->mutex_status = MUTEX_STATUS_FREE;
     }
 
     /* Send EOF, needed in case we haven't sent it yet and the user cancels. */
     cr_frame_fifo_push(ctx->fifo, NULL);
     if (ctx->thread_started)
         pthread_join(ctx->thread, NULL);
-    if (ctx->mutex_status != MUTEX_STATUS_NOT_INITIALIZED)
+    if (ctx->lock_ready) {
+        pthread_cond_destroy(&ctx->cond);
         pthread_mutex_destroy(&ctx->lock);
+    }
+
+    ctx->t->files_written += ctx->file_written;
+    ctx->t->files_final += ctx->file_final;
+    ctx->t->final_failures += ctx->final_failed;
 
     swr_free(&ctx->swr);
 
@@ -1281,7 +1303,11 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
 
     av_buffer_unref(&ctx->fifo);
     av_buffer_unref(&ctx->packet_fifo);
+    av_buffer_unref(&ctx->packets_kept);
     av_packet_free(&ctx->cover_art_pkt);
+    avcodec_parameters_free(&ctx->audio_par);
+    av_dict_free(&ctx->tags);
+    av_free(ctx->path);
 
     atomic_store(&ctx->quit, 0);
 
@@ -1290,12 +1316,12 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
     return status;
 }
 
-static int open_output(cyanrip_ctx *ctx, cyanrip_enc_ctx *s)
+static int open_output(cyanrip_ctx *ctx, cyanrip_enc_ctx *s, const AVDictionary *tags)
 {
     int ret;
 
     /* Add metadata, as it is written: keys in capitals (utils.h) */
-    ret = crip_output_tags(&s->avf->metadata, s->t->meta);
+    ret = crip_output_tags(&s->avf->metadata, tags);
     if (ret < 0) {
         cyanrip_log(ctx, 0, "Couldn't set metadata: %s!\n", av_err2str(ret));
         goto fail;
@@ -1337,9 +1363,245 @@ fail:
     return ret;
 }
 
+/* A muxer for one of this encoder's outputs, writing to `path`: its audio
+ * stream, and the cover if the output holds one. A file written twice needs
+ * two, since a muxer writes one file. */
+static int crip_open_muxer(cyanrip_ctx *ctx, cyanrip_enc_ctx *s, const char *path)
+{
+    int ret;
+    const cyanrip_out_fmt *cfmt = s->cfmt;
+    cyanrip_track *t = s->t;
+
+    /* Filename with protocol override */
+    char *ffpath = cr_ffmpeg_file_path(path);
+
+    /* lavf init; raw PCM needs the muxer matching the emitted codec */
+    const char *lavf_name = cfmt->lavf_name;
+    if (cfmt->codec == AV_CODEC_ID_NONE && ctx->settings.decode_hdcd)
+        lavf_name = CONFIG_BIG_ENDIAN ? "s32be" : "s32le";
+    ret = avformat_alloc_output_context2(&s->avf, NULL, lavf_name, ffpath);
+    av_free(ffpath);
+    if (ret < 0) {
+        cyanrip_log(ctx, 0, "Unable to init lavf context: %s!\n", av_err2str(ret));
+        return ret;
+    }
+
+    s->st_aud = avformat_new_stream(s->avf, NULL);
+    if (!s->st_aud) {
+        cyanrip_log(ctx, 0, "Unable to alloc stream!\n");
+        return AVERROR(ENOMEM);
+    }
+
+    /* Cover image init */
+    CRIPArt *art = &t->art;
+    if (!art->pkt) {
+        int i;
+        for (i = 0; i < ctx->nb_cover_arts; i++) {
+            /* NULL only if av_dict_set() failed to allocate it */
+            const char *title = dict_get(ctx->cover_arts[i].meta, "title");
+            if (title && !strcmp(title, "Front"))
+                break;
+        }
+        art = &ctx->cover_arts[i == ctx->nb_cover_arts ? 0 : i];
+    }
+
+    /* Only a picture this output holds (crip_fmt_holds_picture()). Handed
+     * any other, the FLAC muxer fails its header on a GIF and otherwise
+     * writes the file without the picture, the MP3 muxer fails a write, and
+     * the MP4 muxer fails its header. A user's own such cover is refused
+     * before the rip, and the track block says the file holds none. */
+    if (art->pkt && art->params && crip_fmt_holds_picture(cfmt, art->params->codec_id) &&
+        !ctx->settings.disable_coverart_embedding) {
+        s->st_img = avformat_new_stream(s->avf, NULL);
+        if (!s->st_img) {
+            cyanrip_log(ctx, 0, "Unable to alloc stream!\n");
+            ret = AVERROR(ENOMEM);
+            return ret;
+        }
+        /* A copy this stream owns, freed with the muxer's context; the art
+         * keeps its own for every other output */
+        ret = avcodec_parameters_copy(s->st_img->codecpar, art->params);
+        if (ret < 0) {
+            cyanrip_log(ctx, 0, "Unable to copy cover art parameters: %s!\n", av_err2str(ret));
+            return ret;
+        }
+        s->st_img->disposition |= AV_DISPOSITION_ATTACHED_PIC;
+        s->st_img->time_base = (AVRational){ 1, 25 };
+        av_dict_copy(&s->st_img->metadata, art->meta, 0);
+
+        /* Muxers derive the attached picture type from this tag, without
+         * it the picture is typed "Other" and not thumbnailed by players */
+        const char *title = dict_get(art->meta, "title");
+        av_dict_set(&s->st_img->metadata, "comment",
+                    title && !strcmp(title, "Back") ? "Cover (back)" :
+                                                      "Cover (front)", 0);
+
+        /* Checked: with the stream made and no packet, the muxer would wait
+         * for a picture that never comes. Named as open_output() names a
+         * clone of this packet that fails. */
+        if (!s->cover_art_pkt)
+            s->cover_art_pkt = av_packet_clone(art->pkt);
+        if (!s->cover_art_pkt) {
+            ret = AVERROR(ENOMEM);
+            cyanrip_log(ctx, 0, "Error writing picture packet: %s!\n", av_err2str(ret));
+            return ret;
+        }
+    }
+
+    return 0;
+}
+
+/* Close a file being written: 0, or what a write to it came to */
+static int crip_close_file(cyanrip_enc_ctx *s)
+{
+    int ret = avio_closep(&s->avf->pb);
+    avformat_free_context(s->avf);
+    s->avf = NULL;
+    s->st_aud = s->st_img = NULL;
+    return FFMIN(ret, 0);
+}
+
+/* Wait until more than `done` writes have been asked for: 1, or 0 when no
+ * more will be. The tags to write are in `tags`, and `final` says whether
+ * they are the final ones. */
+static int crip_next_write(cyanrip_enc_ctx *s, int done, AVDictionary **tags, int *final)
+{
+    av_dict_free(tags);
+    pthread_mutex_lock(&s->lock);
+    while (s->writes_asked <= done && !s->no_more_writes)
+        pthread_cond_wait(&s->cond, &s->lock);
+    const int asked = s->writes_asked > done;
+    av_dict_copy(tags, s->tags, 0);
+    *final = s->tags_final;
+    pthread_mutex_unlock(&s->lock);
+    return asked;
+}
+
+static void crip_first_write_over(cyanrip_enc_ctx *s)
+{
+    if (!s->separate_writeout)
+        return;
+    pthread_mutex_lock(&s->lock);
+    s->first_over = 1;
+    pthread_cond_broadcast(&s->cond);
+    pthread_mutex_unlock(&s->lock);
+}
+
+/* Write the packets to the open muxer, and keep each for the next write if
+ * there may be one */
+static int crip_write_packets(cyanrip_enc_ctx *s, const AVDictionary *tags, int keep)
+{
+    AVPacket *pkt;
+    int ret = open_output(s->ctx, s, tags);
+    if (ret < 0) {
+        cyanrip_log(s->ctx, 0, "Error writing to file: %s!\n", av_err2str(ret));
+        return ret;
+    }
+
+    while (!atomic_load(&s->quit) && (pkt = cr_packet_fifo_pop(s->packet_fifo))) {
+        if (keep && (ret = cr_packet_fifo_push(s->packets_kept, pkt)) < 0) {
+            cyanrip_log(s->ctx, 0, "Error pushing packet to FIFO: %s!\n", av_err2str(ret));
+            av_packet_free(&pkt);
+            return ret;
+        }
+
+        /* Send frames to lavf */
+        ret = av_interleaved_write_frame(s->avf, pkt);
+        av_packet_free(&pkt);
+        if (ret < 0) {
+            cyanrip_log(s->ctx, 0, "Error writing packet: %s!\n", av_err2str(ret));
+            return ret;
+        }
+    }
+    if (keep && (ret = cr_packet_fifo_push(s->packets_kept, NULL)) < 0)
+        cyanrip_log(s->ctx, 0, "Error pushing packet to FIFO: %s!\n", av_err2str(ret));
+
+    return ret;
+}
+
+static int crip_write_trailer(cyanrip_enc_ctx *s)
+{
+    int ret = av_write_trailer(s->avf);
+    if (ret < 0)
+        cyanrip_log(s->ctx, 0, "Error writing trailer: %s!\n", av_err2str(ret));
+    return FFMIN(ret, 0);
+}
+
+/* One file at a time is written again, so what the last step needs of the
+ * disk beside the album is one more track */
+static pthread_mutex_t crip_final_lock = PTHREAD_MUTEX_INITIALIZER;
+
+/* Write a finished track's file again, with the tags known only now.
+ *
+ * NOTHING A KILL CAN DO HERE LOSES THE TRACK (US-102; Platterpus's round 48
+ * lap 8 S12): the new file is written whole beside the old one and then takes
+ * its name in one step, so at every moment that name is a whole file, with
+ * the final tags or without them. Its own name is short and fixed, because
+ * the track's may already be as long as a name can be.
+ *
+ * A name a rename would not only replace, a symbolic link, one of several
+ * hard links or a device, is written over in place, as every file was before
+ * `.42`; a kill then can cost that track. */
+static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
+{
+    int ret;
+    const int swap = cyanrip_lone_file(s->path);
+    const char *slash = strrchr(s->path, '/');
+    char *part = NULL;
+
+    pthread_mutex_lock(&crip_final_lock);
+
+    if (swap) {
+        part = av_asprintf("%.*scyanrip-track%02i.%s.part",
+                           slash ? (int)(slash + 1 - s->path) : 0, s->path,
+                           s->t->number, s->cfmt->ext);
+        if (!part) {
+            ret = AVERROR(ENOMEM);
+            goto end;
+        }
+        cyanrip_remove(part);
+    }
+
+    const char *path = swap ? part : s->path;
+    if ((ret = crip_open_muxer(s->ctx, s, path)) < 0 ||
+        (ret = avcodec_parameters_copy(s->st_aud->codecpar, s->audio_par)) < 0)
+        goto end;
+    s->st_aud->time_base = (AVRational){ 1, s->audio_par->sample_rate };
+
+    if ((ret = avio_open(&s->avf->pb, s->avf->url, AVIO_FLAG_WRITE)) < 0 ||
+        (ret = crip_write_packets(s, tags, 0)) < 0 ||
+        (ret = crip_write_trailer(s)) < 0 ||
+        (ret = crip_close_file(s)) < 0)
+        goto end;
+
+    if (swap && (cyanrip_sync(part) || cyanrip_replace(part, s->path)))
+        ret = AVERROR(errno);
+
+end:
+    if (s->avf)
+        crip_close_file(s);
+    if (ret < 0 && swap) {
+        /* The rip has an error to report, and no file that is not whole */
+        s->final_failed = 1;
+        if (part)
+            cyanrip_remove(part);
+        cyanrip_log(s->ctx, 0, "Unable to write %s again with its final tags: "
+                    "%s; it is whole without them\n", s->path, av_err2str(ret));
+    } else if (ret < 0) {
+        cyanrip_log(s->ctx, 0, "Unable to write %s again with its final tags: "
+                    "%s; it may not be whole\n", s->path, av_err2str(ret));
+        atomic_store(&s->status, ret);
+    } else {
+        s->file_final = 1;
+    }
+    av_free(part);
+    pthread_mutex_unlock(&crip_final_lock);
+}
+
 static void *cyanrip_track_encoding(void *ctx)
 {
     cyanrip_enc_ctx *s = ctx;
+    AVDictionary *tags = NULL;
     int ret = 0, flushing = 0;
 
     /* Allocate output packet */
@@ -1399,7 +1661,7 @@ static void *cyanrip_track_encoding(void *ctx)
                 /* Put encoded frame in FIFO */
                 ret = cr_packet_fifo_push(s->packet_fifo, out_pkt);
                 if (ret < 0) {
-                    cyanrip_log(ctx, 0, "Error pushing packet to FIFO: %s!\n", av_err2str(ret));
+                    cyanrip_log(s->ctx, 0, "Error pushing packet to FIFO: %s!\n", av_err2str(ret));
                     goto fail;
                 }
             } else {
@@ -1419,62 +1681,80 @@ static void *cyanrip_track_encoding(void *ctx)
 write_trailer:
     av_packet_free(&out_pkt);
 
-    if (s->separate_writeout) {
-        ret = cr_packet_fifo_push(s->packet_fifo, NULL);
-        if (ret < 0) {
-            cyanrip_log(ctx, 0, "Error pushing packet to FIFO: %s!\n", av_err2str(ret));
-            goto fail;
-        }
-
-        if (atomic_load(&s->quit))
-            goto fail;
-
-        pthread_mutex_lock(&s->lock);
-        pthread_mutex_unlock(&s->lock);
-
-        if (atomic_load(&s->quit))
-            goto fail;
-
-        if ((ret = open_output(s->ctx, s)) < 0) {
-            cyanrip_log(s->ctx, 0, "Error writing to file: %s!\n", av_err2str(ret));
-            goto fail;
-        }
-
-        while (!atomic_load(&s->quit) && (out_pkt = cr_packet_fifo_pop(s->packet_fifo))) {
-            /* Send frames to lavf */
-            ret = av_interleaved_write_frame(s->avf, out_pkt);
-            av_packet_free(&out_pkt);
-            if (ret < 0) {
-                cyanrip_log(s->ctx, 0, "Error writing packet: %s!\n", av_err2str(ret));
-                goto fail;
-            }
-        }
-    }
-
-    if ((ret = av_write_trailer(s->avf)) < 0) {
-        cyanrip_log(s->ctx, 0, "Error writing trailer: %s!\n", av_err2str(ret));
+    if (!s->separate_writeout) {
+        ret = crip_write_trailer(s);
         goto fail;
     }
 
+    ret = cr_packet_fifo_push(s->packet_fifo, NULL);
+    if (ret < 0) {
+        cyanrip_log(s->ctx, 0, "Error pushing packet to FIFO: %s!\n", av_err2str(ret));
+        goto fail;
+    }
+
+    /* The file, as soon as its track is ripped: a finished track is on the
+     * disk while the next is read, whatever ends this process (US-102). One
+     * whose read stopped is written when the rip ends, with what was read. */
+    int final;
+    const int again = crip_next_write(s, 0, &tags, &final) && !final;
+    if (atomic_load(&s->quit))
+        goto fail;
+    if ((ret = crip_write_packets(s, tags, again)) < 0 ||
+        (ret = crip_write_trailer(s)) < 0)
+        goto fail;
+    ret = crip_close_file(s);
+    if (ret >= 0 && cyanrip_sync(s->path))
+        ret = AVERROR(errno);
+    if (ret < 0) {
+        cyanrip_log(s->ctx, 0, "Error writing to file: %s!\n", av_err2str(ret));
+        goto fail;
+    }
+    s->file_written = 1;
+    s->file_final = final;
+    crip_first_write_over(s);
+
+    if (!again || !crip_next_write(s, 1, &tags, &final) || atomic_load(&s->quit))
+        goto fail;
+    FFSWAP(AVBufferRef *, s->packet_fifo, s->packets_kept);
+    crip_write_final(s, tags);
+
 fail:
     av_packet_free(&out_pkt);
+    av_dict_free(&tags);
 
-    atomic_store(&s->status, ret);
+    if (ret < 0)
+        atomic_store(&s->status, ret);
+    crip_first_write_over(s);
 
     return NULL;
 }
 
-int cyanrip_writeout_track(cyanrip_ctx *ctx, cyanrip_enc_ctx *s)
+/* Ask for a track's file, with the tags the track has now, or for it again
+ * with the final ones. The encoder thread writes it and this does not wait. */
+void cyanrip_writeout_track(cyanrip_ctx *ctx, cyanrip_enc_ctx *s, int final)
 {
-    if (!s)
-        return 0;
+    if (!s || !s->separate_writeout)
+        return;
 
-    if (s->mutex_status == MUTEX_STATUS_ACQUIRED) {
-        pthread_mutex_unlock(&s->lock);
-        s->mutex_status = MUTEX_STATUS_FREE;
-    }
+    pthread_mutex_lock(&s->lock);
+    av_dict_free(&s->tags);
+    av_dict_copy(&s->tags, s->t->meta, 0);
+    s->tags_final = final;
+    s->writes_asked++;
+    pthread_cond_broadcast(&s->cond);
+    pthread_mutex_unlock(&s->lock);
+}
 
-    return 0;
+/* Wait until a file asked for has been written, or has failed */
+void cyanrip_wait_written(cyanrip_enc_ctx *s)
+{
+    if (!s || !s->separate_writeout)
+        return;
+
+    pthread_mutex_lock(&s->lock);
+    while (s->writes_asked && !s->first_over)
+        pthread_cond_wait(&s->cond, &s->lock);
+    pthread_mutex_unlock(&s->lock);
 }
 
 int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
@@ -1487,7 +1767,6 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
     const AVCodec *out_codec = NULL;
 
-    s->mutex_status = MUTEX_STATUS_NOT_INITIALIZED;
     s->t = t;
     s->ctx = ctx;
     s->cfmt = cfmt;
@@ -1495,82 +1774,10 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
     atomic_init(&s->status, 0);
     atomic_init(&s->quit, 0);
 
-    char *filename = crip_get_path(ctx, CRIP_PATH_TRACK, 1, cfmt, t);
-
-    /* Filename with protocol override */
-    char *ffpath = cr_ffmpeg_file_path(filename);
-
-    /* lavf init; raw PCM needs the muxer matching the emitted codec */
-    const char *lavf_name = cfmt->lavf_name;
-    if (cfmt->codec == AV_CODEC_ID_NONE && ctx->settings.decode_hdcd)
-        lavf_name = CONFIG_BIG_ENDIAN ? "s32be" : "s32le";
-    ret = avformat_alloc_output_context2(&s->avf, NULL, lavf_name, ffpath);
-    if (ret < 0) {
-        cyanrip_log(ctx, 0, "Unable to init lavf context: %s!\n", av_err2str(ret));
+    s->path = crip_get_path(ctx, CRIP_PATH_TRACK, 1, cfmt, t);
+    ret = crip_open_muxer(ctx, s, s->path);
+    if (ret < 0)
         goto fail;
-    }
-
-    s->st_aud = avformat_new_stream(s->avf, NULL);
-    if (!s->st_aud) {
-        cyanrip_log(ctx, 0, "Unable to alloc stream!\n");
-        ret = AVERROR(ENOMEM);
-        goto fail;
-    }
-
-    /* Cover image init */
-    CRIPArt *art = &t->art;
-    if (!art->pkt) {
-        int i;
-        for (i = 0; i < ctx->nb_cover_arts; i++) {
-            /* NULL only if av_dict_set() failed to allocate it */
-            const char *title = dict_get(ctx->cover_arts[i].meta, "title");
-            if (title && !strcmp(title, "Front"))
-                break;
-        }
-        art = &ctx->cover_arts[i == ctx->nb_cover_arts ? 0 : i];
-    }
-
-    /* Only a picture this output holds (crip_fmt_holds_picture()). Handed
-     * any other, the FLAC muxer fails its header on a GIF and otherwise
-     * writes the file without the picture, the MP3 muxer fails a write, and
-     * the MP4 muxer fails its header. A user's own such cover is refused
-     * before the rip, and the track block says the file holds none. */
-    if (art->pkt && art->params && crip_fmt_holds_picture(cfmt, art->params->codec_id) &&
-        !ctx->settings.disable_coverart_embedding) {
-        s->st_img = avformat_new_stream(s->avf, NULL);
-        if (!s->st_img) {
-            cyanrip_log(ctx, 0, "Unable to alloc stream!\n");
-            ret = AVERROR(ENOMEM);
-            goto fail;
-        }
-        /* A copy this stream owns, freed with the muxer's context; the art
-         * keeps its own for every other output */
-        ret = avcodec_parameters_copy(s->st_img->codecpar, art->params);
-        if (ret < 0) {
-            cyanrip_log(ctx, 0, "Unable to copy cover art parameters: %s!\n", av_err2str(ret));
-            goto fail;
-        }
-        s->st_img->disposition |= AV_DISPOSITION_ATTACHED_PIC;
-        s->st_img->time_base = (AVRational){ 1, 25 };
-        av_dict_copy(&s->st_img->metadata, art->meta, 0);
-
-        /* Muxers derive the attached picture type from this tag, without
-         * it the picture is typed "Other" and not thumbnailed by players */
-        const char *title = dict_get(art->meta, "title");
-        av_dict_set(&s->st_img->metadata, "comment",
-                    title && !strcmp(title, "Back") ? "Cover (back)" :
-                                                      "Cover (front)", 0);
-
-        /* Checked: with the stream made and no packet, the muxer would wait
-         * for a picture that never comes. Named as open_output() names a
-         * clone of this packet that fails. */
-        s->cover_art_pkt = av_packet_clone(art->pkt);
-        if (!s->cover_art_pkt) {
-            ret = AVERROR(ENOMEM);
-            cyanrip_log(ctx, 0, "Error writing picture packet: %s!\n", av_err2str(ret));
-            goto fail;
-        }
-    }
 
     /* Find encoder */
     out_codec = crip_out_codec(cfmt, ctx->settings.decode_hdcd);
@@ -1611,21 +1818,32 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
         goto fail;
     }
 
+    s->audio_par = avcodec_parameters_alloc();
+    if (!s->audio_par) {
+        ret = AVERROR(ENOMEM);
+        goto fail;
+    }
+    ret = avcodec_parameters_copy(s->audio_par, s->st_aud->codecpar);
+    if (ret < 0) {
+        cyanrip_log(ctx, 0, "Couldn't copy codec params!\n");
+        goto fail;
+    }
+
     /* Open for writing; S33's third stage (cyanrip_main.c, at
      * crip_refuse_existing()): a name that took what this track's read set */
     if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
-                                ctx->files_written, filename)) {
+                                ctx->files_written, s->path)) {
         cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
                     "the rip stops at this track. Pass --overwrite-existing "
-                    "to replace it, or choose another folder with -D.\n", filename);
+                    "to replace it, or choose another folder with -D.\n", s->path);
         ctx->overwrite_refused = 1;
         ret = AVERROR(EEXIST);
         goto fail;
     }
-    cyanrip_note_written(&ctx->files_written, filename);
-    ret = avio_open(&s->avf->pb, ffpath, AVIO_FLAG_WRITE);
+    cyanrip_note_written(&ctx->files_written, s->path);
+    ret = avio_open(&s->avf->pb, s->avf->url, AVIO_FLAG_WRITE);
     if (ret < 0) {
-        cyanrip_log(ctx, 0, "Couldn't open %s: %s! Invalid folder name? Try -D <folder>.\n", filename, av_err2str(ret));
+        cyanrip_log(ctx, 0, "Couldn't open %s: %s! Invalid folder name? Try -D <folder>.\n", s->path, av_err2str(ret));
         goto fail;
     }
 
@@ -1640,22 +1858,23 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
     if (!s->fifo)
         goto fail;
 
-    /* File write lock */
-    ret = pthread_mutex_init(&s->lock, NULL);
-    if (ret != 0) {
-        ret = AVERROR(ret);
-        goto fail;
-    }
-    pthread_mutex_lock(&s->lock);
-    s->mutex_status = MUTEX_STATUS_ACQUIRED;
-
-    /* Packet fifo */
     if (s->separate_writeout) {
+        /* The packets, and the asking for a write */
+        ret = pthread_mutex_init(&s->lock, NULL);
+        if (ret == 0 && (ret = pthread_cond_init(&s->cond, NULL)) != 0)
+            pthread_mutex_destroy(&s->lock);
+        if (ret != 0) {
+            ret = AVERROR(ret);
+            goto fail;
+        }
+        s->lock_ready = 1;
+
         s->packet_fifo = cr_packet_fifo_create(-1, 0);
-        if (!s->packet_fifo)
+        s->packets_kept = cr_packet_fifo_create(-1, 0);
+        if (!s->packet_fifo || !s->packets_kept)
             goto fail;
     } else {
-        ret = open_output(ctx, s);
+        ret = open_output(ctx, s, t->meta);
         if (ret < 0)
             goto fail;
     }
@@ -1667,16 +1886,11 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
     }
     s->thread_started = 1;
 
-    av_free(ffpath);
-    av_free(filename);
-
     *enc_ctx = s;
 
     return 0;
 
 fail:
-    av_free(ffpath);
-    av_free(filename);
     cyanrip_end_track_encoding(&s);
 
     return ret;

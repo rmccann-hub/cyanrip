@@ -498,7 +498,7 @@ An incomplete list of releases mastered with preemphasis can be found at [this w
 
 ReplayGain
 ----------
-cyanrip will automatically compute ReplayGain tags and add them to all files while ripping. Note, that this requires to hold all **compressed** audio data for the entire CD in RAM while ripping, which may be from 300 to 600 megabytes, depending on the output used. Low-power and low-RAM devices can turn this off via the `-K` switch, along with [AcoustID](#acoustid) fingerprinting via `-B`, which needs the same. It also means that no file is written until the last track is read: if cyanrip is killed outright, or the power goes, the tracks already read are lost, where a stop by Ctrl-C or SIGTERM keeps them. With `-K`, and `-B` too in a build that has AcoustID, each track is written as it is read.
+cyanrip will automatically compute ReplayGain tags and add them to all files while ripping. Note, that this requires to hold all **compressed** audio data for the entire CD in RAM while ripping, which may be from 300 to 600 megabytes, depending on the output used. Low-power and low-RAM devices can turn this off via the `-K` switch, along with [AcoustID](#acoustid) fingerprinting via `-B`, which needs the same. The album's tags are known only once its last track is read. From `.42` each track's file is written as soon as the track is ripped, and again at the end with those tags: whole, beside the first and under a name ending in `.part`, which then takes the first one's place. So a rip that is killed outright keeps the tracks it had finished, which until then it lost, and the disk needs room for one more track than the album. With `-K`, and `-B` too in a build that has AcoustID, each track is written once, as it is read.
 
 Measured on this fork on 2026-11-26, from the source of `+platterpus.35`: ripping a 74-minute disc image of white noise to FLAC, the worst case at 725 MB of output, peaked at 905 MiB resident at the defaults and 162 MiB with `-K` (`ru_maxrss` of the cyanrip process). Music compresses further than noise, so it needs less.
 
@@ -604,6 +604,11 @@ in `docs/upstream/defect-reports.md`.
    and only a second Ctrl-C quits at once. Upstream's handler is one-shot in
    its own build, so a second Ctrl-C kills it by the signal (upstream report
    40 in `docs/upstream/defect-reports.md`).
+ * **A rip that is killed outright keeps the tracks it had finished** (`.42`).
+   ReplayGain's album tags are known only at the end, so upstream writes every
+   file then, and a SIGKILL before it leaves them all empty. Here each file is
+   written when its track is ripped and again with those tags
+   ([ReplayGain](#replaygain)).
  * **The completion footer is written on the abort paths too**: upstream's
    `goto end` skips it on every one. A process killed outright still leaves
    none, above.
@@ -658,6 +663,8 @@ P2 of `PROVIDER-CONTRACT.md` is the complete list, derived from the source.
  * `-Z` convergence per track (`Secure re-read:`), the repeat loop's checksum
    printed as the track's EAC CRC32, and per-track extraction speed and elapsed
    time
+ * `Final tags:`, how many files were given the tags known only at the end
+   (`.42`)
  * `Encoder:`, naming the libavformat/libavcodec that wrote the audio;
    `Encoder errors:` and `Partial files:`, counting whole tracks encoded and
    partial files left

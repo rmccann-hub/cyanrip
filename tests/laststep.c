@@ -1,0 +1,129 @@
+/*
+ * This file is part of cyanrip.
+ *
+ * cyanrip is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * cyanrip is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with cyanrip; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+ */
+
+
+/* THE STEP THAT WRITES EACH FILE AGAIN, KILLED OR FAILED PART WAY.
+ *
+ * From `.42` a finished track's file is written once its track is ripped, and
+ * again at the end with the tags known only then: whole beside the old one,
+ * under a name ending in `.part`, which then takes its name (US-102;
+ * crip_write_final(), src/cyanrip_encode.c). Its promise is that a kill at
+ * any moment of it leaves every file whole. No timer can aim at a moment that
+ * lasts milliseconds, so this LD_PRELOAD shim acts at a named call of it.
+ *
+ *   CRIP_LAST_CALL  the call acted on, before it is made: `write` to a
+ *                   `.part` file, `fsync` of one, or `rename` of one
+ *   CRIP_LAST_NTH   which such call of the run, from 1
+ *   CRIP_LAST_DO    `kill`, which raises SIGKILL, or `fail`, which returns
+ *                   the call's failure with ENOSPC
+ *   CRIP_LAST_SLOW  the end of a file's name, each write() to which takes
+ *                   20 ms: the last track's own file, so that a step begun
+ *                   before it was whole is killed before it is
+ *
+ * A run it kills ends by SIGKILL, which nothing else in a test sends, so its
+ * exit status is the proof that it fired. A descriptor's path is read through
+ * /proc/self/fd, which is Linux's, as the shims are.
+ */
+
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static atomic_int calls;
+
+static int ends_in(const char *path, const char *end)
+{
+    const size_t n = strlen(path), e = strlen(end);
+    return n >= e && !strcmp(path + n - e, end);
+}
+
+static int fd_ends_in(int fd, const char *end)
+{
+    char link[64], path[PATH_MAX];
+    const int err = errno;
+
+    snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
+    const ssize_t n = readlink(link, path, sizeof(path) - 1);
+    errno = err;
+    if (n <= 0)
+        return 0;
+    path[n] = '\0';
+    return ends_in(path, end);
+}
+
+static int wanted(const char *call)
+{
+    const char *want = getenv("CRIP_LAST_CALL");
+    return want && !strcmp(want, call);
+}
+
+/* 1 where the call is to fail */
+static int act(void)
+{
+    const char *nth = getenv("CRIP_LAST_NTH"), *what = getenv("CRIP_LAST_DO");
+
+    if (atomic_fetch_add(&calls, 1) + 1 != atoi(nth ? nth : "1"))
+        return 0;
+    if (what && !strcmp(what, "kill"))
+        kill(getpid(), SIGKILL);
+    errno = ENOSPC;
+    return 1;
+}
+
+ssize_t write(int fd, const void *buf, size_t n)
+{
+    static ssize_t (*real)(int, const void *, size_t);
+
+    if (!real)
+        *(void **)&real = dlsym(RTLD_NEXT, "write");
+    const char *slow = getenv("CRIP_LAST_SLOW");
+    if (slow && fd_ends_in(fd, slow))
+        usleep(20000);
+    if (wanted("write") && fd_ends_in(fd, ".part") && act())
+        return -1;
+    return real(fd, buf, n);
+}
+
+int fsync(int fd)
+{
+    static int (*real)(int);
+
+    if (!real)
+        *(void **)&real = dlsym(RTLD_NEXT, "fsync");
+    if (wanted("fsync") && fd_ends_in(fd, ".part") && act())
+        return -1;
+    return real(fd);
+}
+
+int rename(const char *from, const char *to)
+{
+    static int (*real)(const char *, const char *);
+
+    if (!real)
+        *(void **)&real = dlsym(RTLD_NEXT, "rename");
+    if (wanted("rename") && ends_in(from, ".part") && act())
+        return -1;
+    return real(from, to);
+}

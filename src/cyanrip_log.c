@@ -493,8 +493,8 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
  * round 43 lap 1 S8). So it never prints today.
  *
  * Each part is its own write, so the provider contract's composed row (P2a)
- * shows every name. 13 parts of at most 2 + 20 + 1 + 24 bytes and a count of
- * at most 20 fill under 640 bytes, so the line is never cut. */
+ * shows every name. 14 parts of at most 2 + 20 + 1 + 24 bytes and a count of
+ * at most 20 fill under 700 bytes, so the line is never cut. */
 static void print_ripping_errors(cyanrip_ctx *ctx)
 {
     const int *p = ctx->error_parts;
@@ -554,10 +554,36 @@ static void print_ripping_errors(cyanrip_ctx *ctx)
         len += snprintf(line + len, sizeof(line) - len, "%s%i encoder%s failed",
                         parts++ ? ", " : " (", p[CRIP_ERR_ENCODER],
                         p[CRIP_ERR_ENCODER] == 1 ? "" : "s");
+    if (p[CRIP_ERR_FINAL_TAGS])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i final tag write%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_FINAL_TAGS],
+                        p[CRIP_ERR_FINAL_TAGS] == 1 ? "" : "s");
     if (parts)
         snprintf(line + len, sizeof(line) - len, ")");
 
     cyanrip_log(ctx, 0, "Ripping errors: %s\n", line);
+}
+
+/* `Final tags:`, where some tags are known only after the last track
+ * (separate_writeout), and only there: under ReplayGain, the default, the
+ * album's gain, range and peak, and AcoustID's fingerprint. From `.42` each
+ * file is written once its track is ripped and again with those at the end
+ * (US-102), so a rip that stopped before then leaves files without them,
+ * and nothing else in the log says so. What it counts is the files a muxer
+ * was given them for: a WAV holds no ReplayGain, given or not. */
+static void print_final_tags(cyanrip_ctx *ctx)
+{
+    int written = 0, final = 0;
+
+    if (!ctx->separate_writeout)
+        return;
+    for (int i = 0; i < ctx->nb_tracks; i++) {
+        written += ctx->tracks[i].files_written;
+        final += ctx->tracks[i].files_final;
+    }
+    if (written)
+        cyanrip_log(ctx, 0, "Final tags:     given to %i of %i file%s\n",
+                    final, written, written == 1 ? "" : "s");
 }
 
 static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
@@ -1976,6 +2002,7 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
     print_encode_failure_summary(ctx);
 
     print_stall_summary(ctx);
+    print_final_tags(ctx);
     /* --stop-disc-at-exit (.38): what the stop came to, in this block, whose
      * labels it aligns with; set by crip_stop_disc_at_exit() just before */
     if (ctx->stop_disc_line[0])

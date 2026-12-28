@@ -112,20 +112,35 @@ gets it is three, and at `-P 1`, which verifies nothing, 21 to 27.
 has verified, and it verifies past a frame before it hands the frame back. Nothing asks for the good
 sectors by themselves. US-94's fix does, for the one frame it steps out for.
 
-### A sudden kill loses every track already ripped (US-102)
+### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
 
 **Found 2026-12-28 by our owner's session that keeps the skills, and measured again here the same day,
 on a disc image and on no drive.** A rip of four tracks was killed with SIGKILL in its fourth, with three
-reported read. All four files were 0 bytes. With `-K` the three were whole, and played.
+reported read. All four files were 0 bytes. With `-K` the three were whole, and played. A stop by SIGTERM
+(exit 143) and a disc that goes (exit 74) each kept the three. So it took what cyanrip cannot catch:
+SIGKILL, a crash, or the power.
 
-**The cause is by design, and upstream's too.** The ReplayGain tags of an album are known only when its last
-track is read, so with them on, which is the default, each track's audio stays in memory and every file is
-written at the end (`separate_writeout`, `src/cyanrip_main.c:1065`). AcoustID does the same. `README.md`
-said so of the memory, and not of the loss until that day.
+**The cause was by design, and is upstream's too.** The ReplayGain tags of an album are known only when its
+last track is read, so with them on, which is the default, each track's audio stayed in memory and every
+file was written at the end (`separate_writeout`). AcoustID does the same.
 
-**What does not lose them,** in the same test: a stop by SIGTERM (exit 143) and a disc that goes in the
-fourth track (exit 74) each wrote the three finished tracks. So it takes what cyanrip cannot catch: SIGKILL,
-a crash, or the power. The last two are read from the code and were not tried.
+**The fix, on our owner's word that it go in `.42`** (Platterpus's round 48 lap 8 S10 to S12): each track's
+file is written as soon as its track is ripped, with the tags known by then, and again at the end with all of
+them (`crip_write_final()`, `src/cyanrip_encode.c`). The second is written whole beside the first, as
+`cyanrip-trackNN.<extension>.part`, one at a time, and takes its name in one step, so no moment of that step is
+without a whole file. It begins only when every finished track is whole on the disk.
+- **What a kill costs now:** the track being read, and one still being written if it comes in the moment after
+  a track ends. `sc_killed_rip_keeps_tracks()` kills a rip in its last track, and
+  `sc_killed_last_step_keeps_tracks()` kills it at six places in the step at the end.
+- **What is the same:** the names, the audio, the tags and the exit codes, compared with the build before it in
+  all thirteen formats, for a whole rip, one stopped by SIGTERM and one whose disc goes, with and without `-K`.
+- **What is new:** the closing block's `Final tags:` line, which says how many files have the tags of the end; a
+  failure of the last step alone, which leaves the file whole, is named, counted in `Ripping errors:` and exits
+  1; and the step needs room on the disk for one more track.
+- **Where it does not hold:** a track's name that is already a symbolic link, one of several hard links or a
+  device, with `--overwrite-existing`. Its file is written over in place, as before.
+- **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as
+  written, which is what a power cut needs, and no test here cuts the power.
 
 ### The time-left estimate takes most of the processor time (US-103)
 

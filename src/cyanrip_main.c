@@ -1060,8 +1060,8 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
     if (ctx->settings.print_info_only)
         ctx->settings.eject_on_success_rip = 0;
 
-    /* Both ReplayGain and AcoustID tags are only known once every track has
-     * been ripped, so the files must be written after */
+    /* Some ReplayGain and AcoustID tags are only known once every track has
+     * been ripped, so each file is written again then */
     ctx->separate_writeout = ctx->settings.enable_replaygain ||
                              crip_acoustid_enabled(ctx);
 
@@ -1595,6 +1595,20 @@ static int crip_replaygain_meta_track(cyanrip_ctx *ctx, cyanrip_track *t)
     av_dict_set(&t->meta, "REPLAYGAIN_REFERENCE_LOUDNESS", temp, 0);
 
     return 0;
+}
+
+/* Every tag is known: ask for each file again with them, once every finished
+ * track is whole on the disk, so nothing that ends the process in this step
+ * costs one. An interrupted track's file is asked for here first. */
+static void crip_ask_final_files(cyanrip_ctx *ctx)
+{
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        for (int j = 0; j < ctx->settings.outputs_num; j++)
+            cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
+
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        for (int j = 0; j < ctx->settings.outputs_num; j++)
+            cyanrip_writeout_track(ctx, ctx->tracks[i].enc_ctx[j], 1);
 }
 
 static int crip_replaygain_meta_album(cyanrip_ctx *ctx)
@@ -4091,6 +4105,9 @@ end:
             crip_replaygain_meta_track(ctx, t);
         cyanrip_log_track_end(ctx, t);
         cyanrip_cue_track(ctx, t);
+        /* Its files, whatever ends the process from here (US-102) */
+        for (int i = 0; i < ctx->settings.outputs_num; i++)
+            cyanrip_writeout_track(ctx, t->enc_ctx[i], 0);
         t->audio_ripped = 1;
         ctx->tracks_completed++;
         ctx->track_read_incomplete = 0;
@@ -6300,26 +6317,7 @@ static int cyanrip_run(int argc, char **argv)
                 crip_replaygain_meta_album(ctx);
             crip_acoustid_finish(ctx);
 
-            /**
-             * Writeout tracks.
-             */
-            for (int i = 0; i < ctx->nb_tracks; i++) {
-                cyanrip_track *t = &ctx->tracks[i];
-
-                if (t->track_is_data)
-                    continue;
-
-                for (int j = 0; j < ctx->settings.outputs_num; j++) {
-                    int ret = cyanrip_writeout_track(ctx, t->enc_ctx[j]);
-                    if (ret < 0) {
-                        cyanrip_log(ctx, 0, "Error encoding: %s\n", av_err2str(ret));
-                        goto end;
-                    }
-                }
-
-                if (quit_now)
-                    break;
-            }
+            crip_ask_final_files(ctx);
         }
     } else {
         for (int i = 0; i < ctx->settings.rip_indices_count; i++) {
@@ -6448,34 +6446,7 @@ static int cyanrip_run(int argc, char **argv)
                 crip_replaygain_meta_album(ctx);
             crip_acoustid_finish(ctx);
 
-            /**
-             * Writeout tracks.
-             */
-            for (int i = 0; i < ctx->settings.rip_indices_count; i++) {
-                idx = ctx->settings.rip_indices[i];
-
-                int j = 0;
-                for (; j < ctx->nb_tracks; j++) {
-                    if (ctx->tracks[j].number == idx)
-                        break;
-                }
-
-                cyanrip_track *t = &ctx->tracks[j];
-
-                if (t->track_is_data)
-                    continue;
-
-                for (j = 0; j < ctx->settings.outputs_num; j++) {
-                    int ret = cyanrip_writeout_track(ctx, t->enc_ctx[j]);
-                    if (ret < 0) {
-                        cyanrip_log(ctx, 0, "Error encoding: %s\n", av_err2str(ret));
-                        goto end;
-                    }
-                }
-
-                if (quit_now)
-                    break;
-            }
+            crip_ask_final_files(ctx);
         }
     }
 
@@ -6528,6 +6499,8 @@ end:
             }
         }
         t->had_encoder = had_encoder;
+        if (t->final_failures)
+            crip_count_error(ctx, CRIP_ERR_FINAL_TAGS, t->final_failures);
     }
 
     /* THE FOOTER IS NOW BELOW THE ENCODER LOOP, AND THAT IS THE CHANGE.

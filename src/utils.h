@@ -68,7 +68,7 @@ static inline const char *dict_get(AVDictionary *dict, const char *key)
  * `encoder`, are not ours and are not changed by this.
  *
  * av_toupper() is ASCII-only, so a key's non-ASCII bytes pass through. */
-static inline int crip_output_tags(AVDictionary **dst, AVDictionary *src)
+static inline int crip_output_tags(AVDictionary **dst, const AVDictionary *src)
 {
     const AVDictionaryEntry *e = NULL;
     while ((e = av_dict_get(src, "", e, AV_DICT_IGNORE_SUFFIX))) {

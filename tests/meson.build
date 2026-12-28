@@ -396,15 +396,25 @@ fakemb_shim = shared_module('fakemb',
     link_args: shim_args,
     dependencies: [ dependency('dl'), dependency('libmusicbrainz5') ],
 )
+## The step at a rip's end that writes each file again, killed or failed at a
+## named call of it (US-102). See its header.
+laststep_shim = shared_module('laststep',
+    sources: [ 'laststep.c' ],
+    name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
+    dependencies: [ dependency('dl') ],
+)
 shim_env += [ 'CYANRIP_BADSECTOR_SHIM=' + badsector_shim.full_path(),
               'CYANRIP_RAISESIG_SHIM=' + raisesig_shim.full_path(),
               'CYANRIP_IMAGECAP_SHIM=' + imagecap_shim.full_path(),
               'CYANRIP_LOSEWRITE_SHIM=' + losewrite_shim.full_path(),
               'CYANRIP_SLOWCALL_SHIM=' + slowcall_shim.full_path(),
               'CYANRIP_FAKEAR_SHIM=' + fakear_shim.full_path(),
-              'CYANRIP_FAKEMB_SHIM=' + fakemb_shim.full_path() ]
+              'CYANRIP_FAKEMB_SHIM=' + fakemb_shim.full_path(),
+              'CYANRIP_LASTSTEP_SHIM=' + laststep_shim.full_path() ]
 shim_deps = [ badsector_shim, raisesig_shim, imagecap_shim, losewrite_shim,
-              slowcall_shim, fakear_shim, fakemb_shim ]
+              slowcall_shim, fakear_shim, fakemb_shim, laststep_shim ]
 endif
 
 json_test = executable('json_test',
@@ -1278,6 +1288,9 @@ rip_scenarios = [
     'named_waits_after_the_open',
     'offset_search',
     'offset_search_lost_disc',
+    'killed_rip_keeps_tracks',
+    'killed_last_step_keeps_tracks',
+    'final_tags_line',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',
