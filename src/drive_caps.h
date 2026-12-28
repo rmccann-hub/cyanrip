@@ -318,6 +318,12 @@ enum CripLockAtExit crip_lock_at_exit_parse(const uint8_t *buf, size_t len);
 /* The value of the `Lock at exit:` line */
 const char *crip_lock_at_exit_text(enum CripLockAtExit s);
 
+/* The value of `Speed at exit:` (US-91; Platterpus's round 48 lap 4 S7, our
+ * lap 5 S6), printed only where -S asked a speed of the drive and the drive
+ * reported no error: what came of asking for its best speed again. Like
+ * `Speed:`, what was asked and what was answered, not what the drive did. */
+const char *crip_speed_at_exit_text(int failed);
+
 /* --STOP-DISC-AT-EXIT (.38; Platterpus's round 45 lap 2 S11, answering our
  * lap 1 S15): START STOP UNIT (1Bh) with Start = 0, LoEj = 0 and Immed = 1,
  * sent once as cyanrip exits, after the declarations at exit, so the disc

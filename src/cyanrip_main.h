@@ -850,6 +850,9 @@ typedef struct cyanrip_ctx {
     /* `Lock at exit:`'s value (.40), NULL until it is known and wherever the
      * open's lock was not held, when no line prints */
     const char *lock_exit_text;
+    /* `Speed at exit:`'s value (crip_speed_at_exit_text()), NULL where -S
+     * asked nothing of a drive, or the drive did not take it */
+    const char *speed_exit_text;
 
     /* Metadata */
     AVDictionary *meta;

@@ -1984,6 +1984,10 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
      * crip_read_lock_at_exit() just before */
     if (ctx->lock_exit_text)
         cyanrip_log(ctx, 0, "Lock at exit:   %s\n", ctx->lock_exit_text);
+    /* -S, where the drive took it (US-91): the same block, set by
+     * crip_speed_at_exit() just before */
+    if (ctx->speed_exit_text)
+        cyanrip_log(ctx, 0, "Speed at exit:  %s\n", ctx->speed_exit_text);
 
     /* State plainly whether the rip ran to completion. Without this a rip
      * stopped part way through is only distinguishable from a whole one by

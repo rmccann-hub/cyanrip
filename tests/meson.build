@@ -1243,6 +1243,7 @@ rip_scenarios = [
     'bad_sector',
     'failed_reads',
     'lock_tray',
+    'speed_put_back',
     'drive_state_at_exit',
     'accurate_stream_measured',
     'refusal_next_steps',

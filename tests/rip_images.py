@@ -10750,6 +10750,108 @@ def sc_read_c2():
              f"is not the shim's {asked[:5]}... in order, each with a time")
 
 
+def sc_speed_put_back():
+    """A SPEED -S SET IS PUT BACK ON EACH EXIT, AND THE LOG SAYS WHAT CAME OF IT.
+
+    US-91: Platterpus's round 48 lap 4 S7, our lap 5 S6. A drive that obeys
+    -S keeps that speed after cyanrip has gone. tests/imagecap.c takes an
+    image for a drive and writes down each speed cdio_set_speed() is given,
+    so what was sent is read from the calls and not from our own log:
+      * without -S: no call, and no `Speed at exit:`;
+      * -S 4 taken: 4, then 0, which is the best speed on Linux; the line
+        stands in the closing block, right above `Rip completed:`, after the
+        declarations at exit were asked, which are to be the rip's own speed;
+      * -S 4 taken and the second request refused: the line says it failed,
+        and the rip is no less a success;
+      * -S 4 refused: `Speed:` says so, and there is nothing to put back;
+      * a refusal after the open (-l 9, exit 64), SIGTERM (143) and -I: put
+        back, and said;
+      * a set-up that fails before there is a log (exit 74): put back, and a
+        request the drive refuses then is said on stdout;
+      * a disc image: no speed to set, so nothing to put back.
+    """
+    def rip(tag, extra, env=None):
+        out = WORK / f"out_speed_put_back_{tag}"
+        try:
+            return crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-l", "1",
+                        "-P", "0", *extra, "-o", "pcm", "-D", out, "-F", "{track}", env=env)
+        except subprocess.TimeoutExpired:
+            fail(f"speed_put_back: {tag}: the rip did not return")
+            return None, ""
+
+    def values(log, label):
+        return [ln[16:] for ln in log.splitlines() if ln.startswith(label)]
+
+    _, log = rip("image", ["-S", "8"])
+    if values(log, "Speed:") != ["default (disc image, 8x not applied)"] \
+            or values(log, "Speed at exit:"):
+        fail(f"speed_put_back: an image reads {values(log, 'Speed')!r}")
+
+    needs_preload_shim("speed_put_back")
+    cap = os.environ.get("CYANRIP_IMAGECAP_SHIM")
+    raisesig = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not cap or not Path(cap).exists() or not raisesig or not Path(raisesig).exists():
+        fail(f"speed_put_back: a shim was not built or not passed ({cap!r}, {raisesig!r})")
+        return
+    asan = os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"
+    asked = "4x asked of the drive, which reported no error"
+    back = "best speed asked of the drive again, which reported no error"
+    refused = "asking the drive for its best speed again failed"
+    marker = WORK / "speed_put_back.raised"
+    marker.unlink(missing_ok=True)
+    said = "Unable to ask the drive for its best speed again:"
+    for tag, extra, answers, more, want_ec, want_calls, want_header, want_exit in (
+            ("none", [], "0", {}, 0, [], None, None),
+            ("taken", ["-S", "4"], "0", {}, 0, ["4", "0"], asked, back),
+            ("not_again", ["-S", "4"], "0,-1", {}, 0, ["4", "0"], asked, refused),
+            ("refused", ["-S", "4"], "-1", {}, 0, ["4"], "default (setting 4x failed)", None),
+            ("refusal", ["-S", "4", "-l", "9"], "0", {}, 64, ["4", "0"], None, back),
+            ("info", ["-S", "4", "-I"], "0", {}, 0, ["4", "0"], asked, back),
+            ("sigterm", ["-S", "4"], "0",
+             {"CRIP_RAISE_ON": "Flushing encoders", "CRIP_RAISE_OUT": str(marker)},
+             143, ["4", "0"], asked, back),
+            ("no_setup", ["-S", "4"], "0", {"CRIP_FAIL_CDDA": "tracks"}, 74, ["4", "0"],
+             None, None),
+            ("no_setup_refused", ["-S", "4"], "0,-1", {"CRIP_FAIL_CDDA": "tracks"}, 74,
+             ["4", "0"], None, None)):
+        calls = WORK / f"speed_put_back_{tag}.calls"
+        calls.unlink(missing_ok=True)
+        env = dict(os.environ, LD_PRELOAD=f"{cap}:{raisesig}", ASAN_OPTIONS=asan,
+                   CRIP_IMAGE_AS_DRIVE="1", CRIP_IMAGE_INQUIRY="1",
+                   CRIP_IMAGE_SPEED_RC=answers, CRIP_IMAGE_SPEED_OUT=str(calls),
+                   CRIP_IMAGE_MMC_OUT=str(calls), **more)
+        ec, log = rip(tag, extra, env)
+        if ec is None:
+            continue
+        sent = calls.read_text(encoding="utf-8").split() if calls.exists() else []
+        got = [c.removeprefix("speed=") for c in sent if c.startswith("speed=")]
+        if ec != want_ec:
+            fail(f"speed_put_back: {tag}: exit {ec}, want {want_ec}")
+        if got != want_calls:
+            fail(f"speed_put_back: {tag}: the drive was asked for {got}, want {want_calls}")
+        if want_header and values(log, "Speed:") != [want_header]:
+            fail(f"speed_put_back: {tag}: Speed: reads {values(log, 'Speed:')!r}, "
+                 f"want {want_header!r}")
+        if values(log, "Speed at exit:") != ([want_exit] if want_exit else []):
+            fail(f"speed_put_back: {tag}: Speed at exit: reads "
+                 f"{values(log, 'Speed at exit:')!r}, want {want_exit!r}")
+        if (said in log) != (tag == "no_setup_refused"):
+            fail(f"speed_put_back: {tag}: {'no' if said not in log else 'a'} line says the "
+                 f"request at a failed set-up was refused")
+        if tag == "taken":
+            lines = log.splitlines()
+            at = next((i for i, ln in enumerate(lines) if ln.startswith("Speed at exit:")), 0)
+            if not lines[at + 1].startswith("Rip completed:"):
+                fail(f"speed_put_back: below Speed at exit: stands {lines[at + 1]!r}")
+            # AC is GET PERFORMANCE, asked at the open and at the exit
+            perf = [i for i, c in enumerate(sent) if c == "ac"]
+            if len(perf) != 2 or sent.index("speed=0") < perf[-1]:
+                fail(f"speed_put_back: the drive was sent {sent}, so the declarations "
+                     f"at exit are not the rip's own speed")
+    if not marker.exists():
+        fail("speed_put_back: sigterm: the signal shim never fired, so no stop was tested")
+
+
 def sc_lock_tray():
     """--LOCK-TRAY HOLDS THE TRAY FROM THE OPEN AND RELEASES IT ON EACH EXIT.
 

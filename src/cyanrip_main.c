@@ -318,6 +318,73 @@ static void crip_tray_lock(cyanrip_ctx *ctx)
 #endif
 }
 
+/* THE SPEED -S ASKED FOR IS PUT BACK (US-91; Platterpus's round 48 lap 4 S7,
+ * our lap 5 S6). A drive that obeys -S reads on at that speed after cyanrip
+ * has gone, so the next rip, without -S, would start slow under a log that
+ * says the drive was not asked. The drive's best speed is asked for again on
+ * every exit cyanrip runs, as crip_tray_unlock() releases the lock: by
+ * crip_speed_at_exit() where the closing block can say what came of it, and
+ * otherwise by cyanrip_ctx_end() or atexit, which speak only of a failure.
+ * Only where the drive took -S without an error, and only once. A speed some
+ * other program had set before -S is not asked for, so it does not come back.
+ *
+ * libcdio's 0 is that request on Linux, where the kernel sends FFFFh for it
+ * (v6.12 drivers/scsi/sr_ioctl.c:436), and wherever libcdio sends the
+ * command itself (2.1.0 lib/driver/mmc/mmc_hl_cmds.c:209). Its FreeBSD
+ * driver multiplies whatever it is given by 177, so there the largest number
+ * that stays under FFFFh is asked. Drive I/O, verified on no drive here. */
+#ifdef __FreeBSD__
+#define CRIP_BEST_SPEED (0xffff / 177)
+#else
+#define CRIP_BEST_SPEED 0
+#endif
+static CdIo_t *crip_speed_set_cdio;
+
+/* 1 if the drive's best speed was asked for and it reported no error, -1 if
+ * asking failed, 0 where there was no speed to put back */
+static int crip_speed_put_back(void)
+{
+    CdIo_t *cdio = crip_speed_set_cdio;
+    if (!cdio)
+        return 0;
+    crip_speed_set_cdio = NULL;
+    return cdio_set_speed(cdio, CRIP_BEST_SPEED) == DRIVER_OP_SUCCESS ? 1 : -1;
+}
+
+static void crip_speed_put_back_unlogged(void)
+{
+    if (crip_speed_put_back() < 0)
+        cyanrip_log(NULL, 0, "Unable to ask the drive for its best speed again: it may "
+                    "keep the speed -S asked for until it is set again or reset\n");
+}
+
+static void crip_speed_was_set(cyanrip_ctx *ctx)
+{
+    static int registered;
+    crip_speed_set_cdio = ctx->cdio;
+    if (!registered) {
+        atexit(crip_speed_put_back_unlogged);
+        registered = 1;
+    }
+}
+
+/* After the declarations at exit, which are to be the rip's own speed, and
+ * before a disc stop, which a command after it could undo. A signal's stop
+ * sends it too: it is one command, and what it leaves behind outlasts the
+ * run. */
+static void crip_speed_at_exit(cyanrip_ctx *ctx)
+{
+    if (!crip_speed_set_cdio)
+        return;
+    crip_stall_wait_begin("the speed setting at exit");
+    const int r = crip_speed_put_back();
+    crip_stall_wait_end();
+    ctx->speed_exit_text = crip_speed_at_exit_text(r < 0);
+    /* -I has no closing block, as crip_stop_disc_at_exit() says */
+    if (ctx->settings.print_info_only)
+        cyanrip_log(ctx, 0, "Speed at exit:  %s\n", ctx->speed_exit_text);
+}
+
 /* .38'S DECLARATIONS AT EXIT (our round 45 lap 1 S13 (a) to (c), accepted in
  * Platterpus's lap 2 S11 and S12): the temperature and power state again,
  * and page 2Ah and GET PERFORMANCE, as the open asked them, so the record
@@ -629,6 +696,8 @@ static void cyanrip_ctx_end(cyanrip_ctx **s)
     /* Before the drive is closed or ejected: a held tray refuses an eject. */
     if (ctx->cdio && crip_tray_locked_cdio == ctx->cdio)
         crip_tray_unlock();
+    if (ctx->cdio && crip_speed_set_cdio == ctx->cdio)
+        crip_speed_put_back_unlogged();
 
     for (int i = 0; i < ctx->nb_tracks; i++)
         free_track(ctx, &ctx->tracks[i]);
@@ -1157,6 +1226,8 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
             cdio_cddap_free_messages(msg);
         }
         ctx->speed_failed = !!ret;
+        if (!ret)
+            crip_speed_was_set(ctx);
     }
 
     /* What the drive declares it will read at, once any -S above was sent
@@ -6374,6 +6445,7 @@ end:
     /* .38: the drive's declarations at exit, then --stop-disc-at-exit,
      * whose line goes in the log before its footer */
     crip_read_exit_declarations(ctx);
+    crip_speed_at_exit(ctx);
     crip_stop_disc_at_exit(ctx);
     crip_read_lock_at_exit(ctx);
 

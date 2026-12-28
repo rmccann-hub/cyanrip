@@ -183,6 +183,14 @@ int main(void)
     expect_speed(8, 0, 1, "default (setting 8x failed)");
     expect_speed(8, 1, 1, "default (disc image, 8x not applied)");
     expect_speed(48, 1, 0, "default (disc image, 48x not applied)");
+    if (strcmp(crip_speed_at_exit_text(0),
+               "best speed asked of the drive again, which reported no error") ||
+        strcmp(crip_speed_at_exit_text(1),
+               "asking the drive for its best speed again failed")) {
+        printf("FAIL: Speed at exit: reads \"%s\" and \"%s\"\n",
+               crip_speed_at_exit_text(0), crip_speed_at_exit_text(1));
+        fails++;
+    }
     expect_c2(0, 0, 1, "declared supported by drive (capabilities page), not used");
     expect_c2(0, 0, 0, "not declared by drive (capabilities page, not measured)");
     expect_c2_feature(0, 0, 0, 1, "declared supported by drive (CD Read feature, not the "

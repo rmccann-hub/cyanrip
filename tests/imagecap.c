@@ -56,6 +56,13 @@
  *   CRIP_IMAGE_CAPS_PAGE  hex bytes answering a MODE SENSE (10) for page 2Ah
  *                       sent to an image, as a drive's whole reply: the
  *                       declarations at exit, and `Lock at exit:` from them
+ *   CRIP_IMAGE_SPEED_RC  what each cdio_set_speed() on an image returns, in
+ *                       turn, from a comma-separated list whose last value
+ *                       repeats: 0 for a drive that takes the speed, -1 for
+ *                       one that does not
+ *   CRIP_IMAGE_SPEED_OUT  a file each speed asked of an image is appended to,
+ *                       as `speed=N`; CRIP_IMAGE_MMC_OUT's own file, to have
+ *                       both in the order they were sent
  *   CRIP_IMAGE_MMC_OUT  a file each MMC command sent to an image is appended
  *                       to, its opcode as two hex digits on a line: what was
  *                       sent, whatever the record says was asked
@@ -107,6 +114,35 @@ driver_id_t cdio_get_driver_id(const CdIo_t *p_cdio)
         (id == DRIVER_BINCUE || id == DRIVER_NRG || id == DRIVER_CDRDAO))
         return DRIVER_LINUX;
     return id;
+}
+
+driver_return_code_t cdio_set_speed(const CdIo_t *p_cdio, int i_speed)
+{
+    static driver_return_code_t (*real)(const CdIo_t *, int);
+    static int nth;
+    const char *list = getenv("CRIP_IMAGE_SPEED_RC");
+    if (!real)
+        real = (driver_return_code_t (*)(const CdIo_t *, int))dlsym(RTLD_NEXT, "cdio_set_speed");
+    switch (real_driver_id(p_cdio)) {
+    case DRIVER_BINCUE:
+    case DRIVER_NRG:
+    case DRIVER_CDRDAO:
+        break;
+    default:
+        return real(p_cdio, i_speed);
+    }
+    const char *out = getenv("CRIP_IMAGE_SPEED_OUT");
+    FILE *f = out ? fopen(out, "a") : NULL;
+    if (f) {
+        fprintf(f, "speed=%i\n", i_speed);
+        fclose(f);
+    }
+    if (!list)
+        return real(p_cdio, i_speed);
+    for (int i = 0; i < nth && strchr(list, ','); i++)
+        list = strchr(list, ',') + 1;
+    nth++;
+    return atoi(list);
 }
 
 void cdio_get_drive_cap(const CdIo_t *p_cdio,
