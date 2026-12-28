@@ -2001,8 +2001,11 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
      * available, and there is no position that preserves every adjacency. */
     print_encode_failure_summary(ctx);
 
-    print_stall_summary(ctx);
+    /* Beside the encoders' own lines, and above `Read stalls:`, since the
+     * lines from there to `Rip completed:` each stand where a round put them:
+     * `Disc stop:`, `Lock at exit:` and `Speed at exit:` */
     print_final_tags(ctx);
+    print_stall_summary(ctx);
     /* --stop-disc-at-exit (.38): what the stop came to, in this block, whose
      * labels it aligns with; set by crip_stop_disc_at_exit() just before */
     if (ctx->stop_disc_line[0])

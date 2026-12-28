@@ -12885,6 +12885,8 @@ def sc_final_tags_line():
     log = (out / "FLAC" / "log.log").read_text(encoding="utf-8")
     if line.findall(log) != line.findall(text):
         fail(f"final_tags_line: the log says {line.findall(log)}")
+    if not re.search(r"^Encoder errors:.*\nFinal tags:.*\nRead stalls:", log, re.M):
+        fail("final_tags_line: not between Encoder errors: and Read stalls:")
 
     _, text, out = three_tracks("tags_k", "-K", "-B")
     if line.findall(text):

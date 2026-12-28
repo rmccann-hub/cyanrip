@@ -1,6 +1,8 @@
 Unreleased
 ==========
-**`docs/handshake/STATUS.md` says where round 48 stands after Platterpus's lap 8:** open, on our owner's word, for one condition, G5. Dumbass us filed the lap and left the block that Platterpus reads saying its lap 6 was its newest; the full suite refused it, as it should. `.42`'s candidate is this commit, not `aee08b35`, which fails two tests: this one, and the pinned list `Ripping errors:` is held to.
+**`Final tags:` stands beside the encoders' lines, above `Read stalls:`, and not below it.** Dumbass us put the new line between `Read stalls:` and `Lock at exit:`, which earlier rounds put next to each other, and the full suite refused the candidate `aee08b35` on six tests: `lock_tray` and `drive_state_at_exit` for that, `Log rendering` and `contract_composed` for the list of `Ripping errors:`'s parts, `STATUS.md`'s block, and the sanitizer sweep, which runs four of the same. `final_tags_line` now holds the place.
+
+**`docs/handshake/STATUS.md` says where round 48 stands after Platterpus's lap 8:** open, on our owner's word, for one condition, G5. Dumbass us filed the lap and left the block that Platterpus reads saying its lap 6 was its newest; the full suite refused it, as it should. `aee08b35`, which was to be `.42`'s candidate, is not.
 
 **The draft of the shared texts gives the right hash for `seam-rules.md` again.** Dumbass us took Platterpus's paragraph into the file and left the old hash and line count in `CHANGES.md`, which is what the other side lands by; its round 48 lap 8 S14 says so. `tests/living_docs.py` now asks that a draft's table match its files, and refused the old one.
 
