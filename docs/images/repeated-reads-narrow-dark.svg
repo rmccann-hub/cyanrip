@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="610" viewBox="0 0 360 610" role="img" font-family="'Segoe UI', system-ui, sans-serif">
+  <!-- Drawn by tools/gen-readme-images.py: change that, not this. -->
+  <title>Agreeing reads can still be wrong: one disc, one drive, track 5 read 175 times</title>
+  <rect x="0.5" y="0.5" width="359" height="609" rx="12" fill="#1e1e20" stroke="#4a4a50"/>
+  <text x="16" y="34" font-size="20" font-weight="600" fill="#e8e8ea">Agreeing reads can still</text>
+  <text x="16" y="59" font-size="20" font-weight="600" fill="#e8e8ea">be wrong</text>
+  <text x="16" y="82" font-size="14" fill="#b1b4ba">One disc, one drive, 14 tracks</text>
+  <text x="16" y="118" font-size="14" font-weight="600" fill="#e8e8ea">Reads that match AccurateRip, by track</text>
+  <path d="M52,296 L344,296" stroke="#4a4a50" fill="none"/>
+  <text x="44" y="300" font-size="12" text-anchor="end" fill="#b1b4ba">0%</text>
+  <path d="M52,221 L344,221" stroke="#4a4a50" fill="none"/>
+  <text x="44" y="225" font-size="12" text-anchor="end" fill="#b1b4ba">50%</text>
+  <path d="M52,146 L344,146" stroke="#4a4a50" fill="none"/>
+  <text x="44" y="150" font-size="12" text-anchor="end" fill="#b1b4ba">100%</text>
+  <path d="M57.7357,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="62.4286" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">1</text>
+  <path d="M78.5929,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="83.2857" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">2</text>
+  <path d="M99.45,296 v-84.8158 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v84.8158 Z" fill="#338ced"/>
+  <text x="104.143" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">3</text>
+  <text x="104.143" y="200.184" font-size="11" font-weight="600" text-anchor="middle" fill="#e8e8ea">59%</text>
+  <path d="M120.307,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="125" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">4</text>
+  <path d="M141.164,296 v-0.75 a0.75,0.75 0 0 1 0.75,-0.75 h7.88571 a0.75,0.75 0 0 1 0.75,0.75 v0.75 Z" fill="#338ced"/>
+  <text x="145.857" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">5</text>
+  <text x="145.857" y="288.143" font-size="11" font-weight="600" text-anchor="middle" fill="#e8e8ea">0.6%</text>
+  <path d="M162.021,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="166.714" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">6</text>
+  <path d="M182.879,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="187.571" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">7</text>
+  <path d="M203.736,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="208.429" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">8</text>
+  <path d="M224.593,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="229.286" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">9</text>
+  <path d="M245.45,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="250.143" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">10</text>
+  <path d="M266.307,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="271" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">11</text>
+  <path d="M287.164,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="291.857" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">12</text>
+  <path d="M308.021,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="312.714" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">13</text>
+  <path d="M328.879,296 v-146 a4,4 0 0 1 4,-4 h1.38571 a4,4 0 0 1 4,4 v146 Z" fill="#338ced"/>
+  <text x="333.571" y="313" font-size="12" text-anchor="middle" fill="#b1b4ba">14</text>
+  <text x="198" y="332" font-size="12" text-anchor="middle" fill="#b1b4ba">Track</text>
+  <text x="16" y="372" font-size="14" font-weight="600" fill="#e8e8ea">Track 5's 175 reads, by the</text>
+  <text x="16" y="391" font-size="14" font-weight="600" fill="#e8e8ea">checksum they gave</text>
+  <text x="84" y="422" font-size="13" text-anchor="end" font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" fill="#e8e8ea">E0036697</text>
+  <path d="M94,408 h210 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-210 Z" fill="#7d828b"/>
+  <text x="316" y="423" font-size="13" font-weight="600" fill="#e8e8ea">100</text>
+  <text x="84" y="454" font-size="13" text-anchor="end" font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" fill="#e8e8ea">6902BCF0</text>
+  <path d="M94,440 h147.94 a4,4 0 0 1 4,4 v12 a4,4 0 0 1 -4,4 h-147.94 Z" fill="#7d828b"/>
+  <text x="253.94" y="455" font-size="13" font-weight="600" fill="#e8e8ea">71</text>
+  <text x="84" y="486" font-size="13" text-anchor="end" font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" fill="#e8e8ea">2FD37C54</text>
+  <path d="M94,472 h2.14 a2.14,2.14 0 0 1 2.14,2.14 v15.72 a2.14,2.14 0 0 1 -2.14,2.14 h-2.14 Z" fill="#7d828b"/>
+  <text x="106.28" y="487" font-size="13" font-weight="600" fill="#e8e8ea">2</text>
+  <text x="84" y="518" font-size="13" text-anchor="end" font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" fill="#e8e8ea">4065BECC</text>
+  <path d="M94,504 h1.07 a1.07,1.07 0 0 1 1.07,1.07 v17.86 a1.07,1.07 0 0 1 -1.07,1.07 h-1.07 Z" fill="#7d828b"/>
+  <text x="104.14" y="519" font-size="13" font-weight="600" fill="#e8e8ea">1</text>
+  <text x="84" y="550" font-size="13" font-weight="600" text-anchor="end" font-family="ui-monospace, Consolas, 'DejaVu Sans Mono', monospace" fill="#e8e8ea">C96464AB</text>
+  <path d="M94,536 h1.07 a1.07,1.07 0 0 1 1.07,1.07 v17.86 a1.07,1.07 0 0 1 -1.07,1.07 h-1.07 Z" fill="#338ced"/>
+  <text x="104.14" y="551" font-size="13" font-weight="600" fill="#e8e8ea">1</text>
+  <text x="120.14" y="551" font-size="13" fill="#e8e8ea">the one AccurateRip matches</text>
+  <text x="16" y="592" font-size="12" fill="#b1b4ba">cyanrip .40 and .41, 2026-12-27</text>
+</svg>

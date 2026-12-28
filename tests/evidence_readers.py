@@ -88,6 +88,8 @@ ALLOWED = {
                              "read through an overlay of tools/evidence.py, "
                              "and a docstring naming the run whose reading "
                              "by hand it now does (US-75)"),
+    "tools/gen-readme-images.py": (1, "the reading its chart's counts come "
+                                      "from, a README, which stays here"),
     "tools/speed-state-test.py": (1, "its docstring, naming the drive logs "
                                      "it acts on"),
 }

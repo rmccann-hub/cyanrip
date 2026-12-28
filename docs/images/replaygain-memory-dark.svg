@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="172" viewBox="0 0 480 172" role="img" font-family="'Segoe UI', system-ui, sans-serif">
+  <!-- Drawn by tools/gen-readme-images.py: change that, not this. -->
+  <title>Peak memory for a 74-minute disc image to FLAC: 905 MiB at the defaults, 162 MiB with -K</title>
+  <rect x="0.5" y="0.5" width="479" height="171" rx="12" fill="#1e1e20" stroke="#4a4a50"/>
+  <text x="20" y="34" font-size="18" font-weight="600" fill="#e8e8ea">-K keeps memory low</text>
+  <text x="20" y="55" font-size="14" fill="#b1b4ba">Peak memory, a 74-minute disc image to FLAC</text>
+  <text x="20" y="94" font-size="14" fill="#e8e8ea">Defaults</text>
+  <path d="M98,78 h266 a4,4 0 0 1 4,4 v16 a4,4 0 0 1 -4,4 h-266 Z" fill="#7d828b"/>
+  <text x="378" y="95" font-size="14" font-weight="600" fill="#e8e8ea">905 MiB</text>
+  <text x="20" y="142" font-size="14" fill="#e8e8ea">With -K</text>
+  <path d="M98,126 h44.3315 a4,4 0 0 1 4,4 v16 a4,4 0 0 1 -4,4 h-44.3315 Z" fill="#338ced"/>
+  <text x="156.331" y="143" font-size="14" font-weight="600" fill="#e8e8ea">162 MiB</text>
+</svg>

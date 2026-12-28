@@ -493,8 +493,8 @@ static void print_encode_failure_summary(cyanrip_ctx *ctx)
  * round 43 lap 1 S8). So it never prints today.
  *
  * Each part is its own write, so the provider contract's composed row (P2a)
- * shows every name. 13 parts of at most 2 + 20 + 1 + 24 bytes and a count of
- * at most 20 fill under 640 bytes, so the line is never cut. */
+ * shows every name. 14 parts of at most 2 + 20 + 1 + 24 bytes and a count of
+ * at most 20 fill under 700 bytes, so the line is never cut. */
 static void print_ripping_errors(cyanrip_ctx *ctx)
 {
     const int *p = ctx->error_parts;
@@ -554,10 +554,36 @@ static void print_ripping_errors(cyanrip_ctx *ctx)
         len += snprintf(line + len, sizeof(line) - len, "%s%i encoder%s failed",
                         parts++ ? ", " : " (", p[CRIP_ERR_ENCODER],
                         p[CRIP_ERR_ENCODER] == 1 ? "" : "s");
+    if (p[CRIP_ERR_FINAL_TAGS])
+        len += snprintf(line + len, sizeof(line) - len, "%s%i final tag write%s failed",
+                        parts++ ? ", " : " (", p[CRIP_ERR_FINAL_TAGS],
+                        p[CRIP_ERR_FINAL_TAGS] == 1 ? "" : "s");
     if (parts)
         snprintf(line + len, sizeof(line) - len, ")");
 
     cyanrip_log(ctx, 0, "Ripping errors: %s\n", line);
+}
+
+/* `Final tags:`, where some tags are known only after the last track
+ * (separate_writeout), and only there: under ReplayGain, the default, the
+ * album's gain, range and peak, and AcoustID's fingerprint. From `.42` each
+ * file is written once its track is ripped and again with those at the end
+ * (US-102), so a rip that stopped before then leaves files without them,
+ * and nothing else in the log says so. What it counts is the files a muxer
+ * was given them for: a WAV holds no ReplayGain, given or not. */
+static void print_final_tags(cyanrip_ctx *ctx)
+{
+    int written = 0, final = 0;
+
+    if (!ctx->separate_writeout)
+        return;
+    for (int i = 0; i < ctx->nb_tracks; i++) {
+        written += ctx->tracks[i].files_written;
+        final += ctx->tracks[i].files_final;
+    }
+    if (written)
+        cyanrip_log(ctx, 0, "Final tags:     given to %i of %i file%s\n",
+                    final, written, written == 1 ? "" : "s");
 }
 
 static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
@@ -1975,6 +2001,10 @@ void cyanrip_log_finish_report(cyanrip_ctx *ctx)
      * available, and there is no position that preserves every adjacency. */
     print_encode_failure_summary(ctx);
 
+    /* Beside the encoders' own lines, and above `Read stalls:`, since the
+     * lines from there to `Rip completed:` each stand where a round put them:
+     * `Disc stop:`, `Lock at exit:` and `Speed at exit:` */
+    print_final_tags(ctx);
     print_stall_summary(ctx);
     /* --stop-disc-at-exit (.38): what the stop came to, in this block, whose
      * labels it aligns with; set by crip_stop_disc_at_exit() just before */
@@ -2331,6 +2361,9 @@ static void crip_early_flush(cyanrip_ctx *ctx)
     pthread_mutex_unlock(&log_lock);
 }
 
+/* Where this thread's messages wait, or NULL: cyanrip_log_hold_thread() */
+static _Thread_local AVBPrint *thread_held;
+
 /* av_printf_format(3, 0): FFmpeg's format, passed on as a va_list. GCC lets
  * that pass -Wformat-nonliteral (-Wformat=2, review C item 3.9) as it is;
  * clang, CI's macOS compiler, does only for a function marked as one. */
@@ -2338,6 +2371,12 @@ static av_printf_format(3, 0) void av_log_capture(void *ptr, int lvl,
                                                   const char *format,
                                                   va_list args)
 {
+    /* Capture is on while the main thread frees a filter graph, for what the
+     * graph says then. What a muxer says at that moment, on an encoder's
+     * thread, is no more wanted than at any other. */
+    if (thread_held)
+        return;
+
     pthread_mutex_lock(&log_lock);
 
     if (lvl > av_max_log_level)
@@ -2427,6 +2466,8 @@ void cyanrip_log(cyanrip_ctx *ctx, int verbose, const char *format, ...)
     va_end(args);
 }
 
+static void log_formatted(cyanrip_ctx *ctx, const char *str, unsigned len);
+
 void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
                   va_list args)
 {
@@ -2437,11 +2478,33 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
     av_bprint_init(&msg, 0, AV_BPRINT_SIZE_UNLIMITED);
     crip_vbprintf_escaped(&msg, format, args);
 
+    if (thread_held)
+        av_bprint_append_data(thread_held, msg.str, msg.len);
+    else
+        log_formatted(ctx, msg.str, msg.len);
+
+    av_bprint_finalize(&msg, NULL);
+}
+
+void cyanrip_log_hold_thread(AVBPrint *to)
+{
+    thread_held = to;
+}
+
+void cyanrip_log_held(cyanrip_ctx *ctx, const AVBPrint *held)
+{
+    if (held->len)
+        log_formatted(ctx, held->str, held->len);
+}
+
+/* One message, or several held ones, already formatted and escaped */
+static void log_formatted(cyanrip_ctx *ctx, const char *str, unsigned len)
+{
     pthread_mutex_lock(&log_lock);
 
     /* Before any routing decision, so the diagnostics record is a record of
      * what the program said and not of what happened to reach a file. */
-    crip_diag_record_text(msg.str, msg.len);
+    crip_diag_record_text(str, len);
 
     int reached_a_logfile = 0;
 
@@ -2450,7 +2513,7 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
             if (!ctx->logfile[i])
                 continue;
 
-            crip_log_put(ctx, i, msg.str, msg.len);
+            crip_log_put(ctx, i, str, len);
             reached_a_logfile = 1;
         }
     }
@@ -2458,12 +2521,10 @@ void cyanrip_vlog(cyanrip_ctx *ctx, int verbose, const char *format,
     /* No logfile took it -- either none is open yet, or the caller passed no
      * ctx. Keep it so it can be replayed once one exists. */
     if (!reached_a_logfile)
-        crip_early_append(msg.str, msg.len);
+        crip_early_append(str, len);
 
     if (!crip_stdout_held)
-        crip_stdout_put(msg.str, msg.len);
+        crip_stdout_put(str, len);
 
     pthread_mutex_unlock(&log_lock);
-
-    av_bprint_finalize(&msg, NULL);
 }

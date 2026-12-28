@@ -112,6 +112,46 @@ gets it is three, and at `-P 1`, which verifies nothing, 21 to 27.
 has verified, and it verifies past a frame before it hands the frame back. Nothing asks for the good
 sectors by themselves. US-94's fix does, for the one frame it steps out for.
 
+### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
+
+**Found 2026-12-28 by our owner's session that keeps the skills, and measured again here the same day,
+on a disc image and on no drive.** A rip of four tracks was killed with SIGKILL in its fourth, with three
+reported read. All four files were 0 bytes. With `-K` the three were whole, and played. A stop by SIGTERM
+(exit 143) and a disc that goes (exit 74) each kept the three. So it took what cyanrip cannot catch:
+SIGKILL, a crash, or the power.
+
+**The cause was by design, and is upstream's too.** The ReplayGain tags of an album are known only when its
+last track is read, so with them on, which is the default, each track's audio stayed in memory and every
+file was written at the end (`separate_writeout`). AcoustID does the same.
+
+**The fix, on our owner's word that it go in `.42`** (Platterpus's round 48 lap 8 S10 to S12): each track's
+file is written as soon as its track is ripped, with the tags known by then, and again at the end with all of
+them (`crip_write_final()`, `src/cyanrip_encode.c`). The second is written whole beside the first, as
+`cyanrip-trackNN.<extension>.part`, one at a time, and takes its name in one step, so no moment of that step is
+without a whole file. It begins only when every finished track is whole on the disk.
+- **What a kill costs now:** the track being read, and one still being written if it comes in the moment after
+  a track ends. `sc_killed_rip_keeps_tracks()` kills a rip in its last track, and
+  `sc_killed_last_step_keeps_tracks()` kills it at six places in the step at the end.
+- **What is the same:** the names, the audio, the tags and the exit codes, compared with the build before it in
+  all thirteen formats, for a whole rip, one stopped by SIGTERM and one whose disc goes, with and without `-K`.
+- **What is new:** the closing block's `Final tags:` line, which says how many files have the tags of the end; a
+  failure of the last step alone, which leaves the file whole, is named, counted in `Ripping errors:` and exits
+  1; and the step writes the album a second time, so it needs room on the disk for one more track and a moment:
+  0.5 s for 322 MB on one machine's disk, where the end took 0.2 s before.
+- **Where it does not hold:** a track's name that is already a symbolic link, one of several hard links or a
+  device, with `--overwrite-existing`. Its file is written over in place, as before.
+- **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as
+  written, which is what a power cut needs, and no test here cuts the power.
+
+### The time-left estimate takes most of the processor time (US-103, fixed for `.42`, not released)
+
+**Found and measured the same way.** For every frame read, `cr_sliding_win()` (`src/utils.c`) went through up
+to 16,384 past ones twice. It is a ring with a running sum now, and an entry costs the same however many there
+are: a disc image of eight minutes took 28.7 and 29.3 s before and 7.6 s twice after, on one machine, with the
+same checksums. On a drive the reading is the slow part, so we expect it to save processor time there and
+little else; that was not measured. Upstream's function is the old one. `tests/slidingwin.c` holds the new
+one to a plain list over 81,920 entries.
+
 ### `-f` does not notice that the disc has gone (US-95, fixed for `.42`, not released)
 
 **Found the same day, the same way.** The offset search reads through the same code as a rip

@@ -46,6 +46,7 @@ sentence was right when it was written. So:
 Usage: living_docs.py [root]   (default: the tree this file is in)
 """
 
+import hashlib
 import pathlib
 import re
 import sys
@@ -139,6 +140,18 @@ if now and current_round:
     check(0 < len(rows) <= 8, f"STATUS.md's *Runs* has {len(rows)} rows",
           f"STATUS.md's *Runs* has {len(rows)} rows, and wants one to eight: "
           "an earlier run is its own folder's README under docs/")
+
+# A draft of the shared texts gives each file's hash, which the other side lands
+# by. Platterpus's round 48 lap 8 S14 found one a paragraph old.
+for changes in sorted(ROOT.glob("docs/handshake/draft-shared-*/CHANGES.md")):
+    rows = re.findall(r"^\| `([\w.-]+)` \| `([0-9a-f]{64})` \| ([\d,]+) \|$",
+                      changes.read_text(encoding="utf-8"), re.M)
+    others = {p.name: p.read_bytes() for p in changes.parent.glob("*") if p != changes}
+    want = {n: (hashlib.sha256(b).hexdigest(), b.count(b"\n")) for n, b in others.items()}
+    have = {n: (h, int(k.replace(",", ""))) for n, h, k in rows}
+    check(have == want, f"{changes.parent.name}: CHANGES.md gives its {len(have)} files' hashes",
+          f"{changes.parent.name}: CHANGES.md's hashes and lines are not its files': "
+          f"{sorted(n for n in want.keys() | have.keys() if want.get(n) != have.get(n))}")
 
 WAITING = re.compile(r"\b(?:is|are|stays?|remains?|still) open\b|\bwait(?:s|ing) (?:for|on)\b"
                      r"|\bcloses (?:when|on|once)\b|\bnot yet\b|\bnot (?:published|released|built)\b", re.I)

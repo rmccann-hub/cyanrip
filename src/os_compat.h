@@ -40,6 +40,7 @@
 #define crip_write_fd(fd, buf, n) write((fd), (buf), (n))
 #endif
 
+#include <errno.h>
 #include <libavutil/dict.h>
 
 #ifdef _WIN32
@@ -86,10 +87,74 @@ static inline int cyanrip_stat(const char *filename_utf8, cyanrip_stat_t* statbu
 }
 
 #define mkdir(path, mode) win32_mkdir(path)
+
+static inline int cyanrip_remove(const char *filename_utf8)
+{
+    wchar_t *filename_w;
+    utf8towchar(filename_utf8, &filename_w);
+    const int ret = _wremove(filename_w);
+    av_free(filename_w);
+    return ret;
+}
+
+/* rename() refuses a name that is taken here */
+static inline int cyanrip_replace(const char *from_utf8, const char *to_utf8)
+{
+    wchar_t *from_w, *to_w;
+    utf8towchar(from_utf8, &from_w);
+    utf8towchar(to_utf8, &to_w);
+    const int ok = MoveFileExW(from_w, to_w, MOVEFILE_REPLACE_EXISTING |
+                                             MOVEFILE_WRITE_THROUGH);
+    av_free(from_w);
+    av_free(to_w);
+    if (!ok)
+        errno = EIO;
+    return ok ? 0 : -1;
+}
+
+/* MOVEFILE_WRITE_THROUGH is as much as is asked for here */
+static inline int cyanrip_sync(const char *filename_utf8)
+{
+    return 0;
+}
+
+static inline int cyanrip_lone_file(const char *filename_utf8)
+{
+    cyanrip_stat_t st;
+    return !cyanrip_stat(filename_utf8, &st) && S_ISREG(st.st_mode);
+}
 #else
+#include <fcntl.h>
+#include <stdio.h>
 #include <sys/stat.h>
 typedef struct stat cyanrip_stat_t;
 #define cyanrip_stat stat
+#define cyanrip_remove remove
+#define cyanrip_replace rename
+
+/* What was written to `path` is on the disk and not only in the system's
+ * memory, or -1 and errno where the disk says it is not: EIO, ENOSPC or
+ * EDQUOT. Any other answer is a file system, a network one say, that cannot
+ * do it or cannot tell, and the writes themselves were each checked. */
+static inline int cyanrip_sync(const char *path)
+{
+    const int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return 0;
+    const int ret = fsync(fd), err = errno;
+    close(fd);
+    errno = err;
+    return ret && (err == EIO || err == ENOSPC || err == EDQUOT) ? -1 : 0;
+}
+
+/* `path` is an ordinary file with this one name: one a rename can replace
+ * and leave nothing else changed. A symbolic link, a second hard link or a
+ * device is not. */
+static inline int cyanrip_lone_file(const char *path)
+{
+    struct stat st;
+    return !lstat(path, &st) && S_ISREG(st.st_mode) && st.st_nlink == 1;
+}
 #endif
 
 /* A file is at `path`: what cyanrip refuses to overwrite without

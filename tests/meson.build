@@ -179,6 +179,15 @@ fifo_test = executable('fifo_test',
 )
 test('FIFO spurious wakeup', fifo_test, timeout: 60)
 
+## The time-left estimate's window against a plain list (US-103)
+slidingwin_test = executable('slidingwin_test',
+    sources: [ 'slidingwin.c' ],
+    include_directories: [ '../src' ],
+    objects: cyanrip_exe.extract_objects([ 'utils.c' ]),
+    dependencies: unit_test_deps,
+)
+test('Sliding window', slidingwin_test)
+
 ## Pins every wording of the `Cache probe:` line. Eight of the nine are
 ## reachable only from a real drive, and no real drive ran this code until
 ## 2026-08-10 -- so until now the only wording anyone could read was whichever
@@ -396,15 +405,25 @@ fakemb_shim = shared_module('fakemb',
     link_args: shim_args,
     dependencies: [ dependency('dl'), dependency('libmusicbrainz5') ],
 )
+## The step at a rip's end that writes each file again, killed or failed at a
+## named call of it (US-102). See its header.
+laststep_shim = shared_module('laststep',
+    sources: [ 'laststep.c' ],
+    name_prefix: '',
+    c_args: shim_args,
+    link_args: shim_args,
+    dependencies: [ dependency('dl') ],
+)
 shim_env += [ 'CYANRIP_BADSECTOR_SHIM=' + badsector_shim.full_path(),
               'CYANRIP_RAISESIG_SHIM=' + raisesig_shim.full_path(),
               'CYANRIP_IMAGECAP_SHIM=' + imagecap_shim.full_path(),
               'CYANRIP_LOSEWRITE_SHIM=' + losewrite_shim.full_path(),
               'CYANRIP_SLOWCALL_SHIM=' + slowcall_shim.full_path(),
               'CYANRIP_FAKEAR_SHIM=' + fakear_shim.full_path(),
-              'CYANRIP_FAKEMB_SHIM=' + fakemb_shim.full_path() ]
+              'CYANRIP_FAKEMB_SHIM=' + fakemb_shim.full_path(),
+              'CYANRIP_LASTSTEP_SHIM=' + laststep_shim.full_path() ]
 shim_deps = [ badsector_shim, raisesig_shim, imagecap_shim, losewrite_shim,
-              slowcall_shim, fakear_shim, fakemb_shim ]
+              slowcall_shim, fakear_shim, fakemb_shim, laststep_shim ]
 endif
 
 json_test = executable('json_test',
@@ -517,6 +536,8 @@ test('Hardening survives an ignored LDFLAGS argument', python,
 ## under the suite's own TSAN_OPTIONS, so tests/tsan.supp cannot widen past
 ## them unnoticed. Recompiles the planted files with the build's own commands
 ## and rips four times: 9 s here; 120 s leaves CI's runners thirteen times that.
+test('Planted defects have their place', python,
+    args: [ files('tsan_plants.py'), '--places' ])
 if get_option('b_sanitize') == 'thread'
     test('TSan still reports defects planted in the frame handoff', python,
         args: [ files('tsan_plants.py'), find_program('ninja', 'samu').full_path(),
@@ -650,6 +671,10 @@ test('Checkpoint record', python,
 ## that decides it (the owner, 2026-12-23).
 test('Living documents are current', python,
      args: [ files('living_docs.py') ])
+## The README's pictures, sample log, figures and links, each held to its
+## source (the owner, 2026-12-28).
+test('README shows what is true', python,
+     args: [ files('readme_page.py') ])
 ## A burn writes a disc (the owner, 2026-11-11, in Platterpus's round 39 lap 4
 ## S10): no living text of ours calls a read one; the records keep their words.
 test('Burn means writing a disc', python,
@@ -1274,6 +1299,9 @@ rip_scenarios = [
     'named_waits_after_the_open',
     'offset_search',
     'offset_search_lost_disc',
+    'killed_rip_keeps_tracks',
+    'killed_last_step_keeps_tracks',
+    'final_tags_line',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',

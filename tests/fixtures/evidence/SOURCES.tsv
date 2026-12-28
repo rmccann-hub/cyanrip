@@ -57,3 +57,4 @@ tests/fixtures/evidence/rig-2026-09-30b-174a134/rips/secure-reread.log	docs/rig-
 tests/fixtures/evidence/rig-2026-10-06-5704062/rips/secure-reread.log	docs/rig-2026-10-06-5704062/rips/secure-reread.log	edc3cc68afc603882ad9824fa0dec5957813e999d377648623d0f8545c58c7e4
 tests/fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/q1.bin	docs/rig-2026-11-09-5cc1c6b/session/track9/q1.bin	ccf7caf10bde7495bd1d0d0aa0613de7bcd1cd9a7eda5e7573d8ae5afd9f5b17
 tests/fixtures/evidence/rig-2026-11-09-5cc1c6b/session/track9/raw1.bin	docs/rig-2026-11-09-5cc1c6b/session/track9/raw1.bin	dc5deed78c212173f5c8cbf8d1d2fb7c478fb90c7ef0852789a194b0c01fc4cb
+tests/fixtures/evidence/rig-2026-12-27-178ed48/album/repeat-rip-2.log	docs/rig-2026-12-27-178ed48/album/repeat rip 2 20261227t133821 platterpus-fork-g178ed48/repeat rip 2 20261227t133821 platterpus-fork-g178ed48.log	94cc81677572bcae0684be9a37ba04fea037b8ef7d7be6b24b04f0cbc89dc745
