@@ -1120,7 +1120,7 @@ static void test_pregap_rawpw(void)
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
           "145567 undecided, a raw P-W re-read decided it)",
           "; LSN 145567 to 145567 undecided",
-          "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
+          "    Pregap re-read: raw P-W of LSN 145567: 1 read; 0 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145567 },
         { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145568, CDIO_INVALID_LSN,
           CYANRIP_PREGAP_RAWPW_DECIDED, 3, 2,
@@ -1139,7 +1139,7 @@ static void test_pregap_rawpw(void)
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
           "145567 undecided, a raw P-W re-read decided it; two searches read 95 and "
           "94 frames, the first is used)", "; LSN 145567 to 145567 undecided",
-          "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
+          "    Pregap re-read: raw P-W of LSN 145567: 1 read; 0 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145567 },
         /* no raw read passed, and those a bit away from it agreed (.40), on
          * either side of the boundary, and with the longest source line */

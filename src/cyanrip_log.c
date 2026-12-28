@@ -669,6 +669,13 @@ static const char *pregap_search_undecided(char *buf, size_t size, const cyanrip
     return buf;
 }
 
+/* One read is `1 read` since `.43`, and was `1 reads` (US-98; Platterpus's
+ * round 48 lap 8 S7, whose 0.7.144 reads both) */
+static const char *crip_reads(int n)
+{
+    return n == 1 ? "read" : "reads";
+}
+
 /* ` to B` after `LSN A`, into buf, for a stretch of more than one sector
  * between two bounds, and nothing for one, whose lines so read as they did
  * before `.41` (US-82) */
@@ -882,33 +889,38 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
          * call of its own, so P2 of the provider contract, which a consumer
          * copies its readers from, gives each wording. */
         if (st->rawpw == CYANRIP_PREGAP_RAWPW_DECIDED)
-            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "
+            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i %s; %i failed "
                         "the CRC; %i frames were another sector's; decided it\n",
-                        st->left + 1, left_to, st->rawpw_reads, st->rawpw_crc_failed,
+                        st->left + 1, left_to, st->rawpw_reads,
+                        crip_reads(st->rawpw_reads), st->rawpw_crc_failed,
                         st->rawpw_elsewhere);
         else if (st->rawpw == CYANRIP_PREGAP_RAWPW_ONE_BIT)
-            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "
+            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i %s; %i failed "
                         "the CRC; %i frames were another sector's; decided it from %i "
                         "failed reads, each one bit from passing the CRC\n",
-                        st->left + 1, left_to, st->rawpw_reads, st->rawpw_crc_failed,
+                        st->left + 1, left_to, st->rawpw_reads,
+                        crip_reads(st->rawpw_reads), st->rawpw_crc_failed,
                         st->rawpw_elsewhere, st->rawpw_one_bit);
         else if (pregap_reread_narrowed(st)) {
             char still[32];
-            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "
+            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i %s; %i failed "
                         "the CRC; %i frames were another sector's; left LSN %i%s undecided\n",
-                        st->left + 1, left_to, st->rawpw_reads, st->rawpw_crc_failed,
+                        st->left + 1, left_to, st->rawpw_reads,
+                        crip_reads(st->rawpw_reads), st->rawpw_crc_failed,
                         st->rawpw_elsewhere, st->rawpw_left + 1,
                         pregap_lsn_to(still, sizeof(still), st->rawpw_left, st->rawpw_right));
         } else if (st->rawpw == CYANRIP_PREGAP_RAWPW_UNDECIDED)
-            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "
+            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i %s; %i failed "
                         "the CRC; %i frames were another sector's; left it undecided\n",
-                        st->left + 1, left_to, st->rawpw_reads, st->rawpw_crc_failed,
+                        st->left + 1, left_to, st->rawpw_reads,
+                        crip_reads(st->rawpw_reads), st->rawpw_crc_failed,
                         st->rawpw_elsewhere);
         else if (st->rawpw == CYANRIP_PREGAP_RAWPW_REFUSED)
-            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "
+            cyanrip_log(ctx, 0, "    Pregap re-read: raw P-W of LSN %i%s: %i %s; %i failed "
                         "the CRC; %i frames were another sector's; ended by a read the "
                         "drive refused\n",
-                        st->left + 1, left_to, st->rawpw_reads, st->rawpw_crc_failed,
+                        st->left + 1, left_to, st->rawpw_reads,
+                        crip_reads(st->rawpw_reads), st->rawpw_crc_failed,
                         st->rawpw_elsewhere);
     }
 
@@ -1065,11 +1077,12 @@ void cyanrip_log_pregap_searches(cyanrip_ctx *ctx)
             const struct cyanrip_pregap_stats *st = &t->pregap_stats;
             char outcome[96], to[32];
             if (pregap_reread_outcome(outcome, sizeof(outcome), st))
-                cyanrip_log(ctx, 0, "    track %i: raw P-W of LSN %i%s: %i reads; %i failed "
+                cyanrip_log(ctx, 0, "    track %i: raw P-W of LSN %i%s: %i %s; %i failed "
                             "the CRC; %i frames were another sector's; %s\n",
                             t->cd_track_number, st->left + 1,
                             pregap_lsn_to(to, sizeof(to), st->left, st->right), st->rawpw_reads,
-                            st->rawpw_crc_failed, st->rawpw_elsewhere, outcome);
+                            crip_reads(st->rawpw_reads), st->rawpw_crc_failed,
+                            st->rawpw_elsewhere, outcome);
         }
         cyanrip_log(ctx, 0, "\n");
     }
