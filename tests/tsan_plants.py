@@ -43,10 +43,13 @@ a ThreadSanitizer report. The unplanted binary rips the same first and must
 print none, so a report is the plant's and not the environment's.
 
 Registered only in a -Db_sanitize=thread build (CI's thread row). A plant whose
-anchor is gone from the source fails, naming it: the plant then needs moving to
-where the handoff now is, not deleting.
+anchor is gone from the source, or is in it twice, fails, naming it: the plant
+then needs moving to where the handoff now is, not deleting. `--places` asks
+that alone, in every build: on 2026-12-28 a new function ended as
+push_frame_to_encs() does, and only CI's thread row said so, after a push.
 
 Usage: tsan_plants.py NINJA BUILD_DIR CYANRIP
+       tsan_plants.py --places
 """
 
 import os
@@ -74,12 +77,22 @@ PLANT_CLONE = (
     "#define CLONE_FN(x)    ((x) ? plant_clone((x)) : NULL)")
 CLONE = "#define CLONE_FN(x)    ((x) ? av_frame_clone((x)) : NULL)"
 
+# A plant's own crash can come before its report: `struct`, a use after free,
+# ended on a bad address and no report in 5 of 40 rips on 2026-12-28, in the
+# code before US-102's change and after it. That says nothing of what a
+# suppression hides, so it is ripped again; one that is hidden never reports.
+TRIES = 8
+
+PUSHED = (
+    '            cyanrip_log(ctx, 0, "Error pushing frame to FIFO: %s!\\n", '
+    "av_err2str(ret));\n            return ret;\n        }\n    }\n")
+
 # name -> [(file, anchor, replacement)], each anchor exactly once in its file
 PLANTS = {
     "write": [
         ("cyanrip_encode.c",
-         "            return ret;\n        }\n    }\n\n    return 0;\n}\n",
-         "            return ret;\n        }\n    }\n"
+         PUSHED + "\n    return 0;\n}\n",
+         PUSHED +
          "    if (frame && frame->nb_samples)\n"
          "        ((volatile uint8_t *)frame->data[0])[0] ^= 0;\n\n"
          "    return 0;\n}\n"),
@@ -133,7 +146,22 @@ def rip(binary, work, label):
     return r.returncode, len(reports), first
 
 
+def places():
+    """Each plant's anchor is in its file once"""
+    for name, edits in PLANTS.items():
+        for f, anchor, _ in edits:
+            count = (SRC / f).read_text(encoding="utf-8").count(anchor)
+            if count != 1:
+                fail(f"plant {name}: its anchor is in src/{f} {count} times, "
+                     "not once; move the plant to where the handoff now is")
+    if not failures:
+        print(f"ok   {len(PLANTS)} plants each have their place in src/")
+    return 1 if failures else 0
+
+
 def main():
+    if sys.argv[1:] == ["--places"]:
+        return places()
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     ninja, build = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
@@ -225,12 +253,15 @@ def main():
                     if r.returncode:
                         fail(f"plant {name}: did not link:\n" + r.stderr[-2000:])
                         continue
-                    code, reports, first = rip(planted, work, name)
-                    print(f"plant {name}: exit {code}, {reports} TSan "
-                          f"report(s); {first}")
-                    if not reports:
-                        fail(f"plant {name} ripped with no TSan report: the "
-                             "suppressions or options now hide it")
+                    for go in range(1, TRIES + 1):
+                        code, reports, first = rip(planted, work, f"{name}{go}")
+                        print(f"plant {name}, rip {go}: exit {code}, {reports} "
+                              f"TSan report(s); {first}")
+                        if reports:
+                            break
+                    else:
+                        fail(f"plant {name} ripped {TRIES} times with no TSan "
+                             "report: the suppressions or options now hide it")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

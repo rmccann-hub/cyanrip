@@ -536,6 +536,8 @@ test('Hardening survives an ignored LDFLAGS argument', python,
 ## under the suite's own TSAN_OPTIONS, so tests/tsan.supp cannot widen past
 ## them unnoticed. Recompiles the planted files with the build's own commands
 ## and rips four times: 9 s here; 120 s leaves CI's runners thirteen times that.
+test('Planted defects have their place', python,
+    args: [ files('tsan_plants.py'), '--places' ])
 if get_option('b_sanitize') == 'thread'
     test('TSan still reports defects planted in the frame handoff', python,
         args: [ files('tsan_plants.py'), find_program('ninja', 'samu').full_path(),
