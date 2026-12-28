@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g5a07fdf)`
+Build: `cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g1afb4c4)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash
@@ -14,7 +14,7 @@ weaker provenance handle**: a build tag names a commit, not what was built.
 The source anchor below is content-derived, survives committing this file,
 and is the one to recompute.
 
-**Source anchor:** `sha256/16 = cad419fa9ffef296` over `src/*.c` and
+**Source anchor:** `sha256/16 = c6af4afd601f3877` over `src/*.c` and
 `src/*.h`. **Every `file:line` below refers to exactly that source.** Line
 numbers move between commits, so a citation without an anchor is not
 checkable -- recompute this hash before quoting one back.
@@ -328,43 +328,43 @@ where a device path or drive string carrying one would still start a line
 | `cue_writer.c:44` | `Couldn't open path \"%s\" for writing: %s!\nInvalid folder name? Try -D <folder>.` |
 | `cue_writer.c:198` | `Refusing an INDEX 00 of %i frames into a %i frame file for track %i, writing none` |
 | `cue_writer.c:347` | `Unable to write the CUE sheet \"%s\": %s!` |
-| `cyanrip_encode.c:492` | `Error creating filter source: %s!` |
-| `cyanrip_encode.c:503` | `Error creating filter sink: %s!` |
-| `cyanrip_encode.c:517` | `Error setting filter sample format: %s!` |
-| `cyanrip_encode.c:525` | `Error setting filter channel layout: %s!` |
-| `cyanrip_encode.c:534` | `Error setting filter sample rate: %s!` |
-| `cyanrip_encode.c:568` | `Error initializing filter sink: %s!` |
-| `cyanrip_encode.c:651` | `Error parsing filter graph: %s!` |
-| `cyanrip_encode.c:657` | `Error configuring filter graph: %s!` |
-| `cyanrip_encode.c:719` | `Error pushing frame to FIFO: %s!` |
-| `cyanrip_encode.c:847` | `Error filtering frame: %s!` |
-| `cyanrip_encode.c:963` | `Error allocating frame!` |
-| `cyanrip_encode.c:975` | `Error allocating frame: %s!` |
-| `cyanrip_encode.c:1070` | `Album integrated loudness (R128): unknown (no audio track finished)` |
-| `cyanrip_encode.c:1071` | `Album loudness range (R128):      unknown (no audio track finished)` |
-| `cyanrip_encode.c:1072` | `Album sample peak level:          unknown (no audio track finished)` |
-| `cyanrip_encode.c:1073` | `Album true peak level:            unknown (no audio track finished)` |
-| `cyanrip_encode.c:1100` | `Album Loudness` |
-| `cyanrip_encode.c:1127` | `Album integrated loudness (R128): %.1f LUFS` |
-| `cyanrip_encode.c:1129` | `Album loudness range (R128):      %.1f LU (%.1f to %.1f LUFS)` |
-| `cyanrip_encode.c:1131` | `Album sample peak level:          %.1f dBFS` |
-| `cyanrip_encode.c:1133` | `Album true peak level:            %.1f dBFS` |
-| `cyanrip_encode.c:1148` | `Could not alloc swr context!` |
-| `cyanrip_encode.c:1166` | `Could not init swr context!` |
-| `cyanrip_encode.c:1326` | `Couldn't set metadata: %s!` |
-| `cyanrip_encode.c:1497` | `Error writing to file: %s!` |
-| `cyanrip_encode.c:1503` | `Error pushing packet to FIFO: %s!` |
-| `cyanrip_encode.c:1512` | `Error writing packet: %s!` |
-| `cyanrip_encode.c:1588` | `Unable to write %s again with its final tags: %s; it is whole without them` |
-| `cyanrip_encode.c:1591` | `Unable to write %s again with its final tags: %s; it may not be whole` |
-| `cyanrip_encode.c:1611` | `Error while encoding: %s!` |
-| `cyanrip_encode.c:1633` | `Error encoding: %s!` |
-| `cyanrip_encode.c:1786` | `Codec not found (not compiled in lavc?)!` |
-| `cyanrip_encode.c:1795` | `Unable to init output avctx!` |
-| `cyanrip_encode.c:1810` | `Could not open output codec context!` |
-| `cyanrip_encode.c:1817` | `Couldn't copy codec params!` |
-| `cyanrip_encode.c:1836` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` |
-| `cyanrip_encode.c:1846` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
+| `cyanrip_encode.c:493` | `Error creating filter source: %s!` |
+| `cyanrip_encode.c:504` | `Error creating filter sink: %s!` |
+| `cyanrip_encode.c:518` | `Error setting filter sample format: %s!` |
+| `cyanrip_encode.c:526` | `Error setting filter channel layout: %s!` |
+| `cyanrip_encode.c:535` | `Error setting filter sample rate: %s!` |
+| `cyanrip_encode.c:569` | `Error initializing filter sink: %s!` |
+| `cyanrip_encode.c:652` | `Error parsing filter graph: %s!` |
+| `cyanrip_encode.c:658` | `Error configuring filter graph: %s!` |
+| `cyanrip_encode.c:720` | `Error pushing frame to FIFO: %s!` |
+| `cyanrip_encode.c:848` | `Error filtering frame: %s!` |
+| `cyanrip_encode.c:964` | `Error allocating frame!` |
+| `cyanrip_encode.c:976` | `Error allocating frame: %s!` |
+| `cyanrip_encode.c:1071` | `Album integrated loudness (R128): unknown (no audio track finished)` |
+| `cyanrip_encode.c:1072` | `Album loudness range (R128):      unknown (no audio track finished)` |
+| `cyanrip_encode.c:1073` | `Album sample peak level:          unknown (no audio track finished)` |
+| `cyanrip_encode.c:1074` | `Album true peak level:            unknown (no audio track finished)` |
+| `cyanrip_encode.c:1101` | `Album Loudness` |
+| `cyanrip_encode.c:1128` | `Album integrated loudness (R128): %.1f LUFS` |
+| `cyanrip_encode.c:1130` | `Album loudness range (R128):      %.1f LU (%.1f to %.1f LUFS)` |
+| `cyanrip_encode.c:1132` | `Album sample peak level:          %.1f dBFS` |
+| `cyanrip_encode.c:1134` | `Album true peak level:            %.1f dBFS` |
+| `cyanrip_encode.c:1149` | `Could not alloc swr context!` |
+| `cyanrip_encode.c:1167` | `Could not init swr context!` |
+| `cyanrip_encode.c:1329` | `Couldn't set metadata: %s!` |
+| `cyanrip_encode.c:1500` | `Error writing to file: %s!` |
+| `cyanrip_encode.c:1506` | `Error pushing packet to FIFO: %s!` |
+| `cyanrip_encode.c:1515` | `Error writing packet: %s!` |
+| `cyanrip_encode.c:1591` | `Unable to write %s again with its final tags: %s; it is whole without them` |
+| `cyanrip_encode.c:1594` | `Unable to write %s again with its final tags: %s; it may not be whole` |
+| `cyanrip_encode.c:1617` | `Error while encoding: %s!` |
+| `cyanrip_encode.c:1639` | `Error encoding: %s!` |
+| `cyanrip_encode.c:1793` | `Codec not found (not compiled in lavc?)!` |
+| `cyanrip_encode.c:1802` | `Unable to init output avctx!` |
+| `cyanrip_encode.c:1817` | `Could not open output codec context!` |
+| `cyanrip_encode.c:1824` | `Couldn't copy codec params!` |
+| `cyanrip_encode.c:1843` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` |
+| `cyanrip_encode.c:1853` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` |
 | `cyanrip_log.c:2236` | `Log FUN512: %s` |
 | `cyanrip_log.c:2346` | `--- %zu earlier message(s) dropped: buffer full ---` |
 | `cyanrip_log.c:63` | `%s%s:` |
@@ -1002,11 +1002,11 @@ P5 rows for error detection even when they appear here.
 
 | File:line | Line | Reaches logfile? |
 |---|---|---|
-| `cyanrip_encode.c:123` | `%s folder: [%s] extension: %s%s` | **not directly** - see legend |
-| `cyanrip_encode.c:174` | `Unable to set up the %s encoder to try encoder options!` | **not directly** - see legend |
-| `cyanrip_encode.c:188` | `Encoder option %s refused by %s: %s` | **not directly** - see legend |
-| `cyanrip_encode.c:191` | `Encoder option %s refused by %s: it has no option \"%s\"` | **not directly** - see legend |
-| `cyanrip_encode.c:240` | `Encoder for %s not compiled in ffmpeg!` | **not directly** - see legend |
+| `cyanrip_encode.c:124` | `%s folder: [%s] extension: %s%s` | **not directly** - see legend |
+| `cyanrip_encode.c:175` | `Unable to set up the %s encoder to try encoder options!` | **not directly** - see legend |
+| `cyanrip_encode.c:189` | `Encoder option %s refused by %s: %s` | **not directly** - see legend |
+| `cyanrip_encode.c:192` | `Encoder option %s refused by %s: it has no option \"%s\"` | **not directly** - see legend |
+| `cyanrip_encode.c:241` | `Encoder for %s not compiled in ffmpeg!` | **not directly** - see legend |
 | `cyanrip_main.c:266` | `Unable to release the tray lock: libcdio returned \"%s\"; the tray may stay shut until the drive is closed or reset` | **not directly** - see legend |
 | `cyanrip_main.c:358` | `Unable to ask the drive for its best speed again: it may keep the speed -S asked for until it is set again or reset` | **not directly** - see legend |
 | `cyanrip_main.c:2494` | `\r` | **not directly** - see legend |
@@ -1188,36 +1188,36 @@ must carry the same class.
 | `coverart.c:498` | `Unsupported cover image: %s, which this build cannot save as a file!` | both | yes |
 | `cue_writer.c:44` | `Couldn't open path \"%s\" for writing: %s!\nInvalid folder name? Try -D <folder>.` | both | yes |
 | `cue_writer.c:347` | `Unable to write the CUE sheet \"%s\": %s!` | wording | yes |
-| `cyanrip_encode.c:174` | `Unable to set up the %s encoder to try encoder options!` | both | **not directly** - see legend |
-| `cyanrip_encode.c:240` | `Encoder for %s not compiled in ffmpeg!` | control flow | **not directly** - see legend |
-| `cyanrip_encode.c:492` | `Error creating filter source: %s!` | both | yes |
-| `cyanrip_encode.c:503` | `Error creating filter sink: %s!` | both | yes |
-| `cyanrip_encode.c:517` | `Error setting filter sample format: %s!` | both | yes |
-| `cyanrip_encode.c:525` | `Error setting filter channel layout: %s!` | both | yes |
-| `cyanrip_encode.c:534` | `Error setting filter sample rate: %s!` | both | yes |
-| `cyanrip_encode.c:568` | `Error initializing filter sink: %s!` | both | yes |
-| `cyanrip_encode.c:651` | `Error parsing filter graph: %s!` | both | yes |
-| `cyanrip_encode.c:657` | `Error configuring filter graph: %s!` | both | yes |
-| `cyanrip_encode.c:719` | `Error pushing frame to FIFO: %s!` | wording | yes |
-| `cyanrip_encode.c:847` | `Error filtering frame: %s!` | both | yes |
-| `cyanrip_encode.c:963` | `Error allocating frame!` | both | yes |
-| `cyanrip_encode.c:975` | `Error allocating frame: %s!` | both | yes |
-| `cyanrip_encode.c:1148` | `Could not alloc swr context!` | wording | yes |
-| `cyanrip_encode.c:1166` | `Could not init swr context!` | wording | yes |
-| `cyanrip_encode.c:1326` | `Couldn't set metadata: %s!` | both | yes |
-| `cyanrip_encode.c:1497` | `Error writing to file: %s!` | wording | yes |
-| `cyanrip_encode.c:1503` | `Error pushing packet to FIFO: %s!` | wording | yes |
-| `cyanrip_encode.c:1512` | `Error writing packet: %s!` | wording | yes |
-| `cyanrip_encode.c:1588` | `Unable to write %s again with its final tags: %s; it is whole without them` | wording | yes |
-| `cyanrip_encode.c:1591` | `Unable to write %s again with its final tags: %s; it may not be whole` | wording | yes |
-| `cyanrip_encode.c:1611` | `Error while encoding: %s!` | both | yes |
-| `cyanrip_encode.c:1633` | `Error encoding: %s!` | both | yes |
-| `cyanrip_encode.c:1786` | `Codec not found (not compiled in lavc?)!` | control flow | yes |
-| `cyanrip_encode.c:1795` | `Unable to init output avctx!` | both | yes |
-| `cyanrip_encode.c:1810` | `Could not open output codec context!` | both | yes |
-| `cyanrip_encode.c:1817` | `Couldn't copy codec params!` | both | yes |
-| `cyanrip_encode.c:1836` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` | control flow | yes |
-| `cyanrip_encode.c:1846` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
+| `cyanrip_encode.c:175` | `Unable to set up the %s encoder to try encoder options!` | both | **not directly** - see legend |
+| `cyanrip_encode.c:241` | `Encoder for %s not compiled in ffmpeg!` | control flow | **not directly** - see legend |
+| `cyanrip_encode.c:493` | `Error creating filter source: %s!` | both | yes |
+| `cyanrip_encode.c:504` | `Error creating filter sink: %s!` | both | yes |
+| `cyanrip_encode.c:518` | `Error setting filter sample format: %s!` | both | yes |
+| `cyanrip_encode.c:526` | `Error setting filter channel layout: %s!` | both | yes |
+| `cyanrip_encode.c:535` | `Error setting filter sample rate: %s!` | both | yes |
+| `cyanrip_encode.c:569` | `Error initializing filter sink: %s!` | both | yes |
+| `cyanrip_encode.c:652` | `Error parsing filter graph: %s!` | both | yes |
+| `cyanrip_encode.c:658` | `Error configuring filter graph: %s!` | both | yes |
+| `cyanrip_encode.c:720` | `Error pushing frame to FIFO: %s!` | wording | yes |
+| `cyanrip_encode.c:848` | `Error filtering frame: %s!` | both | yes |
+| `cyanrip_encode.c:964` | `Error allocating frame!` | both | yes |
+| `cyanrip_encode.c:976` | `Error allocating frame: %s!` | both | yes |
+| `cyanrip_encode.c:1149` | `Could not alloc swr context!` | wording | yes |
+| `cyanrip_encode.c:1167` | `Could not init swr context!` | wording | yes |
+| `cyanrip_encode.c:1329` | `Couldn't set metadata: %s!` | both | yes |
+| `cyanrip_encode.c:1500` | `Error writing to file: %s!` | wording | yes |
+| `cyanrip_encode.c:1506` | `Error pushing packet to FIFO: %s!` | wording | yes |
+| `cyanrip_encode.c:1515` | `Error writing packet: %s!` | wording | yes |
+| `cyanrip_encode.c:1591` | `Unable to write %s again with its final tags: %s; it is whole without them` | wording | yes |
+| `cyanrip_encode.c:1594` | `Unable to write %s again with its final tags: %s; it may not be whole` | wording | yes |
+| `cyanrip_encode.c:1617` | `Error while encoding: %s!` | both | yes |
+| `cyanrip_encode.c:1639` | `Error encoding: %s!` | both | yes |
+| `cyanrip_encode.c:1793` | `Codec not found (not compiled in lavc?)!` | control flow | yes |
+| `cyanrip_encode.c:1802` | `Unable to init output avctx!` | both | yes |
+| `cyanrip_encode.c:1817` | `Could not open output codec context!` | both | yes |
+| `cyanrip_encode.c:1824` | `Couldn't copy codec params!` | both | yes |
+| `cyanrip_encode.c:1843` | `%s already exists and this rip would overwrite it; the rip stops at this track. Pass --overwrite-existing to replace it, or choose another folder with -D.` | control flow | yes |
+| `cyanrip_encode.c:1853` | `Couldn't open %s: %s! Invalid folder name? Try -D <folder>.` | both | yes |
 | `cyanrip_log.c:2265` | `Unable to write the log \"%s\": %s!` | wording | yes |
 | `cyanrip_main.c:266` | `Unable to release the tray lock: libcdio returned \"%s\"; the tray may stay shut until the drive is closed or reset` | wording | **not directly** - see legend |
 | `cyanrip_main.c:358` | `Unable to ask the drive for its best speed again: it may keep the speed -S asked for until it is set again or reset` | wording | **not directly** - see legend |
