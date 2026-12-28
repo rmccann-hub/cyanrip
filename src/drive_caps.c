@@ -175,7 +175,7 @@ const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
     else if (failed)
         snprintf(buf, size, "default (setting %ix failed)", speed);
     else
-        snprintf(buf, size, "%ix", speed);
+        snprintf(buf, size, "%ix asked of the drive, which reported no error", speed);
     return buf;
 }
 

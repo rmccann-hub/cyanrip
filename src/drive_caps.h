@@ -209,7 +209,10 @@ int crip_current_profile_parse(const uint8_t *buf, size_t len);
  * it, a speed that could not be set reads at the drive's own speed and says
  * so, and an image has no speed to set (our round 36 lap 12 S11 (a) and
  * round 37 lap 1 S8, accepted by Platterpus's round 36 lap 13 S5 and round
- * 37 lap 2 S6). Writes into buf and returns it. */
+ * 37 lap 2 S6). A speed that was taken says it was asked, not that it is the
+ * speed: the BDR-209D accepts 4x and reads on as it was, so `4x` alone said
+ * what no one had seen (US-89; our round 48 lap 3 S18, Platterpus's lap 4
+ * S8). Writes into buf and returns it. */
 const char *crip_speed_text(char *buf, size_t size, int speed, int is_image,
                             int failed);
 

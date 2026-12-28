@@ -179,7 +179,7 @@ int main(void)
 
     expect_speed(0, 0, 0, "default (drive not asked whether it can change speed)");
     expect_speed(0, 1, 0, "default (drive not asked whether it can change speed)");
-    expect_speed(8, 0, 0, "8x");
+    expect_speed(8, 0, 0, "8x asked of the drive, which reported no error");
     expect_speed(8, 0, 1, "default (setting 8x failed)");
     expect_speed(8, 1, 1, "default (disc image, 8x not applied)");
     expect_speed(48, 1, 0, "default (disc image, 48x not applied)");
