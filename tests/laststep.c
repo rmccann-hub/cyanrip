@@ -42,6 +42,9 @@
  *                   has none
  *   CRIP_CLOSE_LOST  the end of a file's name whose close() after writing says
  *                   EDQUOT, as a network drive reports a write it lost
+ *   CRIP_CLOSE_OUT  a file made at the first close(), with a line for each one
+ *                   of a descriptor that is not the program's to close: 0,
+ *                   which the test holds open, or one that is not open
  *   CRIP_NO_EOF     set, a filter graph asked for its end answers `nothing
  *                   yet`, as one that holds a frame back would
  *
@@ -181,6 +184,26 @@ int close(int fd)
         *(void **)&real = dlsym(RTLD_NEXT, "close");
     const char *lost = getenv("CRIP_CLOSE_LOST");
     const int say = lost && (fcntl(fd, F_GETFL) & O_ACCMODE) != O_RDONLY && fd_ends_in(fd, lost);
+    const char *out = getenv("CRIP_CLOSE_OUT");
+    if (out) {
+        /* Past this file's own open(), and left open: it is read when the
+         * run has ended */
+        static atomic_int note = -1;
+        int none = -1;
+        int (*real_open)(const char *, int, ...);
+        *(void **)&real_open = dlsym(RTLD_NEXT, "open");
+        const int made = atomic_load(&note) < 0 ?
+                         real_open(out, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644) : -1;
+        if (made >= 0 && !atomic_compare_exchange_strong(&note, &none, made))
+            real(made);
+        const int bad = !fd ? 1 : fcntl(fd, F_GETFD) < 0 ? 2 : 0;
+        char line[64];
+        const int n = snprintf(line, sizeof(line), bad == 1 ? "closed 0\n" :
+                               "closed %d, which is not open\n", fd);
+        if (bad && write(atomic_load(&note), line, n) < 0) {
+            /* the test finds no file and says so */
+        }
+    }
     const int ret = real(fd);
     if (!say)
         return ret;

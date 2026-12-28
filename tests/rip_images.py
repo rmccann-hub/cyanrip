@@ -13051,6 +13051,64 @@ def sc_album_tags_are_measured():
         fail(f"album_tags_are_measured: no track finished: {[album(p) for p in parts]}")
 
 
+def sc_closes_only_its_own_files():
+    """NO FILE IS CLOSED THAT IS NOT OPEN, NOR ONE THAT IS THE CALLER'S.
+
+    2026-12-28. The last step listed the album's folder with FFmpeg's
+    avio_open_dir(), whose close also closes descriptor 0, the caller's stdin
+    and then whatever next has that number. Where the main thread opened a
+    file in between, each closed the other's: about one rip in three hundred on a
+    busy machine ended `Bad file descriptor`, `1 final tag write failed` and
+    exit 1, its audio whole. Fedora's CI met it once.
+
+    So every close() of a rip is watched by tests/laststep.c, with stdin held
+    open for it, and none may be of 0 or of a number that is not open. A
+    double close is the same fault wherever it is, so these are rips of each
+    kind that opens other files, and not the one that was found.
+    """
+    needs_preload_shim("closes_only_its_own_files")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("closes_only_its_own_files: the laststep shim was not built or not passed")
+        return
+    stop = WORK / "closes_stop.txt"
+    stop.write_text("1\n", encoding="utf-8")
+    cases = (("plain", "basic.cue", ()),
+             ("all_kinds", "basic.cue", ("-o", "flac,mp3,alac_mp4,wavpack", "-D", "{format}")),
+             ("cover", "basic.cue", ("-C", f"Front={FIX / 'art.png'}")),
+             ("k", "basic.cue", ("-K",)),
+             ("z", "basic.cue", ("-Z", "2")),
+             ("stopped_track", "basic.cue", ("--stop-track-file", stop)),
+             ("pregap", "pregap.cue", ("-p", "1=track")),
+             ("data", "mixed.cue", ()),
+             ("nrg", FIX / "cdda.nrg", ()),
+             ("info", "basic.cue", ("-I",)),
+             ("no_place", "basic.cue", ("-D", "/proc/none")))
+    for name, disc, extra in cases:
+        out, noted = WORK / f"out_closes_{name}", WORK / f"closes_{name}.txt"
+        noted.unlink(missing_ok=True)
+        args = [str(a) for a in extra]
+        folder = out / args.pop(args.index("-D") + 1) if "-D" in args else out
+        if "-D" in args:
+            args.remove("-D")
+        fmt = [] if "-o" in args or "-I" in args else ["-o", "flac"]
+        r = subprocess.run(
+            [CRIP, "-d", str(WORK / disc), "-N", "-A", "-U", "-s", "0", "-P", "0", *fmt, *args,
+             *([] if "-I" in args else ["-D", str(folder), "-F", "{track}", "-L", "log"]),
+             "--diagnostics", str(WORK / f"closes_{name}.json")],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60,
+            env=dict(os.environ, LD_PRELOAD=shim, CRIP_CLOSE_OUT=str(noted),
+                     ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"))
+        if (r.returncode != 0) != (name == "no_place"):
+            fail(f"closes_only_its_own_files: {name}: exit {r.returncode}: "
+                 f"{r.stdout.decode(errors='replace')[-300:]}")
+        if not noted.exists():
+            fail(f"closes_only_its_own_files: {name}: no close() was seen, so nothing is tested")
+        elif noted.read_text(encoding="utf-8"):
+            fail(f"closes_only_its_own_files: {name}: "
+                 f"{noted.read_text(encoding='utf-8').splitlines()[:6]}")
+
+
 def sc_track_ends_without_eof():
     """A FILTER THAT DOES NOT SAY IT ENDED DOES NOT HOLD THE RIP.
 

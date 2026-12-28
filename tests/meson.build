@@ -1306,6 +1306,7 @@ rip_scenarios = [
     'two_rips_one_folder',
     'final_step_replaces_alike',
     'album_tags_are_measured',
+    'closes_only_its_own_files',
     'track_ends_without_eof',
     'close_reports_a_lost_write',
     'final_tags_line',

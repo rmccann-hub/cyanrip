@@ -143,11 +143,17 @@ are chosen at random, and the file has the owner and mode of the one it replaces
   several hard links, a device or another person's file, or one in a folder that takes no new file. Its file is
   written over in place, as before.
 - **What a kill can leave:** the `.part` file of the track in hand. The next rip of that track into that folder
-  removes it once it is ten minutes old.
+  removes it once it is ten minutes old, and on Windows leaves it.
 - **Two rips into one folder:** the first builds of this fix, `aee08b35` and `1cac8a8a`, neither of them published,
   named that file by the track's number alone, so an album's two discs ripped at once into one folder could take
   each other's: disc 2's track 2 held disc 1's audio, in a rip that exited 0. A second reader found it on
   2026-12-28; `sc_two_rips_one_folder()` rips two at once.
+- **Closing a file that is not ours:** the build after those, `85394e6c`, not published either, listed the folder
+  with FFmpeg's functions to find such a file, and FFmpeg closes descriptor 0 as it ends a listing (*Known external
+  bugs*, below). That is the caller's stdin, and then the next file opened, so two threads could close each other's:
+  a good rip ended `1 final tag write failed`, exit 1, with every track whole. CI's Fedora job met it once on
+  2026-12-28, and 1 rip in 861 did here. `sc_closes_only_its_own_files()` watches every `close()` of eleven kinds
+  of rip.
 - **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as
   written, which is what a power cut needs, and no test here cuts the power.
 
@@ -1225,6 +1231,12 @@ Record these rather than rediscovering them:
   verification logic no overlap and it emits zeroes. On disc images the safe
   window measured 5-256 sectors; upstream ships 1. See the table in
   `cyanrip_main.c`.
+- **FFmpeg's `avio_close_dir()` closes descriptor 0.** A folder opened with
+  `avio_open_dir()` is marked connected and its file number is never set, so
+  the end of the listing closes number 0, whoever's it is: nine lines of C show
+  it with FFmpeg 6.1.1, and its `master` of 2026-12-28 reads the same
+  (`libavformat/avio.c`, `file.c`). cyanrip lists a folder itself
+  (`crip_remove_left()`, `src/cyanrip_encode.c`) and calls neither.
 - **`cdio_get_device_fd()` is not in libcdio 2.1.0.** Verified against the
   installed headers *and* the `.so` export table. Upstream PR #153's macOS
   sub-channel path calls it, which is why that PR's restructure is not carried

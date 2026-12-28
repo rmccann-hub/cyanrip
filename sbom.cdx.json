@@ -117,6 +117,10 @@
         },
         {
           "name": "cyanrip-fork:local-mitigation",
+          "value": "FFmpeg's `avio_close_dir()` closes descriptor 0."
+        },
+        {
+          "name": "cyanrip-fork:local-mitigation",
           "value": "`cdio_get_device_fd()` is not in libcdio 2.1.0."
         },
         {
@@ -1820,5 +1824,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:311b71fd-55be-5021-afb5-3662584193e3"
+  "serialNumber": "urn:uuid:81d4971e-1461-5f0b-81df-be7d73bb6bde"
 }

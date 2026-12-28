@@ -21,6 +21,12 @@
 #include <stdarg.h>
 #include <stdatomic.h>
 #include <strings.h>
+#ifndef _WIN32
+#include <dirent.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -1559,47 +1565,39 @@ static pthread_mutex_t crip_final_lock = PTHREAD_MUTEX_INITIALIZER;
  * minutes before `part` was made. Both times are the folder's own, so another
  * computer's clock does not matter, and a rip still writing one writes to it
  * all the time. One removed in error costs that rip its final tags, which it
- * reports, and no audio. */
-#define CRIP_LEFT_US (INT64_C(600) * 1000000)
+ * reports, and no audio. Not on Windows, where such a file is left.
+ *
+ * NOT BY avio_open_dir(). FFmpeg's avio_close_dir() closes descriptor 0 as
+ * well (docs/KNOWN-ISSUES.md), which is the caller's stdin, and after that
+ * the next file anything here opens. The first build that listed a folder so
+ * closed it twice for each file: where another thread then held the number,
+ * it and the file being written closed each other, and a good rip ended
+ * `1 final tag write failed`. No build with it was published. */
+#define CRIP_LEFT_SECONDS 600
 static void crip_remove_left(const char *part)
 {
+#ifndef _WIN32
     const char *slash = strrchr(part, '/');
     const char *name = slash ? slash + 1 : part;
-    /* A plain path, since the listing does not take the `file:` that a file's
-     * name is given, and one that starts `./` where it is not from the root,
-     * so that a colon in it cannot be read as the end of a protocol's name */
-    char *folder = av_asprintf("%s%.*s", strchr("/\\", part[0]) || part[1] == ':' ? "" : "./",
-                               slash ? (int)(slash + 1 - part) : 0, part);
     const size_t head = sizeof("cyanrip-track00-") - 1;
-    int64_t now = INT64_MIN;
+    char *folder = slash ? av_strndup(part, slash + 1 - part) : av_strdup("./");
+    DIR *dir = folder ? opendir(folder) : NULL;
+    const struct dirent *e;
+    struct stat own, st;
 
-    /* Once for the time `part` has, and once for the rest */
-    for (int pass = 0; folder && pass < 2; pass++) {
-        AVIODirContext *dir = NULL;
-        AVIODirEntry *e = NULL;
-        if (avio_open_dir(&dir, folder, NULL) < 0)
-            break;
-        while (avio_read_dir(dir, &e) >= 0 && e) {
-            const int own = !strcmp(e->name, name);
-            if (!pass && own) {
-                now = e->modification_timestamp;
-            } else if (pass && !own && now != INT64_MIN &&
-                       e->type == AVIO_ENTRY_FILE &&
-                       strlen(e->name) == strlen(name) &&
-                       !strncmp(e->name, name, head) &&
-                       strspn(e->name + head, "0123456789abcdef") == 8 &&
-                       !strcmp(e->name + head + 8, name + head + 8) &&
-                       e->modification_timestamp < now - CRIP_LEFT_US) {
-                char *left = av_asprintf("%s%s", folder, e->name);
-                if (left)
-                    cyanrip_remove(left);
-                av_free(left);
-            }
-            avio_free_directory_entry(&e);
-        }
-        avio_close_dir(&dir);
-    }
+    if (dir && !fstatat(dirfd(dir), name, &own, 0))
+        while ((e = readdir(dir)))
+            if (strcmp(e->d_name, name) && strlen(e->d_name) == strlen(name) &&
+                !strncmp(e->d_name, name, head) &&
+                strspn(e->d_name + head, "0123456789abcdef") == 8 &&
+                !strcmp(e->d_name + head + 8, name + head + 8) &&
+                !fstatat(dirfd(dir), e->d_name, &st, AT_SYMLINK_NOFOLLOW) &&
+                S_ISREG(st.st_mode) && st.st_mtime < own.st_mtime - CRIP_LEFT_SECONDS)
+                unlinkat(dirfd(dir), e->d_name, 0);
+    if (dir)
+        closedir(dir);
     av_free(folder);
+#endif
 }
 
 /* An empty file beside the track's, for the last step to write: its name in
