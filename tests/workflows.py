@@ -323,7 +323,8 @@ ev = "\n".join(ln for ln in ci_jobs.get("evidence", [])
 for need in ("CYANRIP_EVIDENCE_REQUIRED", "verify-rows", "--current",
              "check-tags", "'Settled facts'",
              "cache_table_matches_the_transcripts", "filed_rig_is_mappable",
-             "'No personal details in new evidence'"):
+             "'No personal details in new evidence'",
+             "'Lap statements are well formed'"):
     if need not in ev:
         fail(f"ci.yml: the evidence job does not run {need}")
 # A new lap is held to both sides' lists before it can merge (our owner,

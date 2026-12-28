@@ -108,14 +108,21 @@ class Mismatch(Exception):
 
 
 # Each call that reaches the network -- a fetch, a clone or a push -- is
-# given NET_TIMEOUT (review C item 6.4); a hung one raises TimeoutExpired,
-# which stops the tool as any other failed git call does.
+# given NET_TIMEOUT (review C item 6.4); one still going then is a failed git
+# call like any other, a RuntimeError, so a caller that goes on without the
+# file does so for both. LOOK_TIMEOUT is for a check that only wants to look:
+# the evidence branch came in 2 s on 2026-12-28.
 NET_TIMEOUT = 600
+LOOK_TIMEOUT = 60
 
 
 def git(repo, *args, data=None, env=None, check=False, timeout=None):
-    r = subprocess.run(["git", "-C", str(repo), *args], input=data,
-                       capture_output=True, env=env, timeout=timeout)
+    try:
+        r = subprocess.run(["git", "-C", str(repo), *args], input=data,
+                           capture_output=True, env=env, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"git {' '.join(args)} in {repo} had not answered "
+                           f"in {timeout:g} s") from None
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed in {repo}: "
                            f"{r.stderr.decode('utf-8', 'replace').strip()}")
@@ -459,7 +466,7 @@ def ensure_cache(store):
     return store.cache
 
 
-def fetch(store, commits, url=None, branch=False):
+def fetch(store, commits, url=None, branch=False, timeout=NET_TIMEOUT):
     """Fetch each commit by its hash, depth 1, into the cache. With branch,
     fetch the evidence branch itself too, which is what reachability needs."""
     cache = ensure_cache(store)
@@ -477,12 +484,12 @@ def fetch(store, commits, url=None, branch=False):
         git(cache, "fetch", "-q", "--no-tags",
             *(["--unshallow"] if shallow == "true" else []), url,
             f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}", check=True,
-            timeout=NET_TIMEOUT)
+            timeout=timeout)
     for c in sorted(set(commits)):
         if git(cache, "cat-file", "-e", f"{c}^{{commit}}").returncode == 0:
             continue
         git(cache, "fetch", "-q", "--no-tags", "--depth", "1", url, c,
-            check=True, timeout=NET_TIMEOUT)
+            check=True, timeout=timeout)
     return cache
 
 

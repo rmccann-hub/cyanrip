@@ -35,9 +35,11 @@ off evidence (8a), and a later run filed on the tip (10a).
 import datetime
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -597,6 +599,35 @@ with tempfile.TemporaryDirectory() as d:
         True, fixed, readme_row=lambda row: row._replace(size=9)))
     check(len(got) == 1 and "append-only" in got[0],
           f"any other field changed is still refused: {got}")
+
+# A fetch that never answers is a failed git call like any other, so a caller
+# that goes on without the file goes on: subprocess's own TimeoutExpired is no
+# RuntimeError, and a lap check would have ended on it in a traceback.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = pathlib.Path(tmp)
+    git(tmp, "init", "-q", "clone")
+    real = shutil.which("git")
+    slow = tmp / "bin" / "git"
+    slow.parent.mkdir()
+    slow.write_text(f'#!/bin/sh\ncase " $* " in *" fetch "*) exec sleep 30;; esac\n'
+                    f'exec "{real}" "$@"\n', encoding="utf-8")
+    slow.chmod(0o755)
+    held = os.environ["PATH"]
+    os.environ["PATH"] = f"{slow.parent}{os.pathsep}{held}"
+    began = time.monotonic()
+    try:
+        evidence.fetch(evidence.Store(tmp / "clone", None), ["0" * 40],
+                       "file:///nowhere", branch=True, timeout=1)
+        got = "nothing raised"
+    except RuntimeError as e:
+        got = str(e)
+    except subprocess.TimeoutExpired as e:
+        got = f"TimeoutExpired, which no caller catches: {e}"
+    finally:
+        os.environ["PATH"] = held
+    took = time.monotonic() - began
+    check("had not answered in 1 s" in got and took < 15,
+          f"a fetch that does not answer fails within its limit: {took:.1f} s, {got[:160]}")
 
 print(f"\n{'all ok' if not fails else f'{fails} failure(s)'}")
 sys.exit(1 if fails else 0)
