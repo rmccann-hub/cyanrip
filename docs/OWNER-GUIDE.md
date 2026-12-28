@@ -85,27 +85,6 @@ prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP. It
 always says what the command reads and that it
 writes nothing.
 
-## Round 48's short test
-
-**Run this one first.** It takes about 35 minutes, and asks for the two things
-`.41` has not yet shown a drive: the eject button pressed under a rip (HW-34), and
-the CD-R whose track 2 leaves two sectors undecided (HW-33). It is Platterpus's
-[`round48short.txt`](https://github.com/rmccann-hub/Platterpus/blob/main/docs/rig-scripts/round48short.txt),
-and Platterpus's page on it is
-[here](https://github.com/rmccann-hub/Platterpus/blob/main/docs/rig-session.md).
-
-1. Put in a CD MusicBrainz knows, with five tracks or more. The reference disc will do.
-2. In Platterpus choose **Tools → Run tests… → Script file**, then the file, then **Run**.
-3. Within five minutes it asks you to press the drive's eject button. Press it
-   once, then click **I pressed the eject button**. If the tray opens, leave it
-   open: the test closes it.
-4. When it asks for a disc, put in your home-burned CD-R. That is the last change.
-5. When it ends, upload the bundle from `~/Downloads/output-platterpus/bundles/`.
-
-It may end without showing the two sectors, since the disc leaves them in about
-one look of six. That is not a fault. It is not the Full acceptance run, and
-whether it can stand in for it is for both sides to agree in a lap.
-
 ## The Full acceptance run
 
 Platterpus's whole **Full acceptance** test is the run a round closes on.
@@ -116,12 +95,11 @@ evidence, so no round closes on it. It is still filed and read, as the runs of
 2026-12-10, 12-18, 12-22, 12-23 and 12-27 were. Run it only when a session asks for it.
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
-0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 closes on the
-next one, and it can start:** it is of cyanrip `.41` with Platterpus 0.7.143, both
-released on 2026-12-27. For that run
-have the CD-R of your own recordings that MusicBrainz does not know among the
-discs (`OPEN-ITEMS.md` HW-33), and please press the eject button when the test
-asks (HW-34).
+0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 was opened
+to close on the next one,** of cyanrip `.41` with Platterpus 0.7.143, both
+released on 2026-12-27. **Hold it for now:** what it had left to show, the eject
+button and the CD-R, your short test of 2026-12-28 showed (`docs/rig-2026-12-28-178ed48/`),
+and whether that will do in its place is for both sides to agree in a lap.
 
 0.7.143's in-app help puts it at about **5 to 17 hours** at this rig's recorded
 speed with every kind of disc, says the rig's last four runs on one disc

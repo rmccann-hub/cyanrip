@@ -57,9 +57,9 @@ of their runs, at 95 frames (below). `.40` read two discs of the four-disc set a
 records: disc 3's track 16 had none in both, disc 4's track 5 had 175 frames in
 both, and the 18-track disc's tracks 15, 16 and 18 had 98, 202 and 187 in all
 76. Two reads of a disc are too few to say it cannot happen, and discs 1 and 2
-of the set have not been read. What a drive has still to show is `.41`'s raw
-re-read of the CD-R whose two sectors one search in seven left undecided (HW-33,
-at the end of this entry).
+of the set have not been read. `.41`'s raw re-read has settled the CD-R whose two
+sectors one search in fifteen leaves undecided (HW-33, closed 2026-12-28, at the
+end of this entry).
 
 **Found 2026-10-07, reading the run on `.21`** (`docs/rig-2026-10-07-ca3f3ea/`),
 and as old as the filed record: section P3 ripped track 1 twice, minutes apart,
@@ -286,15 +286,14 @@ run. The same disc's other five logs of that run say 150 frames after 3 asks
 not the first time: the census of 2026-12-04 left the same two sectors of the
 same disc (`PKt4tUZ9zkm_5aEh6ButPQLlNs0-`) undecided under `.37`, with 217 frames
 another sector's and no read failing its CRC
-(`docs/rig-2026-12-04b-census/`). Counted on 2026-12-28, that is 2 of the 13
-times the disc's pregaps were searched, both with the drive declaring 40x at its
-open, as was a search of 2026-12-14 that placed track 2 only after 154 asks. Only
-one of the 13 was at 14x, so that is where to look and not a cause. In every filed
+(`docs/rig-2026-12-04b-census/`). In every filed
 log of a drive whose sub-channel answered, the stretch left was one sector or these two. Since
 `.41` up to four are read again raw (`src/pregap.c`,
-`pregap_search_subq_then_pw()`). What the raw reads of those two sectors say,
-only that disc in a drive can tell (HW-33); `.41`'s first run, on 2026-12-27, was
-on the reference disc alone.
+`pregap_search_subq_then_pw()`). **On the drive it settled them** (HW-33, closed
+2026-12-28): one of 34 searches of the disc that day left the two undecided, and
+one raw read of them passed its CRC and gave track 2's pregap as 150 frames, as the
+other 33 did (`docs/rig-2026-12-28-178ed48/`, point 2). Over every search on file it is 3 of 47,
+all three with the drive declaring 40x, as it did in 46 of them.
 
 *One encoder write failure counts twice* and *Six drive answers an audit listed*, both fixed and held by a test, moved to `docs/history/KNOWN-ISSUES-2026-12-05.md` on 2026-12-09.
 
@@ -1000,8 +999,9 @@ looking for what moves it. The row, run by run, at `1a79d0c3:docs/OPEN-ITEMS.md`
 
 ### The drive's own button opens the tray under `--lock-tray` (HW-26, HW-32, closed 2026-12-26)
 
-**Two presses of two opened the tray under a lock the log reports held,** 2026-12-19
-(`docs/rig-2026-12-19-b01dfff/`, point 5) and 2026-12-26 (`docs/rig-2026-12-26-9559c6f/`).
+**Three presses of three opened the tray under a lock the log reports held,** 2026-12-19
+(`docs/rig-2026-12-19-b01dfff/`, point 5), 2026-12-26 (`docs/rig-2026-12-26-9559c6f/`) and
+2026-12-28 (`docs/rig-2026-12-28-178ed48/`, point 1).
 The software eject X7 sends while a rip reads was refused on 2026-12-19, 12-23 and 12-25. What fits is
 udev's rule for the button (`60-cdrom_id.rules`), which unlocks the drive and then opens it;
 no run shows that it is what acted. So on this host the flag guards against software and not
@@ -1014,8 +1014,9 @@ refused 490 reads as *tray open* over 65 s before cyanrip, which asks about the 
 frames, stopped. The rip ended as a failure, with no track claimed. `.41` stops at the first read
 the drive answers with sense key 2, ASC `3Ah`, medium not present, and gives that answer as the
 reason. It has raised no false alarm: none of its 193 logs of 2026-12-27 stopped on it
-(`docs/rig-2026-12-27-178ed48/`, point 5). In every record on file only the two presses of the button, on 2026-12-19 and
-2026-12-26, drew that sense. A data track's reads, and every read on a platform other than
+(`docs/rig-2026-12-27-178ed48/`, point 5). **On the drive it stopped after two refused reads, 0.2 s apart** (HW-34,
+closed 2026-12-28; `docs/rig-2026-12-28-178ed48/`, point 1). In every record on file only the three presses of
+the button drew that sense. A data track's reads, and every read on a platform other than
 Linux, where the sense is not read, still stop at the check between frames.
 
 ### Track 1 of the reference disc reads wrong the same way now and then, with nothing reported
