@@ -141,8 +141,10 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
   imitated rips; and a frame of music with one silent sample, that the library had verified, was `not filled` when
   the one read more failed. `.43`'s second reader found both on 2026-12-29. Each read that succeeds is now
   remembered by where it was silent, and what a silence between two verified ones is replaced with has to come
-  twice, with the drive's cache emptied between (`sc_silence_a_read_gave()`). Whether that empties a real
-  drive's cache is not tried.
+  twice, with the drive's cache emptied between (`sc_silence_a_read_gave()`). With a cache of 800 sectors
+  imitated, nine bad sectors in a silence left noise in 36 of 40 rips without the emptying read and in none
+  with it. With one of 1,200, as large as the library takes it to be, a single bad sector left noise in 2 of 40, and
+  in as many with `.42`: there the library's own two reads agree on what the cache gives. No drive's was tried.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
 ### One bad sector in a silence moves the music after it (US-113, fixed for `.43`, not released)

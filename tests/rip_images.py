@@ -13009,7 +13009,9 @@ def sc_silence_a_read_gave():
     so whatever its zeros were:
 
     - noise: a bad sector in a silence that comes back as noise when it comes
-      back at all. One such read replaced silence that was right.
+      back at all. One such read replaced silence that was right. A drive gives
+      what its cache holds again, so there two reads agree on the noise unless
+      as much as the cache holds is read between them.
     - one_zero: music with single silent samples among it, at the edge of a
       scratch, whose sectors read at one try in twelve. paranoia had them
       right, and each frame that this one read did not get was `not filled`.
@@ -13025,7 +13027,8 @@ def sc_silence_a_read_gave():
     if not all(s and Path(s).exists() for s in (shim, cap)):
         fail(f"silence_a_read_gave: a shim was not built or not passed ({shim!r}, {cap!r})")
         return
-    one, n = (FIX / "cdda.bin").read_bytes(), 2352
+    # Of three tracks' length, so that it holds what a drive's cache does
+    one, n = (FIX / "cdda.bin").read_bytes() * 3, 2352
     silence = bytearray(one)
     silence[280 * n:330 * n] = bytes(50 * n)
     sound = bytearray(silence)
@@ -13061,7 +13064,7 @@ def sc_silence_a_read_gave():
 
     drive = {"IMAGE_AS_DRIVE": "1"}
     cases = [("noise", 305, dict(more, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
-             for g in range(3, 13) for more in (drive, {})]
+             for g in range(3, 13) for more in (drive, dict(drive, FLIP_CACHE=1200), {})]
     cases += [("one_zero", at, dict(drive, BAD_GIVES=g), extra)
               for g in (10, 11, 12, 13) for at in (300, 311) for extra in ((), ("-P", "2"))]
     cases += [("beside_dead", 300, dict(drive, BAD_GIVES=g, BAD_RUN=13, BAD_DEAD=1), ())

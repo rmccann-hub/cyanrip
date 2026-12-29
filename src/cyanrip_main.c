@@ -2322,22 +2322,27 @@ static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
     return got ? frame : silent_frame;
 }
 
-/* Has the drive read as much as paranoia takes its cache to hold from elsewhere
- * near `lsn`, so that its next answer for `lsn` is a new read of the disc and
- * not the last one again. Whether what it reads there is good is no matter. */
+/* Has the drive read as much as paranoia takes its cache to hold, on from `lsn`
+ * and at the end of the disc from its start, so that its next answer for `lsn`
+ * is a new read of the disc and not the last one again. Whether what it reads
+ * there is good is no matter. */
 static void crip_empty_drive_cache(cyanrip_ctx *ctx, lsn_t lsn)
 {
     const int retries = ctx->drive->error_retry;
-    const long sectors = cdio_paranoia_cachemodel_size(ctx->paranoia, -1);
-    const lsn_t from = lsn - sectors >= ctx->start_lsn ? lsn - sectors : lsn + 1;
+    long left = cdio_paranoia_cachemodel_size(ctx->paranoia, -1);
     uint8_t *buf = ctx->is_image ? NULL :
                    av_malloc_array(ctx->drive->nsectors, CDIO_CD_FRAMESIZE_RAW);
 
     ctx->drive->error_retry = 0;
-    crip_stall_read_begin(crip_reading_track, from);
-    for (lsn_t at = from; buf && at < from + sectors && at <= ctx->audio_end_lsn;
-         at += ctx->drive->nsectors)
-        cdio_cddap_read(ctx->drive, buf, at, FFMIN(ctx->drive->nsectors, from + sectors - at));
+    crip_stall_read_begin(crip_reading_track, lsn);
+    for (lsn_t at = lsn + 1; buf && left > 0;) {
+        if (at > ctx->audio_end_lsn)
+            at = ctx->start_lsn;
+        const long n = FFMIN3(left, ctx->drive->nsectors, ctx->audio_end_lsn - at + 1);
+        cdio_cddap_read(ctx->drive, buf, at, n);
+        at += n;
+        left -= n;
+    }
     crip_stall_read_end();
     ctx->drive->error_retry = retries;
     char *msg = cdio_cddap_errors(ctx->drive);

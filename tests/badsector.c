@@ -58,6 +58,8 @@
  *   CRIP_FLIP_SECTOR the sector index within the file to vary
  *   CRIP_FLIP_CYCLE  how many distinct versions of it to cycle through
  *   CRIP_FLIP_RUN    how many reads in a row get each version (default 1)
+ *   CRIP_FLIP_CACHE  the drive's cache: a version is given again until this
+ *                    many sectors have been read since (none without it)
  *   CRIP_FLIP_OUT    where to write the number of reads varied, at exit
  *
  * And CRIP_NO_TMPFILE, set to anything, makes tmpfile() fail with ENOSPC.
@@ -169,6 +171,8 @@ static long flip_sector = -1;
 static long flip_cycle = 1;
 static long flip_run = 1;
 static long flipped_reads;
+static long flip_cache, flip_read_at = -1, sectors_read;
+static unsigned char flip_last;
 static long read_delay_us;
 static long bad_times = LONG_MAX;
 static const char *read_hold, *read_hold_out;
@@ -483,6 +487,8 @@ FILE *fopen(const char *path, const char *mode)
             flip_cycle = atol(s);
         if ((s = getenv("CRIP_FLIP_RUN")) && atol(s) > 0)
             flip_run = atol(s);
+        if ((s = getenv("CRIP_FLIP_CACHE")))
+            flip_cache = atol(s);
         if ((s = getenv("CRIP_READ_DELAY_US")) && atol(s) > 0)
             read_delay_us = atol(s);
         read_hold = getenv("CRIP_READ_HOLD");
@@ -559,6 +565,8 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
                 ;
         }
     }
+    if (is_victim(f))
+        sectors_read += (long)(size * n) / 2352;
     if (is_victim(f) && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
         if (disc_gone || (a >= 0 && refuses(a, b))) {
@@ -574,8 +582,12 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
         size_t got = real(ptr, size, n, f);
         long b = a + (long)(size * got);
         if (a >= 0 && lo >= a && lo < b) {
-            ((unsigned char *)ptr)[lo - a] ^= (unsigned char)(flipped_reads / flip_run % flip_cycle + 1);
-            flipped_reads++;
+            if (flip_read_at < 0 || sectors_read - flip_read_at >= flip_cache) {
+                flip_last = (unsigned char)(flipped_reads / flip_run % flip_cycle + 1);
+                flipped_reads++;
+                flip_read_at = sectors_read;
+            }
+            ((unsigned char *)ptr)[lo - a] ^= flip_last;
         }
         return got;
     }
