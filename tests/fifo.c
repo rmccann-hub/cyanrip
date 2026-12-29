@@ -108,6 +108,69 @@ static void signal_in_with_nothing_queued(AVBufferRef *ref)
     pthread_mutex_unlock(&ctx->lock);
 }
 
+/* EVERY FRAME COMES OUT ONCE AND IN ORDER, whatever the pushes and pops
+ * between, with a count for each queued frame the queue still holds. Runs of
+ * pushes and pops of many lengths, so the queue is emptied, half emptied and
+ * grown with its first places free. */
+static void order(AVBufferRef *fifo, AVFrame *f)
+{
+    int64_t in = 0, out = 0;
+    int wrong = 0;
+
+    for (int run = 1; run < 400; run++) {
+        for (int i = 0; i < run * 7 % 61; i++) {
+            f->pts = in++;
+            wrong += cr_frame_fifo_push(fifo, f) != 0;
+        }
+        for (int i = 0; i < run * 13 % 59 && out < in; i++) {
+            AVFrame *p = cr_frame_fifo_peek(fifo), *g = cr_frame_fifo_pop(fifo);
+            wrong += !p || !g || p->pts != out || g->pts != out;
+            out++;
+            av_frame_free(&p);
+            av_frame_free(&g);
+        }
+        wrong += cr_frame_fifo_get_size(fifo) != in - out;
+    }
+    check(in > 10000 && in > out, "frames were pushed, and some are still queued");
+    check(!wrong, "every frame popped is the next one pushed");
+    /* What is left is freed with the queue, which a sanitizer build checks */
+}
+
+/* A POP COSTS THE SAME AT ANY LENGTH. A file is written from a queue that
+ * already holds the track whole. Each pop moved all that was behind it until
+ * 2026-12-29: a 74-minute track took 25 s where it takes 2. The time of a
+ * queue four times as long is compared, which no slow machine changes: about
+ * 4 times where a pop costs the same, 16 or more where it does not. */
+static double empty_queue(int n)
+{
+    AVBufferRef *fifo = cr_frame_fifo_create(-1, 0);
+    struct timespec a, b;
+    int bad = !fifo;
+
+    for (int i = 0; !bad && i < n; i++)
+        bad = cr_frame_fifo_push(fifo, NULL) != 0;
+    clock_gettime(CLOCK_MONOTONIC, &a);
+    for (int i = 0; !bad && i < n; i++)
+        bad = cr_frame_fifo_pop(fifo) != NULL;
+    clock_gettime(CLOCK_MONOTONIC, &b);
+    check(!bad && !cr_frame_fifo_get_size(fifo), "a long queue is filled and emptied");
+    av_buffer_unref(&fifo);
+    return (b.tv_sec - a.tv_sec) + (b.tv_nsec - a.tv_nsec) / 1e9;
+}
+
+static void cost(void)
+{
+    const int n = 50000;
+    double best = INFINITY;
+
+    for (int i = 0; i < 5 && best >= 10; i++) {
+        const double one = empty_queue(n), four = empty_queue(4 * n);
+        printf("  %i entries: %.4f s, %i: %.4f s\n", n, one, 4 * n, four);
+        best = FFMIN(best, four / one);
+    }
+    check(best < 10, "a queue four times as long takes under ten times as long");
+}
+
 int main(void)
 {
     /* BLOCK_NO_INPUT: a pop on an empty queue waits rather than returning. */
@@ -163,6 +226,9 @@ int main(void)
 
     check(cr_frame_fifo_get_size(fifo) == 0,
           "the queue is empty again, so num_queued did not go negative");
+
+    order(fifo, f);
+    cost();
 
     av_frame_free(&f);
     av_frame_free(&p.got);
