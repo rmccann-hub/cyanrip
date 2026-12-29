@@ -241,8 +241,8 @@ static inline int cyanrip_file_exists(const char *path)
 }
 
 /* S33's check at a file's open: a file is there that this run did not write.
- * One it wrote is not refused: a -Z re-read reopens its own, and two tracks a
- * naming scheme sends to one file are warned of as overwriting each other.
+ * One it wrote is not for this to refuse: a cover's can be the same for two
+ * formats, and a track's is refused before it (crip_refuse_at_open()).
  * `written` holds each path this run opened (cyanrip_note_written()). */
 static inline int cyanrip_would_overwrite(int overwrite_existing,
                                           const AVDictionary *written,

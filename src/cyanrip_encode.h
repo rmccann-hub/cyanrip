@@ -36,6 +36,8 @@ const char *cyanrip_fmt_folder(enum cyanrip_output_formats format);
 
 int cyanrip_create_dec_ctx(cyanrip_ctx *ctx, cyanrip_dec_ctx **s,
                            cyanrip_track *t);
+int crip_refuse_at_open(cyanrip_ctx *ctx, const char *path);
+
 int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
                                 cyanrip_track *t, enum cyanrip_output_formats format);
 int cyanrip_send_pcm_to_encoders(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,

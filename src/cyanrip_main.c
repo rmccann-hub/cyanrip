@@ -664,6 +664,60 @@ static int crip_refuse_overwrite_records(cyanrip_ctx *ctx)
     return 0;
 }
 
+/* Whether this run is to write a file for the track */
+static int crip_track_wanted(const cyanrip_ctx *ctx, const cyanrip_track *t)
+{
+    if (t->track_is_data && ctx->settings.disable_data_tracks)
+        return 0;
+    int wanted = ctx->settings.rip_indices_count == -1;
+    for (int k = 0; !wanted && k < ctx->settings.rip_indices_count; k++)
+        wanted = ctx->settings.rip_indices[k] == t->number;
+    return wanted;
+}
+
+static char *crip_track_path(cyanrip_ctx *ctx, const cyanrip_out_fmt *fmt, cyanrip_track *t)
+{
+    return crip_get_path(ctx, t->track_is_data ? CRIP_PATH_DATA : CRIP_PATH_TRACK, 0, fmt, t);
+}
+
+/* TWO TRACKS WHOSE FILES HAVE ONE NAME (US-114, Platterpus's round 48 lap 10
+ * S18). With -F "{title}" and one title for both, the second was written over
+ * the first, under a warning, and the rip ended `yes (2 of 2 tracks)` at exit
+ * 0 with one of them lost. That is a rip overwriting a file of its own, so it
+ * is refused where S33's are: here, before any track is read, and at the
+ * second file's open where the name has a tag that only the track's own read
+ * sets, which is its ISRC. Nothing overrides it: --overwrite-existing is for
+ * what was there before. */
+static int crip_refuse_shared_names(cyanrip_ctx *ctx)
+{
+    const char *schemes[] = { ctx->settings.folder_name_scheme, ctx->settings.track_name_scheme };
+    for (int i = 0; i < FF_ARRAY_ELEMS(schemes); i++)
+        if (schemes[i] && strstr(schemes[i], "isrc"))
+            return 0;
+
+    int shared = 0;
+    for (int f = 0; !shared && f < ctx->settings.outputs_num; f++) {
+        const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[f]];
+        char *paths[FF_ARRAY_ELEMS(ctx->tracks)] = { NULL };
+        for (int i = 0; !shared && i < ctx->nb_tracks; i++) {
+            if (!crip_track_wanted(ctx, &ctx->tracks[i]))
+                continue;
+            paths[i] = crip_track_path(ctx, fmt, &ctx->tracks[i]);
+            for (int j = 0; !shared && paths[i] && j < i; j++) {
+                shared = paths[j] && !strcmp(paths[i], paths[j]);
+                if (shared)
+                    cyanrip_log(ctx, 0, "Tracks %i and %i would both be written to %s; "
+                                "no track was read. Put {track} in the naming scheme "
+                                "with -F, so that each has a name of its own.\n",
+                                ctx->tracks[j].number, ctx->tracks[i].number, paths[i]);
+            }
+        }
+        for (int i = 0; i < ctx->nb_tracks; i++)
+            av_free(paths[i]);
+    }
+    return shared;
+}
+
 static int crip_refuse_overwrite_files(cyanrip_ctx *ctx)
 {
     const char *read = "no track was read";
@@ -671,15 +725,8 @@ static int crip_refuse_overwrite_files(cyanrip_ctx *ctx)
         const cyanrip_out_fmt *fmt = &crip_fmt_info[ctx->settings.outputs[f]];
         for (int i = 0; i < ctx->nb_tracks; i++) {
             cyanrip_track *t = &ctx->tracks[i];
-            if (t->track_is_data && ctx->settings.disable_data_tracks)
-                continue;
-            int wanted = ctx->settings.rip_indices_count == -1;
-            for (int k = 0; !wanted && k < ctx->settings.rip_indices_count; k++)
-                wanted = ctx->settings.rip_indices[k] == t->number;
-            if (wanted &&
-                crip_refuse_existing(ctx, crip_get_path(ctx, t->track_is_data ?
-                                                             CRIP_PATH_DATA : CRIP_PATH_TRACK,
-                                                        0, fmt, t), read))
+            if (crip_track_wanted(ctx, t) &&
+                crip_refuse_existing(ctx, crip_track_path(ctx, fmt, t), read))
                 return 1;
         }
         for (int i = 0; i < ctx->nb_cover_arts; i++)
@@ -3219,12 +3266,7 @@ static int cyanrip_rip_data_track(cyanrip_ctx *ctx, cyanrip_track *t)
          * each write and close below: AVERROR(0) is 0, and a track whose
          * file was never written counted as copied (the check of #68,
          * item 3) */
-        if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
-                                    ctx->files_written, path)) {
-            cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
-                        "the rip stops at this track. Pass --overwrite-existing "
-                        "to replace it, or choose another folder with -D.\n", path);
-            ctx->overwrite_refused = 1;
+        if (crip_refuse_at_open(ctx, path)) {
             ret = AVERROR(EEXIST);
             av_free(path);
             goto end;
@@ -6404,7 +6446,8 @@ static int cyanrip_run(int argc, char **argv)
     /* S33's second stage: every name a track or a cover art takes is known
      * now, and no track has been read */
     if (!ctx->settings.print_info_only && !ctx->settings.generate_cue_only &&
-        !ctx->settings.overwrite_existing && crip_refuse_overwrite_files(ctx)) {
+        (crip_refuse_shared_names(ctx) ||
+         (!ctx->settings.overwrite_existing && crip_refuse_overwrite_files(ctx)))) {
         fatal_abort = 1;
         ctx->exit_class = CRIP_EXIT_USAGE;
         goto end;
@@ -6495,32 +6538,6 @@ static int cyanrip_run(int argc, char **argv)
             }
         }
         cyanrip_log(ctx, 0, "\n");
-    }
-
-    /* Warn if the naming scheme sends multiple tracks to the same file */
-    if (!ctx->settings.print_info_only) {
-        for (int f = 0; f < ctx->settings.outputs_num; f++) {
-            const cyanrip_out_fmt *cfmt = &crip_fmt_info[ctx->settings.outputs[f]];
-            char **paths = av_calloc(ctx->nb_tracks, sizeof(*paths));
-            if (!paths)
-                break;
-            for (int i = 0; i < ctx->nb_tracks; i++)
-                paths[i] = crip_get_path(ctx,
-                                         ctx->tracks[i].track_is_data ?
-                                         CRIP_PATH_DATA : CRIP_PATH_TRACK,
-                                         0, cfmt, &ctx->tracks[i]);
-            for (int i = 0; i < ctx->nb_tracks; i++)
-                for (int j = i + 1; j < ctx->nb_tracks; j++)
-                    if (paths[i] && paths[j] && !strcmp(paths[i], paths[j]))
-                        cyanrip_log(ctx, 0, "WARNING: tracks %i and %i resolve to "
-                                    "the same file \"%s\", one will overwrite "
-                                    "the other!\n",
-                                    ctx->tracks[i].number, ctx->tracks[j].number,
-                                    paths[i]);
-            for (int i = 0; i < ctx->nb_tracks; i++)
-                av_free(paths[i]);
-            av_free(paths);
-        }
     }
 
     cyanrip_log(ctx, 0, "Tracks:\n");

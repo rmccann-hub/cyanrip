@@ -1377,6 +1377,7 @@ rip_scenarios = [
     'offset_search_frame_edge',
     'overwrite_existing_accepted',
     'overwrite_refused',
+    'two_tracks_one_name',
     'preemphasis_on_images',
     'pregap_sample_peak',
     'pregap_sample_peak_unread',

@@ -2018,6 +2018,26 @@ void cyanrip_wait_written(cyanrip_enc_ctx *s)
     }
 }
 
+/* Whether a track's file is not to be opened, which stops the rip: a file is
+ * there already, or this run has written it for another track, whose name the
+ * same ISRC or the lack of one gave it (US-114). Said before it returns. */
+int crip_refuse_at_open(cyanrip_ctx *ctx, const char *path)
+{
+    if (av_dict_get(ctx->files_written, path, NULL, AV_DICT_MATCH_CASE))
+        cyanrip_log(ctx, 0, "%s is the file of a track ripped before this one; "
+                    "the rip stops at this track. Put {track} in the naming scheme "
+                    "with -F, so that each has a name of its own.\n", path);
+    else if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
+                                     ctx->files_written, path))
+        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                    "the rip stops at this track. Pass --overwrite-existing "
+                    "to replace it, or choose another folder with -D.\n", path);
+    else
+        return 0;
+    ctx->overwrite_refused = 1;
+    return 1;
+}
+
 int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
                                 cyanrip_track *t, enum cyanrip_output_formats format)
 {
@@ -2095,12 +2115,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
     /* Open for writing; S33's third stage (cyanrip_main.c, at
      * crip_refuse_existing()): a name that took what this track's read set */
-    if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
-                                ctx->files_written, s->path)) {
-        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
-                    "the rip stops at this track. Pass --overwrite-existing "
-                    "to replace it, or choose another folder with -D.\n", s->path);
-        ctx->overwrite_refused = 1;
+    if (crip_refuse_at_open(ctx, s->path)) {
         ret = AVERROR(EEXIST);
         goto fail;
     }

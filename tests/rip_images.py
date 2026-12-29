@@ -2896,6 +2896,73 @@ def sc_cue_only():
         fail("quotes: quotes and line breaks not replaced")
 
 
+def sc_two_tracks_one_name():
+    """TWO TRACKS WHOSE FILES HAVE ONE NAME ARE NOT WRITTEN OVER EACH OTHER.
+
+    US-114, Platterpus's round 48 lap 10 S18: with -F "{title}" and one title
+    for both, the second track was written over the first under a warning, and
+    the rip ended `Rip completed:  yes (2 of 2 tracks)` at exit 0 with one
+    track lost. Each such rip is refused at 64 before a track is read: with
+    one title, with none, with two that differ only past where a name is cut
+    to 255 bytes, for a data track, and with --overwrite-existing, which is
+    for what was there before. Where the name takes the ISRC, known only as
+    each track is read, the second track stops the rip and the first is whole.
+    A track that is not to be ripped takes no name, and the warning no longer
+    says it does.
+    """
+    def one(name, want, *args, image="basic.cue"):
+        out = WORK / f"out_{name}"
+        ec, text = crip("-d", WORK / image, "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", "flac",
+                        "-D", out, "-L", "log", "-M", "sheet", *args)
+        files = sorted(p.name for p in out.glob("*") if p.suffix not in (".log", ".cue"))
+        log = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+        if ec != want:
+            fail(f"two_tracks_one_name: {name}: exit {ec}, want {want}: {text[-600:]}")
+        if crip("-Y", out / "log.log")[0]:
+            fail(f"two_tracks_one_name: {name}: the log is not whole and signed")
+        if "WARNING" in log or (want and "\nRip completed:  yes" in log):
+            fail(f"two_tracks_one_name: {name}: the log warns, or calls the rip whole")
+        return out, files, log
+
+    def refused(name, *args, tracks=(1, 2), **kw):
+        out, files, log = one(name, 64, *args, **kw)
+        line = (rf"(?m)^Tracks {tracks[0]} and {tracks[1]} would both be written to "
+                rf"{re.escape(str(out))}/\S.*; no track was read\. Put \{{track\}} in the naming "
+                r"scheme with -F, so that each has a name of its own\.$")
+        if files or not re.search(line, log):
+            fail(f"two_tracks_one_name: {name}: files {files}, and no line for the two tracks: "
+                 f"{re.findall('(?m)^Tracks .*', log)}")
+
+    same = ("-t", "1=title=Intro", "-t", "2=title=Intro")
+    long = "x" * 260
+    refused("name_same", "-F", "{title}", *same)
+    refused("name_none", "-F", "{title}")
+    refused("name_cut", "-F", "{title}", "-t", f"1=title={long}A", "-t", f"2=title={long}B")
+    refused("name_forced", "-F", "{title}", *same, "--overwrite-existing")
+    refused("name_data", "-F", "all", image="mixed.cue", tracks=(2, 3))
+    _, files, _ = one("name_one_wanted", 0, "-F", "{title}", *same, "-l", "2")
+    if files != ["Intro.flac"]:
+        fail(f"two_tracks_one_name: one track to rip: {files}")
+    _, files, _ = one("name_differs", 0, "-F", "{title}", "-t", "1=title=Intro", "-t", "2=title=intro")
+    if files != ["Intro.flac", "intro.flac"]:
+        fail(f"two_tracks_one_name: names that differ: {files}")
+
+    code = ("1=isrc=GBAYE0000001", "2=isrc=GBAYE0000001")
+    out, files, log = one("name_isrc", 64, "-F", "{isrc}", "-t", code[0], "-t", code[1])
+    whole, _, _ = one("name_track", 0, "-F", "{track}")
+    line = (f"{out}/GBAYE0000001.flac is the file of a track ripped before this one; the rip stops at "
+            "this track. Put {track} in the naming scheme with -F, so that each has a name of its own.")
+    if files != ["GBAYE0000001.flac"] or line not in log.splitlines():
+        fail(f"two_tracks_one_name: by ISRC: files {files}, line said {line in log.splitlines()}")
+    else:
+        audio = [subprocess.run([FFMPEG, "-v", "error", "-i", f, "-map", "0:a", "-f", "md5", "-"],
+                                stdout=subprocess.PIPE, timeout=60).stdout
+                 for f in (out / "GBAYE0000001.flac", whole / "1.flac")]
+        if not audio[0] or audio[0] != audio[1]:
+            fail(f"two_tracks_one_name: by ISRC: track 1's file is not track 1: {audio}")
+    one("name_isrcs", 0, "-F", "{isrc}", "-t", code[0], "-t", "2=isrc=GBAYE0000002")
+
+
 def sc_errors():
     # Finding no offset is a failure, not a successful run
     if crip("-d", WORK / "basic.cue", "-f", "-N", "-A", "-U")[0] != 1:
@@ -2908,16 +2975,11 @@ def sc_errors():
        (WORK / "out_badscheme").exists():
         fail(f"badscheme: not refused up front (exit {ec})")
 
-    # Schemes sending multiple tracks to one file must be warned about
-    rip("collide", "basic.cue", "-F", "{album}")
-    if "resolve to the same file" not in (WORK / "collide.log").read_text(encoding="utf-8"):
-        fail("collide: expected a filename collision warning")
-
     # Encoder init failure (file name too long) must fail cleanly, not
     # crash in cleanup on the uninitialized encoder mutex/thread
     ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
                  "-P", "0", "-K", "-o", "flac", "-D", WORK / "out_longname",
-                 "-F", "x" * 300, "-L", "log", "-M", "sheet")
+                 "-F", "x" * 300 + "{track}", "-L", "log", "-M", "sheet")
     if ec != 1:
         fail(f"longname: expected clean failure (1), got exit {ec}")
 
