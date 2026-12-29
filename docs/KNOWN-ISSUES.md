@@ -119,7 +119,7 @@ agrees with what the library had verified. A track that needed it says so, and n
 changes:
 
 ```text
-    Filled in:   10 frames paranoia gave no audio for, each read once without it: 9 used, unverified; 1 silent
+    Filled in:   10 frames paranoia did not deliver, each read once without it: 9 used, unverified; 1 silent
 ```
 
 - **Measured on the same image:** one bad sector now costs that sector and nothing else, at eleven places in a
@@ -127,7 +127,7 @@ changes:
 - **Not verified:** the audio it gives back was read once, and the line says so.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
-### Two faults of `-P 1` at the ends of a disc (US-110, US-111)
+### Two faults of `-P 1` at the ends of a disc (US-110, US-111, fixed for `.43`, not released)
 
 **Found 2026-12-28 by `.42`'s second reader and measured again here on 2026-12-29,** on a disc image of three
 tracks of 1,500 frames, as an image and taken for a drive, and on no drive. `-P 1` is not the default, and
@@ -141,6 +141,18 @@ tracks of 1,500 frames, as an image and taken for a drive, and on no drive. `-P 
   `.41` did not end within 20 s on either. Taken for a drive, the damage stays within the first 30 frames.
 
 At `-P 2` and above, neither was seen at the same places.
+
+**The cause of the second is paranoia's record of drift.** At `-P 1` it verifies nothing, so after its own silence it
+goes on from where that ended, takes the difference for a drift of the drive's, and keeps it: a seek empties
+what it has read and not what it has learned. **The fix:** in an image, where a frame is where it says it is, one
+that paranoia skipped or moved over is read by itself, and paranoia is started afresh for the next
+(`crip_paranoia_afresh()`, `src/cyanrip_main.c`). And a frame that will not read by itself either is an error, where
+the library reported none for the track. `sc_bad_sector_places()` holds eight more places at `-P 1`, as an image and
+taken for a drive: the bad sector alone is lost, and it is counted.
+
+**What is left:** at a drive's settings and `-P 1`, one or two good frames about 24 past the bad one can still come
+out wrong, where `.41` lost 24 (sectors 19, 20 and 40 of the reader's image). A drive can really drift, so paranoia's
+answer is not set aside there. The errors are counted and the exit is 1.
 
 ### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
 

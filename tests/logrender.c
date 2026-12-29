@@ -1414,11 +1414,11 @@ static void test_c2_from_the_feature(void)
 static void test_filled_in(void)
 {
     static const struct { int frames, silent; const char *want; } cases[] = {
-        { 10, 1, "    Filled in:   10 frames paranoia gave no audio for, each read once without it: "
+        { 10, 1, "    Filled in:   10 frames paranoia did not deliver, each read once without it: "
                  "9 used, unverified; 1 silent" },
-        { 1, 1, "    Filled in:   1 frame paranoia gave no audio for, each read once without it: "
+        { 1, 1, "    Filled in:   1 frame paranoia did not deliver, each read once without it: "
                 "0 used, unverified; 1 silent" },
-        { 2, 0, "    Filled in:   2 frames paranoia gave no audio for, each read once without it: "
+        { 2, 0, "    Filled in:   2 frames paranoia did not deliver, each read once without it: "
                 "2 used, unverified; 0 silent" },
         { 0, 0, NULL },
     };

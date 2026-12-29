@@ -992,7 +992,7 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
      * sector in them, nine in ten read when asked for by themselves (US-97;
      * our round 49 lap 1). Not said to be right: nothing verified them. */
     if (t->filled_in.frames)
-        cyanrip_log(ctx, 0, "    Filled in:   %i %s paranoia gave no audio for, "
+        cyanrip_log(ctx, 0, "    Filled in:   %i %s paranoia did not deliver, "
                             "each read once without it: %i used, unverified; %i silent\n",
                     t->filled_in.frames, t->filled_in.frames == 1 ? "frame" : "frames",
                     t->filled_in.frames - t->filled_in.silent, t->filled_in.silent);

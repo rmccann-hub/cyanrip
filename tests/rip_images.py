@@ -12628,9 +12628,14 @@ def sc_bad_sector_places():
     alone, which is silent. Until `.43` it was up to ten, the library's own
     skip taking good ones with it, at both block sizes, an image's and a
     drive's, which tests/imagecap.c reaches by having the image taken for a
-    drive: each frame paranoia gave no audio for is now read once more without
+    drive: each frame paranoia did not deliver is now read once more without
     it (US-97). `Filled in:` has to count as silent exactly the sectors that
     are, and -P 0 asks paranoia for nothing, so it has none.
+
+    At -P 1, where nothing is verified, an image with a bad sector among its
+    first six had whole tracks out of place, and at the end of the disc the
+    sector was lost under `read with no error reported` and exit 0, until `.43`
+    (US-110 and US-111; `.42`'s second reader, 2026-12-28).
 
     A sector that fails and then reads leaves the audio whole. And the disc's
     own silence beside a bad sector is not counted as filled in: the drive
@@ -12660,6 +12665,9 @@ def sc_bad_sector_places():
               ("first_z", n, ["-Z", "2"]), ("first_p0", n, ["-P", "0"]),
               ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"]),
               ("middle_p1", n + 300, ["-P", "1"]), ("drive_p1", n + 300, ["-P", "1"]),
+              *((f"{d}p1_{name}", bad, ["-P", "1"]) for d in ("", "drive_") for name, bad in (
+                  ("first", 0), ("fourth", 3), ("sixth", 5), ("seventh", 6), ("track", n),
+                  ("near_end", 3 * n - 5), ("before_last", 3 * n - 2), ("last", 3 * n - 1))),
               ("middle_z", n + 300, ["-Z", "2"]), ("drive_z", n + 300, ["-Z", "2"])]
 
     def one_case(case):
@@ -12702,7 +12710,7 @@ def sc_bad_sector_places():
             if (t - 1) * n <= bad < t * n and 0 not in here:
                 wrong.append(f"{name}: track {t} claims the sector no read returned")
         filled = [tuple(map(int, m)) for m in re.findall(
-            r"^    Filled in:   (\d+) frames? paranoia gave no audio for, each read once "
+            r"^    Filled in:   (\d+) frames? paranoia did not deliver, each read once "
             r"without it: (\d+) used, unverified; (\d+) silent$", text, re.M)]
         holds = any((t - 1) * n <= bad < t * n for t in tracks)
         if (any(a != u + s for a, u, s in filled) or "Filled in:   0" in text
