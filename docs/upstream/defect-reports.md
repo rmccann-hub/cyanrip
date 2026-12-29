@@ -7,14 +7,14 @@ an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
 from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
-the operator's word again. **Reports 41 to 57, drafted on 2026-12-28 and
-29, are not filed yet.** All fifty-seven are
+the operator's word again. **Reports 41 to 59, drafted on 2026-12-28 and
+29, are not filed yet.** All fifty-nine are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
 its own file, `docs/history/upstream-cachemodel-report.md`. There are
-fifty-seven: fifty-six here, and that one. The thirteenth found, report 13, was found the
+fifty-nine: fifty-eight here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -64,8 +64,8 @@ and run on the same build. Each one's change was built into `648b1dd` and run
 too; 44's and 45's are `report-44.diff` and `report-45.diff` beside this file.
 Reports 46 to 52 were drafted that day, and 53 to 55 on 2026-12-29, for ten more:
 most were found by a second reader of `.42`, before it was published, and one by
-our operator's session that keeps the skills. Reports 56 and 57 were drafted on 2026-12-29
-for two that fresh readers of `.43`'s code found that day. Each was run on the same build, and
+our operator's session that keeps the skills. Reports 56 to 59 were drafted on 2026-12-29
+for what fresh readers of `.43`'s code found that day. Each was run on the same build, and
 each change quoted was built into it and run.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
@@ -3468,5 +3468,109 @@ index f118df84..b8a73996 100644
 
 With it the same rip stops 0.01 s after the SIGINT, and a rip that is not stopped gives
 the same audio. Where a platform has no `ENOMEDIUM` it changes nothing.
+
+Not yet in a published release of the fork.
+
+## 58. A track pays for a bad sector in the one before it, and the program can crash at a track's start
+
+**Where:** `src/cyanrip_main.c:1028` at `648b1dd`, as in report 56: a track's read starts with
+`cdio_paranoia_seek()` on the paranoia the track before it used. A seek empties what
+libcdio-paranoia has verified, and keeps the blocks it has read and what it has learned of
+the drive's drift.
+
+**What happens:** two things.
+- **Silence in a clean track.** The kept blocks include the zeros of a failed read. With one
+  unreadable sector in the silence that ends track 2, the first four sectors of track 3, which
+  has no bad sector, came out wrong, under `Track 3 ripped and encoded successfully!`. The
+  errors counted are track 2's.
+- **A crash.** The kept drift is worked out again from the block that the seek has freed
+  (`offset_adjust_settings()`, `lib/paranoia/overlap.c:149` in 10.2+2.0.2). In a drive whose
+  reads move about, the program ends on a segmentation fault at the start of a track, or of
+  a `-Z` read of one, with its log cut off.
+
+**How to reproduce:** disc images taken for a drive, with the fork's `tests/badsector.c` and
+`tests/imagecap.c` preloaded, and the discs `carried` and `moving` of
+`sc_place_over_seeks_and_silences()` in its `tests/rip_images.py`. Run on a build of
+`648b1dd` on 2026-12-29: with sector 1372, 1373 or 1374 made to fail and `-l 2,3`, sectors 0
+to 3 of track 3 differ from the image each time; and with each read moved by up to 40
+samples, a rip of three tracks ends on signal 11 after its first. On no drive.
+
+**What the fork did:** `2aab5ceb` ("Keep a track's audio in its place over seeks and
+silences"). In upstream's code a wider form of report 56's change does it, and is to be taken
+in its place: a track read after anything but clean reads starts with a new paranoia.
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df8..339383a 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -471,8 +471,27 @@ static const uint8_t silent_frame[CDIO_CD_FRAMESIZE_RAW] = { 0 };
+ 
+ uint64_t paranoia_status[PARANOIA_CB_FINISHED + 1] = { 0 };
+ 
++/* A seek keeps the blocks paranoia has read, the zeros of a failed read among
++ * them, and the drift it has learned. So a track read after anything but clean
++ * reads starts with a new paranoia. */
++static int paranoia_reported;
++
++static void seek_afresh(cyanrip_ctx *ctx, lsn_t lsn)
++{
++    cdrom_paranoia_t *p = paranoia_reported ? cdio_paranoia_init(ctx->drive) : NULL;
++    if (p) {
++        cdio_paranoia_modeset(p, paranoia_level_map[ctx->settings.paranoia_level]);
++        cdio_paranoia_cachemodel_size(p, cdio_paranoia_cachemodel_size(ctx->paranoia, -1));
++        cdio_paranoia_free(ctx->paranoia);
++        ctx->paranoia = p;
++        paranoia_reported = 0;
++    }
++    cdio_paranoia_seek(ctx->paranoia, lsn, SEEK_SET);
++}
++
+ static void status_cb(long int n, paranoia_cb_mode_t status)
+ {
++    paranoia_reported |= status != PARANOIA_CB_READ && status != PARANOIA_CB_VERIFY;
+     if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
+         paranoia_status[status]++;
+ }
+@@ -1025,7 +1044,7 @@ repeat_ripping:;
+     const ptrdiff_t offs = t->partial_frame_byte_offs;
+     start_frames_read = ctx->frames_read;
+ 
+-    cdio_paranoia_seek(ctx->paranoia, t->start_lsn, SEEK_SET);
++    seek_afresh(ctx, t->start_lsn);
+ 
+     int start_err = ctx->total_error_count;
+ 
+```
+
+With it track 3 is whole at each of the three sectors, and four rips with moving reads, three
+of which had crashed, run to their end. It does not put moved reads back in their place: the
+audio of those four is as far out as before.
+
+Not yet in a published release of the fork.
+
+## 59. After an unreadable sector near a silence, the rest of a track can be audio from another place
+
+**Where:** `src/cyanrip_main.c:486` at `648b1dd`, in `cyanrip_read_frame()`, which hands on
+what `cdio_paranoia_read_limited()` gives.
+
+**What happens:** where a read fails near a silence, libcdio-paranoia can take the zeros it
+put in for that read for the silence, and go on with the audio that follows a silence
+elsewhere on the disc. It reports no skip. In the worst of three rips 205 of the track's 295 sectors,
+to its end, were the audio of 11,839 samples earlier. The log counts two errors and says
+`Track 1 ripped and encoded with errors.`, as it would for one bad sector, and nothing in it
+says that the rest is not where it belongs.
+
+**How to reproduce:** as in report 58, with the disc `unsaid` of the same scenario: one
+track with two silences in it, sectors 58 and 59 given at one try in seven, and sector 105
+never. Run on a build of `648b1dd` on 2026-12-29: sectors 90 to 294 are
+the image's from 11,839 samples before. On no drive.
+
+**What the fork did:** `2aab5ceb`, the same commit. It keeps, for each sector, whether what
+the drive itself gave was silence. Where paranoia hands over audio for a sector that every
+good read gave as silence, or silence for one that never was, the frame is read by itself and
+paranoia is started again after it. It is too long to quote, and leans on the change of
+report 46. None of 202 imitated discs with refused reads beside a silence is wrong with it,
+where 33 of 197 were before.
 
 Not yet in a published release of the fork.

@@ -206,7 +206,8 @@ places and settings.
 
 **Found 2026-12-29 by the fourth reader of `.43`'s code and measured again here the same day,** on disc images taken for
 a drive, and on no drive. `.42` does all three, and every build before it has the same code. Each is
-libcdio-paranoia's, read at 10.2+2.0.2 and called the same way by upstream's program, on which none was run yet (US-119).
+libcdio-paranoia's, read at 10.2+2.0.2 and called the same way by upstream's program, which did all three on a build
+of its `648b1dd` that day (upstream reports 58 and 59).
 - **A clean track loses music to a bad sector in the track before it (US-116).** A seek empties what the library has
   verified and keeps the blocks it has read, the zeros of a failed read among them. With one dead sector in the
   silence that ends track 2, the first four sectors of track 3 came out wrong, music of theirs silent, under `Track 3
