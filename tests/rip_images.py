@@ -12767,6 +12767,120 @@ def sc_bad_sector_places():
         fail(f"bad_sector_places: a sector that reads late was never given back: {got}")
 
 
+def sc_place_kept_after_a_skip():
+    """ONE BAD SECTOR IN A SILENCE DOES NOT MOVE THE MUSIC AFTER IT.
+
+    US-113, found 2026-12-29 by the fresh reader of `.43`'s code. Where a
+    sector will not read, libcdio-paranoia puts in silence of its own, and it
+    can take the difference between that and what the drive gives next for a
+    drift of the drive's. It adds each such drift to the place of every block
+    it reads from then on, a seek keeps it, and in a silence nothing
+    contradicts it. So the music after the silence came out of place: on an
+    image the rest of the track, and on what is taken for a drive the whole
+    of the next track, under `read with no error reported`. Every build before
+    did it, and so does upstream's.
+
+    So a disc of four tracks that each end in a silence, and the same disc as
+    one track, with a bad sector in a silence: every other sector is the
+    disc's, at every level at which paranoia verifies anything, and the bad
+    one is counted, which it was not where two failed reads, both zeros,
+    verified each other. At -P 1, where nothing is verified, a drive's audio
+    can still be out of place, damage or none, so there a track that is has to
+    say it was read with errors, and few sectors of it may be: until `.43` it
+    was 311 of 380 in track 3 of this disc with no bad sector at all. An
+    image's audio is whole there, two pure tones among it, which match
+    themselves at every period.
+    """
+    needs_preload_shim("place_kept_after_a_skip")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"place_kept_after_a_skip: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    disc, starts, n = b"", [], 2352
+    # Each track: where in the fixture it starts, its frames of music, of fade
+    # and of silence. Of twelve layouts drawn at random this had the most
+    # places that moved the next track, four of the 48 tried.
+    for at, music, fade, quiet in ((237, 300, 20, 110), (70, 150, 40, 60),
+                                   (173, 300, 20, 60), (171, 300, 40, 60)):
+        starts.append(len(disc) // n)
+        out = array.array("h", one[(at + music) * n:(at + music + fade) * n])
+        for i, v in enumerate(out):
+            out[i] = int(v * (len(out) - i) / len(out))
+        disc += one[at * n:(at + music) * n] + out.tobytes() + bytes(quiet * n)
+    tones = array.array("h")
+    for period in (100, 147):
+        for i in range(100 * n // 4):
+            tones.extend([int(8000 * math.sin(2 * math.pi * i / period))] * 2)
+    for name, at, data in (("kept4", starts, disc), ("kept1", [0], disc),
+                           ("tones", [0], tones.tobytes())):
+        (WORK / f"{name}.bin").write_bytes(data)
+        (WORK / f"{name}.cue").write_text("\n".join(
+            [f'FILE "{name}.bin" BINARY'] + [
+                ln for i, s in enumerate(at) for ln in (
+                    f"  TRACK {i + 1:02d} AUDIO",
+                    "    INDEX 01 %02d:%02d:%02d" % (s // 4500, s // 75 % 60, s % 75))])
+            + "\n", encoding="utf-8")
+
+    cases = [("kept4", True, "3", bad, 1) for bad in (340, 382, 632, 1016, 1020, 1032, 1034)]
+    cases += [("kept1", True, "3", bad, 1) for bad in (340, 632, 1014)]
+    cases += [("kept1", False, p, bad, 1) for p, bad in (
+        ("3", 329), ("3", 374), ("3", 632), ("3", 641), ("2", 356), ("2", 392))]
+    cases += [("kept4", True, "2", 1016, 1), ("kept4", True, "2", 1034, 1),
+              ("kept4", False, "3", 356, 1), ("kept4", False, "1", 356, 1),
+              ("kept1", False, "1", 356, 1), ("kept4", True, "1", 356, 1),
+              ("kept4", True, "1", 1034, 1), ("kept4", True, "1", 31, 1),
+              ("kept4", True, "3", 700, 100), ("kept4", True, "1", -1, 0),
+              ("kept4", True, "3", -1, 0), ("tones", False, "1", -1, 0)]
+
+    def one_case(case):
+        name, drive, level, bad, run = case
+        tag = f"{name}_{'drive' if drive else 'image'}_p{level}_{bad}"
+        out, count = WORK / f"out_{tag}", WORK / f"{tag}.failed"
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH=f"{name}.bin",
+                   CRIP_BAD_OUT=str(count),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        if run:
+            env.update(CRIP_BAD_SECTOR=str(bad), CRIP_BAD_RUN=str(run))
+        if drive:
+            env["CRIP_IMAGE_AS_DRIVE"] = "1"
+        data = (WORK / f"{name}.bin").read_bytes()
+        try:
+            ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", "-P", level,
+                            "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+        except subprocess.TimeoutExpired:
+            return [f"{tag}: the rip did not end"]
+        wrong = [] if ec == 1 or not run else [f"{tag}: exit {ec}, want 1"]
+        said = dict(re.findall(r"^Track (\d) (read .*)$", text, re.M))
+        ends = [*(starts if name == "kept4" else [0]), len(data) // n]
+        for t, (lo, hi) in enumerate(zip(ends, ends[1:]), 1):
+            files = [f for f in out.glob(f"*{t}.*") if f.suffix in (".pcm", ".raw")]
+            got = files[0].read_bytes() if len(files) == 1 else b""
+            if len(got) != (hi - lo) * n:
+                wrong.append(f"{tag}: track {t} is {len(got)} bytes, not {(hi - lo) * n}")
+                continue
+            moved = [s for s in range(lo, hi) if not bad <= s < bad + run
+                     and got[(s - lo) * n:(s - lo + 1) * n] != data[s * n:(s + 1) * n]]
+            if moved and (not (drive and level == "1") or len(moved) > 60
+                          or said.get(str(t)) != "read with errors."):
+                wrong.append(f"{tag}: {len(moved)} good sectors of track {t} are not the disc's, "
+                             f"from {moved[0]} on, and it is {said.get(str(t))!r}")
+        filled = [int(x) for x in re.findall(
+            r"^    Filled in:   \d+ frames? read without paranoia: \d+ used, unverified; "
+            r"(\d+) not filled$", text, re.M)]
+        if level != "1" and sum(filled) != run:
+            wrong.append(f"{tag}: {filled} not filled, want {run} in all")
+        failed = int(count.read_text(encoding="utf-8")) if count.exists() else 0
+        if bool(failed) != bool(run):
+            wrong.append(f"{tag}: the shim failed {failed} reads, so nothing was tested")
+        return wrong
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for wrong in pool.map(one_case, cases):
+            for w in wrong:
+                fail(f"place_kept_after_a_skip: {w}")
+
+
 def sc_offset_search_lost_disc():
     """-f STOPS WHERE A RIP DOES WHEN THE DISC IS GONE, AND CLAIMS NO OFFSET.
 

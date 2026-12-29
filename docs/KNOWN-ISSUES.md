@@ -132,6 +132,42 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
 - **Not verified:** the audio it gives back was read once, and the line says so.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
+### One bad sector in a silence moves the music after it (US-113, fixed for `.43`, not released)
+
+**Found 2026-12-29 by the fresh reader of `.43`'s code and measured again here the same day,** on disc images, as
+an image and taken for a drive, and on no drive. It needs a sector the drive will not give, in or near a silence.
+Every build so far does it at the default `-P 3`, and so does a build of upstream's `648b1dd`.
+- **Taken for a drive, the next track is out of place from its first sample to its last, and the log calls it
+  clean.** One bad sector in the silence that ends track 3: track 4, which has no bad sector, came out 256 samples off
+  under `Track 4 read with no error reported.` The exit is 1, for track 3. Of 576 bad sectors tried in the
+  silences of twelve discs laid out at random, 17 did it, on 8 of the 12.
+- **As an image, the rest of the same track moves,** by 3,840 samples in one case. Of 60 bad sectors tried on a disc
+  of one track, 46 did it. The track says `read with errors`, and its paranoia counts show skips and drifts.
+- **At `-P 1` it takes no bad sector.** 711 good sectors of 1,460 came out of place on an undamaged disc of ours
+  taken for a drive.
+
+**The cause, read in the library's source and traced here, is a drift it teaches itself.** Where the audio will not
+verify it puts in silence and goes on after it, takes the difference between that and what the drive gives next
+for a drift of the drive's, and adds it to the place of every block it reads from then on
+(`dyndrift`, `lib/paranoia/overlap.c:150` and `paranoia.c:2887` at 10.2+2.0.1). In a silence nothing contradicts the
+new place. A seek empties what it has read and keeps the drift, so the next track starts from the wrong place.
+
+**The fix** (`crip_place_lost`, `src/cyanrip_main.c`): once a drift is reported after a skip, the library's audio is
+taken only up to the first skip, which it had verified. From there each frame is read by itself until the drive
+gives one, and the library is started afresh after it. After any skip it is started afresh at the next seek. A drift
+with no skip before it is left alone, since a drive can really drift. `sc_place_kept_after_a_skip()` holds 28
+places and settings.
+- **Measured:** none of the 576 moves anything, and of 1,224 more rips with one bad sector at `-P 2` and `-P 3`, as an
+  image and as a drive, none has a good sector out of place, where 126 of 1,224 had.
+- **A second gap closed with it:** a bad sector inside a silence came back as zeros with no `Filled in:` line, since
+  two failed reads are both zeros and verified each other. Each is counted now.
+- **A drive whose reads move about** was imitated by up to 30 and 100 samples, 60 rips each with the same damage: 675
+  and 607 changes of place inside a track, where the build before had 789 and 737.
+- **What is left:** at `-P 1`, where nothing is verified, a drive's audio can still be out of place with or without
+  damage, 9 sectors of the same undamaged disc. Every such track found says `read with errors`. An image's is right.
+- **Not tried on a drive.** Our owner's drive has refused no read inside a disc in 2,440 filed records; its damaged
+  disc comes back different at each read instead, and that was imitated without finding a sector out of place.
+
 ### Two faults of `-P 1` at the ends of a disc (US-110, US-111, fixed for `.43`, not released)
 
 **Found 2026-12-28 by `.42`'s second reader and measured again here on 2026-12-29,** on a disc image of three
@@ -143,21 +179,21 @@ tracks of 1,500 frames, as an image and taken for a drive, and on no drive. `-P 
   counted and exits 1.
 - **Near the start of an image, audio moves.** With sector 3 unreadable, track 1 came out silent and all of
   track 2 out of place; with sector 5, tracks 2 and 3. The log counts 3,799 and 802 errors and the exit is 1.
-  `.41` did not end within 20 s on either. Taken for a drive, the damage stays within the first 30 frames.
+  `.41` did not end within 20 s on either. Taken for a drive, the damage stayed within the first 30 frames of this
+  image, and not of others: US-113, above.
 
 At `-P 2` and above, neither was seen at the same places.
 
 **The cause of the second is paranoia's record of drift.** At `-P 1` it verifies nothing, so after its own silence it
 goes on from where that ended, takes the difference for a drift of the drive's, and keeps it: a seek empties
-what it has read and not what it has learned. **The fix:** in an image, where a frame is where it says it is, one
-that paranoia skipped or moved over is read by itself, and paranoia is started afresh for the next
-(`crip_paranoia_afresh()`, `src/cyanrip_main.c`). And a frame that will not read by itself either is an error, where
+what it has read and not what it has learned. It is US-113's cause, and has its fix, which at `-P 1` takes a skip
+alone for a lost place; and in an image, where a frame is where it says it is, each is compared with the image
+there. And a frame that will not read by itself either is an error, where
 the library reported none for the track. `sc_bad_sector_places()` holds eight more places at `-P 1`, as an image and
 taken for a drive: the bad sector alone is lost, and it is counted.
 
-**What is left:** at a drive's settings and `-P 1`, one or two good frames about 24 past the bad one can still come
-out wrong, where `.41` lost 24 (sectors 19, 20 and 40 of the reader's image). A drive can really drift, so paranoia's
-answer is not set aside there. The errors are counted and the exit is 1.
+This entry said until 2026-12-29 that what is left at a drive's settings is one or two good frames about 24 past the
+bad one. That was three sectors of one image. On others it was whole tracks, which US-113's fix ends.
 
 ### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
 

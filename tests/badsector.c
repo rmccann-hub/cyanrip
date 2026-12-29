@@ -32,6 +32,7 @@
  *
  *   CRIP_BAD_PATH    substring of the image path to fail (e.g. "basic.bin")
  *   CRIP_BAD_SECTOR  the sector index within that file
+ *   CRIP_BAD_RUN     how many sectors from it on are bad, 1 without this
  *   CRIP_BAD_TIMES   how many reads of it fail, all of them without this: a
  *                    drive often gets a bad sector on a later try
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
@@ -154,6 +155,7 @@ static int is_victim(const FILE *f)
     return 0;
 }
 static long bad_sector = -1;
+static long bad_run = 1;
 static int disc_leaves, disc_gone;
 static long failed_reads;
 static long flip_sector = -1;
@@ -441,6 +443,8 @@ FILE *fopen(const char *path, const char *mode)
         real = dlsym(RTLD_NEXT, "fopen");
         if (s)
             bad_sector = atol(s);
+        if ((s = getenv("CRIP_BAD_RUN")) && atol(s) > 0)
+            bad_run = atol(s);
         if ((s = getenv("CRIP_BAD_TIMES")))
             bad_times = atol(s);
         disc_leaves = getenv("CRIP_DISC_GONE") != NULL;
@@ -528,7 +532,7 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     }
     if (is_victim(f) && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
-        long lo = bad_sector * 2352, hi = lo + 2352;
+        long lo = bad_sector * 2352, hi = lo + 2352 * bad_run;
         if (disc_gone || (a >= 0 && a < hi && b > lo && failed_reads < bad_times)) {
             disc_gone = disc_leaves;
             failed_reads++;

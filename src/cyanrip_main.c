@@ -1830,13 +1830,13 @@ static lsn_t crip_frame_lsn;
  * and a failed read as READERR where it begins and READ at its last sector.
  * So each stretch is kept here, in 16-bit words from the start of the disc,
  * until the frames it covers are handed over; crip_fill_silence() reads those
- * by themselves. Before the first skip after a seek every frame is verified,
- * whatever failed. A seek empties paranoia, and this with it. */
+ * by themselves. Verified or not: two reads that failed over the same sector
+ * both give zeros there, which in a silence verify each other. A seek empties
+ * paranoia, and this with it. */
 #define CRIP_FILL_WORDS (2 * CD_FRAMEWORDS)
 static struct { long from, to; } crip_fills[64];
 static int crip_nb_fills;
 static long crip_fill_failed_from = -1; /* a failed read not yet ended */
-static long crip_fill_first_skip = LONG_MAX;
 
 static void crip_fill_note(long from, long to)
 {
@@ -1862,7 +1862,6 @@ static void crip_fill_note(long from, long to)
 static void crip_fill_status(long n, paranoia_cb_mode_t status)
 {
     if (status == PARANOIA_CB_SKIP) {
-        crip_fill_first_skip = FFMIN(crip_fill_first_skip, n);
         crip_fill_note(n, n + CRIP_FILL_WORDS);
     } else if (status == PARANOIA_CB_READERR) {
         crip_fill_failed_from = n;
@@ -1877,17 +1876,30 @@ static void crip_fill_status(long n, paranoia_cb_mode_t status)
 static CRIPFilledIn crip_filled_in;
 static int crip_read_counted;
 
-/* Set where paranoia skipped or moved its place while it read a frame, and
- * where the next seek is to start it afresh */
-static int crip_frame_moved;
+/* A DRIFT LEARNED AFTER A SKIP IS PARANOIA'S OWN (US-111, US-113). Where the
+ * audio will not verify it puts in silence and goes on after it, and it can
+ * take the difference between that and what the drive gives next for a drift
+ * of the drive's. It adds each to the place of every block it reads from then
+ * on (dyndrift, lib/paranoia/overlap.c and paranoia.c at 10.2+2.0.1). In a
+ * silence that contradicts nothing, and when the audio starts again it is out
+ * of place: on a disc image at -P 3, one bad sector moved the rest of its
+ * track by 3840 samples, and on what is taken for a drive all of the next
+ * track by 256, under `read with no error reported`, since a seek empties
+ * what paranoia has read and keeps what it has learned.
+ *
+ * So once it reports a drift after a skip (crip_place_lost), or a skip alone
+ * at -P 1, where nothing verifies what follows, what it gives is taken only up
+ * to the first skip. From there each frame is read by itself until the drive
+ * gives one, and a new paranoia with the same settings goes on after it, from
+ * where the drive says it is, as every rip starts. A new one starts at the
+ * next seek after any skip too (crip_paranoia_spent). A drift with no skip
+ * before it can be the drive's, and is left alone. Where there is no memory
+ * for a new one the old goes on. */
+static long crip_first_skip = LONG_MAX; /* since the last seek, in words */
+static int crip_place_lost;
 static int crip_paranoia_spent;
+static int crip_nothing_verified; /* -P 1 */
 
-/* A SEEK DOES NOT UNDO WHAT PARANOIA HAS LEARNED (US-111). It empties what was
- * read, and keeps how far apart two reads have been. At -P 1, where nothing
- * is verified, one sector of an image that would not read taught it a drift
- * that no image has, and every track after it came out up to 8 frames early.
- * So a new one takes its place, with the same settings; where there is no
- * memory for one, the old goes on. */
 static void crip_paranoia_afresh(cyanrip_ctx *ctx)
 {
     cdrom_paranoia_t *p = cdio_paranoia_init(ctx->drive);
@@ -1908,8 +1920,9 @@ static void crip_seek(cyanrip_ctx *ctx, lsn_t lsn)
     cdio_paranoia_seek(ctx->paranoia, lsn, SEEK_SET);
     crip_nb_fills = 0;
     crip_fill_failed_from = -1;
-    /* At -P 1 nothing is verified, so a failed read's zeros need no skip */
-    crip_fill_first_skip = ctx->settings.paranoia_level < 2 ? 0 : LONG_MAX;
+    crip_first_skip = LONG_MAX;
+    crip_place_lost = 0;
+    crip_nothing_verified = ctx->settings.paranoia_level == 1;
 }
 
 static void status_cb(long int n, paranoia_cb_mode_t status)
@@ -1922,7 +1935,11 @@ static void status_cb(long int n, paranoia_cb_mode_t status)
             crip_error_pos_add(crip_positions_track, crip_frame_lsn, CRIP_ERROR_POS_SKIP);
         longjmp(crip_frame_unplaced, 1);
     }
-    crip_frame_moved |= status == PARANOIA_CB_SKIP || status == PARANOIA_CB_DRIFT;
+    if (status == PARANOIA_CB_SKIP) {
+        crip_first_skip = FFMIN(crip_first_skip, n);
+        crip_paranoia_spent = 1;
+    }
+    crip_place_lost |= crip_paranoia_spent && (status == PARANOIA_CB_DRIFT || crip_nothing_verified);
     crip_fill_status(n, status);
     /* n is in 16-bit words for both, as cd-paranoia reads it: the first
      * sector of a read that failed, and the end of what was verified. */
@@ -2147,8 +2164,8 @@ static const uint8_t *crip_paranoia_read(cyanrip_ctx *ctx, lsn_t lsn, int *unpla
     return data;
 }
 
-/* One frame read once without paranoia, through the cdda layer it reads
- * through, so in the same byte order. Whether the drive gave it. */
+/* One frame read without paranoia, through the cdda layer it reads through, so
+ * in the same byte order. Whether the drive gave it. */
 static int crip_read_frame_alone(cyanrip_ctx *ctx, lsn_t lsn, uint8_t *frame)
 {
     crip_stall_read_begin(crip_reading_track, lsn);
@@ -2160,9 +2177,10 @@ static int crip_read_frame_alone(cyanrip_ctx *ctx, lsn_t lsn, uint8_t *frame)
     return got == 1;
 }
 
-/* The frame paranoia could not start from (status_cb()), or `had`, which it
- * may have taken from another place: the drive's audio if it gives any, else
- * silence. One that paranoia had right is not counted. */
+/* The frame paranoia could not start from (status_cb()), or has lost its
+ * place at, or `had`, which it may have taken from another place: the drive's
+ * audio if it gives any, else silence. One that paranoia had right is not
+ * counted. Paranoia goes on after the first frame the drive gives. */
 static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
                                                const uint8_t *had)
 {
@@ -2171,9 +2189,10 @@ static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
 
     crip_filled_in.frames += !got || !had || memcmp(frame, had, sizeof(frame));
     crip_filled_in.not_filled += !got;
-    /* Paranoia did not move past the frame it gave up */
-    ctx->overread_resync = 1;
-    crip_paranoia_spent = ctx->settings.paranoia_level == 1;
+    ctx->overread_resync = got;
+    crip_place_lost = !got;
+    crip_first_skip = FFMIN(crip_first_skip, (long)lsn * CD_FRAMEWORDS);
+    crip_paranoia_spent = 1;
     return got ? frame : silent_frame;
 }
 
@@ -2196,11 +2215,10 @@ static const uint8_t *crip_fill_silence(cyanrip_ctx *ctx, lsn_t lsn, const uint8
     uint8_t zero[CD_FRAMEWORDS] = { 0 };
     int zeros = 0;
 
-    if (crip_fill_first_skip < end)
-        for (int i = 0; i < crip_nb_fills; i++)
-            for (long w = FFMAX(crip_fills[i].from, begin); w < FFMIN(crip_fills[i].to, end); w++)
-                if (!in[w - begin])
-                    zeros += zero[w - begin] = 1;
+    for (int i = 0; i < crip_nb_fills; i++)
+        for (long w = FFMAX(crip_fills[i].from, begin); w < FFMIN(crip_fills[i].to, end); w++)
+            if (!in[w - begin])
+                zeros += zero[w - begin] = 1;
 
     /* Those whose last frame this is are done with */
     for (int i = 0; i < crip_nb_fills; i++)
@@ -2230,6 +2248,8 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     const uint8_t *data;
     int unplaced = 0;
     const int not_filled = crip_filled_in.not_filled;
+    const long next = (lsn + 1L) * CD_FRAMEWORDS;
+    uint8_t image[CDIO_CD_FRAMESIZE_RAW];
 
     if (ctx->settings.overread_leadinout &&
         (lsn < ctx->start_lsn || lsn > ctx->audio_end_lsn))
@@ -2242,10 +2262,11 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 
     crip_stall_read_begin(crip_reading_track, lsn);
 
-    crip_frame_moved = 0;
-    data = crip_paranoia_read(ctx, lsn, &unplaced);
+    data = crip_place_lost && crip_first_skip < next ? NULL :
+           crip_paranoia_read(ctx, lsn, &unplaced);
 
     crip_stall_read_end();
+    unplaced |= crip_place_lost && crip_first_skip < next;
 
     msg = cdio_cddap_errors(ctx->drive);
     if (crip_no_disc >= 0) {
@@ -2265,12 +2286,12 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     }
 
     if (unplaced) {
-        data = crip_read_frame_unplaced(ctx, lsn, NULL);
+        data = crip_read_frame_unplaced(ctx, lsn, data);
         err = 1;
-    } else if (crip_frame_moved && ctx->is_image && ctx->settings.paranoia_level == 1) {
-        /* A frame of an image is where it says it is. What paranoia gives
-         * after a skip at -P 1 is not: it goes on from the end of the silence
-         * it put in (US-111). */
+    } else if (ctx->is_image && crip_nothing_verified && data &&
+               (!crip_read_frame_alone(ctx, lsn, image) || memcmp(image, data, sizeof(image)))) {
+        /* A frame of an image is where it says it is, and what paranoia gives
+         * at -P 1 need not be, with or without a skip (US-111) */
         data = crip_read_frame_unplaced(ctx, lsn, data);
         unplaced = 1;
     }
