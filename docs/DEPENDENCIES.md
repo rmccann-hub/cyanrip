@@ -121,6 +121,8 @@ GitHub Actions. Each workflow, and what starts it:
 
 Each is a liability with a removal condition, not a fix. The details and what would end each are in `docs/KNOWN-ISSUES.md`, *Known external bugs worked around here*, from which this list is read:
 
+- libcdio-paranoia reads outside its buffers where music repeats itself exactly,
+- libcdio-paranoia can loop for ever in one call,
 - libcdio 2.4.0 opens no cdrdao `.toc` with an `ISRC` in the disc's own `CD_TEXT` block
 - libcdio CDRDAO driver, relative `FILE` paths.
 - libcdio-paranoia sniffs sample data to guess byte order.

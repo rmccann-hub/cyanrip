@@ -1408,6 +1408,19 @@ bullet's bold lead into `docs/DEPENDENCIES.md` and `sbom.cdx.json`.
 
 Record these rather than rediscovering them:
 
+- **libcdio-paranoia reads outside its buffers where music repeats itself exactly,** and can end the program. Its source
+  says so: *"This bug is not fixed yet"* (`i_analyze_rift_r()`, `lib/paranoia/gap.c:445` in 10.2+2.0.1): where it looks
+  for a stutter it compares past the end of what it has. Not worked around here, since it is inside one call of ours.
+  Measured 2026-12-29 on a copy of the library with the memory checker in, on imitated damaged discs at `-P 3`: 30 of 143
+  rips of looped music with `.42` and 30 of 120 with `.43`, and 1 and 0 of 72 rips of music that does not repeat. Without
+  the checker 2 of 183 crashed. With the comparison ended where the buffer ends, 0 of 110 and 1 of 89, that one at a
+  second place (`paranoia.c:732`). The finished tracks of such a rip are kept from `.42` on (US-102).
+- **libcdio-paranoia can loop for ever in one call,** seen at `-P 1` alone. It takes a place 5,454 words before the start
+  of its buffer (`i_stage2_each()`, `lib/paranoia/paranoia.c:1787` in 10.2+2.0.1) and goes round on what it finds there,
+  reading nothing, so neither a stop nor SIGTERM reaches it: `Still reading track 2 - the read for LSN 182 has not returned
+  after 10s`, and a second Ctrl-C or a kill ends it. Found 2026-12-29: one of some 125 imitated damaged discs at that level,
+  on which `.43` sticks in about one try in four and `.42` in none of 123, and one of 84 of looped music. In some 3,000
+  damaged rips at `-P 2` and `-P 3` that day, none. Platterpus never sends `-P 1`.
 - **libcdio 2.4.0 opens no cdrdao `.toc` with an `ISRC` in the disc's own `CD_TEXT` block**, and gives no reason
   (`lib/driver/image/cdrdao.c:684` there, `not_in_global_section`); one in a track's block is fine. 2.1.0 takes it
   and, as we read `:670` there, stores it before the first of its tracks, in memory that is not the table's. Found

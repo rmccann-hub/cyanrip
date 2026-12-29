@@ -109,6 +109,14 @@
         },
         {
           "name": "cyanrip-fork:local-mitigation",
+          "value": "libcdio-paranoia reads outside its buffers where music repeats itself exactly,"
+        },
+        {
+          "name": "cyanrip-fork:local-mitigation",
+          "value": "libcdio-paranoia can loop for ever in one call,"
+        },
+        {
+          "name": "cyanrip-fork:local-mitigation",
           "value": "libcdio 2.4.0 opens no cdrdao `.toc` with an `ISRC` in the disc's own `CD_TEXT` block"
         },
         {
@@ -1832,5 +1840,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:b41e2685-fee0-5477-ae77-83593e890da1"
+  "serialNumber": "urn:uuid:8daca77e-fe9d-52b1-af42-7f9c43c26770"
 }
