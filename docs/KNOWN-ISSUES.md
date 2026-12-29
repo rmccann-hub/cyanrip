@@ -147,7 +147,11 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
   lost under `read with no error reported`, and after one bad spot in a track, noise got into its later silences. With a cache of 800 sectors
   imitated, nine bad sectors in a silence left noise in 36 of 40 rips without the emptying read and in none
   with it. With one of 1,200, as large as the library takes it to be, a single bad sector left noise in 2 of 40, and
-  in as many with `.42`: there the library's own two reads agree on what the cache gives. No drive's was tried.
+  in as many with `.42`: there the library's own two reads agree on what the cache gives. No drive's was tried. The fourth reader found two
+  more: one frame of noise that the library let by was taken for the end of the silence, so of a hundred bad sectors
+  after it up to 67 came in as noise on one read each, where `.42` has one; and under `-Z` a sector that gave silence
+  for its sound once in each of two reads was believed, under `0 not filled`. Audio that nothing verified no longer ends
+  a silence, and each read of `-Z` starts its count anew.
 - **What is left:** where the only read of a sector that succeeds gives silence for sound, it is believed, and not
   counted. With one dead sector beside another whose first read is muted, 21 of 56 pairs lost the second so, taken for
   a drive, and 49 in `.42`. And noise that the library itself takes after a second skip in a track, from a read it did
@@ -190,13 +194,54 @@ places and settings.
 - **A drive whose reads move about** was imitated by up to 30 and 100 samples, 60 rips each with the same damage: 675
   and 607 changes of place inside a track, where the build before had 789 and 737.
 - **What is left:** at `-P 1`, where nothing is verified, a drive's audio can still be out of place with or without
-  damage, 9 sectors of the same undamaged disc, and up to 18 of a track with a bad one. An image's is right. **Such a
-  track can say `read with no error reported`:** three frames of another undamaged disc do, on `.42` too. This entry
-  said until the third reader ran that disc that every such track says `read with errors`.
+  damage. Since US-118's fix it is seldom so: of 57 undamaged discs drawn at random, 5 had good sectors out of place,
+  91 in all, where the build before had 39 and 3,184. An image's is right. A track with one can say `read with no
+  error reported`, as nothing at that level could tell.
 - **And a pure tone, at any level,** can still be put out of place by a bad sector with no skip and no drift reported,
   since it matches itself at each period. No music was found to do it.
 - **Not tried on a drive.** Our owner's drive has refused no read inside a disc in 2,440 filed records; its damaged
   disc comes back different at each read instead, and that was imitated without finding a sector out of place.
+
+### A track pays for the one before it, and a silence can hide a lost place (US-116, US-117, US-118, fixed for `.43`, not released)
+
+**Found 2026-12-29 by the fourth reader of `.43`'s code and measured again here the same day,** on disc images taken for
+a drive, and on no drive. `.42` does all three, and every build before it has the same code. Each is
+libcdio-paranoia's, read at 10.2+2.0.2 and called the same way by upstream's program, on which none was run yet (US-119).
+- **A clean track loses music to a bad sector in the track before it (US-116).** A seek empties what the library has
+  verified and keeps the blocks it has read, the zeros of a failed read among them. With one dead sector in the
+  silence that ends track 2, the first four sectors of track 3 came out wrong, music of theirs silent, under `Track 3
+  read with no error reported.` Of 735 such discs the reader tried, 10 did it.
+- **The program can crash at the start of a track (US-117)** in a drive whose reads move about. The seek keeps what the
+  library has learned of the drift as well, and reports it from a block that the seek has freed
+  (`offset_adjust_settings()`, `lib/paranoia/overlap.c:149`). In 12 of 60 imitated rips with reads moved by up to 60
+  samples it ended on a segfault, its log cut off.
+- **The audio after a silence can be that of another place, with no error at all (US-118).** Where a read fails near a
+  silence, the library can take the zeros it put in for that read for the silence, and go on with the audio after
+  them. In one rip 208 sectors, to the end of the track, came 14,481 samples early under `read with no error reported`,
+  `Ripping errors: 0` and exit 0, and with `-Z 2` each read agreed on it. Of 197 imitated discs with sectors
+  that refuse most reads beside a silence, `.42` put other audio in 33. The build before this fix did it in 4 of 368 of the
+  reader's.
+
+**The fixes** (`src/cyanrip_main.c`). A seek starts the library afresh once it has reported anything a clean read does not
+(`crip_seek()`), and always for the next read of `-Z`: until then two reads of a short track could agree because the second
+had been compared with the first, and not with the disc. And what the library hands over is compared with what the
+drive itself gave for that sector (`crip_given_denies()`): audio where each read that succeeded gave silence, or the
+other way round, is not from there, and the frame is read by itself. `sc_place_over_seeks_and_silences()` holds fourteen
+cases.
+- **Measured:** none of 240 discs like the first, none of 40 rips like the second and none of 202 like the third is wrong
+  now.
+- **What it costs:** on a clean disc nothing, read once. Under `-Z` a track of 20 seconds is read half as much again,
+  and one of a minute or more no more than before. In a drive whose reads move about, on damaged discs, 1.2 times the
+  sectors, with about as many changes of place inside a track, 249 against 229.
+- **What is left:** a refused sector in music with a silence soon after it, once in some 650 imitated discs: ten sectors
+  of its track were those from after the silence. The track says `read with errors`, and `Filled in:` does not count
+  them. And a drive that gives silence for what it cannot read, and says nothing, can still lose sectors under `read
+  with no error reported`.
+- **Two faults of the library's are as they were,** each seen once: with sectors that read as zeros at random it read past
+  the end of a block and the program crashed, on `.42` too; and at `-P 1`, on an image whose reads move about, which none
+  does, a rip did not end within 30 s of a SIGTERM.
+- **Not tried on a drive.** Our owner's has refused no read inside a disc in 2,440 filed records.
+
 
 ### Two faults of `-P 1` at the ends of a disc (US-110, US-111, fixed for `.43`, not released)
 

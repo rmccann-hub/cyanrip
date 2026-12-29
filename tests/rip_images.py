@@ -12878,7 +12878,8 @@ def sc_bad_sector_places():
         if (any(a != u + s for a, u, s in filled) or "Filled in:   0" in text
                 or sum(s for _, _, s in filled) != (holds and extra != ["-P", "0"])):
             wrong.append(f"{name}: Filled in: {filled}")
-        if name in ("drive_middle", "drive_p1") and max(u for _, u, _ in filled) < 9:
+        if name in ("drive_middle", "drive_p1") and max(u for _, u, _ in filled) < (
+                9 if name == "drive_middle" else 1):
             wrong.append(f"{name}: nothing was filled in, so nothing was tested: {filled}")
         return wrong
 
@@ -13048,6 +13049,137 @@ def sc_place_kept_after_a_skip():
         for wrong in pool.map(one_case, cases):
             for w in wrong:
                 fail(f"place_kept_after_a_skip: {w}")
+
+
+def sc_place_over_seeks_and_silences():
+    """AUDIO IS WHERE THE DISC HAS IT, AND NO TRACK PAYS FOR THE ONE BEFORE.
+
+    Found 2026-12-29 by the fourth reader of `.43`'s code, on images taken for
+    a drive, in every build so far but for the noise. A seek empties what
+    libcdio-paranoia has verified and keeps the blocks it read and the drift it
+    learned, and in a silence beside a failed read it can lose its place and
+    say nothing.
+
+    - carried: one dead sector in the silence that ends track 2. Track 3, which
+      has none, came out with frames of its music silent under `read with no
+      error reported` (US-116).
+    - moving: a drive whose reads move about. The program ended on a segfault
+      at the start of a track or of a -Z read (US-117).
+    - unsaid: refused reads near one silence, and a dead sector in the next. The
+      audio from there to the end of the track, 205 frames of it, was that of
+      another place, with no skip reported (US-118).
+    - noise: a hundred bad sectors in a silence that come back as noise. One
+      that paranoia let by had the rest taken on one read each, 61 frames of
+      it (US-97), new in `.43` and in no release.
+    - counted: under -Z, a sector that gave silence for its music once in each of
+      two reads was taken for the disc's own and not counted (US-97).
+
+    - reread: under -Z, a short track with a sector that reads differently each
+      time. Two of its reads agreed, since the second was matched with the
+      first's blocks and not with the disc. A drive's cache of 2,500 sectors is
+      imitated, more than paranoia allows for, so each reads it anew just once.
+
+    Each layout, in 16-bit words, and each die was found by trying many: the
+    build before has every one wrong.
+    """
+    needs_preload_shim("place_over_seeks_and_silences")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"place_over_seeks_and_silences: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    n, words = 2352, 1176
+    die = random.Random(7)
+    noise = array.array("H", die.randbytes(2100 * n))
+    if sys.byteorder == "big":
+        noise.byteswap()
+    # No zero in it, no place like another, and a sign to each channel, or the
+    # library takes it for audio with its bytes the other way round
+    sound = array.array("h", ((x % 9000 + 1) * (1 if i & 1 else -1) for i, x in enumerate(noise)))
+    if sys.byteorder == "big":
+        sound.byteswap()
+    sound = sound.tobytes()
+
+    def disc(name, tracks, *lengths):
+        """Music and silence by turns, music first"""
+        data, at = b"", 0
+        for i, k in enumerate(lengths):
+            data += bytes(2 * k) if i & 1 else sound[2 * at:2 * (at + k)]
+            at += k
+        data += bytes(-len(data) % n)
+        (WORK / f"{name}.bin").write_bytes(data)
+        (WORK / f"{name}.cue").write_text(f'FILE "{name}.bin" BINARY\n' + "".join(
+            f"  TRACK {i + 1:02d} AUDIO\n    INDEX 01 {t // 4500:02d}:{t // 75 % 60:02d}:{t % 75:02d}\n"
+            for i, t in enumerate(tracks)), encoding="utf-8")
+        return data, [*tracks, len(data) // n]
+
+    discs = {
+        "carried": disc("carried", [0, 1210, 1385], 1599819, 29829, 2740, 21695, 2255, 11761, 1038,
+                        3717, 151122),
+        "moving": disc("moving", [0, 500, 900], 470400, 12921, 55105, 13184, 11978, 12610, 118983,
+                       26569, 924650),
+        "unsaid": disc("unsaid", [0], 70496, 19146, 16853, 43734, 196691),
+        "noise": disc("noise", [0], 300 * words, 300 * words, 1500 * words),
+        "counted": disc("counted", [0], 300 * words),
+        "reread": disc("reread", [0, 150, 1000], 2100 * words),
+    }
+    many = {"BAD_SECTOR": 350, "BAD_RUN": 100, "FLIP_SECTOR": 350, "FLIP_SECTORS": 100,
+            "FLIP_CYCLE": 200}
+    cases = [("carried", {"BAD_SECTOR": x}, ("-l", "2,3")) for x in (1372, 1373, 1374)]
+    cases += [("moving", {"READS_MOVE": m}, z) for m, z in
+              ((30, ()), (40, ()), (30, ("-Z", "2", "-r", "3")), (40, ("-Z", "2", "-r", "3")))]
+    cases += [("unsaid", {"BAD_SECTOR": x, "BAD_RUN": k, "BAD_GIVES": g, "BAD_ALSO": 105}, ())
+              for x, k, g in ((58, 2, 7), (59, 1, 11), (59, 2, 7))]
+    cases += [("noise", dict(many, BAD_CHANCE=90, BAD_SEED=21), ())]
+    cases += [("counted", {"BAD_SECTOR": 100, "BAD_CHANCE": 96, "BAD_SEED": s, "MUTE_ONCE": 100,
+                           "MUTE_ALWAYS": 1}, ("-Z", "2")) for s in (32, 50)]
+    cases += [("reread", {"FLIP_SECTOR": 10, "FLIP_CYCLE": 200, "FLIP_CACHE": 2500},
+               ("-l", "1", "-Z", "2", "-r", "4"))]
+
+    def rip(case):
+        name, more, extra = case
+        out = Path(tempfile.mkdtemp(prefix=f"{name}_", dir=WORK))
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_IMAGE_AS_DRIVE="1",
+                   CRIP_BAD_PATH=f"{name}.bin", CRIP_BAD_OUT=str(out / "failed"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0",
+                   **{f"CRIP_{k}": str(v) for k, v in more.items()})
+        ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", *extra,
+                        "-o", "pcm", "-D", out / "rip", "-F", "{track}", "-L", "log", env=env)
+        data, ends = discs[name]
+        wrong = {}
+        for number, (a, z) in enumerate(zip(ends, ends[1:]), 1):
+            files = [f for f in (out / "rip").glob(f"*{number}.*") if f.suffix in (".pcm", ".raw")]
+            got = files[0].read_bytes() if len(files) == 1 else b""
+            if len(got) == (z - a) * n:
+                wrong[number] = [i for i in range(a, z)
+                                 if got[(i - a) * n:(i - a + 1) * n] != data[i * n:(i + 1) * n]]
+        failed = (out / "failed").read_text(encoding="utf-8") if (out / "failed").exists() else "0"
+        return ec, text, wrong, int(failed)
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        got = list(zip(cases, pool.map(rip, cases)))
+    for (name, more, extra), (ec, text, wrong, failed) in got:
+        what = f"place_over_seeks_and_silences: {name} {more} {extra}: exit {ec}"
+        if name == "moving":
+            if ec not in (0, 1) or len(wrong) != 3 or "\nRip completed:  yes" not in text:
+                fail(f"{what}: {len(wrong)} whole tracks of 3: {text[-300:]}")
+            continue
+        if name == "reread":
+            if "Done; (repeat limit of 4 reads reached; at most 1 read agreed)" not in text:
+                fail(f"{what}: {re.findall(r'(?m)^(?:Done;|Repeating).*', text)}, and no two "
+                     "reads of the disc were alike")
+            continue
+        if ec != 1 or not failed or not wrong:
+            fail(f"{what}: {failed} reads failed, tracks {sorted(wrong)}: {text[-300:]}")
+        elif name == "carried" and (wrong != {2: [], 3: []} and wrong != {2: [more["BAD_SECTOR"]], 3: []}
+                                    or "Track 3 read with no error reported." not in text):
+            fail(f"{what}: sectors that are not the disc's: {wrong}")
+        elif name == "unsaid" and wrong[1]:
+            fail(f"{what}: {len(wrong[1])} sectors from {wrong[1][0]} on are not the disc's")
+        elif name == "noise" and len(wrong[1]) > 2:
+            fail(f"{what}: {len(wrong[1])} sectors of a silence are noise")
+        elif name == "counted" and wrong[1] and not re.search(
+                r"(?m)^    Filled in:   \d+ .*; [1-9]\d* not filled$", text):
+            fail(f"{what}: sector {wrong[1]} is not the disc's, and no line says so")
 
 
 def sc_silence_a_read_gave():
