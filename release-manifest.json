@@ -6,7 +6,7 @@
       "handshake_round": 48,
       "install": "https://github.com/rmccann-hub/cyanrip/archive/178ed48.tar.gz",
       "release_seq": 60,
-      "round_closed": false,
+      "round_closed": true,
       "version": "0.9.4-rc3+platterpus.41"
     },
     "stable": {
@@ -15,7 +15,7 @@
       "handshake_round": 48,
       "install": "https://github.com/rmccann-hub/cyanrip/archive/178ed48.tar.gz",
       "release_seq": 60,
-      "round_closed": false,
+      "round_closed": true,
       "version": "0.9.4-rc3+platterpus.41"
     }
   },
