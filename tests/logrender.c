@@ -60,9 +60,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <signal.h>
 #include <string.h>
 
 #include <unistd.h>
+#ifndef _WIN32
+#include <sys/resource.h>
+#endif
 
 #include <libavcodec/avcodec.h>
 #include <libavcodec/packet.h>
@@ -1407,6 +1411,68 @@ static void test_c2_from_the_feature(void)
         free_ctx(ctx);
     }
 }
+
+#ifndef _WIN32
+/* TEXT A FULL DISK HAS NO ROOM FOR IS WRITTEN WHERE IT BELONGS ONCE THERE IS
+ * (US-112, owed_text.h). The disk is a limit on the file's size, which fails a
+ * write past it, and one that crosses it writes what fits first. A line put in
+ * pieces waits for its end. */
+static void expect_file(FILE *f, const char *want, const CRIPOwed *o, int err, const char *what)
+{
+    char got[256];
+    fseek(f, 0, SEEK_SET);
+    const size_t n = fread(got, 1, sizeof(got) - 1, f);
+    got[n] = '\0';
+    fseek(f, 0, SEEK_END);
+    if (strcmp(got, want))
+        FAIL("owed text: %s: the file holds \"%s\", not \"%s\"", what, got, want);
+    if (o->err != err)
+        FAIL("owed text: %s: err %i, not %i", what, o->err, err);
+}
+
+static void test_owed_text(void)
+{
+    struct rlimit had, small;
+    CRIPOwed o = { 0 };
+    FILE *f = tmpfile();
+    if (!f || getrlimit(RLIMIT_FSIZE, &had)) {
+        FAIL("owed text: no file or no limit to test with");
+        return;
+    }
+    setvbuf(f, NULL, _IONBF, 0);
+    void (*was)(int) = signal(SIGXFSZ, SIG_IGN);
+
+    crip_owed_put(f, &o, "one\n", 4);
+    crip_owed_put(f, &o, "tw", 2);
+    expect_file(f, "one\n", &o, 0, "a line without its end");
+    crip_owed_put(f, &o, "o\n", 2);
+    expect_file(f, "one\ntwo\n", &o, 0, "its end");
+
+    small = had;
+    small.rlim_cur = 10;
+    setrlimit(RLIMIT_FSIZE, &small);
+    errno = EDOM;
+    crip_owed_put(f, &o, "three\n", 6);
+    if (errno != EDOM)
+        FAIL("owed text: errno is %i after a write that failed", errno);
+    crip_owed_put(f, &o, "four\n", 5);
+    expect_file(f, "one\ntwo\nth", &o, EFBIG, "no room");
+    setrlimit(RLIMIT_FSIZE, &had);
+    crip_owed_put(f, &o, "five\n", 5);
+    expect_file(f, "one\ntwo\nthree\nfour\nfive\n", &o, 0, "room again");
+
+    crip_owed_put(f, &o, "end", 3);
+    crip_owed_pay(f, &o);
+    expect_file(f, "one\ntwo\nthree\nfour\nfive\nend", &o, 0, "the last piece");
+    crip_owed_lost(&o, ENOMEM);
+    crip_owed_put(f, &o, "x", 1);
+    crip_owed_put(f, &o, "\n", 1);
+    if (crip_owed_close(f, &o) != ENOMEM || o.text || o.len)
+        FAIL("owed text: lost text was forgotten, or its memory kept");
+
+    signal(SIGXFSZ, was);
+}
+#endif
 
 /* `Filled in:`, the frames paranoia gave no audio for (US-97): both numbers
  * always, so a reader need not work one out, and no line for a read that had
@@ -2909,17 +2975,17 @@ static void test_log_reaches_only_requested_outputs(void)
     free_ctx(ctx);
 }
 
-/* The value a library leaves for its caller to read: ENOMEDIUM, the one
+/* The value a library leaves for its caller to read: EDOM, the one
  * crip_read_audio_salvaging() reads, where the platform has it */
-#ifdef ENOMEDIUM
-#define LIBRARY_ERRNO ENOMEDIUM
+#ifdef EDOM
+#define LIBRARY_ERRNO EDOM
 #else
 #define LIBRARY_ERRNO ENXIO
 #endif
 
 /* A library that logs and then reads errno must find its own value there:
  * libcdio may log during a failed read, and crip_read_audio_salvaging() tells
- * a missing disc by ENOMEDIUM. Each checked write cleared errno and left it at
+ * a missing disc by EDOM. Each checked write cleared errno and left it at
  * 0, so a missing disc would have been taken for a bad sector and filled with
  * zeros (the check of #68, item 1). Each path a library's message takes is
  * run as it is, and again with stdout's descriptor on /dev/full, so that the
@@ -3007,6 +3073,9 @@ int main(void)
     test_pregap_rawpw_stretch();
     test_c2_from_the_feature();
     test_filled_in();
+#ifndef _WIN32
+    test_owed_text();
+#endif
     test_pregap_searches();
     test_cue_undecided_pregap();
     test_merged_pregap_counts_to_index_01();

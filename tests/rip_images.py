@@ -2541,69 +2541,94 @@ def sc_lost_writes():
 
 
 def sc_lost_log_line_is_not_signed():
-    # Review C 1.3. A log that lost one message and kept the rest was signed
-    # over what reached the disc, so -Y called it valid. The shim fails the
-    # one write that carries `Track 1 read with no error reported.` and lets
-    # every other through: the run names the loss and exits 1, the log has
-    # the lines on either side and no signature, and -Y says so (exit 3).
-    # Run again with the failure setting no errno after writes that left it
-    # at ENOENT: the reason given is EIO, not the stale value.
+    """A LINE THE LOG HAS NO ROOM FOR IS KEPT UNTIL IT HAS, AND NO LOG WITH A
+    HOLE IS SIGNED.
+
+    Review C 1.3: a log that lost one message and kept the rest was signed over
+    what reached the disc, so -Y called it valid. From then a lost line left it
+    unsigned; and from `.43` a line is lost only where the disc never has room
+    again. Under -K a track's file fills the disk while the log is written, and
+    is emptied a moment later: 23 of 48 such logs came out cut and unsigned
+    with 2 MB free (US-112, the reader of `.43`'s code, 2026-12-29).
+
+    The shim fails the log's writes from the one that carries `Track 1 read
+    with no error reported.`: that one, forty, and forty that each write half
+    their text first, and the log is whole, in order and signed; the same for
+    the CUE sheet from its second track on. Then every one after it: the run
+    names the loss and exits 1, the log ends where the room did, with no hole,
+    unsigned, and -Y says so (exit 3). Then that with a failure that sets no
+    errno, after writes that left it at ENOENT: the reason given is EIO, not
+    the stale value.
+    """
     needs_preload_shim("lost_log_line_is_not_signed")
     shim = os.environ.get("CYANRIP_LOSEWRITE_SHIM")
     if not shim or not Path(shim).exists():
         fail(f"lost_log_line_is_not_signed: the shim was not built or not "
              f"passed ({shim!r})")
         return
-    out = WORK / "out_lost_line"
-    marker = WORK / "lost_line.fired"
     lost = "Track 1 read with no error reported."
-    env = dict(os.environ, LD_PRELOAD=shim, CRIP_LOSE_PATH="/log.log",
-               CRIP_LOSE_ON=lost, CRIP_LOSE_OUT=str(marker),
-               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
-               + ":verify_asan_link_order=0")
-    ec, stdout = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                      "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
-                      "-L", "log", env=env)
-    if not marker.exists():
-        fail("lost_log_line_is_not_signed: the shim never failed a write, so "
-             "nothing below tests a log that lost one")
-        return
+
+    def rip_losing(name, path=None, on=None, **more):
+        out, marker = WORK / f"out_{name}", WORK / f"{name}.fired"
+        env = dict(os.environ, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if path:
+            env.update(LD_PRELOAD=shim, CRIP_LOSE_PATH=path, CRIP_LOSE_ON=on,
+                       CRIP_LOSE_OUT=str(marker), **more)
+        ec, stdout = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                          "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
+                          "-L", "log", "-M", "sheet", env=env)
+        if path and not marker.exists():
+            fail(f"lost_log_line_is_not_signed: {name}: the shim never failed "
+                 "a write, so nothing below tests a file that lost one")
+        return (ec, stdout, (out / "log.log").read_text(encoding="utf-8").splitlines(),
+                (out / "sheet.cue").read_text(encoding="utf-8"), out)
+
+    def timeless(lines):
+        """The log's lines without what differs between two runs"""
+        return [re.sub(r"\d", "0", x) for x in lines
+                if not re.search(r"out_|Invoked as|Extraction speed|Elapsed|Log FUN512", x)]
+
+    _, _, whole, sheet, _ = rip_losing("lost_none")
+    for name, path, on, more in (
+            ("lost_one", "/log.log", lost, {}),
+            ("lost_forty", "/log.log", lost, {"CRIP_LOSE_FOR": "40"}),
+            ("lost_halves", "/log.log", lost, {"CRIP_LOSE_FOR": "40", "CRIP_LOSE_HALF": "1"}),
+            ("lost_cue", "/sheet.cue", "TRACK 02", {"CRIP_LOSE_FOR": "3", "CRIP_LOSE_HALF": "1"})):
+        ec, stdout, log, cue, out = rip_losing(name, path, on, **more)
+        if ec or "Unable to write" in stdout:
+            fail(f"lost_log_line_is_not_signed: {name}: exit {ec}: "
+                 f"{re.findall(r'Unable to write.*', stdout)}")
+        if timeless(log) != timeless(whole) or cue != sheet:
+            diff = list(difflib.unified_diff(timeless(whole), timeless(log), lineterm=""))[:12]
+            fail(f"lost_log_line_is_not_signed: {name}: the log or the sheet is not "
+                 f"what a run with room writes: {diff}, sheet alike: {cue == sheet}")
+        signed = crip("-Y", out / "log.log")
+        if signed[0] or "checksum valid" not in signed[1]:
+            fail(f"lost_log_line_is_not_signed: {name}: the log is not signed: {signed}")
+
+    ec, stdout, log, _, out = rip_losing("lost_line", "/log.log", lost, CRIP_LOSE_FOR="100000")
     if ec != 1:
         fail(f"lost_log_line_is_not_signed: exited {ec}, wanted 1")
     line = f'Unable to write the log "{out}/log.log": No space left on device!'
     if not re.search(rf"(?m)^{re.escape(line)}$", stdout):
         fail(f"lost_log_line_is_not_signed: no line {line!r}")
-    if not re.search(rf"(?m)^{re.escape(lost)}$", stdout):
-        fail("lost_log_line_is_not_signed: stdout lost the line too, so the "
-             "shim failed more than the log's write")
-    lines = (out / "log.log").read_text(encoding="utf-8").splitlines()
-    if lost in lines:
-        fail("lost_log_line_is_not_signed: the log has the line the shim "
-             "failed, so it lost nothing")
-    for kept in ("Tracks:", "Summary:"):
-        if kept not in lines:
-            fail(f"lost_log_line_is_not_signed: the log lacks {kept!r}, so "
-                 "more than one write was lost")
-    if not any(ln.startswith("Rip completed:") for ln in lines):
-        fail("lost_log_line_is_not_signed: the log has no footer, so the "
-             "writes after the lost one did not go through")
-    if any(ln.startswith("Log FUN512:") for ln in lines):
+    if not re.search(rf"(?m)^{re.escape(lost)}$", stdout) or "\nRip completed:" not in stdout:
+        fail("lost_log_line_is_not_signed: stdout lost lines too, so the "
+             "shim failed more than the log's writes")
+    if not log or timeless(log) != timeless(whole)[:len(timeless(log))] or lost in log:
+        fail(f"lost_log_line_is_not_signed: the log does not end where the room did: {log[-3:]}")
+    if any(ln.startswith("Log FUN512:") for ln in log):
         fail("lost_log_line_is_not_signed: a log that lost a line is signed")
     ec, text = crip("-Y", out / "log.log")
     if ec != 3 or "No FUN512 checksum found in" not in text:
         fail(f"lost_log_line_is_not_signed: -Y exited {ec} on the log, "
              f"wanted 3 (no checksum): {text.strip()[-200:]!r}")
 
-    out = WORK / "out_lost_line_stale"
-    marker.unlink()
-    ec, stdout = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                      "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
-                      "-L", "log", env=dict(env, CRIP_LOSE_STALE="1"))
+    ec, stdout, _, _, out = rip_losing("lost_line_stale", "/log.log", lost,
+                                       CRIP_LOSE_FOR="100000", CRIP_LOSE_STALE="1")
     line = f'Unable to write the log "{out}/log.log": Input/output error!'
-    if not marker.exists():
-        fail("lost_log_line_is_not_signed: with a stale errno the shim never "
-             "failed a write")
-    elif ec != 1 or not re.search(rf"(?m)^{re.escape(line)}$", stdout):
+    if ec != 1 or not re.search(rf"(?m)^{re.escape(line)}$", stdout):
         got = re.findall(r"(?m)^Unable to write the log .*$", stdout)
         fail(f"lost_log_line_is_not_signed: a failure that set no errno, "
              f"after writes that left it set, exited {ec} and said {got}, "

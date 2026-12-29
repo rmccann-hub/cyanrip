@@ -295,7 +295,7 @@ test('Diagnostics record fields', diagrecord_test)
 logrender_test = executable('logrender_test',
     sources: [ 'logrender.c' ],
     include_directories: [ '../src' ],
-    objects: cyanrip_exe.extract_objects([ 'cyanrip_log.c', 'log_escape.c', 'accurip.c', 'drive_caps.c', 'cue_writer.c' ]),
+    objects: cyanrip_exe.extract_objects([ 'cyanrip_log.c', 'log_escape.c', 'owed_text.c', 'accurip.c', 'drive_caps.c', 'cue_writer.c' ]),
     dependencies: unit_test_deps + [ dependency('threads'), dependency('libcurl'),
                                      dependency('libavformat') ],
 )

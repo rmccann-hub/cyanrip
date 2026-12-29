@@ -29,6 +29,11 @@
  *   CRIP_LOSE_PATH  the end of the path of the file whose write fails
  *   CRIP_LOSE_ON    a substring of the text whose write fails; unset, the
  *                   first write to the file fails
+ *   CRIP_LOSE_FOR   how many of the file's writes fail, that one and those
+ *                   after it whatever their text, 1 without this: a disc
+ *                   that has no room for a while, or for good
+ *   CRIP_LOSE_HALF  if set, a write that fails writes half its text first, as
+ *                   one that meets the end of a disc does
  *   CRIP_LOSE_OUT   a file to create when the write is failed, so a test can
  *                   prove the shim fired and the run was not vacuous
  *   CRIP_LOSE_STALE if set, the failed call sets no errno, and every other
@@ -64,7 +69,13 @@
 #include <string.h>
 #include <unistd.h>
 
-static atomic_int fired;
+static atomic_int made; /* how many failures so far */
+
+static int wanted(void)
+{
+    const char *n = getenv("CRIP_LOSE_FOR");
+    return n ? atoi(n) : 1;
+}
 
 static int names_the_file(FILE *f)
 {
@@ -87,13 +98,13 @@ static int names_the_file(FILE *f)
 static int fails(const char *call)
 {
     const char *c = getenv("CRIP_LOSE_CALL");
-    return !strcmp(c && *c ? c : "fwrite", call) && !atomic_load(&fired);
+    return !strcmp(c && *c ? c : "fwrite", call) && atomic_load(&made) < wanted();
 }
 
-/* Marks the failure made, once, and leaves errno as the mode says */
+/* Marks the failure made and leaves errno as the mode says */
 static int lose(void)
 {
-    if (atomic_exchange(&fired, 1))
+    if (atomic_fetch_add(&made, 1) >= wanted())
         return 0;
     const char *out = getenv("CRIP_LOSE_OUT");
     if (out) {
@@ -154,9 +165,12 @@ size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream)
         *(void **)&real = dlsym(RTLD_NEXT, "fwrite");
 
     if (size && nmemb && fails("fwrite") &&
-        (!on || !*on || memmem(ptr, size * nmemb, on, strlen(on))) &&
-        names_the_file(stream) && lose())
-        return 0;
+        (!on || !*on || atomic_load(&made) || memmem(ptr, size * nmemb, on, strlen(on))) &&
+        names_the_file(stream)) {
+        const size_t half = getenv("CRIP_LOSE_HALF") ? real(ptr, 1, size * nmemb / 2, stream) : 0;
+        if (lose())
+            return half / size;
+    }
 
     size_t ret = real(ptr, size, nmemb, stream);
     if (stale && ret == nmemb)

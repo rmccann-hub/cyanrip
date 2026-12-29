@@ -30,6 +30,7 @@
 
 #include "utils.h"
 #include "drive_caps.h"
+#include "owed_text.h"
 
 #include <cdio/paranoia/paranoia.h>
 #include <cdio/logging.h>
@@ -772,10 +773,10 @@ typedef struct cyanrip_ctx {
      * no encoder or cover-art error, since nothing failed */
     int overwrite_refused;
     FILE              *cuefile[CYANRIP_FORMATS_NB];
-    /* The first error a write to each log or CUE sheet met, as an errno, or 0,
-     * so the end of the run can name the file that lost text and say why */
-    int                logfile_err[CYANRIP_FORMATS_NB];
-    int                cuefile_err[CYANRIP_FORMATS_NB];
+    /* What each log or CUE sheet has not been given room for, and why, so the
+     * end of the run can name the file that lost text (owed_text.h) */
+    CRIPOwed           log_owed[CYANRIP_FORMATS_NB];
+    CRIPOwed           cue_owed[CYANRIP_FORMATS_NB];
     cyanrip_settings   settings;
 
     cyanrip_track tracks[198];

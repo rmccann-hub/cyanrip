@@ -32,14 +32,10 @@ int cyanrip_cue_init(cyanrip_ctx *ctx)
                                       &crip_fmt_info[ctx->settings.outputs[i]],
                                       NULL);
 
-        ctx->cuefile[i] = fopen(cuefile, "wb+");
-
-        /* Line buffered for the same reason as the log: a killed rip should
-         * not leave a zero byte CUE sheet behind, which reads as a valid but
-         * empty sheet rather than as a missing one. */
-        if (ctx->cuefile[i])
-            setvbuf(ctx->cuefile[i], NULL, _IOLBF, 0);
-
+        /* Written straight through for the same reason as the log: a killed
+         * rip should not leave a zero byte CUE sheet behind, which reads as a
+         * valid but empty sheet rather than as a missing one. */
+        ctx->cuefile[i] = crip_owed_open(cuefile);
         if (!ctx->cuefile[i]) {
             cyanrip_log(ctx, 0, "Couldn't open path \"%s\" for writing: %s!\n"
                         "Invalid folder name? Try -D <folder>.\n",
@@ -54,19 +50,25 @@ int cyanrip_cue_init(cyanrip_ctx *ctx)
     return 0;
 }
 
-/* Every line of a sheet is written here, so the first write that fails is
+/* Every line of a sheet is written here, so a write that fails is
  * kept and cyanrip_cue_end() can name the sheet and say why. Review C item
  * 1.3: no write was checked, and a sheet on a full disk came out empty with
  * the run exiting 0. */
 static av_printf_format(3, 4) void cue_printf(cyanrip_ctx *ctx, int Z,
                                               const char *format, ...)
 {
+    AVBPrint line;
     va_list args;
+
+    av_bprint_init(&line, 0, AV_BPRINT_SIZE_UNLIMITED);
     va_start(args, format);
-    errno = 0;
-    if (vfprintf(ctx->cuefile[Z], format, args) < 0 && !ctx->cuefile_err[Z])
-        ctx->cuefile_err[Z] = errno ? errno : EIO;
+    av_vbprintf(&line, format, args);
     va_end(args);
+    if (av_bprint_is_complete(&line))
+        crip_owed_put(ctx->cuefile[Z], &ctx->cue_owed[Z], line.str, line.len);
+    else
+        crip_owed_lost(&ctx->cue_owed[Z], ENOMEM);
+    av_bprint_finalize(&line, NULL);
 }
 
 /* A line that could not be made for want of memory is text the sheet lost:
@@ -74,8 +76,7 @@ static av_printf_format(3, 4) void cue_printf(cyanrip_ctx *ctx, int Z,
  * #65; it was dropped with nothing said) */
 static void cue_lost(cyanrip_ctx *ctx, int Z)
 {
-    if (!ctx->cuefile_err[Z])
-        ctx->cuefile_err[Z] = ENOMEM;
+    crip_owed_lost(&ctx->cue_owed[Z], ENOMEM);
 }
 
 /* CUE sheets have no way of escaping a quote inside a quoted string, so
@@ -332,28 +333,15 @@ int cyanrip_cue_end(cyanrip_ctx *ctx)
         if (!ctx->cuefile[i])
             continue;
 
-        /* Each line goes out as it is written (cyanrip_cue_init()), so a full
-         * disk has mostly failed one by now; a network drive may say so only
-         * as the file is closed. An error flag with none recorded is not expected, since
-         * every line is checked; it is still a lost write. */
-        int *err = &ctx->cuefile_err[i];
-        errno = 0;
-        if (fflush(ctx->cuefile[i]) == EOF && !*err)
-            *err = errno ? errno : EIO;
-        if (ferror(ctx->cuefile[i]) && !*err)
-            *err = EIO;
-        errno = 0;
-        if (fclose(ctx->cuefile[i]) == EOF && !*err)
-            *err = errno ? errno : EIO;
+        const int err = crip_owed_close(ctx->cuefile[i], &ctx->cue_owed[i]);
         ctx->cuefile[i] = NULL;
-
-        if (!*err)
+        if (!err)
             continue;
         char *path = crip_get_path(ctx, CRIP_PATH_CUE, 0,
                                    &crip_fmt_info[ctx->settings.outputs[i]],
                                    NULL);
         cyanrip_log(ctx, 0, "Unable to write the CUE sheet \"%s\": %s!\n",
-                    path ? path : "", av_err2str(AVERROR(*err)));
+                    path ? path : "", av_err2str(AVERROR(err)));
         av_free(path);
         lost++;
     }

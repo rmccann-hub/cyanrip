@@ -2158,15 +2158,11 @@ int cyanrip_log_init(cyanrip_ctx *ctx)
                                       &crip_fmt_info[ctx->settings.outputs[i]],
                                       NULL);
 
-        ctx->logfile[i] = fopen(logfile, "wb+");
-
-        /* Line buffer the log so a rip that is killed rather than ended
-         * cleanly still leaves every completed track on disk. Ripping is
-         * bound by the drive, so the extra write syscalls cost nothing
+        /* Written straight through, so a rip that is killed rather than
+         * ended cleanly still leaves every completed track on disk. Ripping
+         * is bound by the drive, so the extra write syscalls cost nothing
          * next to a 1x read. */
-        if (ctx->logfile[i])
-            setvbuf(ctx->logfile[i], NULL, _IOLBF, 0);
-
+        ctx->logfile[i] = crip_owed_open(logfile);
         if (!ctx->logfile[i]) {
             /* errno first: writing the identity lines can change it. Then the
              * identity, so any log that DID open starts with the banner. */
@@ -2186,33 +2182,16 @@ int cyanrip_log_init(cyanrip_ctx *ctx)
     return 0;
 }
 
-/* The first failed write to log i is the one kept: a full disk fails every
- * write after it, and the first says what went wrong. Review C item 1.3: no
- * write to a log was checked, so one that ran out of room stopped mid-line,
- * with no footer, and the run still exited 0. The caller clears errno before
- * the call that failed, so a value left by an earlier one is not given as
- * the reason; a failure that sets none is EIO. */
-static void crip_log_write_failed(cyanrip_ctx *ctx, int i)
-{
-    if (!ctx->logfile_err[i])
-        ctx->logfile_err[i] = errno ? errno : EIO;
-}
-
-/* Each put leaves errno as it found it. FFmpeg's and libcdio's log callbacks
- * come through here, and a library that logs and then reads errno must find
- * its own value there: libcdio may log during a failed read, and
- * crip_read_audio_salvaging() tells a missing disc by ENOMEDIUM. The clear
- * alone set it to 0 on every line (the check of #68, item 1). */
+/* What the disk has no room for is kept for later (owed_text.h). Until review
+ * C item 1.3 no write to a log was checked, so one that ran out of room stopped
+ * mid-line, with no footer, and the run still exited 0. FFmpeg's and libcdio's
+ * log callbacks come through here too. */
 static void crip_log_put(cyanrip_ctx *ctx, int i, const char *str, size_t len)
 {
-    int saved_errno = errno;
-    errno = 0;
-    if (fwrite(str, 1, len, ctx->logfile[i]) != len)
-        crip_log_write_failed(ctx, i);
-    errno = saved_errno;
+    crip_owed_put(ctx->logfile[i], &ctx->log_owed[i], str, len);
 }
 
-/* The same for stdout, which carries every line a log does and is what a
+/* The same check for stdout, which carries every line a log does and is what a
  * caller without the log reads; main() reports it */
 static int crip_stdout_err = 0;
 
@@ -2249,13 +2228,9 @@ int cyanrip_log_end(cyanrip_ctx *ctx)
          * lost a write is not, and a signature over what did reach the disc
          * would have -Y call it valid (review C item 1.3). It is left
          * unsigned, which -Y reports as no checksum, and the loss is named
-         * below. Flushed first, so a write still buffered is counted. */
-        errno = 0;
-        if (fflush(ctx->logfile[i]) == EOF)
-            crip_log_write_failed(ctx, i);
-        if (ferror(ctx->logfile[i]) && !ctx->logfile_err[i])
-            ctx->logfile_err[i] = EIO;
-        if (ctx->logfile_err[i] || !shactx)
+         * below. What the disk had no room for has its last chance first. */
+        crip_owed_pay(ctx->logfile[i], &ctx->log_owed[i]);
+        if (ctx->log_owed[i].err || !shactx)
             goto fail;
 
         av_sha512_init(shactx, 512);
@@ -2277,19 +2252,9 @@ int cyanrip_log_end(cyanrip_ctx *ctx)
 
         errno = 0;
         if (fprintf(ctx->logfile[i], CRIP_LOG_FUN512_MARKER "%s\n", digest_str) < 0)
-            crip_log_write_failed(ctx, i);
+            crip_owed_lost(&ctx->log_owed[i], errno);
 fail:
-        /* The close flushes, so it can be the first write to fail. Every
-         * write is checked where it is made, so an error flag with none
-         * recorded is not expected; it is still a lost write. */
-        errno = 0;
-        if (fflush(ctx->logfile[i]) == EOF)
-            crip_log_write_failed(ctx, i);
-        if (ferror(ctx->logfile[i]) && !ctx->logfile_err[i])
-            ctx->logfile_err[i] = EIO;
-        errno = 0;
-        if (fclose(ctx->logfile[i]) == EOF)
-            crip_log_write_failed(ctx, i);
+        crip_owed_close(ctx->logfile[i], &ctx->log_owed[i]);
         ctx->logfile[i] = NULL;
     }
 
@@ -2300,13 +2265,13 @@ fail:
      * diagnostics record, not into a log it describes */
     int lost = 0;
     for (int i = 0; i < ctx->settings.outputs_num; i++) {
-        if (!ctx->logfile_err[i])
+        if (!ctx->log_owed[i].err)
             continue;
         char *path = crip_get_path(ctx, CRIP_PATH_LOG, 0,
                                    &crip_fmt_info[ctx->settings.outputs[i]],
                                    NULL);
         cyanrip_log(ctx, 0, "Unable to write the log \"%s\": %s!\n",
-                    path ? path : "", av_err2str(AVERROR(ctx->logfile_err[i])));
+                    path ? path : "", av_err2str(AVERROR(ctx->log_owed[i].err)));
         av_free(path);
         lost++;
     }
@@ -2382,14 +2347,15 @@ static void crip_early_flush(cyanrip_ctx *ctx)
             static const char foot[] = "--- end of pre-log output ---\n";
             crip_log_put(ctx, i, head, sizeof(head) - 1);
             crip_log_put(ctx, i, crip_early, crip_early_len);
+            crip_owed_pay(ctx->logfile[i], &ctx->log_owed[i]);
             /* fprintf() itself, where the contract's generator reads a log
-             * line's format; checked as crip_log_put() is */
+             * line's format */
             errno = 0;
             if (crip_early_dropped &&
                 fprintf(ctx->logfile[i],
                         "--- %zu earlier message(s) dropped: buffer full ---\n",
                         crip_early_dropped) < 0)
-                crip_log_write_failed(ctx, i);
+                crip_owed_lost(&ctx->log_owed[i], errno);
             crip_log_put(ctx, i, foot, sizeof(foot) - 1);
         }
     }
