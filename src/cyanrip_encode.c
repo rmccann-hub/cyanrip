@@ -1311,8 +1311,12 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
 
     cyanrip_log_held(ctx->ctx, &ctx->said);
     av_bprint_finalize(&ctx->said, NULL);
-    ctx->t->files_written += ctx->file_written;
-    ctx->t->files_final += ctx->file_final;
+    if (ctx->cfmt->any_tag) {
+        ctx->t->files_written += ctx->file_written;
+        ctx->t->files_final += ctx->file_final;
+    } else {
+        ctx->t->files_untaggable += ctx->file_written;
+    }
     ctx->t->final_failures += ctx->final_failed;
 
     swr_free(&ctx->swr);
@@ -1798,9 +1802,10 @@ write_trailer:
 
     /* The file, as soon as its track is ripped: a finished track is on the
      * disk while the next is read, whatever ends this process (US-102). One
-     * whose read stopped is written when the rip ends, with what was read. */
+     * whose read stopped is written when the rip ends, with what was read.
+     * A format that cannot hold what is known only then is written once. */
     int final;
-    const int again = crip_next_write(s, 0, &tags, &final) && !final;
+    const int again = crip_next_write(s, 0, &tags, &final) && !final && s->cfmt->any_tag;
     if (atomic_load(&s->quit))
         goto fail;
     if ((ret = crip_write_packets(s, tags, again)) < 0 ||

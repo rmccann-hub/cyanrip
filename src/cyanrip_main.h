@@ -726,10 +726,12 @@ typedef struct cyanrip_track {
     int encoder_stopped_read;
     /* For `Final tags:`, where files are written before every tag is known
      * (separate_writeout), counted as the encoders are joined: this track's
-     * files, those given the final tags, and those that could not be */
+     * files, those given the final tags, those that could not be, and those
+     * in a format that cannot hold them, which `files_written` leaves out */
     int files_written;
     int files_final;
     int final_failures;
+    int files_untaggable;
 
     struct cyanrip_dec_ctx *dec_ctx;
     struct cyanrip_enc_ctx *enc_ctx[CYANRIP_FORMATS_NB];
@@ -990,6 +992,10 @@ typedef struct cyanrip_out_fmt {
     int coverart_supported;
     int compression_level;
     int lossless;
+    /* Its file keeps a tag of any name, and so ReplayGain's and AcoustID's: a
+     * muxer keeps the names it knows, or all, or none. Measured, and held
+     * against the FFmpeg the build links by sc_final_tags_by_format(). */
+    int any_tag;
     enum AVCodecID codec;
 } cyanrip_out_fmt;
 

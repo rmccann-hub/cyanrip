@@ -1311,6 +1311,7 @@ rip_scenarios = [
     'close_reports_a_lost_write',
     'no_memory_ends_the_rip',
     'final_tags_line',
+    'final_tags_by_format',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',

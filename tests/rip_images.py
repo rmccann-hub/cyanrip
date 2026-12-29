@@ -12898,7 +12898,7 @@ def sc_killed_last_step_keeps_tracks():
             fail(f"killed_last_step_keeps_tracks: {name}: {got}; the log names {said}")
         for line in ("Ripping errors: 1 (1 final tag write failed)",
                      "Encoder errors: none; 3 tracks encoded",
-                     f"Final tags:     given to {len(got) - 1} of {len(got)} files"):
+                     "Final tags:     given to 2 of 3 files (3 more cannot hold them)"):
             if line not in text.splitlines():
                 fail(f"killed_last_step_keeps_tracks: {name}: no {line!r}")
         if list(out.rglob("*.part")) or "not written whole" in text:
@@ -13002,9 +13002,10 @@ def sc_final_step_replaces_alike():
                CRIP_LAST_DO="fail", CRIP_LAST_ERRNO=str(errno.EACCES))
     _, text, _ = three_tracks(name, "--overwrite-existing", env=env)
     got = three_files(name, out)
-    kept = [p for p in files if p.stat().st_ino == inode[p]]
+    kept = [p for p in files if p.suffix == ".flac" and p.stat().st_ino == inode[p]]
     if (set(got.values()) != {"final", "whole"} or len(kept) != 1
-            or "Final tags:     given to 6 of 6 files" not in text or list(out.rglob("*.part"))):
+            or "Final tags:     given to 3 of 3 files (3 more cannot hold them)" not in text
+            or list(out.rglob("*.part"))):
         fail(f"final_step_replaces_alike: a folder that took no new file once: {got}, "
              f"{len(kept)} written in place, want 1: {text[-500:]}")
 
@@ -13230,7 +13231,7 @@ def sc_final_tags_line():
 
     _, text, out = three_tracks("tags_all")
     got = three_files("tags_all", out)
-    if (line.findall(text) != ["Final tags:     given to 6 of 6 files"]
+    if (line.findall(text) != ["Final tags:     given to 3 of 3 files (3 more cannot hold them)"]
             or set(got.values()) != {"final", "whole"}):
         fail(f"final_tags_line: a whole rip: {line.findall(text)}, {got}")
     log = (out / "FLAC" / "log.log").read_text(encoding="utf-8")
@@ -13250,7 +13251,7 @@ def sc_final_tags_line():
         _, text, out = three_tracks("tags_gone", want=74, env=env)
         got = three_files("tags_gone", out)
         first = {k: v for k, v in got.items() if "/3." not in k}
-        if (line.findall(text) != ["Final tags:     given to 0 of 6 files"]
+        if (line.findall(text) != ["Final tags:     given to 0 of 3 files (3 more cannot hold them)"]
                 or set(first.values()) != {"early", "whole"}):
             fail(f"final_tags_line: the disc gone: {line.findall(text)}, {got}")
 
@@ -13262,7 +13263,7 @@ def sc_final_tags_line():
                           ("eio", errno.EIO, 1)):
         env = dict(os.environ, LD_PRELOAD=last, CRIP_SYNC_ERRNO=str(err))
         _, text, out = three_tracks(f"tags_{name}", want=ec, env=env)
-        want = [] if ec else ["Final tags:     given to 6 of 6 files"]
+        want = [] if ec else ["Final tags:     given to 3 of 3 files (3 more cannot hold them)"]
         if (line.findall(text) != want or ("Error writing to file: Input/output error!"
                                            in text) != bool(ec)):
             fail(f"final_tags_line: fsync() failing with {name}: {line.findall(text)}")
@@ -13277,6 +13278,67 @@ def sc_final_tags_line():
     if (not (out / "FLAC" / "2.flac").is_symlink() or set(got.values()) != {"final", "whole"}
             or list(out.rglob("*.part"))):
         fail(f"final_tags_line: a link to a file was replaced or not written: {got}")
+
+
+def sc_final_tags_by_format():
+    """A FORMAT THAT CANNOT HOLD THE FINAL TAGS IS NOT SAID TO HAVE THEM.
+
+    Found 2026-12-28 by the second reader of `.42`: seven of the thirteen
+    formats keep no tag of ReplayGain's name, and each file of theirs was
+    still kept in memory and written again at the end, where a full disk
+    failed the rip over nothing, under a line that said the tags were given.
+    Each format is ripped alone, and FFmpeg is asked what the file holds: a
+    line where the album's gain is in it, and none where it is not, nor the
+    `.part` file that writing it again makes. So an FFmpeg whose muxer comes
+    to keep more fails this rather than passing unsaid.
+    """
+    needs_preload_shim("final_tags_by_format")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("final_tags_by_format: the laststep shim was not built or not passed")
+        return
+    ec, text = crip("-o", "help")
+    formats = re.findall(r"^\s+(\w+)\s", text, re.M)
+    if not {"flac", "wav", "aac", "alac_mp4", "wavpack"} <= set(formats):
+        fail(f"final_tags_by_format: the formats read from -o help are {formats}: {text}")
+    line = re.compile(r"^Final tags:.*$", re.M)
+    both = {True: [], False: []}
+    for fmt in formats:
+        out = WORK / f"out_byfmt_{fmt}"
+        # A file made beside a track's is refused, so a second write shows
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
+                        "-l", "1", "-D", out, "-F", "{track}", "-L", "log",
+                        env=dict(os.environ, LD_PRELOAD=shim, CRIP_LAST_CALL="open", CRIP_LAST_NTH="1",
+                                 CRIP_LAST_DO="fail", CRIP_LAST_ERRNO=str(errno.ENOSPC),
+                                 ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                                 + ":verify_asan_link_order=0"))
+        again = "Unable to write" in text
+        if ec != int(again) or line.findall(text) != ["Final tags:     given to 0 of 1 file"] * again:
+            fail(f"final_tags_by_format: {fmt}: exit {ec}, {line.findall(text)}: {text[-400:]}")
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
+                        "-l", "1", "-D", out, "-F", "{track}", "-L", "log", "--overwrite-existing")
+        track = [p for p in out.glob("1.*")]
+        has = len(track) == 1 and "REPLAYGAIN_ALBUM_GAIN" in subprocess.run(
+            [FFPROBE, "-v", "error", *(["-f", "s16le"] if fmt == "pcm" else []), "-show_entries",
+             "format_tags:stream_tags", "-of", "flat", track[0]],
+            stdout=subprocess.PIPE, timeout=60).stdout.decode(errors="replace").upper()
+        both[has].append(fmt)
+        if ec or len(track) != 1 or has != again or (
+                line.findall(text) != ["Final tags:     given to 1 of 1 file"] * has):
+            fail(f"final_tags_by_format: {fmt}: exit {ec}, the album's gain in the file: {has}, "
+                 f"written again: {again}, {line.findall(text)}")
+    if not both[True] or not both[False]:
+        fail(f"final_tags_by_format: only one kind of format was tried: {both}")
+
+    # And none where a stop came before a track finished: there are none to give
+    raisesig = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not raisesig or not Path(raisesig).exists():
+        fail("final_tags_by_format: the raisesig shim was not built or not passed")
+        return
+    _, text, _ = three_tracks("tags_none", want=143, env=dict(
+        os.environ, LD_PRELOAD=raisesig, CRIP_RAISE_ON="track 1, progress - "))
+    if line.findall(text):
+        fail(f"final_tags_by_format: stopped in track 1: {line.findall(text)}")
 
 
 def sc_offset_search_frame_edge():

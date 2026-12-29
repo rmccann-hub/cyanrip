@@ -569,21 +569,29 @@ static void print_ripping_errors(cyanrip_ctx *ctx)
  * album's gain, range and peak, and AcoustID's fingerprint. From `.42` each
  * file is written once its track is ripped and again with those at the end
  * (US-102), so a rip that stopped before then leaves files without them,
- * and nothing else in the log says so. What it counts is the files a muxer
- * was given them for: a WAV holds no ReplayGain, given or not. */
+ * and nothing else in the log says so. A file that cannot hold them, a WAV
+ * or an MP4, is named as one and not counted as given them, which it was
+ * until 2026-12-29. No line where no file waits for them: none that can hold
+ * them was written, or no track finished, since then there are none. */
 static void print_final_tags(cyanrip_ctx *ctx)
 {
-    int written = 0, final = 0;
+    int written = 0, final = 0, cannot = 0, finished = 0;
+    char more[48] = "";
 
     if (!ctx->separate_writeout)
         return;
     for (int i = 0; i < ctx->nb_tracks; i++) {
-        written += ctx->tracks[i].files_written;
-        final += ctx->tracks[i].files_final;
+        const cyanrip_track *t = &ctx->tracks[i];
+        written += t->files_written;
+        final += t->files_final;
+        cannot += t->files_untaggable;
+        finished |= t->audio_ripped && !t->track_is_data;
     }
-    if (written)
-        cyanrip_log(ctx, 0, "Final tags:     given to %i of %i file%s\n",
-                    final, written, written == 1 ? "" : "s");
+    if (cannot)
+        snprintf(more, sizeof(more), " (%i more cannot hold them)", cannot);
+    if (written && finished)
+        cyanrip_log(ctx, 0, "Final tags:     given to %i of %i file%s%s\n",
+                    final, written, written == 1 ? "" : "s", more);
 }
 
 static int print_paranoia_counts(cyanrip_ctx *ctx, const uint64_t *counts,
