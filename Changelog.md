@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**Version 16 of the shared texts is drafted for round 49** (US-99, US-100): `docs/handshake/draft-shared-v16/`, with each change, where it stands and the lap that agreed it. A round may review a build that its lap 1 names though it is made while the round is open, so no later round needs our owner's override for that; the five checks both sides already make on a lap are named; four rows of `seam-commands.md` say what Platterpus sends now; and two rules that both sides had stopped following, dumbass us included, are retired.
+
 **The owner's guide no longer sends our owner into the long run on the wrong build.** It said the next long run is of `.42` with the next Platterpus, which was so until our owner's word of 2026-12-28 that the long run waits for everything. Dumbass us moved it in four documents and left the one our owner reads, 14 hours at the drive for a run no round would close on. It gives the order now: a short test of `.42` first, then one long run of `.43`.
 
 **`tools/read-run.py` looks for the two lines that only a drive can show** (HW-35, HW-37). `Filled in:` is new in `.43` and `Speed at exit:` in `.42`, each with a row that waits for a drive, and dumbass us had a tool that reads every filed run and looked for neither. It now gives each track with a frame filled in, with its checksum, so that two rips of a disc can be compared, and what each run with `-S` said as it ended.
