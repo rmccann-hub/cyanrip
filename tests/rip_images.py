@@ -11324,13 +11324,15 @@ def sc_accurate_stream_measured():
     if got != want:
         fail(f"accurate_stream_measured: no room: {got!r}, want {want!r}")
 
-    got, _ = as_drive("cached", "noise.cue")
+    # With the clock still, since a busy machine took over 6 ms for one read of
+    # an image in CI on 2026-12-29, and the line rightly did not call it cached
+    got, _ = as_drive("cached", "noise.cue", {"CRIP_STILL_CLOCK": "1"})
     m = re.fullmatch(r"Accurate stream measured: not measured: all 4 re-reads took under "
                      r"6 ms, faster than a seek, so came from the drive's cache \(5 reads of "
                      r"25 sectors, starting 0 to 4 sectors before LSN (\d+), each after "
                      r"reading 1200 sectors from LSN (\d+)\)", got[0] if len(got) == 1 else "")
     if not m:
-        fail(f"accurate_stream_measured: reads at memory speed: {got!r}")
+        fail(f"accurate_stream_measured: reads that took no time: {got!r}")
         return
     span, flush = int(m.group(1)), int(m.group(2))
     if flush != span + 25 or span - 4 < 0 or flush + 1200 > sectors:
