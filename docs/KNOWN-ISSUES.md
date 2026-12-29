@@ -114,9 +114,9 @@ sectors by themselves. US-94's fix does, for the one frame it steps out for.
 
 **The fix:** the library tells its caller where it skips and which of its reads failed, so the places whose
 silence may be its own are known. Each such frame is read once more by itself, without the library
-(`crip_fill_silence()`, `src/cyanrip_main.c`). Only zeros are replaced, and only where the rest of the frame
-agrees with what the library had verified. A track that needed it says so, and nothing else about the errors
-changes:
+(`crip_fill_silence()`, `src/cyanrip_main.c`). Only zeros that no read of the disc gave are replaced, and only
+where the rest of the frame agrees with what the library had. A track that needed it says so, and nothing
+else about the errors changes:
 
 ```text
     Filled in:   10 frames read without paranoia: 9 used, unverified; 1 not filled
@@ -133,6 +133,13 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
 - **What it costs where sectors stay bad:** the library that reads for it asks a drive nine times for a sector it
   will not give. So a frame after one that stayed bad is asked for once: over a hundred bad sectors in a row that
   makes 1,694 failed reads and not 2,486, where `.42` makes 1,720.
+- **What its first form did, in no release:** it read a frame again wherever a read had failed over a zero, and
+  took what came. A bad sector in a silence, which reads as noise when it reads, put its noise there in 12 of 40
+  imitated rips; and a frame of music with one silent sample, that the library had verified, was `not filled` when
+  the one read more failed. `.43`'s second reader found both on 2026-12-29. Each read that succeeds is now
+  remembered by where it was silent, and what a silence between two verified ones is replaced with has to come
+  twice, with the drive's cache emptied between (`sc_silence_a_read_gave()`). Whether that empties a real
+  drive's cache is not tried.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
 ### One bad sector in a silence moves the music after it (US-113, fixed for `.43`, not released)
@@ -164,11 +171,17 @@ places and settings.
 - **Measured:** none of the 576 moves anything, and of 1,224 more rips with one bad sector at `-P 2` and `-P 3`, as an
   image and as a drive, none has a good sector out of place, where 126 of 1,224 had.
 - **A second gap closed with it:** a bad sector inside a silence came back as zeros with no `Filled in:` line, since
-  two failed reads are both zeros and verified each other. Each is counted now.
+  the library takes up to 32 sectors between two silences it has verified for silence too, read or not
+  (`i_silence_match()`, `lib/paranoia/paranoia.c`). Each that no read gave is counted now. This entry said until
+  later the same day that two failed reads verify each other there, which they cannot: the library marks what
+  it did not read and matches nothing with it.
 - **A drive whose reads move about** was imitated by up to 30 and 100 samples, 60 rips each with the same damage: 675
   and 607 changes of place inside a track, where the build before had 789 and 737.
 - **What is left:** at `-P 1`, where nothing is verified, a drive's audio can still be out of place with or without
-  damage, 9 sectors of the same undamaged disc. Every such track found says `read with errors`. An image's is right.
+  damage, 9 sectors of the same undamaged disc, and up to 18 of a track with a bad one. Every such track found says
+  `read with errors`. An image's is right.
+- **And a pure tone, at any level,** can still be put out of place by a bad sector with no skip and no drift reported,
+  since it matches itself at each period. No music was found to do it.
 - **Not tried on a drive.** Our owner's drive has refused no read inside a disc in 2,440 filed records; its damaged
   disc comes back different at each read instead, and that was imitated without finding a sector out of place.
 

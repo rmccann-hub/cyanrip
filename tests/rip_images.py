@@ -12870,8 +12870,8 @@ def sc_place_kept_after_a_skip():
     So a disc of four tracks that each end in a silence, and the same disc as
     one track, with a bad sector in a silence: every other sector is the
     disc's, at every level at which paranoia verifies anything, and the bad
-    one is counted, which it was not where two failed reads, both zeros,
-    verified each other. At -P 1, where nothing is verified, a drive's audio
+    one is counted, which it was not where paranoia took it for silence with
+    no skip. At -P 1, where nothing is verified, a drive's audio
     can still be out of place, damage or none, so there a track that is has to
     say it was read with errors, and few sectors of it may be: until `.43` it
     was 311 of 380 in track 3 of this disc with no bad sector at all. An
@@ -12974,6 +12974,85 @@ def sc_place_kept_after_a_skip():
         for wrong in pool.map(one_case, cases):
             for w in wrong:
                 fail(f"place_kept_after_a_skip: {w}")
+
+
+def sc_silence_a_read_gave():
+    """SILENCE THAT A READ GAVE STAYS, AND SOUND THAT NONE DID COMES BACK.
+
+    Found 2026-12-29 by the second reader of `.43`'s code, both in the
+    repairs of that morning and none released. Where the drive fails a read,
+    libcdio-paranoia may take the place for silence with no skip, so a frame
+    with zeros there is read once more by itself (US-97, US-113). It was read
+    so whatever its zeros were:
+
+    - noise: a bad sector in a silence that comes back as noise when it comes
+      back at all. One such read replaced silence that was right.
+    - one_zero: music with single silent samples among it, at the edge of a
+      scratch, whose sectors read at one try in twelve. paranoia had them
+      right, and each frame that this one read did not get was `not filled`.
+
+    And what the read is for still holds, in `sound`: three sectors of music
+    between two silences, the middle one dead. The two that read come back.
+    """
+    needs_preload_shim("silence_a_read_gave")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"silence_a_read_gave: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    one, n = (FIX / "cdda.bin").read_bytes(), 2352
+    silence = bytearray(one)
+    silence[280 * n:330 * n] = bytes(50 * n)
+    sound = bytearray(silence)
+    sound[300 * n:303 * n] = one[300 * n:303 * n]
+    dotted = bytearray(one)
+    for at in range(290 * n, 320 * n, 400):
+        dotted[at:at + 2] = bytes(2)
+    for name, data in (("noise", silence), ("sound", sound), ("one_zero", dotted)):
+        (WORK / f"{name}.bin").write_bytes(data)
+        (WORK / f"{name}.cue").write_text(
+            f'FILE "{name}.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n',
+            encoding="utf-8")
+
+    def rip(case):
+        name, at, more, extra = case
+        out = Path(tempfile.mkdtemp(prefix=f"{name}_", dir=WORK))
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH=f"{name}.bin",
+                   CRIP_BAD_SECTOR=str(at), CRIP_BAD_OUT=str(out / "failed"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0",
+                   **{f"CRIP_{k}": str(v) for k, v in more.items()})
+        ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", *extra,
+                        "-o", "pcm", "-D", out / "rip", "-F", "{track}", "-L", "log", env=env)
+        files = [f for f in (out / "rip").glob("*1.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        want = (WORK / f"{name}.bin").read_bytes()
+        wrong = [i for i in range(len(want) // n) if got[i * n:(i + 1) * n] != want[i * n:(i + 1) * n]]
+        filled = re.findall(r"^    Filled in:   \d+ .*: (\d+) used, unverified; (\d+) not filled$",
+                            text, re.M)
+        failed = (out / "failed").read_text(encoding="utf-8") if (out / "failed").exists() else "0"
+        return (f"{name} at {at} {more} {extra}: exit {ec}", len(got) == len(want), wrong,
+                tuple(map(int, filled[0])) if filled else None, int(failed))
+
+    drive = {"IMAGE_AS_DRIVE": "1"}
+    cases = [("noise", 305, dict(more, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
+             for g in range(3, 13) for more in (drive, {})]
+    cases += [("one_zero", at, dict(drive, BAD_GIVES=g), extra)
+              for g in (10, 11, 12, 13) for at in (300, 311) for extra in ((), ("-P", "2"))]
+    cases += [("sound", 301, more, extra)
+              for more in (drive, {}) for extra in ((), ("-P", "2"), ("-Z", "2"))]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        got = list(zip(cases, pool.map(rip, cases)))
+    for (name, at, *_), (what, whole, wrong, filled, failed) in got:
+        if not whole or not failed:
+            fail(f"silence_a_read_gave: {what}: whole length {whole}, {failed} reads failed")
+        elif name in ("noise", "one_zero") and wrong:
+            fail(f"silence_a_read_gave: {what}: sectors {wrong[:6]} are not the disc's")
+        elif name == "sound" and wrong != [at]:
+            fail(f"silence_a_read_gave: {what}: sectors {wrong[:12]} are not the disc's, "
+                 f"and {at} alone never read")
+        elif name == "one_zero" and filled:
+            fail(f"silence_a_read_gave: {what}: the audio is the disc's, and Filled in: {filled}")
+        elif name == "sound" and (not filled or filled[1] != 1):
+            fail(f"silence_a_read_gave: {what}: Filled in: {filled}, want 1 not filled")
 
 
 def sc_offset_search_lost_disc():

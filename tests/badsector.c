@@ -35,6 +35,11 @@
  *   CRIP_BAD_RUN     how many sectors from it on are bad, 1 without this
  *   CRIP_BAD_TIMES   how many reads of it fail, all of them without this: a
  *                    drive often gets a bad sector on a later try
+ *   CRIP_BAD_GIVES   each bad sector is given at one try in so many and refused
+ *                    at the rest, each on a turn of its own, so a read of
+ *                    several rarely gets them all: a sector at the edge of a
+ *                    scratch, which one read more may get
+ *   CRIP_BAD_DEAD    how many of the first of them are never given even so
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
  *                    test can prove the shim was active and not vacuous
  *   CRIP_DISC_GONE   set to anything, the first read of CRIP_BAD_SECTOR is the
@@ -156,6 +161,8 @@ static int is_victim(const FILE *f)
 }
 static long bad_sector = -1;
 static long bad_run = 1;
+static long bad_gives, bad_dead;
+static long bad_asked[256];
 static int disc_leaves, disc_gone;
 static long failed_reads;
 static long flip_sector = -1;
@@ -166,6 +173,24 @@ static long read_delay_us;
 static long bad_times = LONG_MAX;
 static const char *read_hold, *read_hold_out;
 static long sense_asked;
+
+/* Whether one of the sectors from `lo` to `hi`, in bytes, refuses this read */
+static int refuses(long lo, long hi)
+{
+    int no = 0;
+
+    if (failed_reads >= bad_times)
+        return 0;
+    for (long s = bad_sector; s < bad_sector + bad_run; s++) {
+        if (lo >= (s + 1) * 2352 || hi <= s * 2352)
+            continue;
+        if (bad_gives <= 0 || s < bad_sector + bad_dead)
+            no = 1;
+        else if ((++bad_asked[(s - bad_sector) & 255] + s) % bad_gives)
+            no = 1;
+    }
+    return no;
+}
 
 static void report(void)
 {
@@ -447,6 +472,10 @@ FILE *fopen(const char *path, const char *mode)
             bad_run = atol(s);
         if ((s = getenv("CRIP_BAD_TIMES")))
             bad_times = atol(s);
+        if ((s = getenv("CRIP_BAD_GIVES")))
+            bad_gives = atol(s);
+        if ((s = getenv("CRIP_BAD_DEAD")))
+            bad_dead = atol(s);
         disc_leaves = getenv("CRIP_DISC_GONE") != NULL;
         if ((s = getenv("CRIP_FLIP_SECTOR")))
             flip_sector = atol(s);
@@ -532,8 +561,7 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     }
     if (is_victim(f) && bad_sector >= 0) {
         long a = ftell(f), b = a + (long)(size * n);
-        long lo = bad_sector * 2352, hi = lo + 2352 * bad_run;
-        if (disc_gone || (a >= 0 && a < hi && b > lo && failed_reads < bad_times)) {
+        if (disc_gone || (a >= 0 && refuses(a, b))) {
             disc_gone = disc_leaves;
             failed_reads++;
             errno = EIO;
