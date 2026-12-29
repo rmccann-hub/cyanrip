@@ -28,7 +28,7 @@
  *
  *   CRIP_LAST_CALL  the call acted on, before it is made: `open` that makes a
  *                   `.part` file, `write` to one, `fsync` of one, or `rename`
- *                   of one
+ *                   of one; or `empty`, the open of a `.flac` that empties it
  *   CRIP_LAST_NTH   which such call of the run, from 1
  *   CRIP_LAST_DO    `kill`, which raises SIGKILL, or `fail`, which returns
  *                   the call's failure with ENOSPC, or with the number
@@ -122,6 +122,8 @@ static int open_real(const char *sym, const char *path, int flags, mode_t mode)
 
     *(void **)&real = dlsym(RTLD_NEXT, sym);
     if (wanted("open") && (flags & O_EXCL) && ends_in(path, ".part") && act())
+        return -1;
+    if (wanted("empty") && (flags & O_TRUNC) && ends_in(path, ".flac") && act())
         return -1;
     return real(path, flags, mode);
 }

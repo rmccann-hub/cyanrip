@@ -33,6 +33,7 @@
 #include <libswresample/swresample.h>
 #include <libavfilter/buffersink.h>
 #include <libavfilter/buffersrc.h>
+#include <libavutil/md5.h>
 #include <libavutil/opt.h>
 #include <libavutil/random_seed.h>
 
@@ -52,6 +53,14 @@
 #define AV_CODEC_ID_PCM_F64 AV_CODEC_ID_PCM_F64LE
 #endif
 
+
+/* What a file is known again by: its size, and a sum of its first and last
+ * 64 KiB. Every format here keeps its tags in one of the two. */
+#define CRIP_KNOWN_BYTES 65536
+typedef struct crip_known {
+    int64_t size;                   /* -1 where it could not be read */
+    uint8_t sum[16];
+} crip_known;
 
 struct cyanrip_enc_ctx {
     cyanrip_ctx *ctx;
@@ -90,6 +99,7 @@ struct cyanrip_enc_ctx {
     /* The encoder thread's, read once it has been joined */
     AVBPrint said;                  /* what it logged */
     int file_written;
+    crip_known known;               /* that file, as the first write left it */
     int file_final;                 /* it was given the final tags */
     int final_failed;
 };
@@ -1637,7 +1647,87 @@ static int crip_new_beside(cyanrip_enc_ctx *s, char **part)
     return AVERROR(EEXIST);
 }
 
+/* What the file at `path` is known by: 0, or an error and `size` -1. Only an
+ * ordinary file is opened, since a pipe's open waits for its other end. */
+static int crip_know_file(const char *path, crip_known *known)
+{
+    cyanrip_stat_t st;
+    AVIOContext *pb = NULL;
+    struct AVMD5 *md5 = av_md5_alloc();
+    uint8_t *buf = av_malloc(CRIP_KNOWN_BYTES);
+    char *ffpath = NULL;
+    int ret = 0;
+
+    known->size = -1;
+    if (!md5 || !buf) {
+        ret = AVERROR(ENOMEM);
+        goto end;
+    }
+    if (cyanrip_stat(path, &st)) {
+        ret = AVERROR(errno);
+        goto end;
+    }
+    if (!S_ISREG(st.st_mode)) {
+        ret = AVERROR(ESPIPE);
+        goto end;
+    }
+    ffpath = cr_ffmpeg_file_path(path);
+    if ((ret = avio_open(&pb, ffpath, AVIO_FLAG_READ)) < 0)
+        goto end;
+
+    av_md5_init(md5);
+    for (int last = 0; last < 2; last++) {
+        const int64_t at = last ? FFMAX(0, st.st_size - CRIP_KNOWN_BYTES) : 0;
+        const int64_t pos = avio_seek(pb, at, SEEK_SET);
+        ret = pos < 0 ? (int)pos : avio_read(pb, buf, CRIP_KNOWN_BYTES);
+        if (ret < 0 && ret != AVERROR_EOF)
+            goto end;
+        av_md5_update(md5, buf, FFMAX(ret, 0));
+    }
+    av_md5_final(md5, known->sum);
+    known->size = st.st_size;
+    ret = 0;
+
+end:
+    avio_closep(&pb);
+    av_free(ffpath);
+    av_free(buf);
+    av_free(md5);
+    return ret;
+}
+
+/* Why a track's file is not the one this rip wrote, or NULL where it is, or
+ * where nothing says that it is not: one that could not be read then, or
+ * cannot be now, is taken for ours, as every file was before `.42`. One that
+ * is not there is not ours to make again, known or not: a folder renamed while
+ * its last track was read has that track, written through its open file. */
+static const char *crip_no_longer_ours(const cyanrip_enc_ctx *s)
+{
+    crip_known now;
+
+    const int ret = crip_know_file(s->path, &now);
+    if (ret == AVERROR(ENOENT) || ret == AVERROR(ENOTDIR))
+        return "no longer there";
+    if (s->known.size < 0)
+        return NULL;
+    if (ret == AVERROR(ESPIPE) ||
+        (ret >= 0 && (now.size != s->known.size ||
+                      memcmp(now.sum, s->known.sum, sizeof(now.sum)))))
+        return "changed since it was written";
+    return NULL;
+}
+
 /* Write a finished track's file again, with the tags known only now.
+ *
+ * ONLY WHERE THE FILE IS STILL THE ONE THIS RIP WROTE. It has been on the
+ * disk for as long as the rest of the disc took, and in that time its owner,
+ * or a program that watches the folder, may have renamed the album's folder,
+ * moved the file, or added a tag to it. Written all the same, a renamed folder was
+ * an encoder's failure over a whole file, a moved file came back beside itself,
+ * and what had been changed was lost (`.42`'s second reader, 2026-12-28; no
+ * build with it was published). Such a file is left alone, and said to be: it
+ * is not an error of the rip's, and `Final tags:` does not count it. Asked
+ * again at the end of the write, which for a long WAV takes seconds.
  *
  * NOTHING A KILL CAN DO HERE LOSES THE TRACK (US-102; Platterpus's round 48
  * lap 8 S12): the new file is written whole beside the old one and then takes
@@ -1647,17 +1737,23 @@ static int crip_new_beside(cyanrip_enc_ctx *s, char **part)
  *
  * A name a rename would not only replace, a symbolic link, one of several
  * hard links or a device, is written over in place, as every file was before
- * `.42`; a kill then can cost that track. So is one in a folder that takes no
+ * `.42`; a kill then can cost that track, and a failure before the file is
+ * opened, which is what empties it, cannot. So is one in a folder that takes no
  * new file, or whose owner a new one could not be given, which
  * --overwrite-existing meets: the file there is ours to write and not to
  * replace. */
 static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
 {
-    int ret, swap = cyanrip_lone_file(s->path);
+    int ret = 0, opened = 0, swap = 1;
     char *part = NULL;
 
     pthread_mutex_lock(&crip_final_lock);
 
+    const char *not_ours = crip_no_longer_ours(s);
+    if (not_ours)
+        goto end;
+
+    swap = cyanrip_lone_file(s->path);
     if (swap && (ret = crip_new_beside(s, &part)) < 0) {
         if (ret != AVERROR(EACCES) && ret != AVERROR(EPERM))
             goto end;
@@ -1670,8 +1766,10 @@ static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
         goto end;
     s->st_aud->time_base = (AVRational){ 1, s->audio_par->sample_rate };
 
-    if ((ret = avio_open(&s->avf->pb, s->avf->url, AVIO_FLAG_WRITE)) < 0 ||
-        (ret = crip_write_packets(s, tags, 0)) < 0 ||
+    if ((ret = avio_open(&s->avf->pb, s->avf->url, AVIO_FLAG_WRITE)) < 0)
+        goto end;
+    opened = 1;
+    if ((ret = crip_write_packets(s, tags, 0)) < 0 ||
         (ret = crip_write_trailer(s)) < 0 ||
         (ret = crip_close_file(s)) < 0)
         goto end;
@@ -1679,17 +1777,25 @@ static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
     /* Told to stop, it holds what was written until then: not the file */
     if (atomic_load(&s->quit))
         ret = AVERROR_EXIT;
-    else if (swap && (cyanrip_sync(part) || cyanrip_replace(part, s->path)))
+    else if (swap && (cyanrip_sync(part) ||
+                      (!(not_ours = crip_no_longer_ours(s)) &&
+                       cyanrip_replace(part, s->path))))
         ret = AVERROR(errno);
 
 end:
     if (s->avf)
         crip_close_file(s);
-    if (ret < 0 && swap) {
+    /* What failed may be that the file or its folder went meanwhile */
+    if (ret < 0 && !not_ours && (swap || !opened))
+        not_ours = crip_no_longer_ours(s);
+    if (part && (ret < 0 || not_ours))
+        cyanrip_remove(part);
+    if (not_ours) {
+        cyanrip_log(s->ctx, 0, "Not written again with its final tags: %s (%s)\n",
+                    s->path, not_ours);
+    } else if (ret < 0 && (swap || !opened)) {
         /* The rip has an error to report, and no file that is not whole */
         s->final_failed = 1;
-        if (part)
-            cyanrip_remove(part);
         cyanrip_log(s->ctx, 0, "Unable to write %s again with its final tags: "
                     "%s; it is whole without them\n", s->path, av_err2str(ret));
     } else if (ret < 0) {
@@ -1820,6 +1926,8 @@ write_trailer:
     }
     s->file_written = 1;
     s->file_final = final;
+    if (again)
+        crip_know_file(s->path, &s->known);
     crip_first_write_over(s);
 
     if (!again || !crip_next_write(s, 1, &tags, &final) || atomic_load(&s->quit))
@@ -1881,6 +1989,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
     s->ctx = ctx;
     s->cfmt = cfmt;
     s->separate_writeout = ctx->separate_writeout;
+    s->known.size = -1;
     atomic_init(&s->status, 0);
     atomic_init(&s->quit, 0);
 

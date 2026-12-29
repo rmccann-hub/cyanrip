@@ -1312,6 +1312,7 @@ rip_scenarios = [
     'no_memory_ends_the_rip',
     'final_tags_line',
     'final_tags_by_format',
+    'moved_or_changed_files',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',

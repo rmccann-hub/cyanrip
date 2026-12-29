@@ -12735,10 +12735,11 @@ def sc_offset_search_lost_disc():
             fail(f"offset_search_lost_disc: {name}: the record says {said}")
 
 
-def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL):
+def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL, act=None):
     """Rip a disc of three tracks, each cdda.bin's audio, to FLAC and to MP4,
     whose index is at its end, with ReplayGain on; (exit, text, folder).
-    `kill_in` sends `sig` once that track's progress is at half or more."""
+    `kill_in` sends `sig` once that track's progress is at half or more, or
+    calls `act` then with the folder, and the rip goes on."""
     one = (FIX / "cdda.bin").read_bytes()
     n = len(one) // 2352
     disc = WORK / f"{name}.bin"
@@ -12761,8 +12762,11 @@ def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKIL
         while p.poll() is None and time.monotonic() < end:
             if kill_in and any(int(m) >= 50 for m in re.findall(
                     rb"track %d, progress - (\d+)\." % kill_in, said.read_bytes())):
-                p.send_signal(sig)
-                break
+                if not act:
+                    p.send_signal(sig)
+                    break
+                act(out)
+                kill_in = None
             time.sleep(0.01)
         if p.poll() is None and not kill_in:
             p.kill()
@@ -13339,6 +13343,107 @@ def sc_final_tags_by_format():
         os.environ, LD_PRELOAD=raisesig, CRIP_RAISE_ON="track 1, progress - "))
     if line.findall(text):
         fail(f"final_tags_by_format: stopped in track 1: {line.findall(text)}")
+
+
+def sc_moved_or_changed_files():
+    """A FILE MOVED OR CHANGED DURING THE RIP IS LEFT AS IT IS.
+
+    Found 2026-12-28 by the second reader of `.42`. A finished track is on the
+    disk while the rest of the disc is read, and the step at the end wrote it
+    again whatever had become of it: a renamed folder was `3 encoders failed`
+    and `not written whole` over three whole files, a renamed file came back
+    beside itself, and a tag its owner had added was lost, exit 0. A file
+    that is not there, or not what the rip wrote, is left alone now, with a
+    line that names it, and is no error. One tag is changed for another as
+    long, so the size is the same, and a file is moved while the step is
+    writing the one to go in its place. Every audio is checked, and that no
+    file came back.
+    """
+    needs_preload_shim("moved_or_changed_files")
+    slow, last = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "LASTSTEP"))
+    if not all(s and Path(s).exists() for s in (slow, last)):
+        fail(f"moved_or_changed_files: a shim was not built or not passed ({slow!r}, {last!r})")
+        return
+
+    def folder(out):
+        os.rename(out, f"{out}_moved")
+
+    def moved(out):
+        os.rename(out / "FLAC" / "2.flac", out / "FLAC" / "mine.flac")
+
+    def deleted(out):
+        (out / "FLAC" / "2.flac").unlink()
+
+    def retagged(out):
+        path = out / "FLAC" / "2.flac"
+        was = path.read_bytes()
+        now = was.replace(b"REPLAYGAIN_TRACK_GAIN", b"MY_OWN_PRIVATE_THINGS", 1)
+        if now == was or len(now) != len(was):
+            fail("moved_or_changed_files: the tag to change is not there")
+        path.write_bytes(now)
+
+    def during(out):
+        end = time.monotonic() + 30
+        while not list(out.rglob("cyanrip-track02-*.part")) and time.monotonic() < end:
+            time.sleep(0.002)
+        moved(out)
+
+    reason = {"folder": "no longer there", "moved": "no longer there", "during": "no longer there",
+              "deleted": "no longer there", "retagged": "changed since it was written"}
+
+    def one(act):
+        what = act.__name__
+        name = f"touched_{what}"
+        env = dict(os.environ, LD_PRELOAD=f"{slow}:{last}", CRIP_BAD_PATH=f"{name}.bin",
+                   CRIP_READ_DELAY_US="2500", CRIP_LAST_SLOW=".part")
+        _, text, out = three_tracks(name, env=env, kill_in=3, act=act)
+        files = (1, 2, 3) if what == "folder" else (2,)
+        want = [f"Not written again with its final tags: {out}/FLAC/{i}.flac ({reason[what]})"
+                for i in files]
+        said = re.findall(r"^Not written again .*$", text, re.M)
+        if said != want:
+            fail(f"moved_or_changed_files: {what}: {said}, want {want}")
+        for line in ("Ripping errors: 0", "Encoder errors: none; 3 tracks encoded",
+                     f"Final tags:     given to {3 - len(files)} of 3 files (3 more cannot hold them)"):
+            if line not in text.splitlines():
+                fail(f"moved_or_changed_files: {what}: no {line!r}: {text[-700:]}")
+        if what == "folder":
+            if out.exists():
+                fail("moved_or_changed_files: the folder came back under its old name")
+            out = Path(f"{out}_moved")
+            states = ["early"] * 3
+        else:
+            states = ["final", {"retagged": "no track gain"}.get(what, "absent"), "final"]
+        got = [v for k, v in three_files(name, out).items() if k.startswith("FLAC")]
+        if got != states or list(out.rglob("*.part")):
+            fail(f"moved_or_changed_files: {what}: {got}, want {states}; "
+                 f"{list(out.rglob('*.part'))}")
+        mine = out / "FLAC" / "mine.flac"
+        if what in ("moved", "during"):
+            os.rename(mine, out / "FLAC" / "2.flac")
+            if three_files(name, out)["FLAC/2.flac"] != "early":
+                fail(f"moved_or_changed_files: {what}: the moved file is not whole")
+
+    with concurrent.futures.ThreadPoolExecutor(3) as ex:
+        list(ex.map(one, (folder, moved, deleted, retagged, during)))
+
+    # A file written over in place, a link's, is emptied by its open. Where
+    # that open fails nothing was lost, and it is not `may not be whole`.
+    out = WORK / "out_touched_link"
+    (out / "FLAC").mkdir(parents=True, exist_ok=True)
+    away = WORK / "touched_link.flac"
+    away.write_bytes(b"")
+    (out / "FLAC" / "2.flac").symlink_to(away)
+    # The fourth: each track's file was emptied once as its track began
+    env = dict(os.environ, LD_PRELOAD=last, CRIP_LAST_CALL="empty", CRIP_LAST_NTH="4",
+               CRIP_LAST_DO="fail")
+    _, text, _ = three_tracks("touched_link", "--overwrite-existing", want=1, env=env)
+    got = three_files("touched_link", out)
+    line = (f"Unable to write {out}/FLAC/2.flac again with its final tags: "
+            "No space left on device; it is whole without them")
+    if (got["FLAC/2.flac"] != "early" or line not in text.splitlines()
+            or "Ripping errors: 1 (1 final tag write failed)" not in text):
+        fail(f"moved_or_changed_files: a link whose file did not open: {got}: {text[-600:]}")
 
 
 def sc_offset_search_frame_edge():
