@@ -489,6 +489,58 @@ if bash is not None:
                 fail(f"fetch-history.sh, {what}: exited {r.returncode} after "
                      f"{made}, not {'0' if ok else 'a failure'} after {want}")
 
+# The packages are fetched from another mirror where the first is slow, which
+# ended three jobs on 2026-12-28, and installed once, outside any time limit.
+# Run on stubs: `timeout` says its first $FAILS commands ran out of time.
+apt_install = ROOT / ".github" / "apt-install.sh"
+APT_CASES = (("fast", 0, True, True), ("slow once", 1, True, False),
+             ("slow every time", 99, False, False))
+if bash is not None:
+    with tempfile.TemporaryDirectory(prefix="cyanrip-wf-") as d:
+        tmp = pathlib.Path(d)
+        stubs, sources = tmp / "bin", tmp / "sources"
+        stubs.mkdir()
+        sources.mkdir()
+        (stubs / "sudo").write_text(
+            '#!/bin/sh\n[ "$1" = cp ] || exec "$@"\n', encoding="utf-8")
+        (stubs / "timeout").write_text(
+            '#!/bin/sh\necho "$2" >> "$CALLS"\nshift 2\n'
+            '[ "$(grep -c "^[0-9]" "$CALLS")" -le "$FAILS" ] && exit 124\n'
+            'exec "$@"\n', encoding="utf-8")
+        (stubs / "apt-get").write_text(
+            '#!/bin/sh\necho "apt-get $*" >> "$CALLS"\n', encoding="utf-8")
+        for stub in stubs.iterdir():
+            stub.chmod(0o755)
+        for what, fails, ok, azure in APT_CASES:
+            calls_log, mirrors = tmp / f"{what}.calls", tmp / f"{what}.mirrors"
+            mirrors.write_text("http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n"
+                               "https://archive.ubuntu.com/ubuntu/\tpriority:2\n",
+                               encoding="utf-8")
+            source = sources / "ubuntu.sources"
+            source.write_text("URIs: http://azure.archive.ubuntu.com/ubuntu/\n",
+                              encoding="utf-8")
+            env = dict(os.environ, CALLS=str(calls_log), FAILS=str(fails),
+                       APT_MIRRORS=str(mirrors), APT_SOURCES=str(sources),
+                       PATH=f"{stubs}{os.pathsep}{os.environ.get('PATH', '')}")
+            r = subprocess.run(["sh", str(apt_install), "one", "two"], cwd=tmp,
+                               env=env, capture_output=True, text=True,
+                               encoding="utf-8", timeout=60)
+            made = calls_log.read_text(encoding="utf-8").splitlines()
+            tries = [m for m in made if m.isdigit()]
+            installs = [m for m in made if m == "apt-get install -y one two"]
+            left = ["azure" in p.read_text(encoding="utf-8") for p in (mirrors, source)]
+            if ((r.returncode == 0) != ok or len(tries) != min(fails, 2) + 1
+                    or len(installs) != ok or left != [azure] * 2
+                    or ("apt-get install -y --download-only one two" in made) != ok
+                    or "https://archive.ubuntu.com" not in mirrors.read_text(encoding="utf-8")):
+                fail(f"apt-install.sh, {what}: exited {r.returncode} after {made}; "
+                     f"Azure's mirror still there: {left}: {r.stderr}")
+# And every job that installs with apt does it through that script
+for p in files:
+    for ln in p.read_text(encoding="utf-8").splitlines():
+        if re.search(r"^[^#]*\bapt(-get)? install\b", ln):
+            fail(f"{p.name}: {ln.strip()!r} is not .github/apt-install.sh")
+
 if failures:
     print(f"{failures} failure(s)")
     sys.exit(1)
