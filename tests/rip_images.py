@@ -13446,22 +13446,27 @@ def sc_moved_or_changed_files():
         list(ex.map(one, (folder, moved, deleted, retagged, during)))
 
     # A file written over in place, a link's, is emptied by its open. Where
-    # that open fails nothing was lost, and it is not `may not be whole`.
-    out = WORK / "out_touched_link"
-    (out / "FLAC").mkdir(parents=True, exist_ok=True)
-    away = WORK / "touched_link.flac"
-    away.write_bytes(b"")
-    (out / "FLAC" / "2.flac").symlink_to(away)
-    # The fourth: each track's file was emptied once as its track began
-    env = dict(os.environ, LD_PRELOAD=last, CRIP_LAST_CALL="empty", CRIP_LAST_NTH="4",
-               CRIP_LAST_DO="fail")
-    _, text, _ = three_tracks("touched_link", "--overwrite-existing", want=1, env=env)
-    got = three_files("touched_link", out)
-    line = (f"Unable to write {out}/FLAC/2.flac again with its final tags: "
-            "No space left on device; it is whole without them")
-    if (got["FLAC/2.flac"] != "early" or line not in text.splitlines()
-            or "Ripping errors: 1 (1 final tag write failed)" not in text):
-        fail(f"moved_or_changed_files: a link whose file did not open: {got}: {text[-600:]}")
+    # that open fails nothing was lost, and it is not `may not be whole`; where
+    # the disk then says that it did not take the new one, it is. Each is the
+    # fourth of its kind: every track's own file came before.
+    for call, state, says, count in (
+            ("empty", "early", "it is whole without them", "1 final tag write failed"),
+            ("sync", "final", "it may not be whole", "1 encoder failed")):
+        name = f"touched_link_{call}"
+        out = WORK / f"out_{name}"
+        (out / "FLAC").mkdir(parents=True, exist_ok=True)
+        away = WORK / f"{name}.flac"
+        away.write_bytes(b"")
+        (out / "FLAC" / "2.flac").symlink_to(away)
+        env = dict(os.environ, LD_PRELOAD=last, CRIP_LAST_CALL=call, CRIP_LAST_DO="fail",
+                   CRIP_LAST_NTH="4", CRIP_LAST_ERRNO=str(errno.EIO))
+        _, text, _ = three_tracks(name, "--overwrite-existing", want=1, env=env)
+        got = three_files(name, out)
+        line = (f"Unable to write {out}/FLAC/2.flac again with its final tags: "
+                f"Input/output error; {says}")
+        if (got["FLAC/2.flac"] != state or line not in text.splitlines()
+                or f"Ripping errors: 1 ({count})" not in text.splitlines()):
+            fail(f"moved_or_changed_files: a link, {call}: {got}: {text[-600:]}")
 
 
 def sc_full_disk_keeps_the_log():

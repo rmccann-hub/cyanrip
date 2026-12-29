@@ -1810,10 +1810,10 @@ static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
     /* Told to stop, it holds what was written until then: not the file */
     if (atomic_load(&s->quit))
         ret = AVERROR_EXIT;
-    else if (swap && (cyanrip_sync(part) ||
-                      (!(not_ours = crip_no_longer_ours(s)) &&
-                       (cyanrip_finish_like(part, s->path) ||
-                        cyanrip_replace(part, s->path)))))
+    else if (cyanrip_sync(path))
+        ret = AVERROR(errno);
+    else if (swap && !(not_ours = crip_no_longer_ours(s)) &&
+             (cyanrip_finish_like(part, s->path) || cyanrip_replace(part, s->path)))
         ret = AVERROR(errno);
 
 end:

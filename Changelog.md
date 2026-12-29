@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**A file written over in place is asked onto the disk like every other** (`.42`'s second reader). A track whose name is a link is written over and not replaced, and that last write was closed and not asked for, under a record of ours that said each file was. The record is right now, and says what stays outside it: `-K`, and macOS, whose `fsync()` stops at the drive's own memory. **Two older faults of `-P 1`** the same reader found are open as US-110 and US-111, and `-K`'s side of the full disk as US-112: at `-P 1`, a bad sector among the last few of a disc is lost under `read with no error reported`, in `.41` as well. Dumbass us had only ever broken the middle of a disc at that level.
+
 **A full disk no longer cuts off the log, and says which track it cost at once** (`.42`'s second reader). With each track written as it ends, the first one the disk had no room for left none for the log either: it stopped there, unsigned, and dumbass us said nothing until the whole disc had been read, to a log that could not hold it.
 - **A file whose write fails for want of room is emptied,** and the log says so by name: `Not written whole: PATH (emptied, to leave room for the log)`. Half a WAV is no track. Another failure leaves what was written, and the line without its brackets.
 - **It is said above the next track's block** and not at the end of the disc, with the encoder's own `Error writing packet:`, and no track's block is logged while a file is being written. The closing block waits for every file first.

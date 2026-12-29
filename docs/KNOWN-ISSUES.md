@@ -112,6 +112,21 @@ gets it is three, and at `-P 1`, which verifies nothing, 21 to 27.
 has verified, and it verifies past a frame before it hands the frame back. Nothing asks for the good
 sectors by themselves. US-94's fix does, for the one frame it steps out for.
 
+### Two faults of `-P 1` at the ends of a disc (US-110, US-111)
+
+**Found 2026-12-28 by `.42`'s second reader and measured again here on 2026-12-29,** on a disc image of three
+tracks of 1,500 frames, as an image and taken for a drive, and on no drive. `-P 1` is not the default, and
+`.41` does both.
+- **Near the end, an error is not counted.** Sector 4495 of 4500 unreadable: seven frames came out silent, six of
+  them good on the disc, under `Track 3 read with no error reported.`, `Ripping errors: 0` and exit 0. The
+  paranoia counts show `READERR: 1`. Sector 4498 is the same on an image, and on what is taken for a drive it is
+  counted and exits 1.
+- **Near the start of an image, audio moves.** With sector 3 unreadable, track 1 came out silent and all of
+  track 2 out of place; with sector 5, tracks 2 and 3. The log counts 3,799 and 802 errors and the exit is 1.
+  `.41` did not end within 20 s on either. Taken for a drive, the damage stays within the first 30 frames.
+
+At `-P 2` and above, neither was seen at the same places.
+
 ### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
 
 **Found 2026-12-28 by our owner's session that keeps the skills, and measured again here the same day,
@@ -135,10 +150,17 @@ are chosen at random, and the file has the owner and mode of the one it replaces
   `sc_killed_last_step_keeps_tracks()` kills it at six places in the step at the end.
 - **What is the same:** the names, the audio, the tags and the exit codes, compared with the build before it in
   all thirteen formats, for a whole rip, one stopped by SIGTERM and one whose disc goes, with and without `-K`.
-- **What is new:** the closing block's `Final tags:` line, which says how many files have the tags of the end; a
-  failure of the last step alone, which leaves the file whole, is named, counted in `Ripping errors:` and exits
-  1; and the step writes the album a second time, so it needs room on the disk for one more track and a moment:
-  0.5 s for 322 MB on one machine's disk, where the end took 0.2 s before.
+- **What is new:** the closing block's `Final tags:` line, which says how many files have the tags of the end, of
+  those that can hold them; a failure of the last step alone, which leaves the file whole, is named, counted in
+  `Ripping errors:` and exits 1; and the step writes the album a second time, so it needs room on the disk for one
+  more track and a moment: 0.5 s for 322 MB on one machine's disk, where the end took 0.2 s before. A format that
+  can hold no such tag, `wav`, `pcm` and the MP4 and AAC ones, is written once.
+- **A file moved or changed meanwhile** is left as it is. A track is on the disk while the rest of the disc is read,
+  so its owner can rename the folder, move the file or add a tag. `Not written again with its final tags: PATH (no
+  longer there)`, or `(changed since it was written)`, names it, and it is no error. It lacks the album's gain.
+- **A full disk** costs the tracks it has no room for: each is emptied, so that the log stays whole, and named above
+  the next track's block, `Not written whole: PATH (emptied, to leave room for the log)`. Under `-K` it ends the
+  rip, as it always has, and the half file stays: there the log's own last lines have what room is left.
 - **Where it does not hold:** with `--overwrite-existing`, a track's name that is already a symbolic link, one of
   several hard links, a device or another person's file, or one in a folder that takes no new file. Its file is
   written over in place, as before.
@@ -154,8 +176,15 @@ are chosen at random, and the file has the owner and mode of the one it replaces
   a good rip ended `1 final tag write failed`, exit 1, with every track whole. CI's Fedora job met it once on
   2026-12-28, and 1 rip in 861 did here. `sc_closes_only_its_own_files()` watches every `close()` of eleven kinds
   of rip.
+- **What the second reader found in the build after that,** `a12f0066`, not published either: a folder renamed in
+  a rip was `3 encoders failed` over whole files, a renamed file came back beside itself, a tag added meanwhile was
+  lost, a full disk cut off the log, read-only files failed the last step for anyone but root, and the last step of
+  a 74-minute WAV took 24 s, where it takes 2. Each has a test that fails on that build.
 - **Not tried:** a crash and a power cut. Each file is asked onto the disk (`fsync()`) before it counts as
-  written, which is what a power cut needs, and no test here cuts the power.
+  written, which is what a power cut needs, and no test here cuts the power. Two limits, from the documentation:
+  under `-K` a file is closed and not asked, and on macOS `fsync()` leaves what it wrote in the drive's own memory.
+  On Windows, where nothing of this was tried, a file that a player has open cannot be replaced: it is a failed
+  final tag write, and the file is whole without the tags.
 
 ### The time-left estimate takes most of the processor time (US-103, fixed for `.42`, not released)
 

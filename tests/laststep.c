@@ -28,7 +28,8 @@
  *
  *   CRIP_LAST_CALL  the call acted on, before it is made: `open` that makes a
  *                   `.part` file, `write` to one, `fsync` of one, or `rename`
- *                   of one; or `empty`, the open of a `.flac` that empties it
+ *                   of one; or `empty`, the open of a `.flac` that empties
+ *                   it, or `sync`, the fsync of one
  *   CRIP_LAST_NTH   which such call of the run, from 1
  *   CRIP_LAST_DO    `kill`, which raises SIGKILL, or `fail`, which returns
  *                   the call's failure with ENOSPC, or with the number
@@ -241,6 +242,8 @@ int fsync(int fd)
     if (!real)
         *(void **)&real = dlsym(RTLD_NEXT, "fsync");
     if (wanted("fsync") && fd_ends_in(fd, ".part") && act())
+        return -1;
+    if (wanted("sync") && fd_ends_in(fd, ".flac") && act())
         return -1;
     const char *err = getenv("CRIP_SYNC_ERRNO");
     if (err) {
