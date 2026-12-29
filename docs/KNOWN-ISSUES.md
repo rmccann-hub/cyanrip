@@ -130,6 +130,9 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
 - **Measured on the same image:** one bad sector now costs that sector and nothing else, at eleven places in a
   disc, at both block sizes and at `-P 1`, `-P 2`, `-r 3` and `-Z 2` (`sc_bad_sector_places()`).
 - **Not verified:** the audio it gives back was read once, and the line says so.
+- **What it costs where sectors stay bad:** the library that reads for it asks a drive nine times for a sector it
+  will not give. So a frame after one that stayed bad is asked for once: over a hundred bad sectors in a row that
+  makes 1,694 failed reads and not 2,486, where `.42` makes 1,720.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
 ### One bad sector in a silence moves the music after it (US-113, fixed for `.43`, not released)

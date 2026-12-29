@@ -2165,12 +2165,23 @@ static const uint8_t *crip_paranoia_read(cyanrip_ctx *ctx, lsn_t lsn, int *unpla
 }
 
 /* One frame read without paranoia, through the cdda layer it reads through, so
- * in the same byte order. Whether the drive gave it. */
+ * in the same byte order. Whether the drive gave it.
+ *
+ * That layer asks a drive up to nine times for a sector it will not give. The
+ * frame after one that stayed so is asked for once: over a hundred bad sectors
+ * in a row, nine for each came to more reads than paranoia's own had. */
 static int crip_read_frame_alone(cyanrip_ctx *ctx, lsn_t lsn, uint8_t *frame)
 {
+    static lsn_t refused = CDIO_INVALID_LSN;
+    const int retries = ctx->drive->error_retry;
+
+    if (refused != CDIO_INVALID_LSN && lsn == refused + 1)
+        ctx->drive->error_retry = 0;
     crip_stall_read_begin(crip_reading_track, lsn);
     const long got = cdio_cddap_read(ctx->drive, frame, lsn, 1);
     crip_stall_read_end();
+    ctx->drive->error_retry = retries;
+    refused = got == 1 ? CDIO_INVALID_LSN : lsn;
     char *msg = cdio_cddap_errors(ctx->drive);
     if (msg)
         cdio_cddap_free_messages(msg);

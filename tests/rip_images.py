@@ -12790,6 +12790,10 @@ def sc_place_kept_after_a_skip():
     was 311 of 380 in track 3 of this disc with no bad sector at all. An
     image's audio is whole there, two pure tones among it, which match
     themselves at every period.
+
+    And a hundred bad sectors in a row cost no more failed reads than they
+    need: a frame after one that would not read is asked for once, not nine
+    times.
     """
     needs_preload_shim("place_kept_after_a_skip")
     shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
@@ -12873,6 +12877,10 @@ def sc_place_kept_after_a_skip():
         failed = int(count.read_text(encoding="utf-8")) if count.exists() else 0
         if bool(failed) != bool(run):
             wrong.append(f"{tag}: the shim failed {failed} reads, so nothing was tested")
+        # Measured here: 1,694 failed reads, and 2,620 in the build that asked
+        # nine times for each frame it read alone
+        if run > 1 and failed > 2100:
+            wrong.append(f"{tag}: {failed} failed reads for {run} bad sectors")
         return wrong
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
