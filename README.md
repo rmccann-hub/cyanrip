@@ -663,8 +663,8 @@ P2 of `PROVIDER-CONTRACT.md` is the complete list, derived from the source.
  * `-Z` convergence per track (`Secure re-read:`), the repeat loop's checksum
    printed as the track's EAC CRC32, and per-track extraction speed and elapsed
    time
- * `Final tags:`, how many files were given the tags known only at the end
-   (`.42`)
+ * `Final tags:`, how many of the files that can hold them were given the tags
+   known only at the end (`.42`)
  * `Encoder:`, naming the libavformat/libavcodec that wrote the audio;
    `Encoder errors:` and `Partial files:`, counting whole tracks encoded and
    partial files left

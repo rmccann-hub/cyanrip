@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**`.42` is held back a third time: `a12f0066` fails rips that went well.** It was green in all ten CI jobs and proved from a clean checkout, and dumbass us were about to name it, when our second reader's report came in: a renamed album folder ended a good rip as three encoder failures, and seven smaller faults. Each is above, with a test that fails on that build. `STATUS.md` names none of the three builds to take, and gives the three lines `.42` now prints that our round 48 lap 9 does not.
+
 **A file written over in place is asked onto the disk like every other** (`.42`'s second reader). A track whose name is a link is written over and not replaced, and that last write was closed and not asked for, under a record of ours that said each file was. The record is right now, and says what stays outside it: `-K`, and macOS, whose `fsync()` stops at the drive's own memory. **Two older faults of `-P 1`** the same reader found are open as US-110 and US-111, and `-K`'s side of the full disk as US-112: at `-P 1`, a bad sector among the last few of a disc is lost under `read with no error reported`, in `.41` as well. Dumbass us had only ever broken the middle of a disc at that level.
 
 **A full disk no longer cuts off the log, and says which track it cost at once** (`.42`'s second reader). With each track written as it ends, the first one the disk had no room for left none for the log either: it stopped there, unsigned, and dumbass us said nothing until the whole disc had been read, to a log that could not hold it.
