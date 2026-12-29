@@ -188,7 +188,8 @@ are chosen at random, and the file has the owner and mode of the one it replaces
   longer there)`, or `(changed since it was written)`, names it, and it is no error. It lacks the album's gain.
 - **A full disk** costs the tracks it has no room for: each is emptied, so that the log stays whole, and named above
   the next track's block, `Not written whole: PATH (emptied, to leave room for the log)`. Under `-K` it ends the
-  rip, as it always has, and the half file stays: there the log's own last lines have what room is left.
+  rip, as it always has, and from `.43` the half file is emptied and named there as well; until then it stayed,
+  and the log's own last lines had what room was left.
 - **Where it does not hold:** with `--overwrite-existing`, a track's name that is already a symbolic link, one of
   several hard links, a device or another person's file, or one in a folder that takes no new file. Its file is
   written over in place, as before.

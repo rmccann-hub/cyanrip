@@ -13640,17 +13640,17 @@ def sc_full_disk_keeps_the_log():
         fail("full_disk_keeps_the_log: the laststep shim was not built or not passed")
         return
 
-    def rip(name, fmt, size, want):
+    def rip(name, fmt, size, want, *extra):
         out = WORK / f"out_{name}"
         env = dict(os.environ, LD_PRELOAD=shim, CRIP_DISK=str(out), CRIP_DISK_SIZE=str(size),
                    ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
         ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
-                        "-D", out, "-F", "{track}", "-L", "log", env=env)
+                        "-D", out, "-F", "{track}", "-L", "log", *extra, env=env)
         log = (out / "log.log").read_text(encoding="utf-8", errors="replace")
         if ec != want:
             fail(f"full_disk_keeps_the_log: {name}: exit {ec}, want {want}: {text[-500:]}")
         signed = crip("-Y", out / "log.log")
-        if signed[0] or "checksum valid" not in signed[1] or "Rip completed:  yes" not in log:
+        if signed[0] or "checksum valid" not in signed[1] or "\nRip completed:  " not in log:
             fail(f"full_disk_keeps_the_log: {name}: the log is not whole and signed: "
                  f"{signed[1][-200:]}, {len(log)} characters, {log[-200:]}")
         return log, out
@@ -13668,6 +13668,16 @@ def sc_full_disk_keeps_the_log():
     left = {p.name: p.stat().st_size for p in out.glob("*.wav")}
     if left != {"1.wav": 0, "2.wav": 0}:
         fail(f"full_disk_keeps_the_log: half a file is left: {left}")
+
+    # Under -K the file is the one being read: the rip ends there, and until
+    # `.43` its log ended there too, unsigned (US-112)
+    log, out = rip("disk_k", "wav", 200000, 1, "-K", "-B")
+    lines = log.splitlines()
+    for line in ("Error writing packet: No space left on device!",
+                 f"Not written whole: {out}/1.wav (emptied, to leave room for the log)",
+                 "Ripping errors: 1 (1 encoder failed)"):
+        if line not in lines:
+            fail(f"full_disk_keeps_the_log: -K: no {line!r}: {log[-900:]}")
 
     _, whole = rip("disk_enough", "flac", 10 ** 9, 0)
     both = sum(p.stat().st_size for p in whole.glob("*.flac"))

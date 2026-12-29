@@ -1846,8 +1846,9 @@ static void *cyanrip_track_encoding(void *ctx)
     AVDictionary *tags = NULL;
     int ret = 0, flushing = 0;
 
-    if (s->separate_writeout)
-        cyanrip_log_hold_thread(&s->said);
+    /* Under -K as well: an `Error writing packet:` of a full disk's went to
+     * the log of the same disk, before the file gave it room (US-112) */
+    cyanrip_log_hold_thread(&s->said);
 
     /* Allocate output packet */
     AVPacket *out_pkt = av_packet_alloc();
@@ -1970,10 +1971,12 @@ fail:
     av_packet_free(&out_pkt);
     av_dict_free(&tags);
 
+    /* The file first: once `status` says so the rip logs it, on what may be
+     * the same full disk */
     if (ret < 0) {
-        atomic_store(&s->status, ret);
-        if (s->separate_writeout && !s->file_written)
+        if (!s->file_written)
             crip_not_whole(s, ret);
+        atomic_store(&s->status, ret);
     }
     crip_first_write_over(s);
 
