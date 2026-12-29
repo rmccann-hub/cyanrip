@@ -574,7 +574,14 @@ test('Audio checksum mirror', python,
 ## dropped duplicate track number, an abort that put the reason on stderr where
 ## a pasted block could not carry it, and four argument values accepted that
 ## describe no disc. New code is not safer than old code.
-test('Rig tools', python, args: [ files('rigcheck.py') ])
+##
+## LIMITS ARE SET FROM A SLOW MACHINE'S TIMES, of which CI has some: on
+## 2026-12-29 its Fedora job took 1.5 times as long over the median test as an
+## hour before, and up to 2.6 times over one. This test took 13 s there on
+## three runs and was killed at meson's own 30. The five that came to more than
+## half of their limits on that run have over five times their usual time now.
+test('Rig tools', python, args: [ files('rigcheck.py') ],
+     timeout: 120)
 
 ## Golden reference freshness
 ## ==========================
@@ -691,8 +698,10 @@ test('Parity rows are tracked', python,
 ## closed and moved, and Platterpus's TASKS.md rows new, changed and gone,
 ## between two commits. Our owner's word of 2026-12-16, that each side reports
 ## its opens and closes to the other and reads the other's.
+## 12 s in CI's Fedora job, and 17 on a slow machine (see `Rig tools`).
 test('Items delta', python,
-     args: [ files('items_delta.py') ])
+     args: [ files('items_delta.py') ],
+     timeout: 120)
 ## A lap is laid out as the shared lap format says, and the format's tables are
 ## the ones our statement checker refuses by (our owner, 2026-12-27).
 test('Lap form', python,
@@ -823,8 +832,10 @@ test('Lap statements are well formed', python,
      args: [ files('lap_statements.py') ],
      timeout: 240)
 
+## 10 s in CI's Fedora job, and 19 on a slow machine (see `Rig tools`).
 test('Handshake wire conformance', python,
-     args: [ files('handshake_wire.py'), meson.project_source_root() ])
+     args: [ files('handshake_wire.py'), meson.project_source_root() ],
+     timeout: 120)
 
 ## Release gate
 ## ============
@@ -842,9 +853,10 @@ test('Handshake wire conformance', python,
 ## accuraterip.com -- 80.2 s of its 136.8 s -- and raising a timeout over a
 ## network call inside a gate would keep an unpredictable verdict and only move
 ## where it misfires. This one is CPU-bound, deterministic, and growing with the
-## handshake record exactly as designed.
+## handshake record exactly as designed. 44 s in CI's Fedora job, and 100 on
+## a slow machine (see `Rig tools`).
 test('Release gate', python, args: [ files('release_gate.py') ],
-     timeout: 120)
+     timeout: 240)
 ## Each row of the shared table about one closing file, asked of both sides'
 ## files: ours was held to them and Platterpus's was not (round 48 lap 2 S6).
 test('Gate reads both sides alike', python,
@@ -926,10 +938,11 @@ test('Settled facts', python, args: [ files('../tools/check-settled.py') ],
 ## whose `master` is stale gives CI's answer; on 2026-11-02 it did not, twice.
 ## Run on a view of this repository with refs of its own. The comments
 ## unfiled reports go in are held to GitHub's limit and to one each. 19 s alone,
-## so not meson's 30 s default in a parallel run.
+## so not meson's 30 s default in a parallel run. 36 s in CI's Fedora job, and
+## 65 on a slow machine (see `Rig tools`), over 45 reports.
 test('Upstream issues file is pinned to its master', python,
      args: [ files('upstream_issues.py') ],
-     timeout: 120)
+     timeout: 240)
 
 ## The black-box sweep
 ## ==================
