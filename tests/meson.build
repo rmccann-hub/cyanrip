@@ -1285,6 +1285,7 @@ rip_scenarios = [
     'bad_sector_byte_order',
     'bad_sector_places',
     'place_kept_after_a_skip',
+    'place_over_seeks_and_silences',
     'silence_a_read_gave',
     'stop_within_a_frame',
     'failed_reads',
@@ -1397,7 +1398,8 @@ declared_env = 'CYANRIP_DECLARED_RELEASED=' + (get_option('declare_released') ? 
 # These rip a disc dozens of times over, and under the thread sanitizer on a
 # slow CI machine one met the 120 s that every other scenario has far more
 # than it needs of: 86 s one hour and over 120 the next (2026-12-29).
-rip_long = [ 'bad_sector_places', 'place_kept_after_a_skip', 'silence_a_read_gave',
+rip_long = [ 'bad_sector_places', 'place_kept_after_a_skip', 'place_over_seeks_and_silences',
+             'silence_a_read_gave',
              'named_waits_after_the_open' ]
 
 foreach s : rip_scenarios

@@ -39,12 +39,15 @@
  *                    at the rest, each on a turn of its own, so a read of
  *                    several rarely gets them all: a sector at the edge of a
  *                    scratch, which one read more may get
+ *   CRIP_BAD_CHANCE  or at so many tries in a hundred refused, by a die of this
+ *                    file's own that CRIP_BAD_SEED sets, the same everywhere
  *   CRIP_BAD_DEAD    how many of the first of them are never given even so
  *   CRIP_BAD_ALONE   set to anything, each is given when it is asked for by
  *                    itself, and refused in a longer read
  *   CRIP_BAD_ALSO    one more sector that is never given, elsewhere
  *   CRIP_MUTE_ONCE   a sector whose first read gives silence and no error, as
  *                    some drives do for what they could not read
+ *   CRIP_MUTE_ALWAYS set to anything, so does every other read of it
  *   CRIP_TERM_ALONE  a sector whose first read by itself is followed by a
  *                    SIGTERM, before the read returns
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
@@ -63,11 +66,17 @@
  * what it was added for.
  *
  *   CRIP_FLIP_SECTOR the sector index within the file to vary
+ *   CRIP_FLIP_SECTORS how many sectors from it on, each read of any of them
+ *                    a version of its own, 1 without this
  *   CRIP_FLIP_CYCLE  how many distinct versions of it to cycle through
  *   CRIP_FLIP_RUN    how many reads in a row get each version (default 1)
  *   CRIP_FLIP_CACHE  the drive's cache: a version is given again until this
  *                    many sectors have been read since (none without it)
  *   CRIP_FLIP_OUT    where to write the number of reads varied, at exit
+ *
+ * AND READS THAT MOVE ABOUT, as a drive's do that cannot say where it reads.
+ * With CRIP_READS_MOVE set to so many samples, each read of the image that is
+ * not refused begins up to that many early or late, the next one elsewhere.
  *
  * And CRIP_NO_TMPFILE, set to anything, makes tmpfile() fail with ENOSPC.
  *
@@ -171,19 +180,23 @@ static int is_victim(const FILE *f)
 }
 static long bad_sector = -1;
 static long bad_run = 1;
-static long bad_gives, bad_dead;
+static long bad_gives, bad_dead, bad_chance;
+static unsigned bad_die = 1;
 static int bad_alone;
 static long bad_also = -1, mute_once = -1, term_alone = -1;
 static long bad_asked[256];
 static int disc_leaves, disc_gone;
 static long failed_reads;
 static long flip_sector = -1;
+static long flip_sectors = 1;
+static int mute_always;
 static long flip_cycle = 1;
 static long flip_run = 1;
 static long flipped_reads;
 static long flip_cache, flip_read_at = -1, sectors_read;
 static unsigned char flip_last;
 static long read_delay_us;
+static long reads_move;
 static long bad_times = LONG_MAX;
 static const char *read_hold, *read_hold_out;
 static long sense_asked;
@@ -200,7 +213,10 @@ static int refuses(long lo, long hi)
     for (long s = bad_sector; s < bad_sector + bad_run; s++) {
         if (lo >= (s + 1) * 2352 || hi <= s * 2352)
             continue;
-        if (bad_gives <= 0 || s < bad_sector + bad_dead)
+        if (bad_chance > 0) {
+            bad_die = bad_die * 1103515245u + 12345u;
+            no |= (long)(bad_die >> 16) % 100 < bad_chance;
+        } else if (bad_gives <= 0 || s < bad_sector + bad_dead)
             no = 1;
         else if ((++bad_asked[(s - bad_sector) & 255] + s) % bad_gives)
             no = 1;
@@ -490,6 +506,10 @@ FILE *fopen(const char *path, const char *mode)
             bad_times = atol(s);
         if ((s = getenv("CRIP_BAD_GIVES")))
             bad_gives = atol(s);
+        if ((s = getenv("CRIP_BAD_CHANCE")))
+            bad_chance = atol(s);
+        if ((s = getenv("CRIP_BAD_SEED")))
+            bad_die = (unsigned)atol(s);
         bad_alone = getenv("CRIP_BAD_ALONE") != NULL;
         if ((s = getenv("CRIP_BAD_ALSO")))
             bad_also = atol(s);
@@ -502,6 +522,9 @@ FILE *fopen(const char *path, const char *mode)
         disc_leaves = getenv("CRIP_DISC_GONE") != NULL;
         if ((s = getenv("CRIP_FLIP_SECTOR")))
             flip_sector = atol(s);
+        mute_always = getenv("CRIP_MUTE_ALWAYS") != NULL;
+        if ((s = getenv("CRIP_FLIP_SECTORS")) && atol(s) > 0)
+            flip_sectors = atol(s);
         if ((s = getenv("CRIP_FLIP_CYCLE")) && atol(s) > 0)
             flip_cycle = atol(s);
         if ((s = getenv("CRIP_FLIP_RUN")) && atol(s) > 0)
@@ -510,6 +533,8 @@ FILE *fopen(const char *path, const char *mode)
             flip_cache = atol(s);
         if ((s = getenv("CRIP_READ_DELAY_US")) && atol(s) > 0)
             read_delay_us = atol(s);
+        if ((s = getenv("CRIP_READS_MOVE")))
+            reads_move = atol(s);
         read_hold = getenv("CRIP_READ_HOLD");
         read_hold_out = getenv("CRIP_READ_HOLD_OUT");
         atexit(report);
@@ -595,12 +620,27 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
             return 0;
         }
     }
+    if (is_victim(f) && reads_move > 0) {
+        static unsigned moved = 12345;
+        moved = moved * 1103515245u + 12345u;
+        const long a = ftell(f), by = (long)(moved >> 16) % (2 * reads_move + 1) - reads_move;
+        if (a + by * 4 >= 0 && !fseek(f, a + by * 4, SEEK_SET)) {
+            const size_t got = real(ptr, size, n, f);
+            fseek(f, a + (long)(size * n), SEEK_SET);
+            /* The last sectors, moved on, end past the image's end */
+            if (got < n)
+                memset((char *)ptr + got * size, 0, (n - got) * size);
+            return n;
+        }
+        fseek(f, a, SEEK_SET);
+    }
     if (is_victim(f) && (mute_once >= 0 || term_alone >= 0)) {
         long a = ftell(f), b = a + (long)(size * n);
         size_t got = real(ptr, size, n, f);
         if (a >= 0 && mute_once * 2352 >= a && (mute_once + 1) * 2352 <= b) {
             memset((char *)ptr + (mute_once * 2352 - a), 0, 2352);
-            mute_once = -1;
+            if (!mute_always)
+                mute_once = -1;
         }
         if (term_alone >= 0 && a == term_alone * 2352 && b == a + 2352) {
             term_alone = -1;
@@ -610,10 +650,11 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     }
     if (is_victim(f) && flip_sector >= 0) {
         long a = ftell(f);
-        long lo = flip_sector * 2352;
         size_t got = real(ptr, size, n, f);
         long b = a + (long)(size * got);
-        if (a >= 0 && lo >= a && lo < b) {
+        for (long lo = flip_sector * 2352; lo < (flip_sector + flip_sectors) * 2352; lo += 2352) {
+            if (a < 0 || lo < a || lo >= b)
+                continue;
             if (flip_read_at < 0 || sectors_read - flip_read_at >= flip_cache) {
                 flip_last = (unsigned char)(flipped_reads / flip_run % flip_cycle + 1);
                 flipped_reads++;

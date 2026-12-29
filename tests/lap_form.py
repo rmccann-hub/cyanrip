@@ -33,7 +33,9 @@ def load(name):
 
 
 FORM, LANG = load("lap-form"), load("lap-statements")
-places = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "docs").rglob("lap-format.md"))
+# A draft of its next version is in a folder of its own and holds no lap yet.
+places = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "docs").rglob("lap-format.md")
+                if not re.fullmatch(r"draft-shared-v\d+", p.parent.name))
 check(places == ["docs/lap-format.md"], f"the format is in one place: {places}")
 text = FORM.FORMAT.read_text(encoding="utf-8")
 fmt = FORM.read_format(text)

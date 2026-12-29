@@ -156,8 +156,9 @@ struct CRIPCharReplacement {
     { 0 },
 };
 
+/* `folder`: `str` is part of what -D renders */
 static int crip_bprint_sanitize(cyanrip_ctx *ctx, AVBPrint *buf, const char *str,
-                                int sanitize_fwdslash)
+                                int sanitize_fwdslash, int folder)
 {
     int32_t cp, ret, quote_match = 0;
     const char *pos = str, *end = str + strlen(str);
@@ -232,7 +233,9 @@ static int crip_bprint_sanitize(cyanrip_ctx *ctx, AVBPrint *buf, const char *str
         }
 
         int skip = !rep;
-        int skip_sanitation = rep && (os_sanitize && rep->is_avail_locally);
+        int skip_sanitation = rep && os_sanitize &&
+                              (rep->is_avail_locally || (rep->from == '"' && folder &&
+                                                         !sanitize_fwdslash && HAS_CH_FOLDER_QUOTES));
         int passthrough_slash = rep && !skip_sanitation && (rep->from == OS_DIR_CHAR && !sanitize_fwdslash);
 
         if (skip || skip_sanitation || passthrough_slash) {
@@ -301,6 +304,7 @@ typedef struct CRIPPathRender {
     unsigned int from_size; /* in bytes, as av_fast_realloc() counts */
     unsigned int marked;    /* how many of buf's bytes have an origin */
     int nb_values;
+    int folder; /* what is being rendered is -D's */
     int failed;
 } CRIPPathRender;
 
@@ -363,7 +367,7 @@ static int process_cond(cyanrip_ctx *ctx, CRIPPathRender *r, AVDictionary *meta,
             char tmpc = next ? *next : 0;
             if (next)
                 *next = '\0';
-            crip_bprint_sanitize(ctx, &r->buf, pos, 0);
+            crip_bprint_sanitize(ctx, &r->buf, pos, 0, r->folder);
             crip_render_mark(r, NULL);
             if (!next)
                 break;
@@ -485,7 +489,7 @@ static int process_cond(cyanrip_ctx *ctx, CRIPPathRender *r, AVDictionary *meta,
                         origin_is_tag = 0;
                     }
 
-                    crip_bprint_sanitize(ctx, &r->buf, true_val, origin_is_tag);
+                    crip_bprint_sanitize(ctx, &r->buf, true_val, origin_is_tag, r->folder);
                     crip_render_mark(r, origin_is_tag ? true_tok : NULL);
                     av_free(true_val);
 
@@ -508,7 +512,7 @@ static int process_cond(cyanrip_ctx *ctx, CRIPPathRender *r, AVDictionary *meta,
                 crip_warn_missing_tag(ctx, scheme, tok);
         }
 
-        crip_bprint_sanitize(ctx, &r->buf, val, origin_is_tag);
+        crip_bprint_sanitize(ctx, &r->buf, val, origin_is_tag, r->folder);
         crip_render_mark(r, origin_is_tag ? tok : NULL);
         av_free(val);
     }
@@ -911,8 +915,10 @@ static char *crip_render_path(cyanrip_ctx *ctx, enum CRIPPathType type,
         folder += 2;
     }
 
+    r.folder = 1;
     if (process_cond(ctx, &r, ctx->meta, fmt->folder_suffix, folder))
         goto end;
+    r.folder = 0;
 
     av_bprint_chars(&r.buf, OS_DIR_CHAR, 1);
     crip_render_mark(&r, NULL);
@@ -920,7 +926,7 @@ static char *crip_render_path(cyanrip_ctx *ctx, enum CRIPPathType type,
     char *ext = NULL;
     if (type == CRIP_PATH_COVERART) {
         CRIPArt *art = arg;
-        crip_bprint_sanitize(ctx, &r.buf, dict_get(art->meta, "title"), 0);
+        crip_bprint_sanitize(ctx, &r.buf, dict_get(art->meta, "title"), 0, 0);
         crip_render_mark(&r, NULL);
         ext = art->extension ? av_strdup(art->extension) : av_strdup("<extension>");
     } else if (type == CRIP_PATH_LOG) {
