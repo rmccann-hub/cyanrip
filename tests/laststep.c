@@ -47,6 +47,10 @@
  *                   which the test holds open, or one that is not open
  *   CRIP_NO_EOF     set, a filter graph asked for its end answers `nothing
  *                   yet`, as one that holds a frame back would
+ *   CRIP_DISK       a folder that is a disk of CRIP_DISK_SIZE bytes: a write()
+ *                   there, and the log's fwrite(), fail with ENOSPC once what
+ *                   its files hold comes to that, and go through again when a
+ *                   file is emptied or removed
  *   CRIP_NOT_ROOT   set, a file whose mode lets nobody write it does not open
  *                   to be written: root's would, and a test may be run by root
  *   CRIP_NO_MEMORY  a call that fails as with no memory left, from its
@@ -63,10 +67,12 @@
 #undef _FILE_OFFSET_BITS
 #undef _FORTIFY_SOURCE
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdatomic.h>
@@ -103,6 +109,51 @@ static int wanted(const char *call)
 {
     const char *want = getenv("CRIP_LAST_CALL");
     return want && !strcmp(want, call);
+}
+
+/* How many of `n` more bytes the disk CRIP_DISK has room for, where `fd` is a
+ * file on it, or `n`. Its folder has one level of folders, as -D FORMAT has. */
+static size_t held_by(const char *folder, int depth)
+{
+    size_t sum = 0;
+    DIR *dir = opendir(folder);
+    const struct dirent *e;
+
+    while (dir && (e = readdir(dir))) {
+        char path[PATH_MAX];
+        struct stat st;
+        if (snprintf(path, sizeof(path), "%s/%s", folder, e->d_name) >= (int)sizeof(path) ||
+            e->d_name[0] == '.' || lstat(path, &st))
+            continue;
+        if (S_ISDIR(st.st_mode) && depth)
+            sum += held_by(path, depth - 1);
+        else if (S_ISREG(st.st_mode))
+            sum += st.st_size;
+    }
+    if (dir)
+        closedir(dir);
+    return sum;
+}
+
+static size_t disk_room(int fd, size_t n)
+{
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    const char *disk = getenv("CRIP_DISK"), *size = getenv("CRIP_DISK_SIZE");
+    char link[64], path[PATH_MAX];
+    const int err = errno;
+
+    if (!disk || !size)
+        return n;
+    snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
+    const ssize_t len = readlink(link, path, sizeof(path) - 1);
+    if (len > 0 && (size_t)len > strlen(disk) && !strncmp(path, disk, strlen(disk))) {
+        pthread_mutex_lock(&lock);
+        const size_t held = held_by(disk, 1), all = strtoul(size, NULL, 10);
+        pthread_mutex_unlock(&lock);
+        n = held >= all ? 0 : all - held < n ? all - held : n;
+    }
+    errno = err;
+    return n;
 }
 
 /* 1 where the call is to fail */
@@ -161,7 +212,26 @@ ssize_t write(int fd, const void *buf, size_t n)
         usleep(20000);
     if (wanted("write") && fd_ends_in(fd, ".part") && act())
         return -1;
-    return real(fd, buf, n);
+    const size_t room = disk_room(fd, n);
+    if (n && !room) {
+        errno = ENOSPC;
+        return -1;
+    }
+    return real(fd, buf, room);
+}
+
+/* stdio's own write() is not a call a shim sees, so the log's is this one */
+size_t fwrite(const void *buf, size_t size, size_t n, FILE *to)
+{
+    static size_t (*real)(const void *, size_t, size_t, FILE *);
+
+    if (!real)
+        *(void **)&real = dlsym(RTLD_NEXT, "fwrite");
+    if (disk_room(fileno(to), size * n) < size * n) {
+        errno = ENOSPC;
+        return 0;
+    }
+    return real(buf, size, n, to);
 }
 
 int fsync(int fd)

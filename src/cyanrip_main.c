@@ -4051,6 +4051,14 @@ finalize_ripping:
     }
 
 fail:
+    /* The files of the tracks before it, written while it was read: one that
+     * failed is said here, above this track's block and not when the disc
+     * ends, and nothing is being written to the disk while the block is */
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        for (int j = 0; j < ctx->settings.outputs_num; j++)
+            if (&ctx->tracks[i] != t)
+                cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
+
     /* ONE PLACE FOR THE STOP MARKER, because every exit a signal can take
      * out of this track's read reaches this label with ret still 0: the frame
      * loop's break, the -Z repeat check above, and the end of a pass, where a
@@ -6545,6 +6553,9 @@ end:
      * Placed AFTER the watchdog join for the reason the comment above gives. */
 
     /* Wait for the encoders to finish and collect their status */
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        for (int j = 0; j < ctx->settings.outputs_num; j++)
+            cyanrip_wait_track_encoding(ctx->tracks[i].enc_ctx[j]);
     for (int i = 0; i < ctx->nb_tracks; i++) {
         cyanrip_track *t = &ctx->tracks[i];
         int had_encoder = 0;

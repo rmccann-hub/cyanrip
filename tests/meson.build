@@ -1313,6 +1313,7 @@ rip_scenarios = [
     'final_tags_line',
     'final_tags_by_format',
     'moved_or_changed_files',
+    'full_disk_keeps_the_log',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',

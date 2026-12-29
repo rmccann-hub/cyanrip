@@ -4597,13 +4597,17 @@ def sc_encode_failure_reaches_the_log():
         fail(f"encfail: the footer names {named} as not written whole, and "
              f"the files the cap cut off are {capped}")
     # Since `.42` a file is written while the next track is ripped (US-102),
-    # and what its encoder says of it waits for the end, as it did when every
-    # file was: a line of an encoder's own could land inside a track's.
+    # and what its encoder says of it waits for that track's block or for the
+    # end: a line of an encoder's own could land inside a block. Each is below
+    # its own track's and above the next one's, which starts at `Track N read`.
     errors = [i for i, ln in enumerate(lines) if "Error writing" in ln]
-    blocks = [i for i, ln in enumerate(lines) if ln == "  File(s):"]
-    if not errors or len(blocks) < 2 or min(errors) < max(blocks):
-        fail(f"encfail: the encoders' errors, at lines {errors}, are not all "
-             f"below the last track's block, at {blocks}")
+    starts = [i for i, ln in enumerate(lines) if re.match(r"Track \d+ read ", ln)]
+    ends = [i for i, ln in enumerate(lines) if ln == "  File(s):"]
+    inside = [i for i in errors
+              if max((s for s in starts if s < i), default=-1) >= max((e for e in ends if e < i), default=-1)]
+    if len(errors) < 2 or len(ends) < 2 or len(starts) != len(ends) or inside:
+        fail(f"encfail: the encoders' errors are at lines {errors}, and {inside} inside a "
+             f"track's block, which start at {starts} and end at {ends}")
     enc = next((i for i, ln in enumerate(lines)
                 if ln.startswith("Encoder errors:")), None)
     if enc is None or any(not ln.startswith(prefix)
@@ -13458,6 +13462,68 @@ def sc_moved_or_changed_files():
     if (got["FLAC/2.flac"] != "early" or line not in text.splitlines()
             or "Ripping errors: 1 (1 final tag write failed)" not in text):
         fail(f"moved_or_changed_files: a link whose file did not open: {got}: {text[-600:]}")
+
+
+def sc_full_disk_keeps_the_log():
+    """A FULL DISK COSTS THE TRACKS IT HAS NO ROOM FOR, AND NOT THE LOG.
+
+    Found 2026-12-28 by the second reader of `.42`. Once each track was
+    written as it ended, the first one to fill the disk left no room for the
+    log, which was cut off there and unsigned, and nothing said why until the
+    disc was done. A file that cannot be whole is emptied now, its failure is
+    said above the next track's block, and the last block waits until nothing
+    is being written. The disk is a folder whose writes tests/laststep.c
+    counts: smaller than one track, then with room for both and not for a
+    second copy of either.
+    """
+    needs_preload_shim("full_disk_keeps_the_log")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("full_disk_keeps_the_log: the laststep shim was not built or not passed")
+        return
+
+    def rip(name, fmt, size, want):
+        out = WORK / f"out_{name}"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_DISK=str(out), CRIP_DISK_SIZE=str(size),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
+                        "-D", out, "-F", "{track}", "-L", "log", env=env)
+        log = (out / "log.log").read_text(encoding="utf-8", errors="replace")
+        if ec != want:
+            fail(f"full_disk_keeps_the_log: {name}: exit {ec}, want {want}: {text[-500:]}")
+        signed = crip("-Y", out / "log.log")
+        if signed[0] or "checksum valid" not in signed[1] or "Rip completed:  yes" not in log:
+            fail(f"full_disk_keeps_the_log: {name}: the log is not whole and signed: "
+                 f"{signed[1][-200:]}, {len(log)} characters, {log[-200:]}")
+        return log, out
+
+    log, out = rip("disk_small", "wav", 200000, 1)
+    lines = log.splitlines()
+    named = [f"Not written whole: {out}/{i}.wav (emptied, to leave room for the log)" for i in (1, 2)]
+    at = [lines.index(n) if n in lines else -1 for n in named]
+    block = [i for i, x in enumerate(lines) if re.match(r"Track 2 (?:ripped|read) ", x)]
+    if -1 in at or not block or not at[0] < block[0] < at[1]:
+        fail(f"full_disk_keeps_the_log: the lines are at {at}, track 2's block at {block}")
+    for line in ("Ripping errors: 2 (2 encoders failed)", f"    not written whole: {out}/1.wav"):
+        if line not in lines:
+            fail(f"full_disk_keeps_the_log: no {line!r}: {log[-900:]}")
+    left = {p.name: p.stat().st_size for p in out.glob("*.wav")}
+    if left != {"1.wav": 0, "2.wav": 0}:
+        fail(f"full_disk_keeps_the_log: half a file is left: {left}")
+
+    _, whole = rip("disk_enough", "flac", 10 ** 9, 0)
+    both = sum(p.stat().st_size for p in whole.glob("*.flac"))
+    log, out = rip("disk_last", "flac", both + 100000, 1)
+    lines = log.splitlines()
+    want = [f"Unable to write {out}/{i}.flac again with its final tags: No space left on device; "
+            "it is whole without them" for i in (1, 2)]
+    if not set(want) <= set(lines) or "Ripping errors: 2 (2 final tag writes failed)" not in lines:
+        fail(f"full_disk_keeps_the_log: the last step: {log[-900:]}")
+    for p in sorted(whole.glob("*.flac")):
+        got = [subprocess.run([FFMPEG, "-v", "error", "-i", f, "-map", "0:a", "-f", "md5", "-"],
+                              stdout=subprocess.PIPE, timeout=60).stdout for f in (p, out / p.name)]
+        if not got[0] or got[0] != got[1]:
+            fail(f"full_disk_keeps_the_log: {p.name} is not whole: {got}")
 
 
 def sc_offset_search_frame_edge():

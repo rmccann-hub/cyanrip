@@ -1291,13 +1291,14 @@ static int audio_process_frame(cyanrip_enc_ctx *ctx, AVFrame **input, int flush)
     return 0;
 }
 
-int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+/* Wait until an encoder has done all it will. What it said waits for
+ * cyanrip_end_track_encoding(): with every encoder waited for first, nothing
+ * is writing to the disk while the log's last block is, and a full disk has
+ * by then been given back what a failed file took. */
+void cyanrip_wait_track_encoding(cyanrip_enc_ctx *ctx)
 {
-    cyanrip_enc_ctx *ctx;
-    if (!s || !*s)
-        return 0;
-
-    ctx = *s;
+    if (!ctx)
+        return;
 
     /* A file nothing asked for yet, of a track whose read stopped, is written
      * with what was read of it and the tags it has. */
@@ -1314,6 +1315,18 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
     cr_frame_fifo_push(ctx->fifo, NULL);
     if (ctx->thread_started)
         pthread_join(ctx->thread, NULL);
+    ctx->thread_started = 0;
+}
+
+int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+{
+    cyanrip_enc_ctx *ctx;
+    if (!s || !*s)
+        return 0;
+
+    ctx = *s;
+    cyanrip_wait_track_encoding(ctx);
+
     if (ctx->lock_ready) {
         pthread_cond_destroy(&ctx->cond);
         pthread_mutex_destroy(&ctx->lock);
@@ -1528,6 +1541,26 @@ static void crip_first_write_over(cyanrip_enc_ctx *s)
     s->first_over = 1;
     pthread_cond_broadcast(&s->cond);
     pthread_mutex_unlock(&s->lock);
+}
+
+/* A file whose first write failed: closed, named, and where the disk was full
+ * emptied. What was written of it is no track, and the room it takes is what
+ * the log needs to say so: until 2026-12-29 the log of such a rip was cut off
+ * there and unsigned, on a disk that held 2 MB of half a WAV. */
+static void crip_not_whole(cyanrip_enc_ctx *s, int err)
+{
+    int emptied = 0;
+
+    if (s->avf)
+        crip_close_file(s);
+    if ((err == AVERROR(ENOSPC) || err == AVERROR(EDQUOT)) && cyanrip_file_exists(s->path)) {
+        AVIOContext *pb = NULL;
+        char *ffpath = cr_ffmpeg_file_path(s->path);
+        emptied = avio_open(&pb, ffpath, AVIO_FLAG_WRITE) >= 0 && avio_closep(&pb) >= 0;
+        av_free(ffpath);
+    }
+    cyanrip_log(s->ctx, 0, "Not written whole: %s%s\n", s->path,
+                emptied ? " (emptied, to leave room for the log)" : "");
 }
 
 /* Write the packets to the open muxer, and keep each for the next write if
@@ -1940,8 +1973,11 @@ fail:
     av_packet_free(&out_pkt);
     av_dict_free(&tags);
 
-    if (ret < 0)
+    if (ret < 0) {
         atomic_store(&s->status, ret);
+        if (s->separate_writeout && !s->file_written)
+            crip_not_whole(s, ret);
+    }
     crip_first_write_over(s);
 
     return NULL;
@@ -1963,7 +1999,8 @@ void cyanrip_writeout_track(cyanrip_ctx *ctx, cyanrip_enc_ctx *s, int final)
     pthread_mutex_unlock(&s->lock);
 }
 
-/* Wait until a file asked for has been written, or has failed */
+/* Wait until a file asked for has been written, or has failed, and log what
+ * its encoder said. Its thread says nothing more until the next is asked for. */
 void cyanrip_wait_written(cyanrip_enc_ctx *s)
 {
     if (!s || !s->separate_writeout)
@@ -1972,7 +2009,13 @@ void cyanrip_wait_written(cyanrip_enc_ctx *s)
     pthread_mutex_lock(&s->lock);
     while (s->writes_asked && !s->first_over)
         pthread_cond_wait(&s->cond, &s->lock);
+    const int asked = s->writes_asked;
     pthread_mutex_unlock(&s->lock);
+
+    if (asked) {
+        cyanrip_log_held(s->ctx, &s->said);
+        av_bprint_clear(&s->said);
+    }
 }
 
 int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
