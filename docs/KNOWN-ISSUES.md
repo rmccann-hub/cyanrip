@@ -47,7 +47,7 @@ say "probably" without saying what would settle it.
 
 ## Open, ours, and solvable
 
-### One unreadable sector at the start of a track, and the whole disc is ripped byte-reversed (US-96, fixed for `.42`, not released)
+### One unreadable sector at the start of a track, and the whole disc is ripped byte-reversed (US-96, fixed in `.42`, released 2026-12-29)
 
 **Found 2026-12-28, on a disc image with one sector made to fail, and on no drive.** With the
 first sector of track 2 unreadable, `.41` ripped track 1, in which nothing was wrong, with each
@@ -70,7 +70,7 @@ track. No log on file shows one. Most damage a drive reads through, and returns 
 first, as `ctx->drive->bigendianp` in `cyanrip_ctx_init()`. An order it did guess is left alone.
 `sc_bad_sector_byte_order()` compares the audio with the image it came from.
 
-### One unreadable sector at the start of a track, and the rip does not move on (US-94, fixed for `.42`, not released)
+### One unreadable sector at the start of a track, and the rip does not move on (US-94, fixed in `.42`, released 2026-12-29)
 
 **Found the same day, the same way,** when our owner asked whether a fix's tests look for its
 family as well as for itself. `tests/badsector.c` had only ever failed a sector in the middle of
@@ -243,7 +243,7 @@ once. The loop then stops as it did between frames, and what was not read counts
 - **Not tried on a drive.** On ours, on 2026-12-19, `--stop-track-file` ended a read of the damaged disc 5.7 s after it
   was asked, when a frame it had held for 20 s came back (`docs/rig-2026-12-19-b01dfff/`, point 3).
 
-### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
+### A sudden kill loses every track already ripped (US-102, fixed in `.42`, released 2026-12-29)
 
 **Found 2026-12-28 by our owner's session that keeps the skills, and measured again here the same day,
 on a disc image and on no drive.** A rip of four tracks was killed with SIGKILL in its fourth, with three
@@ -304,7 +304,7 @@ are chosen at random, and the file has the owner and mode of the one it replaces
   On Windows, where nothing of this was tried, a file that a player has open cannot be replaced: it is a failed
   final tag write, and the file is whole without the tags.
 
-### The time-left estimate takes most of the processor time (US-103, fixed for `.42`, not released)
+### The time-left estimate takes most of the processor time (US-103, fixed in `.42`, released 2026-12-29)
 
 **Found and measured the same way.** For every frame read, `cr_sliding_win()` (`src/utils.c`) went through up
 to 16,384 past ones twice. It is a ring with a running sum now, and an entry costs the same however many there
@@ -313,7 +313,7 @@ same checksums. On a drive the reading is the slow part, so we expect it to save
 little else; that was not measured. Upstream's function is the old one. `tests/slidingwin.c` holds the new
 one to a plain list over 81,920 entries.
 
-### `-f` does not notice that the disc has gone (US-95, fixed for `.42`, not released)
+### `-f` does not notice that the disc has gone (US-95, fixed in `.42`, released 2026-12-29)
 
 **Found the same day, the same way.** The offset search reads through the same code as a rip
 and has neither of a rip's two checks: whether the drive says no disc is present, which

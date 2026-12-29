@@ -1,6 +1,6 @@
 # 57 upstream issues for cyanreg/cyanrip, ready to paste
 
-**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `aaa0781b94c82575`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
+**Generated, never edited.** `tools/gen-upstream-issues.py` renders it from `docs/upstream/defect-reports.md` and `docs/history/upstream-cachemodel-report.md`, whose combined sha256/16 is `c1b2332467e89154`; `--check` fails when either has moved. Every `file:line` below is upstream's, at the commit its source file names, and each report's row in `docs/SETTLED.md` re-checks it against `master`. Every fork commit linked below is on `platterpus-fork`, which is public, and every upstream commit links to upstream.
 
 **Links were resolved against upstream's `master` at `648b1dd`**, our mirror's tip when this was rendered: a commit it reaches links to upstream, and any other commit our history reaches links to the fork. `--check` renders against that commit, not against what a clone's `master` holds, so every clone holding it gives the same answer; `git fetch origin master` brings it.
 
@@ -2807,8 +2807,8 @@ takes a sector the drive refuses outright; most damage a drive reads through.
 **What the fork did:** [`5db2b41a`](https://github.com/rmccann-hub/cyanrip/commit/5db2b41a) ("Take an unknown byte order as the
 standard's", 2026-12-28) sets an unknown order to 0, low byte first, which is
 how `READ CD` returns a sample. An order the library did guess is left alone.
-Its test, `sc_bad_sector_byte_order`, compares the audio with the image. Not
-yet in a published release of the fork.
+Its test, `sc_bad_sector_byte_order`, compares the audio with the image. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code the change goes after the drive is opened, for instance
 after `cdio_cddap_verbose_set()` at `:240`:
@@ -2886,8 +2886,8 @@ changes anything, and with position 0 only where the root is empty. So the
 callback jumps out of the read there, and the frame is read once by itself,
 counted as an error, and followed by a seek to the next. Its test,
 `sc_bad_sector_places`, rips with one bad sector at each of eleven places and
-compares the audio with the image. Not yet in a published release of the
-fork.
+compares the audio with the image. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, with `<setjmp.h>`:
 
@@ -2992,8 +2992,8 @@ on disc images only.
 
 **What the fork did:** [`310d81ba`](https://github.com/rmccann-hub/cyanrip/commit/310d81ba) ("Stop -f when its disc is gone",
 2026-12-28) asks after every frame, stops on the line a rip gives, and claims
-no offset. Its test is `sc_offset_search_lost_disc`. Not yet in a published
-release of the fork.
+no offset. Its test is `sc_offset_search_lost_disc`. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, after the `quit_now` check:
 
@@ -3066,7 +3066,8 @@ not at the end", 2026-12-28). A track's file is written when the track is
 ripped, with the tags known by then, its own ReplayGain among them. Once the
 album's are known it is written again beside the first, under a temporary
 name, and put in its place by one rename. The packets are in memory already,
-so it costs the writing alone. Not yet in a published release of the fork.
+so it costs the writing alone. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, a change of 123 lines in and 31 out does the same:
 <https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-44.diff>,
@@ -3125,7 +3126,8 @@ image of one eight-minute track. Run on 2026-12-28, on disc images only.
 
 **What the fork did:** [`5a07fdf3`](https://github.com/rmccann-hub/cyanrip/commit/5a07fdf3) ("Keep a running sum for the time-left
 estimate", 2026-12-28) makes the window a ring that keeps its sum. Its test, `tests/slidingwin.c`, compares every answer with one worked out from a list of
-all that was added. Not yet in a published release of the fork.
+all that was added. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, the whole change
 (<https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-45.diff>):
@@ -3473,7 +3475,8 @@ index f118df84..cffac4d2 100644
          snprintf(temp, sizeof(temp), "%.2f dB", REPLAYGAIN_REF_LOUDNESS - ctx->ebu_integrated);
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
@@ -3525,7 +3528,8 @@ index 29627e1b..b93a708b 100644
 
 With it the reason is printed and the run exits 1.
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
@@ -3571,7 +3575,8 @@ index 72dfd416..68da3c7d 100644
              return;
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
@@ -3677,7 +3682,8 @@ index e98fcedf..cff91357 100644
      pthread_mutex_unlock(&ctx->lock);
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
@@ -3751,7 +3757,8 @@ index 29627e1b..3ddb279e 100644
          if (ret < 0)
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 ---
 *Found in the fork `rmccann-hub/cyanrip` (branch `platterpus-fork`), which feeds the Platterpus ripper. Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*

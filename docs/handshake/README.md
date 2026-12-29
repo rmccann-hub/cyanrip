@@ -738,13 +738,17 @@ cancelled runs and the push run on its sources whose other jobs passed. The job
 passed on `.39`'s sources two days later, in push run 50497089184. `.40` went on
 beta on 2026-12-23 the same way, on *"publish .40 without the mac once 0.7.141 is
 out"*, and the job passed on its sources three days later, in push run
-51997379750 on `a73b1626`.
+51997379750 on `a73b1626`. `.42` went on beta on 2026-12-29 the same way, on
+*"publish it now"*, GitHub having given push run 52424272342 no runner in two
+tries.
 
 **Look for a Mac at a weekend.** GitHub cancels the job after 15 minutes without
 a runner, and says it is short of them. From 2026-12-09 to 2026-12-23 the job
 passed in 7 of 8 tries at a weekend, US Eastern, and in 3 of 24 on a weekday,
 none of those after 2026-12-10. On Saturday 2026-12-26 it was cancelled in five
-pushes from 14:45 to 18:52 UTC and passed in the sixth, at 19:40 UTC. So read the weekly run, or re-run the job at a
+pushes from 14:45 to 18:52 UTC and passed in the sixth, at 19:40 UTC. On Tuesday
+2026-12-29 two pushes, at 08:45 and 09:40 UTC, got none, and the re-run of each
+got one, at 09:01 and 10:06. So read the weekly run, or re-run the job at a
 weekend, before trying it again on a weekday. The weekly run is set for Sundays
 at 06:43 UTC; its first two started at 22:18 and 12:52 UTC, and both passed. A
 job that runs and fails, unlike one cancelled, is a finding about the build.

@@ -220,7 +220,8 @@ index f118df84..cffac4d2 100644
          snprintf(temp, sizeof(temp), "%.2f dB", REPLAYGAIN_REF_LOUDNESS - ctx->ebu_integrated);
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 *Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
@@ -265,7 +266,8 @@ index 29627e1b..b93a708b 100644
 
 With it the reason is printed and the run exits 1.
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 *Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
@@ -304,7 +306,8 @@ index 72dfd416..68da3c7d 100644
              return;
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 *Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
@@ -403,7 +406,8 @@ index e98fcedf..cff91357 100644
      pthread_mutex_unlock(&ctx->lock);
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 *Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
@@ -470,7 +474,8 @@ index 29627e1b..3ddb279e 100644
          if (ret < 0)
 ```
 
-Not yet in a published release of the fork.
+In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 *Checked against `master` at `648b1dd`. The fix is linked above; happy to open a PR if it helps.*
 
