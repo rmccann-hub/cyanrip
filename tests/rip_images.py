@@ -12735,7 +12735,8 @@ def sc_offset_search_lost_disc():
             fail(f"offset_search_lost_disc: {name}: the record says {said}")
 
 
-def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL, act=None):
+def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL, act=None,
+                 umask=-1):
     """Rip a disc of three tracks, each cdda.bin's audio, to FLAC and to MP4,
     whose index is at its end, with ReplayGain on; (exit, text, folder).
     `kill_in` sends `sig` once that track's progress is at half or more, or
@@ -12757,7 +12758,7 @@ def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKIL
         p = subprocess.Popen(
             [CRIP, "-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
              "-o", "flac,alac_mp4", "-D", out / "{format}", "-F", "{track}", "-L", "log",
-             *map(str, extra)], stdout=f, stderr=subprocess.STDOUT, env=env)
+             *map(str, extra)], stdout=f, stderr=subprocess.STDOUT, env=env, umask=umask)
         end = time.monotonic() + 60
         while p.poll() is None and time.monotonic() < end:
             if kill_in and any(int(m) >= 50 for m in re.findall(
@@ -13012,6 +13013,19 @@ def sc_final_step_replaces_alike():
             or list(out.rglob("*.part"))):
         fail(f"final_step_replaces_alike: a folder that took no new file once: {got}, "
              f"{len(kept)} written in place, want 1: {text[-500:]}")
+
+    # Under a umask that makes every file read-only, the new one was too, and
+    # could not be opened to be written: `2 final tag writes failed`, exit 1,
+    # where `.41` ripped the disc. Only root was spared.
+    out = WORK / "out_readonly"
+    for d in ("FLAC", "ALAC"):
+        (out / d).mkdir(parents=True)
+    _, text, _ = three_tracks("readonly", umask=0o222, env=dict(os.environ, LD_PRELOAD=shim,
+                                                                CRIP_NOT_ROOT="1"))
+    got = three_files("readonly", out)
+    modes = {oct(p.stat().st_mode & 0o777) for p in [*out.rglob("*.flac"), *out.rglob("*.mp4")]}
+    if set(got.values()) != {"final", "whole"} or modes != {"0o444"} or list(out.rglob("*.part")):
+        fail(f"final_step_replaces_alike: read-only files: {got}, of mode {modes}: {text[-500:]}")
 
 
 def sc_album_tags_are_measured():

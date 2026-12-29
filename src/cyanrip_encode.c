@@ -1779,7 +1779,8 @@ static void crip_write_final(cyanrip_enc_ctx *s, const AVDictionary *tags)
         ret = AVERROR_EXIT;
     else if (swap && (cyanrip_sync(part) ||
                       (!(not_ours = crip_no_longer_ours(s)) &&
-                       cyanrip_replace(part, s->path))))
+                       (cyanrip_finish_like(part, s->path) ||
+                        cyanrip_replace(part, s->path)))))
         ret = AVERROR(errno);
 
 end:

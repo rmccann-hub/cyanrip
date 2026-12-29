@@ -47,6 +47,8 @@
  *                   which the test holds open, or one that is not open
  *   CRIP_NO_EOF     set, a filter graph asked for its end answers `nothing
  *                   yet`, as one that holds a frame back would
+ *   CRIP_NOT_ROOT   set, a file whose mode lets nobody write it does not open
+ *                   to be written: root's would, and a test may be run by root
  *   CRIP_NO_MEMORY  a call that fails as with no memory left, from its
  *                   CRIP_LAST_NTH time on: `swr_init`, `avfilter_graph_config`
  *                   or `av_buffer_create`, which makes a queue
@@ -72,6 +74,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 static atomic_int calls;
@@ -123,6 +126,12 @@ static int open_real(const char *sym, const char *path, int flags, mode_t mode)
     *(void **)&real = dlsym(RTLD_NEXT, sym);
     if (wanted("open") && (flags & O_EXCL) && ends_in(path, ".part") && act())
         return -1;
+    struct stat st;
+    if (getenv("CRIP_NOT_ROOT") && (flags & O_ACCMODE) != O_RDONLY &&
+        !stat(path, &st) && S_ISREG(st.st_mode) && !(st.st_mode & 0222)) {
+        errno = EACCES;
+        return -1;
+    }
     if (wanted("empty") && (flags & O_TRUNC) && ends_in(path, ".flac") && act())
         return -1;
     return real(path, flags, mode);

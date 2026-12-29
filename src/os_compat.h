@@ -106,10 +106,14 @@ static inline int cyanrip_replace(const char *from_utf8, const char *to_utf8)
     utf8towchar(to_utf8, &to_w);
     const int ok = MoveFileExW(from_w, to_w, MOVEFILE_REPLACE_EXISTING |
                                              MOVEFILE_WRITE_THROUGH);
+    const DWORD err = ok ? 0 : GetLastError();
     av_free(from_w);
     av_free(to_w);
+    /* A program that has the file open, a player say, keeps it from being
+     * replaced here */
     if (!ok)
-        errno = EIO;
+        errno = err == ERROR_ACCESS_DENIED || err == ERROR_SHARING_VIOLATION ? EACCES :
+                err == ERROR_DISK_FULL ? ENOSPC : EIO;
     return ok ? 0 : -1;
 }
 
@@ -128,6 +132,11 @@ static inline int cyanrip_make_like(const char *filename_utf8, const char *like)
         return _close(fd);
     errno = err;
     return -1;
+}
+
+static inline int cyanrip_finish_like(const char *filename_utf8, const char *like)
+{
+    return 0;
 }
 
 /* MOVEFILE_WRITE_THROUGH is as much as is asked for here */
@@ -168,7 +177,9 @@ static inline int cyanrip_sync(const char *path)
 /* A new, empty file, made by this call and by no other, with the owner, group
  * and mode of `like`, which it is to replace: 0, or -1 and errno, EEXIST where
  * something has the name. EPERM where it cannot be made alike, as where `like`
- * is another person's: then there is none. */
+ * is another person's: then there is none. Its owner can write it whatever the
+ * mode of `like`, until cyanrip_finish_like(): a umask of 0222 makes every
+ * file of a rip read-only, and the new one is opened again to be written. */
 static inline int cyanrip_make_like(const char *path, const char *like)
 {
     struct stat want, got;
@@ -184,7 +195,8 @@ static inline int cyanrip_make_like(const char *path, const char *like)
     if (!err && (got.st_uid != want.st_uid || got.st_gid != want.st_gid) &&
         fchown(fd, want.st_uid, want.st_gid))
         err = EPERM;
-    if (!err && got.st_mode != want.st_mode && fchmod(fd, want.st_mode & 07777))
+    const mode_t mode = (want.st_mode & 07777) | S_IRUSR | S_IWUSR;
+    if (!err && (got.st_mode & 07777) != mode && fchmod(fd, mode))
         err = EPERM;
     if (close(fd) && !err)
         err = errno;
@@ -193,6 +205,15 @@ static inline int cyanrip_make_like(const char *path, const char *like)
     remove(path);
     errno = err;
     return -1;
+}
+
+/* Once it is written, the mode of `like` as it is now: 0, or -1 and errno */
+static inline int cyanrip_finish_like(const char *path, const char *like)
+{
+    struct stat want, got;
+    if (stat(like, &want) || stat(path, &got))
+        return -1;
+    return got.st_mode == want.st_mode ? 0 : chmod(path, want.st_mode & 07777);
 }
 
 /* `path` is an ordinary file with this one name: one a rename can replace
