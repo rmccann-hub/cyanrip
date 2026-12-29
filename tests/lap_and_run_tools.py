@@ -292,9 +292,9 @@ def read_run(tmp):
     # sector, in a list and again in a ripped track's block; one of two; a
     # pregap not placed at all; and a rip whose disc was taken out.
     log_c = (ROOT / "src" / "cyanrip_log.c").read_text(encoding="utf-8")
-    fmt_row = re.search(r'"(    track %i: raw P-W of LSN %i%s: %i reads; %i failed "\s+'
+    fmt_row = re.search(r'"(    track %i: raw P-W of LSN %i%s: %i %s; %i failed "\s+'
                         r'"the CRC; %i frames were another sector\'s; %s)\\n"', log_c)
-    fmt_own = re.search(r'"(    Pregap re-read: raw P-W of LSN %i%s: %i reads; %i failed "\s+'
+    fmt_own = re.search(r'"(    Pregap re-read: raw P-W of LSN %i%s: %i %s; %i failed "\s+'
                         r'"the CRC; %i frames were another sector\'s; decided it)\\n"', log_c)
     fmt_gone = re.search(r'"\\n(Drive answered a read with no disc present '
                          r'\(sense key 2h, ASC 3Ah, ASCQ )', src)
@@ -309,10 +309,10 @@ def read_run(tmp):
     lost = run_dir.parent / "rig-2026-12-28-lost"
     (lost / "album").mkdir(parents=True)
     (lost / "ripperdiagnostics").mkdir()
-    one = fill(fmt_row, 9, 145567, "", 12, 11, 0, "decided it")
+    one = fill(fmt_row, 9, 145567, "", 1, "read", 0, 0, "decided it")
     for k, (kb, code, failed, said) in enumerate((
-            (2469, 0, [], [one, fill(fmt_own, 145567, "", 12, 11, 0)]),
-            (7056, 0, [], [fill(fmt_row, 2, 21078, " to 21079", 414, 300, 0, "left it undecided"),
+            (2469, 0, [], [one, fill(fmt_own, 145567, "", 1, "read", 0, 0)]),
+            (7056, 0, [], [fill(fmt_row, 2, 21078, " to 21079", 414, "reads", 300, 0, "left it undecided"),
                            "Lock at exit:   held (x)"]),
             (7056, 0, [], ["    pregap of track 2 unknown (sub-channel search bounds did not meet)"]),
             (2469, 74, ["2026-12-28T04:00:02.000Z"],

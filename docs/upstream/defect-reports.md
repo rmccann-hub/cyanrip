@@ -7,14 +7,14 @@ an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
 from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
-the operator's word again. **Reports 41 to 45, drafted on 2026-12-28, are not
-filed yet.** All forty-five are
+the operator's word again. **Reports 41 to 57, drafted on 2026-12-28 and
+29, are not filed yet.** All fifty-seven are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
 its own file, `docs/history/upstream-cachemodel-report.md`. There are
-forty-five: forty-four here, and that one. The thirteenth found, report 13, was found the
+fifty-seven: fifty-six here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -62,6 +62,11 @@ that day, with preloaded libraries failing the reads. Reports 44 and 45 were
 drafted the same day for two more it fixed then (`0b8df1d3` and `5a07fdf3`),
 and run on the same build. Each one's change was built into `648b1dd` and run
 too; 44's and 45's are `report-44.diff` and `report-45.diff` beside this file.
+Reports 46 to 52 were drafted that day, and 53 to 55 on 2026-12-29, for ten more:
+most were found by a second reader of `.42`, before it was published, and one by
+our operator's session that keeps the skills. Reports 56 and 57 were drafted on 2026-12-29
+for two that fresh readers of `.43`'s code found that day. Each was run on the same build, and
+each change quoted was built into it and run.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
 https://github.com/cyanreg/cyanrip refs/heads/master` returned
@@ -2801,3 +2806,660 @@ index 0a3a01c6..b0a59702 100644
 The parentheses around `MAX_ROLLING_WIN_ENTRIES` are part of it: without them
 `% 1024 * 16` is not the ring's length. Built into `648b1dd`, it passes the
 fork's test, and `648b1dd` as it is does not, by the second fault.
+
+## 46. One unreadable sector takes up to nine good ones into silence with it
+
+**Where:** `src/cyanrip_main.c:486` at `648b1dd`, in `cyanrip_read_frame()`, which
+hands on what `cdio_paranoia_read_limited()` gives.
+
+**What happens:** where paranoia cannot verify audio within the retry limit, it
+skips: it fills in two sectors after what it has verified, or takes the audio of a
+block it read, and where that read failed the whole of it is zeros. A read asks for
+many sectors at once, so a single bad one comes out as up to ten silent sectors,
+nine of which the drive reads. The log counts the errors and never the loss: 0.13 s
+for one bad sector.
+
+**How to reproduce:** no disc to hand has one bad sector alone, so two preloaded
+libraries stood in for it, the fork's `tests/badsector.c`, which fails every read of
+a named sector, and `tests/imagecap.c`, which has a disc image taken for a drive. Run
+on a build of `648b1dd` on 2026-12-28, with one sector in the middle of a track: ten
+sectors of the track are silent. On the smaller block an image gets it is three.
+
+**What the fork did:** `2d08dc89` ("Read a frame the library silenced once more by
+itself"). Paranoia tells its callback where it skips and which reads failed, so each
+frame whose silence may be its own is read once more with `cdio_cddap_read()`, and
+its zeros are replaced where the rest agrees. The log says how many came back,
+unverified. One bad sector then costs one sector, at eleven places in a disc and
+with `-P 1`, `-P 2`, `-r 3` and `-Z 2`. Run on disc images, and on no drive.
+
+Not yet in a published release of the fork.
+
+## 47. `-c` past a release's discs rips on, with every track untitled
+
+**Where:** `src/musicbrainz.c:475` at `648b1dd`, in `mb_metadata()`:
+
+```c
+    mb_release(ctx, release, discid, discnumber);
+```
+
+What it returns is dropped, where `:346` keeps it for a release `-R` names by ID.
+
+**What happens:** a release found by the disc's own ID, with `-c 3` and two discs in
+it, prints `Invalid disc number 3, release only has 2 CDs`, and then the whole disc
+is ripped with every track `Unknown track`, at exit 0.
+
+**How to reproduce:** `cyanrip -d disc -c 3` on a disc MusicBrainz knows, whose
+release has two. Run on a build of `648b1dd` on 2026-12-28, on a disc image, with a
+local server answering for MusicBrainz through `http_proxy`.
+
+**What the fork did:** `ccf75c7b` ("Refuse -c past a release's discs however the
+release was found"). In upstream's code, the whole change:
+
+```diff
+diff --git a/src/musicbrainz.c b/src/musicbrainz.c
+index 662b3a8c..5f6a8609 100644
+--- a/src/musicbrainz.c
++++ b/src/musicbrainz.c
+@@ -472,7 +472,8 @@ static int mb_metadata(cyanrip_ctx *ctx, int manual_metadata_specified, int rele
+         release = mb5_release_list_item(release_list, 0);
+     }
+ 
+-    mb_release(ctx, release, discid, discnumber);
++    if (mb_release(ctx, release, discid, discnumber))
++        ret = 1;
+ 
+ end_meta:
+     mb5_metadata_delete(metadata); /* This frees _all_ metadata */
+```
+
+With it the run ends at exit 1 before any read.
+
+Not yet in a published release of the fork.
+
+## 48. A quotation mark or a line break in a title breaks the CUE sheet
+
+**Where:** `src/cue_writer.c:161` at `648b1dd`, which writes a file's name between
+quotation marks as it is:
+
+```c
+        fprintf(ctx->cuefile[Z], "FILE \"%s\" %s\n", name,
+```
+
+**What happens:** a CUE sheet has no way to write either character inside a quoted
+name. `-T os_simple` and `-T os_unicode` keep a quotation mark in a file's name
+outside Windows, so "Heroes" gives `FILE ""Heroes".flac" WAVE`. A line break in a
+title is kept in every mode, so what follows it is a line of the sheet: the title
+`two`, a line break and `  TRACK 09 AUDIO` puts a line there for a ninth track the disc does not have.
+
+**How to reproduce:** `cyanrip -d image.cue -N -T os_unicode -F '{title}' -t
+'1=title="Heroes"'`, and look at the sheet. Run on a build of `648b1dd` on
+2026-12-28.
+
+**What the fork did:** `260b4086` ("Keep out of every file name what a CUE sheet
+cannot write"). In upstream's code, the whole change:
+
+```diff
+diff --git a/src/naming.c b/src/naming.c
+index d6a53517..a86097ba 100644
+--- a/src/naming.c
++++ b/src/naming.c
+@@ -105,6 +105,8 @@ struct CRIPCharReplacement {
+     { '\\', '_', "⧹", HAS_CH_BWDSLASH },
+     { '"', '\'', "“", HAS_CH_QUOTES },
+     { '"', '\'', "”", HAS_CH_QUOTES },
++    { '\n', '_', "␊", 0 },
++    { '\r', '_', "␍", 0 },
+     { 0 },
+ };
+ 
+diff --git a/src/os_compat.h b/src/os_compat.h
+index 9dfd88ab..2ee36038 100644
+--- a/src/os_compat.h
++++ b/src/os_compat.h
+@@ -83,7 +83,6 @@ typedef struct stat cyanrip_stat_t;
+ #define HAS_CH_ANY 0
+ #define HAS_CH_FWDSLASH 0
+ #define HAS_CH_BWDSLASH 0
+-#define HAS_CH_QUOTES 0
+ #endif
+ 
+ #ifndef HAS_CH_LESS
+@@ -110,9 +109,8 @@ typedef struct stat cyanrip_stat_t;
+ #ifndef HAS_CH_BWDSLASH
+ #define HAS_CH_BWDSLASH 1
+ #endif
+-#ifndef HAS_CH_QUOTES
+-#define HAS_CH_QUOTES 1
+-#endif
++/* Kept in no name: a CUE sheet's FILE has no way to write one */
++#define HAS_CH_QUOTES 0
+ #ifndef OS_DIR_CHAR
+ #define OS_DIR_CHAR '/'
+ #endif
+```
+
+The sheet then names the files on the disk. The cost is that the `os_` modes no
+longer keep a quotation mark; writing the sheet's `FILE` another way would name a
+file that is not there.
+
+Not yet in a published release of the fork.
+
+## 49. A cover the server refused is reported as `not found!`
+
+**Where:** `src/coverart.c:176` at `648b1dd`: `CURLE_HTTP_RETURNED_ERROR` is every
+HTTP code from 400 up.
+
+**What happens:** a busy server's 503, or a 403, prints `Unable to get cover art
+"Front": not found!`, as a release with no cover does, so nobody tries again.
+
+**How to reproduce:** `-C Front=http://127.0.0.1:PORT/f.png` with a server there that
+answers 503. Run on a build of `648b1dd` on 2026-12-28.
+
+**What the fork did:** `ad488c0c` ("Say what a server answered when it refused a
+cover"). In upstream's code, the whole change:
+
+```diff
+diff --git a/src/coverart.c b/src/coverart.c
+index 0b4a5b13..c60935d5 100644
+--- a/src/coverart.c
++++ b/src/coverart.c
+@@ -174,7 +174,13 @@ static int fetch_image(cyanrip_ctx *ctx, CURL *curl_ctx, CRIPArt *art,
+     if (res != CURLE_OK) {
+         /* Filter out the majority of 404 errors here */
+         if (res == CURLE_HTTP_RETURNED_ERROR) {
+-            cyanrip_log(ctx, 0, "Unable to get cover art \"%s\": not found!\n", type);
++            long code = 0;
++            curl_easy_getinfo(curl_ctx, CURLINFO_RESPONSE_CODE, &code);
++            if (code == 404 || code == 410)
++                cyanrip_log(ctx, 0, "Unable to get cover art \"%s\": not found!\n", type);
++            else
++                cyanrip_log(ctx, 0, "Unable to get cover art \"%s\": the server answered "
++                            "with HTTP code %li!\n", type, code);
+             crip_free_art(art);
+             ret = own_url ? AVERROR(EINVAL) : 0;
+             goto end;
+```
+
+Not yet in a published release of the fork.
+
+## 50. A track split off a pregap has no album ReplayGain
+
+**Where:** `src/cyanrip_main.c:412` at `648b1dd`, `crip_replaygain_meta_album()`,
+which goes to `ctx->nb_cd_tracks`. A track that `-p N=track` makes is counted in
+`ctx->nb_tracks` alone.
+
+**What happens:** the last track of a rip with one pregap split off has no
+`REPLAYGAIN_ALBUM_GAIN`, `_PEAK` or `_RANGE`, and no `R128_ALBUM_GAIN`, so a player
+that levels by album plays it at another volume than the rest.
+
+**How to reproduce:** `cyanrip -d disc -N -p 1=track` on a disc with a hidden track.
+Run on a build of `648b1dd` on 2026-12-28, on a disc image: three of the four files
+have the album's gain.
+
+**What the fork did:** `01607c7b` ("Fix the five smaller faults the second reader found
+in .42"). In upstream's code, the whole change:
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..cffac4d2 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -409,7 +409,7 @@ static int crip_replaygain_meta_album(cyanrip_ctx *ctx)
+ {
+     char temp[32];
+ 
+-    for (int i = 0; i < ctx->nb_cd_tracks; i++) {
++    for (int i = 0; i < ctx->nb_tracks; i++) {
+         cyanrip_track *t = &ctx->tracks[i];
+ 
+         snprintf(temp, sizeof(temp), "%.2f dB", REPLAYGAIN_REF_LOUDNESS - ctx->ebu_integrated);
+```
+
+Not yet in a published release of the fork.
+
+## 51. A write that `close()` reports lost is a file called written
+
+**Where:** `src/cyanrip_encode.c:917` at `648b1dd`: `cyanrip_end_track_encoding()`
+drops what `avio_closep()` returns.
+
+**What happens:** a network drive may say only as a file is closed that what was
+written to it is lost, for a full disk or a quota. The rip then ends at exit 0 with
+`Ripping errors: 0`, and the file is short.
+
+**How to reproduce:** the fork's `tests/laststep.c`, preloaded, has the `close()` of a
+named file fail with `EDQUOT`. Run on a build of `648b1dd` on 2026-12-28, with and
+without `-K`; on no network drive.
+
+**What the fork did:** `01607c7b`. In upstream's code, the whole change:
+
+```diff
+diff --git a/src/cyanrip_encode.c b/src/cyanrip_encode.c
+index 29627e1b..b93a708b 100644
+--- a/src/cyanrip_encode.c
++++ b/src/cyanrip_encode.c
+@@ -913,8 +913,14 @@ int cyanrip_end_track_encoding(cyanrip_enc_ctx **s)
+ 
+     avcodec_free_context(&ctx->out_avctx);
+ 
+-    if (ctx->avf)
+-        avio_closep(&ctx->avf->pb);
++    /* A network drive may say only here that a write was lost */
++    if (ctx->avf) {
++        int ret = avio_closep(&ctx->avf->pb);
++        if (ret < 0 && ctx->status >= 0) {
++            cyanrip_log(ctx->ctx, 0, "Error writing to file: %s!\n", av_err2str(ret));
++            ctx->status = ret;
++        }
++    }
+     avformat_free_context(ctx->avf);
+ 
+     av_buffer_unref(&ctx->fifo);
+```
+
+With it the reason is printed and the run exits 1.
+
+Not yet in a published release of the fork.
+
+## 52. A rip that is stopped loses its finished tracks' AcoustID fingerprints
+
+**Where:** `src/acoustid.c:320` at `648b1dd`: `crip_acoustid_finish()` returns at once
+where `quit_now` is set, before the fingerprints go to the tags.
+
+**What happens:** Ctrl-C in track 2 leaves track 1 whole and without its
+`ACOUSTID_FINGERPRINT`, which it had been given; a rip that ends keeps them.
+
+**How to reproduce:** a build with libchromaprint, and Ctrl-C in the second track. Run
+on a build of `648b1dd` on 2026-12-28, on a disc image.
+
+**What the fork did:** `01607c7b`. In upstream's code, the whole change, which submits
+nothing for a rip that was stopped:
+
+```diff
+diff --git a/src/acoustid.c b/src/acoustid.c
+index 72dfd416..68da3c7d 100644
+--- a/src/acoustid.c
++++ b/src/acoustid.c
+@@ -317,10 +317,11 @@ end:
+ 
+ void crip_acoustid_finish(cyanrip_ctx *ctx)
+ {
+-    if (!ctx->fingerprint || quit_now)
++    if (!ctx->fingerprint)
+         return;
+ 
+-    const char *reason = submission_blocker(ctx);
++    /* A rip that was stopped submits nothing, and its tracks keep theirs */
++    const char *reason = quit_now ? "the rip was stopped" : submission_blocker(ctx);
+     if (!reason) {
+         if (!submit_fingerprints(ctx))
+             return;
+```
+
+Not yet in a published release of the fork.
+
+## 53. Emptying a queue costs its length squared
+
+**Where:** `src/fifo_template.c:179` at `648b1dd`, in `fifo_pop()`: each entry taken
+moves everything behind it down one place.
+
+**What happens:** with ReplayGain on, the default, a track's packets are all queued
+before its file is written, so the end of a rip goes through a queue as long as the
+track. For one track of 74 minutes to WAV that was 11.2 s, and 0.5 s with the change.
+
+**How to reproduce:** rip an image of one 74-minute track with `-P 0 -o wav`, and time
+from `Track 1 ripped and encoded successfully!` to the end. Measured on a build of
+`648b1dd` on 2026-12-29, once each way, on one machine.
+
+**What the fork did:** `e14256fb` ("Take from a queue without moving what is behind it").
+In upstream's code, the whole change:
+
+```diff
+diff --git a/src/fifo_template.c b/src/fifo_template.c
+index e98fcedf..cff91357 100644
+--- a/src/fifo_template.c
++++ b/src/fifo_template.c
+@@ -1,7 +1,12 @@
+ #include <libavutil/frame.h>
+ 
++/* What is queued starts at queued[head], and a pop moves only `head`. Until
++ * 2026-12-29 each pop moved everything behind it down one place, so emptying a
++ * queue cost its length squared: a 74-minute track's packets, all queued when
++ * its file is written, took 25 s to go through where they take 2 now. */
+ typedef struct SNAME {
+     TYPE **queued;
++    int head;
+     int num_queued;
+     int max_queued;
+     FNAME block_flags;
+@@ -18,7 +23,7 @@ static void PRIV_RENAME(fifo_destroy)(void *opaque, uint8_t *data)
+     pthread_mutex_lock(&ctx->lock);
+ 
+     for (int i = 0; i < ctx->num_queued; i++)
+-        FREE_FN(&ctx->queued[i]);
++        FREE_FN(&ctx->queued[ctx->head + i]);
+     av_freep(&ctx->queued);
+ 
+     pthread_mutex_unlock(&ctx->lock);
+@@ -135,9 +140,16 @@ int RENAME(fifo_push)(AVBufferRef *dst, TYPE *in)
+         pthread_cond_wait(&ctx->cond_out, &ctx->lock);
+     }
+ 
++    /* The front's free places are used again once they are at least as many
++     * as what would be moved, so a move is paid for by the pops before it */
++    if (ctx->head && ctx->head >= ctx->num_queued) {
++        memmove(&ctx->queued[0], &ctx->queued[ctx->head], ctx->num_queued*sizeof(TYPE *));
++        ctx->head = 0;
++    }
++
+     unsigned int oalloc = ctx->queued_alloc_size;
+     TYPE **fq = av_fast_realloc(ctx->queued, &ctx->queued_alloc_size,
+-                                sizeof(TYPE *)*(ctx->num_queued + 1));
++                                sizeof(TYPE *)*((size_t)ctx->head + ctx->num_queued + 1));
+     if (!fq) {
+         ctx->queued_alloc_size = oalloc;
+         err = AVERROR(ENOMEM);
+@@ -146,7 +158,7 @@ int RENAME(fifo_push)(AVBufferRef *dst, TYPE *in)
+     }
+ 
+     ctx->queued = fq;
+-    ctx->queued[ctx->num_queued++] = in_clone;
++    ctx->queued[ctx->head + ctx->num_queued++] = in_clone;
+ 
+     pthread_cond_signal(&ctx->cond_in);
+ 
+@@ -172,12 +184,10 @@ TYPE *RENAME(fifo_pop)(AVBufferRef *src)
+         pthread_cond_wait(&ctx->cond_in, &ctx->lock);
+     }
+ 
+-    out = ctx->queued[0];
++    out = ctx->queued[ctx->head++];
+     ctx->num_queued--;
+     assert(ctx->num_queued >= 0);
+ 
+-    memmove(&ctx->queued[0], &ctx->queued[1], ctx->num_queued*sizeof(TYPE *));
+-
+     if (ctx->max_queued > 0)
+         pthread_cond_signal(&ctx->cond_out);
+ 
+@@ -203,7 +213,7 @@ TYPE *RENAME(fifo_peek)(AVBufferRef *src)
+         pthread_cond_wait(&ctx->cond_in, &ctx->lock);
+     }
+ 
+-    out = CLONE_FN(ctx->queued[0]);
++    out = CLONE_FN(ctx->queued[ctx->head]);
+ 
+ unlock:
+     pthread_mutex_unlock(&ctx->lock);
+```
+
+Not yet in a published release of the fork.
+
+## 54. A rip with no memory for an encoder's queue crashes
+
+**Where:** `src/cyanrip_encode.c:1198`, `:1231`, `:1236` and `:1251` at `648b1dd`, in
+`cyanrip_init_track_encoding()`: each goes to `fail` with `ret` as the last good call
+left it, so the function says it succeeded and hands back no encoder.
+
+**What happens:** a segmentation fault at the first frame, with nothing said.
+
+**How to reproduce:** the fork's `tests/laststep.c`, preloaded with
+`CRIP_NO_MEMORY=av_buffer_create`, has a queue's memory refused. Run on a build of
+`648b1dd` on 2026-12-29: exit 139 each time. With the change it prints `Error
+initializing encoder: Cannot allocate memory` and exits 1.
+
+**What the fork did:** `fbd470e5` ("End a rip that has no memory to set up, not crash"),
+which also checks `cyanrip_initialize_ebur128()`, whose answer nothing reads. In upstream's code, the encoder's part:
+
+```diff
+diff --git a/src/cyanrip_encode.c b/src/cyanrip_encode.c
+index 29627e1b..3ddb279e 100644
+--- a/src/cyanrip_encode.c
++++ b/src/cyanrip_encode.c
+@@ -1197,6 +1197,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+                                    ctx->settings.decode_hdcd, deemphasis);
+     if (!s->out_avctx) {
+         cyanrip_log(ctx, 0, "Unable to init output avctx!\n");
++        ret = AVERROR(ENOMEM);
+         goto fail;
+     }
+ 
+@@ -1228,13 +1229,17 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+     /* SWR */
+     s->swr = setup_init_swr(ctx, s->out_avctx,
+                             ctx->settings.decode_hdcd, deemphasis);
+-    if (!s->swr)
++    if (!s->swr) {
++        ret = AVERROR(ENOMEM);
+         goto fail;
++    }
+ 
+     /* FIFO */
+     s->fifo = cr_frame_fifo_create(-1, FRAME_FIFO_BLOCK_NO_INPUT);
+-    if (!s->fifo)
++    if (!s->fifo) {
++        ret = AVERROR(ENOMEM);
+         goto fail;
++    }
+ 
+     /* File write lock */
+     ret = pthread_mutex_init(&s->lock, NULL);
+@@ -1248,8 +1253,10 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
+     /* Packet fifo */
+     if (s->separate_writeout) {
+         s->packet_fifo = cr_packet_fifo_create(-1, 0);
+-        if (!s->packet_fifo)
++        if (!s->packet_fifo) {
++            ret = AVERROR(ENOMEM);
+             goto fail;
++        }
+     } else {
+         ret = open_output(ctx, s);
+         if (ret < 0)
+```
+
+Not yet in a published release of the fork.
+
+## 55. At `-P 1`, a bad sector near the end of a disc is lost under `successfully`
+
+**Where:** `cyanrip_read_frame()` in `src/cyanrip_main.c` at `648b1dd`, which counts an
+error where `cdio_cddap_errors()` has a message, and not where paranoia's callback
+reported a failed read.
+
+**What happens:** on a disc of 4,500 sectors with sector 4495 unreadable, six frames
+come out silent under `Track 3 ripped and encoded successfully!`, `Ripping errors: 0`
+and exit 0. Sectors 4496 and 4499 end the same way, and 4498 is counted. The log's own
+`READERR:` line, below, says that a read failed.
+
+**How to reproduce:** a disc image of three tracks taken for a drive, with the fork's
+`tests/badsector.c` and `tests/imagecap.c` preloaded, and `-P 1`. Run on a build of
+`648b1dd` on 2026-12-29; on no drive. At the default level such a sector is counted.
+
+**What the fork did:** `1351bda3` ("Lose only the bad sector near either end of a disc at
+-P 1"), which reads the frame by itself and counts it where that fails. In upstream's
+code a smaller change counts it and no more:
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..2240bfde 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -483,6 +483,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx)
+     char *msg = NULL;
+ 
+     const uint8_t *data;
++    const uint64_t readerr = paranoia_status[PARANOIA_CB_READERR];
+     data = (void *)cdio_paranoia_read_limited(ctx->paranoia, &status_cb,
+                                               ctx->settings.max_retries);
+ 
+@@ -501,6 +502,10 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx)
+         data = silent_frame;
+     }
+ 
++    /* A read that failed, which the cdda layer has no message for */
++    if (paranoia_status[PARANOIA_CB_READERR] != readerr)
++        err = 1;
++
+     ctx->total_error_count += err;
+ 
+     return data;
+```
+
+With it each of the four exits 1 under `ripped and encoded with errors`, and a disc
+with no bad sector still counts none.
+
+Not yet in a published release of the fork.
+
+## 56. One bad sector in the silence that ends a track moves the whole next track, under `successfully`
+
+**Where:** `src/cyanrip_main.c:1028` at `648b1dd`, where a track's read starts with
+`cdio_paranoia_seek()` on the paranoia the track before it used, and libcdio-paranoia,
+which a seek empties without clearing the drift it has learned
+(`dyndrift`, `lib/paranoia/overlap.c:150` and `paranoia.c:2887` in 10.2+2.0.1).
+
+**What happens:** where audio will not verify, paranoia skips: it puts in silence and
+goes on after it. It can take the difference between that and what the drive gives next
+for a drift of the drive's, and it adds the drift to the place of every block it reads
+from then on. In a silence nothing contradicts it. So with one unreadable sector in the
+silence at the end of track 3, track 4, which has no bad sector, came out 128 samples out
+of place from its first sample to its last, under `Track 4 ripped and encoded
+successfully!`, at the default level. The errors counted are given to tracks 2 and 3.
+
+**How to reproduce:** a disc image of four tracks that each end in 0.8 to 1.5 s of
+silence, taken for a drive, with one sector of track 3's silence made to fail: the
+fork's `tests/badsector.c` and `tests/imagecap.c` preloaded, and the disc and sectors of
+`sc_place_kept_after_a_skip()` in its `tests/rip_images.py`. All 400 sectors of track 4
+differ from the image. Run on a build of `648b1dd` on 2026-12-29, with sectors 1016 and
+1034; on no drive. In the fork, before its fix, 17 of 576 sectors tried in the silences
+of twelve such discs did it, on 8 of the 12.
+
+**What the fork did:** `4d65b8cb` ("Keep the place of the audio after paranoia skips"), which
+also stops the audio moving inside a track, where one read of a disc image as a single
+track lost its place for the rest of the disc. In upstream's code a smaller change keeps
+the next track in place: it starts a new paranoia for a track read after a skip.
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..ad4a8016 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -471,8 +471,27 @@ static const uint8_t silent_frame[CDIO_CD_FRAMESIZE_RAW] = { 0 };
+ 
+ uint64_t paranoia_status[PARANOIA_CB_FINISHED + 1] = { 0 };
+ 
++/* After a skip paranoia can take its own silence for a drift of the drive's,
++ * and a seek keeps what it has learned. So a track read after one starts with
++ * a new paranoia. */
++static int paranoia_skipped;
++
++static void seek_afresh(cyanrip_ctx *ctx, lsn_t lsn)
++{
++    cdrom_paranoia_t *p = paranoia_skipped ? cdio_paranoia_init(ctx->drive) : NULL;
++    if (p) {
++        cdio_paranoia_modeset(p, paranoia_level_map[ctx->settings.paranoia_level]);
++        cdio_paranoia_cachemodel_size(p, cdio_paranoia_cachemodel_size(ctx->paranoia, -1));
++        cdio_paranoia_free(ctx->paranoia);
++        ctx->paranoia = p;
++        paranoia_skipped = 0;
++    }
++    cdio_paranoia_seek(ctx->paranoia, lsn, SEEK_SET);
++}
++
+ static void status_cb(long int n, paranoia_cb_mode_t status)
+ {
++    paranoia_skipped |= status == PARANOIA_CB_SKIP;
+     if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
+         paranoia_status[status]++;
+ }
+@@ -1025,7 +1044,7 @@ repeat_ripping:;
+     const ptrdiff_t offs = t->partial_frame_byte_offs;
+     start_frames_read = ctx->frames_read;
+ 
+-    cdio_paranoia_seek(ctx->paranoia, t->start_lsn, SEEK_SET);
++    seek_afresh(ctx, t->start_lsn);
+ 
+     int start_err = ctx->total_error_count;
+ 
+```
+
+With it all four tracks but for the bad sector are the image's, with the same two
+sectors, and the errors counted are the same. It does nothing for the rest of the track
+that holds the bad sector.
+
+Not yet in a published release of the fork.
+
+## 57. Ctrl-C waits for a frame that will not verify, which can take minutes
+
+**Where:** `src/cyanrip_main.c:1105` at `648b1dd`, where the rip loop looks at `quit_now`
+between two frames, and `cyanrip_read_frame()` at `:480`, which hands the frame to
+`cdio_paranoia_read_limited()`.
+
+**What happens:** paranoia retries the frame in hand and does not look at `quit_now`.
+Where a sector does not read at all that ends soon. Where it reads, and differently each
+time, as on a worn disc, paranoia reads its whole block again at each try, so the stop
+waits for the retry limit. A second Ctrl-C ends the program at once, and leaves the
+track's file unfinished.
+
+**How to reproduce:** a disc image of 1,800 sectors, taken for a drive, whose third sector
+has its first byte changed at each read, with every read slowed to 3 ms a sector: the
+fork's `tests/badsector.c` and `tests/imagecap.c` preloaded, and the disc of
+`sc_stop_within_a_frame()` in its `tests/rip_images.py`. One SIGINT six seconds into the
+rip. Run on a build of `648b1dd` on 2026-12-29: `Stopping, ripping incomplete!` came 41.4 s
+later, and the sector was read 14 times. On no drive.
+
+**What the fork did:** `ba37c49f` ("End the read of a frame when a stop is asked for"). paranoia
+gives a frame up at once where a read fails with `ENOMEDIUM`, so once a stop is asked for,
+each further read fails with it, without asking the drive. The same in upstream's code:
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..b8a73996 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -63,6 +63,22 @@ static int genopt_nb_vals(GenOpt *opts_list, int n, const char *name)
+ 
+ int quit_now = 0;
+ 
++static long (*cdda_read_audio)(cdrom_drive_t *d, void *p, lsn_t begin, long sectors);
++
++/* paranoia retries the frame in hand for as long as it likes, and gives it up
++ * at once only where a read says there is no disc. So does each read once a
++ * stop is asked for. */
++static long read_audio_unless_quit(cdrom_drive_t *d, void *p, lsn_t begin, long sectors)
++{
++#ifdef ENOMEDIUM
++    if (quit_now) {
++        errno = ENOMEDIUM;
++        return -1;
++    }
++#endif
++    return cdda_read_audio(d, p, begin, sectors);
++}
++
+ const cyanrip_out_fmt crip_fmt_info[] = {
+     [CYANRIP_FORMAT_FLAC]     = { "flac",     "FLAC", "flac",  "flac",  1, 11, 1, AV_CODEC_ID_FLAC,      },
+     [CYANRIP_FORMAT_MP3]      = { "mp3",      "MP3",  "mp3",   "mp3",   1,  0, 0, AV_CODEC_ID_MP3,       },
+@@ -254,6 +270,9 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
+         }
+     }
+ 
++    cdda_read_audio = ctx->drive->read_audio;
++    ctx->drive->read_audio = read_audio_unless_quit;
++
+     ctx->paranoia = cdio_paranoia_init(ctx->drive);
+     if (!ctx->paranoia) {
+         cyanrip_log(ctx, 0, "Unable to init paranoia!\n");
+@@ -494,7 +513,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx)
+     }
+ 
+     if (!data) {
+-        if (!msg) {
++        if (!msg && !quit_now) {
+             cyanrip_log(ctx, 0, "\nFrame read failed!\n");
+             err = 1;
+         }
+```
+
+With it the same rip stops 0.01 s after the SIGINT, and a rip that is not stopped gives
+the same audio. Where a platform has no `ENOMEDIUM` it changes nothing.
+
+Not yet in a published release of the fork.

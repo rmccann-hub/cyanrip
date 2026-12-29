@@ -150,6 +150,7 @@ sources = [
     'cyanrip_encode.c',
     'cyanrip_log.c',
     'log_escape.c',
+    'owed_text.c',
     'cyanrip_main.c',
     'naming.c',
     'fun512.c',

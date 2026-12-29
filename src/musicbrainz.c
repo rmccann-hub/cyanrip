@@ -487,7 +487,10 @@ static int mb_metadata(cyanrip_ctx *ctx, int manual_metadata_specified, int rele
         release = mb5_release_list_item(release_list, 0);
     }
 
-    mb_release(ctx, release, discid, discnumber);
+    /* One the run cannot use, as an -R's is: -c past the release's discs went
+     * on with every track untitled, and exit 0 */
+    if (mb_release(ctx, release, discid, discnumber))
+        ret = CRIP_MB_UNUSABLE;
 
 end_meta:
     mb5_metadata_delete(metadata); /* This frees _all_ metadata */

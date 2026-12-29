@@ -19,9 +19,9 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g153d790)
+cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g0308299)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
-Handshake:      round 48 lap 9 OPEN, verdict GO -- NOT a released build
+Handshake:      round 48 lap 9 closed, verdict GO -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.21
                 (reported by the caller, not verified by cyanrip)
@@ -77,27 +77,13 @@ Repeating ripping (1 out of 199 matches for current checksum D36D9296)
 
 Repeating ripping (2 out of 199 matches for current checksum D36D9296)
 
-Repeating ripping (3 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (4 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (5 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (6 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (7 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (8 out of 199 matches for current checksum D36D9296)
-
-Repeating ripping (9 out of 199 matches for current checksum D36D9296)
-
 Stopping, ripping incomplete!
 Album integrated loudness (R128): unknown (no audio track finished)
 Album loudness range (R128):      unknown (no audio track finished)
 Album sample peak level:          unknown (no audio track finished)
 Album true peak level:            unknown (no audio track finished)
 Paranoia status counts:
-  READ:          161
+  READ:          55
 
 Ripping errors: 0
 Encoder errors: not applicable; no whole track was encoded
@@ -106,5 +92,5 @@ Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
 Output folder:  o
-Ripping finished at 2026-12-29T00:49:04+00:00
-Log FUN512: ZVMUSo4BOaRvnzAu8sfDyfc1ejNNzz751CeOymJbDUhP_8DyKwz2FNZtzdy23YLM4WBQUXjb1TZ5NuVLmRUxEg
+Ripping finished at 2026-12-29T08:20:20+00:00
+Log FUN512: rh1OyCOTSIcccqnr0ze_HFTk9277xQTXMvf8FGiLuwrIoIOgRQuipmjmXLV4D4u1oM55jltY9Jxk9brnaXo6mg

@@ -60,9 +60,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <signal.h>
 #include <string.h>
 
 #include <unistd.h>
+#ifndef _WIN32
+#include <sys/resource.h>
+#endif
 
 #include <libavcodec/avcodec.h>
 #include <libavcodec/packet.h>
@@ -357,9 +361,12 @@ static void test_accurip_exact_match_reports_confidence(void)
     expect_no_line(out,
                    "    AccurateRip v2:  CCCCDDDD (not found, either a new pressing, or bad rip)",
                    "accurip/v1-exact");
-    /* And the 450 block is not reached at all when either version matched. */
-    if (strstr(out, "AccurateRip 450"))
-        FAIL("accurip/v1-exact: the 450 line was printed for a verified track");
+    /* And frame 450's value with no lookup of its own, since `.43` (US-101):
+     * said, or its absence would read as a comparison that found nothing. */
+    char line[96];
+    snprintf(line, sizeof(line), "    AccurateRip 450: %08X (not looked up: the whole track matched)",
+             t.acurip_checksum_v1_450);
+    expect_line(out, line, "accurip/v1-exact");
     free_ctx(ctx);
 }
 
@@ -439,11 +446,13 @@ static void test_zero_confidence_entry_is_spelled_asymmetrically(void)
                    "accurip/zero-confidence");
     /* And the 450 fallback is NOT reached: it is gated on both versions having
      * been compared and disagreed (`< 0`), which a confidence of 0 is not.
-     * Asserting the absence is what pins the `< 0` -- the presence assertions
-     * above are satisfied by `<= 0` just as well. */
-    if (strstr(out, "AccurateRip 450"))
+     * Asserting that it was not looked up is what pins the `< 0` -- the
+     * presence assertions above are satisfied by `<= 0` just as well. And it
+     * does not say that the whole track matched, under a v1 line that says
+     * `not found`: it did until the fresh reader of `.43`'s code, 2026-12-29. */
+    if (!strstr(out, "(not looked up: AccurateRip lists the whole track at confidence 0)\n"))
         FAIL("accurip/zero-confidence: the 450 fallback was reached for "
-             "checksums that DID match the database");
+             "checksums that DID match the database, or its line calls them matched");
     free_ctx(ctx);
 }
 
@@ -713,7 +722,7 @@ static void test_accurip_450_gate_needs_both_compared_and_failed(void)
         cyanrip_log_track_end(ctx, &t);
         const char *out = drain(ctx);
 
-        if (strstr(out, "AccurateRip 450"))
+        if (!strstr(out, "    AccurateRip 450: 33334444 (not looked up: AccurateRip lists the whole track at confidence 0)\n"))
             FAIL("accurip/450-gate: the fallback was reached with %s matched "
                  "at confidence 0 -- that is a match, not a disagreement",
                  zero_is_v1 ? "v1" : "v2");
@@ -1120,7 +1129,7 @@ static void test_pregap_rawpw(void)
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
           "145567 undecided, a raw P-W re-read decided it)",
           "; LSN 145567 to 145567 undecided",
-          "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
+          "    Pregap re-read: raw P-W of LSN 145567: 1 read; 0 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145567 },
         { CYANRIP_PREGAP_SRC_SUBCHANNEL, 145568, CDIO_INVALID_LSN,
           CYANRIP_PREGAP_RAWPW_DECIDED, 3, 2,
@@ -1139,7 +1148,7 @@ static void test_pregap_rawpw(void)
           "    Pregap source: sub-channel (not signalled by TOC; formatted Q left LSN "
           "145567 undecided, a raw P-W re-read decided it; two searches read 95 and "
           "94 frames, the first is used)", "; LSN 145567 to 145567 undecided",
-          "    Pregap re-read: raw P-W of LSN 145567: 1 reads; 0 failed the CRC; 0 "
+          "    Pregap re-read: raw P-W of LSN 145567: 1 read; 0 failed the CRC; 0 "
           "frames were another sector's; decided it", NULL, 145567 },
         /* no raw read passed, and those a bit away from it agreed (.40), on
          * either side of the boundary, and with the longest source line */
@@ -1401,6 +1410,131 @@ static void test_c2_from_the_feature(void)
                     "C2 errors:      not declared by drive (capabilities page, not measured)",
                     "C2 from the feature");
         free(drive);
+        free_ctx(ctx);
+    }
+}
+
+#ifndef _WIN32
+/* TEXT A FULL DISK HAS NO ROOM FOR IS WRITTEN WHERE IT BELONGS ONCE THERE IS
+ * (US-112, owed_text.h). The disk is a limit on the file's size, which fails a
+ * write past it, and one that crosses it writes what fits first. A line put in
+ * pieces waits for its end. */
+static void expect_file(FILE *f, const char *want, const CRIPOwed *o, int err, const char *what)
+{
+    char got[256];
+    fseek(f, 0, SEEK_SET);
+    const size_t n = fread(got, 1, sizeof(got) - 1, f);
+    got[n] = '\0';
+    fseek(f, 0, SEEK_END);
+    if (strcmp(got, want))
+        FAIL("owed text: %s: the file holds \"%s\", not \"%s\"", what, got, want);
+    if (o->err != err)
+        FAIL("owed text: %s: err %i, not %i", what, o->err, err);
+}
+
+/* A pipe has no place to go back to, where ftell() fails, so what is put there
+ * goes straight out, and what does not is lost: `.43`'s first code lost all of
+ * a log written to one (its second reader, 2026-12-29) */
+static void test_owed_pipe(void)
+{
+    CRIPOwed o = { 0 };
+    char got[32] = "";
+    int fd[2];
+    FILE *f = pipe(fd) ? NULL : fdopen(fd[1], "w");
+    if (!f) {
+        FAIL("owed text: no pipe to test with");
+        return;
+    }
+    setvbuf(f, NULL, _IONBF, 0);
+    errno = EDOM;
+    crip_owed_put(f, &o, "one\n", 4);
+    crip_owed_put(f, &o, "tw", 2);
+    crip_owed_put(f, &o, "o\n", 2);
+    if (errno != EDOM)
+        FAIL("owed text: a pipe: errno is %i after a write that went", errno);
+    /* Empty, it would wait for a writer that is this test */
+    fcntl(fd[0], F_SETFL, O_NONBLOCK);
+    if (read(fd[0], got, sizeof(got) - 1) < 0 || strcmp(got, "one\ntwo\n"))
+        FAIL("owed text: a pipe holds \"%s\", not two lines", got);
+    if (o.err || o.lost || o.len)
+        FAIL("owed text: a pipe that took it all: err %i, lost %i", o.err, o.lost);
+
+    void (*was)(int) = signal(SIGPIPE, SIG_IGN);
+    close(fd[0]);
+    crip_owed_put(f, &o, "three\n", 6);
+    crip_owed_put(f, &o, "four\n", 5);
+    if (crip_owed_close(f, &o) != EPIPE || !o.lost || o.text)
+        FAIL("owed text: a pipe nobody reads: err %i, lost %i", o.err, o.lost);
+    signal(SIGPIPE, was);
+}
+
+static void test_owed_text(void)
+{
+    struct rlimit had, small;
+    CRIPOwed o = { 0 };
+    FILE *f = tmpfile();
+    if (!f || getrlimit(RLIMIT_FSIZE, &had)) {
+        FAIL("owed text: no file or no limit to test with");
+        return;
+    }
+    setvbuf(f, NULL, _IONBF, 0);
+    void (*was)(int) = signal(SIGXFSZ, SIG_IGN);
+
+    crip_owed_put(f, &o, "one\n", 4);
+    crip_owed_put(f, &o, "tw", 2);
+    expect_file(f, "one\n", &o, 0, "a line without its end");
+    crip_owed_put(f, &o, "o\n", 2);
+    expect_file(f, "one\ntwo\n", &o, 0, "its end");
+
+    small = had;
+    small.rlim_cur = 10;
+    setrlimit(RLIMIT_FSIZE, &small);
+    errno = EDOM;
+    crip_owed_put(f, &o, "three\n", 6);
+    if (errno != EDOM)
+        FAIL("owed text: errno is %i after a write that failed", errno);
+    crip_owed_put(f, &o, "four\n", 5);
+    expect_file(f, "one\ntwo\nth", &o, EFBIG, "no room");
+    setrlimit(RLIMIT_FSIZE, &had);
+    crip_owed_put(f, &o, "five\n", 5);
+    expect_file(f, "one\ntwo\nthree\nfour\nfive\n", &o, 0, "room again");
+
+    crip_owed_put(f, &o, "end", 3);
+    crip_owed_pay(f, &o);
+    expect_file(f, "one\ntwo\nthree\nfour\nfive\nend", &o, 0, "the last piece");
+    crip_owed_lost(&o, ENOMEM);
+    crip_owed_put(f, &o, "x", 1);
+    crip_owed_put(f, &o, "\n", 1);
+    if (crip_owed_close(f, &o) != ENOMEM || o.text || o.len)
+        FAIL("owed text: lost text was forgotten, or its memory kept");
+
+    signal(SIGXFSZ, was);
+}
+#endif
+
+/* `Filled in:`, the frames paranoia gave no audio for (US-97): both numbers
+ * always, so a reader need not work one out, and no line for a read that had
+ * none, which is every read of an undamaged disc. */
+static void test_filled_in(void)
+{
+    static const struct { int frames, not_filled; const char *want; } cases[] = {
+        { 10, 1, "    Filled in:   10 frames read without paranoia: 9 used, unverified; 1 not filled" },
+        { 1, 1, "    Filled in:   1 frame read without paranoia: 0 used, unverified; 1 not filled" },
+        { 2, 0, "    Filled in:   2 frames read without paranoia: 2 used, unverified; 0 not filled" },
+        { 0, 0, NULL },
+    };
+    for (int i = 0; i < FF_ARRAY_ELEMS(cases); i++) {
+        cyanrip_ctx *ctx = new_ctx();
+        cyanrip_track t;
+        base_track(&t);
+        t.filled_in.frames = cases[i].frames;
+        t.filled_in.not_filled = cases[i].not_filled;
+        cyanrip_log_track_end(ctx, &t);
+        const char *out = drain(ctx);
+        if (cases[i].want)
+            expect_line(out, cases[i].want, "filled in");
+        else if (strstr(out, "Filled in:"))
+            FAIL("filled in: a line for a read that filled in nothing");
         free_ctx(ctx);
     }
 }
@@ -2212,11 +2346,15 @@ static void test_disc_tally_matches_the_per_track_450_gate(void)
     t->acurip_checksum_v2 = 0xFEEDFACE;       /* no entry, so -1 */
     t->acurip_checksum_v1_450 = 0x44444444;   /* entry 1's, at 8 > 6 */
 
+    /* Without it the block prints no AccurateRip line of any kind, which is
+     * all this looked for until `.43`: the absence of one it could not have. */
+    t->computed_crcs = 1;
+
     cyanrip_log_track_end(ctx, t);
     const char *track = drain(ctx);
-    if (strstr(track, "AccurateRip 450"))
-        FAIL("disc-tally/450-gate: the per-track 450 line was printed, so this "
-             "input no longer separates the two gates");
+    if (!strstr(track, "    AccurateRip 450: 44444444 (not looked up: AccurateRip lists the whole track at confidence 0)\n"))
+        FAIL("disc-tally/450-gate: the per-track 450 checksum was looked up, so "
+             "this input no longer separates the two gates");
 
     cyanrip_log_finish_report(ctx);
     const char *out = drain(ctx);
@@ -2875,17 +3013,17 @@ static void test_log_reaches_only_requested_outputs(void)
     free_ctx(ctx);
 }
 
-/* The value a library leaves for its caller to read: ENOMEDIUM, the one
+/* The value a library leaves for its caller to read: EDOM, the one
  * crip_read_audio_salvaging() reads, where the platform has it */
-#ifdef ENOMEDIUM
-#define LIBRARY_ERRNO ENOMEDIUM
+#ifdef EDOM
+#define LIBRARY_ERRNO EDOM
 #else
 #define LIBRARY_ERRNO ENXIO
 #endif
 
 /* A library that logs and then reads errno must find its own value there:
  * libcdio may log during a failed read, and crip_read_audio_salvaging() tells
- * a missing disc by ENOMEDIUM. Each checked write cleared errno and left it at
+ * a missing disc by EDOM. Each checked write cleared errno and left it at
  * 0, so a missing disc would have been taken for a bad sector and filled with
  * zeros (the check of #68, item 1). Each path a library's message takes is
  * run as it is, and again with stdout's descriptor on /dev/full, so that the
@@ -2972,6 +3110,11 @@ int main(void)
     test_pregap_rawpw();
     test_pregap_rawpw_stretch();
     test_c2_from_the_feature();
+    test_filled_in();
+#ifndef _WIN32
+    test_owed_text();
+    test_owed_pipe();
+#endif
     test_pregap_searches();
     test_cue_undecided_pregap();
     test_merged_pregap_counts_to_index_01();

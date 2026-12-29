@@ -30,6 +30,7 @@
 
 #include "utils.h"
 #include "drive_caps.h"
+#include "owed_text.h"
 
 #include <cdio/paranoia/paranoia.h>
 #include <cdio/logging.h>
@@ -407,6 +408,16 @@ typedef struct crip_read {
     char *file;
 } crip_read;
 
+/* Frames of one whole read of a track that paranoia gave no verified audio
+ * for, or not from where it was asked, so read without it, and those of them
+ * that read did not settle: the drive gave nothing, or audio that did not fit
+ * what paranoia had of the frame. They hold what paranoia gave, its silence
+ * among it, or silence (crip_fill_silence(), cyanrip_main.c) */
+typedef struct CRIPFilledIn {
+    int frames;
+    int not_filled;
+} CRIPFilledIn;
+
 typedef struct cyanrip_track {
     int number; /* Human readable track number, may be 0 */
     int cd_track_number; /* Actual track on the CD, may be 0 */
@@ -575,6 +586,7 @@ typedef struct cyanrip_track {
      * them were refused and written as silence. */
     int overread_frames;
     int overread_refused;
+    CRIPFilledIn filled_in; /* in the read the track keeps */
 
     lsn_t pregap_lsn;
     enum cyanrip_pregap_source pregap_source; /* Provenance of pregap_lsn */
@@ -761,10 +773,10 @@ typedef struct cyanrip_ctx {
      * no encoder or cover-art error, since nothing failed */
     int overwrite_refused;
     FILE              *cuefile[CYANRIP_FORMATS_NB];
-    /* The first error a write to each log or CUE sheet met, as an errno, or 0,
-     * so the end of the run can name the file that lost text and say why */
-    int                logfile_err[CYANRIP_FORMATS_NB];
-    int                cuefile_err[CYANRIP_FORMATS_NB];
+    /* What each log or CUE sheet has not been given room for, and why, so the
+     * end of the run can name the file that lost text (owed_text.h) */
+    CRIPOwed           log_owed[CYANRIP_FORMATS_NB];
+    CRIPOwed           cue_owed[CYANRIP_FORMATS_NB];
     cyanrip_settings   settings;
 
     cyanrip_track tracks[198];

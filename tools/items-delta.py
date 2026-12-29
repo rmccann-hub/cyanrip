@@ -254,9 +254,8 @@ def lap_problems(text, ours, theirs):
 # The first lap of ours held to the five parts. Sent laps are never edited.
 STANDING_FROM = (48, 5)
 PARTS = ("Landmarks", "Closed", "New", "Pending", "Open", "Documents", "Enforced")
-# Where the shared lap format is, for the names of the checks: the shared path, or
-# its draft until both trees hold it.
-FORMATS = ("docs/lap-format.md", "docs/handshake/draft-shared-v15/lap-format.md")
+# The shared lap format, for the names of the checks.
+FORMAT = "docs/lap-format.md"
 # `platterpus:R48.L4.S28` is a statement of round 48, and no row R48.
 AN_ID = re.compile(r"(?<![\w:-])(?:R\d+|(?:US|PP|OW|HW|UP)-\d+)(?![\w-]|\.L\d)")
 # Platterpus's words for the four, as its scripts/lap_standing.py asks them of
@@ -291,7 +290,7 @@ def unsettled_regards(parity):
 def check_names():
     """The checks a lap must name under Enforced, read from the shared format."""
     root = pathlib.Path(__file__).resolve().parent.parent
-    text = next((root / p).read_text(encoding="utf-8") for p in FORMATS if (root / p).is_file())
+    text = (root / FORMAT).read_text(encoding="utf-8")
     m = re.search(r"^\| Check \|[^\n]*\n\|---.*?(?=^\s*$)", text, re.M | re.S)
     names = re.findall(r"^\| `([a-z-]+)` \|", m.group(0) if m else "", re.M)
     if len(names) < 11:

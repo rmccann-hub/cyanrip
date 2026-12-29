@@ -84,11 +84,16 @@
  *   CRIP_IMAGE_READ_FAIL_LSN  a read starting at this LSN fails with
  *                       DRIVER_OP_ERROR, as a drive's read of a damaged
  *                       sector does
+ * and on every measurement of time:
+ *   CRIP_STILL_CLOCK    set, av_gettime_relative() gives one time for the
+ *                       whole run, so that each read took none: no machine is
+ *                       always fast enough for a test to rely on it
  */
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -97,6 +102,15 @@
 
 #include <cdio/cdio.h>
 #include <cdio/mmc.h>
+
+int64_t av_gettime_relative(void);
+int64_t av_gettime_relative(void)
+{
+    static int64_t (*real)(void);
+    if (!real)
+        *(void **)&real = dlsym(RTLD_NEXT, "av_gettime_relative");
+    return getenv("CRIP_STILL_CLOCK") ? 1000000 : real();
+}
 
 /* libcdio's own answer, for this shim's checks, whatever it answers cyanrip */
 static driver_id_t real_driver_id(const CdIo_t *p_cdio)

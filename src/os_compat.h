@@ -241,8 +241,8 @@ static inline int cyanrip_file_exists(const char *path)
 }
 
 /* S33's check at a file's open: a file is there that this run did not write.
- * One it wrote is not refused: a -Z re-read reopens its own, and two tracks a
- * naming scheme sends to one file are warned of as overwriting each other.
+ * One it wrote is not for this to refuse: a cover's can be the same for two
+ * formats, and a track's is refused before it (crip_refuse_at_open()).
  * `written` holds each path this run opened (cyanrip_note_written()). */
 static inline int cyanrip_would_overwrite(int overwrite_existing,
                                           const AVDictionary *written,
@@ -270,8 +270,6 @@ static inline void cyanrip_note_written(AVDictionary **written, const char *path
 #define HAS_CH_ANY 0
 #define HAS_CH_FWDSLASH 0
 #define HAS_CH_BWDSLASH 0
-#define HAS_CH_QUOTES 0
-#define HAS_CH_CONTROL 0
 #define HAS_NAME_DEVICES 0
 #endif
 
@@ -299,11 +297,14 @@ static inline void cyanrip_note_written(AVDictionary **written, const char *path
 #ifndef HAS_CH_BWDSLASH
 #define HAS_CH_BWDSLASH 1
 #endif
+/* Kept in no name, on any system: a CUE sheet's FILE has no way to write
+ * either, so `"Heroes".flac` ended its name at the second quote, and a line
+ * break in a title began a line of the sheet's own */
 #ifndef HAS_CH_QUOTES
-#define HAS_CH_QUOTES 1
+#define HAS_CH_QUOTES 0
 #endif
 #ifndef HAS_CH_CONTROL
-#define HAS_CH_CONTROL 1 // U+0001 to U+001F
+#define HAS_CH_CONTROL 0 // U+0001 to U+001F
 #endif
 #ifndef HAS_NAME_DEVICES
 #define HAS_NAME_DEVICES 1 // a file may be named CON, NUL...

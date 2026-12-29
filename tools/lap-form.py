@@ -37,8 +37,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# Where the format is: the shared path, or its draft until both trees hold it.
-PLACES = ("docs/lap-format.md", "docs/handshake/draft-shared-v15/lap-format.md")
+FORMAT = ROOT / "docs/lap-format.md"  # the shared lap format
 SIDES = {"cyanrip-fork": "platterpus", "platterpus": "cyanrip"}
 FIELD = re.compile(r"^([A-Z][A-Z-]+): ?(.*)$", re.M)
 STATEMENT = re.compile(r"^S(\d+) ([A-Z]+)(?: [a-z]+)?: (.*)$", re.M)
@@ -185,7 +184,7 @@ def problems(text, fmt):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("lap")
-    ap.add_argument("--format", default=next((str(ROOT / p) for p in PLACES if (ROOT / p).is_file()), PLACES[0]),
+    ap.add_argument("--format", default=str(FORMAT),
                     help="the lap format (the shared file, or its draft until both trees hold it)")
     a = ap.parse_args()
     try:

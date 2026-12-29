@@ -18,7 +18,7 @@ outside tests/, the records and the held files. Records keep what was written
 when it was written: our sent laps and the ones we filed, the proposals a
 round decided, docs/history/, the filed run folders, the reports to upstream,
 the evidence manifest and the Changelog's released sections. Held files are
-the four shared documents, which change only in a version both sides ship;
+the five shared documents, which change only in a version both sides ship;
 each entry must still need its hold. Inline code and
 words in double quotes are quotes, and an identifier is not a word a reader
 is told: the matcher needs a space between two words, and a source file name
@@ -49,10 +49,6 @@ HELD = {
         "shared with Platterpus; its v11 paragraph names the words v13 retired",
     "docs/OWNERSHIP.md":
         "shared with Platterpus; its §10 names the word v13 retired",
-    "docs/handshake/draft-shared-v15/PROTOCOL.md":
-        "v15 as drafted, v14's text but for its new parts; it goes when v15 lands",
-    "docs/handshake/draft-shared-v15/seam-rules.md":
-        "v13 as drafted, v12's text but for its new parts; it goes when v13 lands",
 }
 
 # Records: files that keep what was written when it was written.
@@ -60,7 +56,7 @@ RECORD_PREFIXES = ("docs/handshake/inbound/", "docs/handshake/PROPOSAL-",
                    "docs/handshake/PROTOCOL-v", "docs/history/", "docs/upstream/", "tests/")
 LAP = re.compile(r"^docs/handshake/round-(\d+)-lap-(\d+)\.md$")
 # The first lap of ours held to the list as it is written: the shared lap format
-# asks it of both sides' (docs/handshake/draft-shared-v15/lap-format.md, section 4).
+# asks it of both sides' (docs/lap-format.md, section 4).
 LAPS_FROM = (48, 5)
 # A released section of the Changelog opens with its version's header line.
 RELEASED = re.compile(r"^\S.*\+platterpus\.\d+ — \d{4}-\d{2}-\d{2}")

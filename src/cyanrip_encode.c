@@ -1846,8 +1846,9 @@ static void *cyanrip_track_encoding(void *ctx)
     AVDictionary *tags = NULL;
     int ret = 0, flushing = 0;
 
-    if (s->separate_writeout)
-        cyanrip_log_hold_thread(&s->said);
+    /* Under -K as well: an `Error writing packet:` of a full disk's went to
+     * the log of the same disk, before the file gave it room (US-112) */
+    cyanrip_log_hold_thread(&s->said);
 
     /* Allocate output packet */
     AVPacket *out_pkt = av_packet_alloc();
@@ -1970,10 +1971,12 @@ fail:
     av_packet_free(&out_pkt);
     av_dict_free(&tags);
 
+    /* The file first: once `status` says so the rip logs it, on what may be
+     * the same full disk */
     if (ret < 0) {
-        atomic_store(&s->status, ret);
-        if (s->separate_writeout && !s->file_written)
+        if (!s->file_written)
             crip_not_whole(s, ret);
+        atomic_store(&s->status, ret);
     }
     crip_first_write_over(s);
 
@@ -2013,6 +2016,26 @@ void cyanrip_wait_written(cyanrip_enc_ctx *s)
         cyanrip_log_held(s->ctx, &s->said);
         av_bprint_clear(&s->said);
     }
+}
+
+/* Whether a track's file is not to be opened, which stops the rip: a file is
+ * there already, or this run has written it for another track, whose name the
+ * same ISRC or the lack of one gave it (US-114). Said before it returns. */
+int crip_refuse_at_open(cyanrip_ctx *ctx, const char *path)
+{
+    if (av_dict_get(ctx->files_written, path, NULL, AV_DICT_MATCH_CASE))
+        cyanrip_log(ctx, 0, "%s is the file of a track ripped before this one; "
+                    "the rip stops at this track. Put {track} in the naming scheme "
+                    "with -F, so that each has a name of its own.\n", path);
+    else if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
+                                     ctx->files_written, path))
+        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
+                    "the rip stops at this track. Pass --overwrite-existing "
+                    "to replace it, or choose another folder with -D.\n", path);
+    else
+        return 0;
+    ctx->overwrite_refused = 1;
+    return 1;
 }
 
 int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
@@ -2092,12 +2115,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
     /* Open for writing; S33's third stage (cyanrip_main.c, at
      * crip_refuse_existing()): a name that took what this track's read set */
-    if (cyanrip_would_overwrite(ctx->settings.overwrite_existing,
-                                ctx->files_written, s->path)) {
-        cyanrip_log(ctx, 0, "%s already exists and this rip would overwrite it; "
-                    "the rip stops at this track. Pass --overwrite-existing "
-                    "to replace it, or choose another folder with -D.\n", s->path);
-        ctx->overwrite_refused = 1;
+    if (crip_refuse_at_open(ctx, s->path)) {
         ret = AVERROR(EEXIST);
         goto fail;
     }

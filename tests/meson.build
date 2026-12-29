@@ -295,7 +295,7 @@ test('Diagnostics record fields', diagrecord_test)
 logrender_test = executable('logrender_test',
     sources: [ 'logrender.c' ],
     include_directories: [ '../src' ],
-    objects: cyanrip_exe.extract_objects([ 'cyanrip_log.c', 'log_escape.c', 'accurip.c', 'drive_caps.c', 'cue_writer.c' ]),
+    objects: cyanrip_exe.extract_objects([ 'cyanrip_log.c', 'log_escape.c', 'owed_text.c', 'accurip.c', 'drive_caps.c', 'cue_writer.c' ]),
     dependencies: unit_test_deps + [ dependency('threads'), dependency('libcurl'),
                                      dependency('libavformat') ],
 )
@@ -574,7 +574,14 @@ test('Audio checksum mirror', python,
 ## dropped duplicate track number, an abort that put the reason on stderr where
 ## a pasted block could not carry it, and four argument values accepted that
 ## describe no disc. New code is not safer than old code.
-test('Rig tools', python, args: [ files('rigcheck.py') ])
+##
+## LIMITS ARE SET FROM A SLOW MACHINE'S TIMES, of which CI has some: on
+## 2026-12-29 its Fedora job took 1.5 times as long over the median test as an
+## hour before, and up to 2.6 times over one. This test took 13 s there on
+## three runs and was killed at meson's own 30. The five that came to more than
+## half of their limits on that run have over five times their usual time now.
+test('Rig tools', python, args: [ files('rigcheck.py') ],
+     timeout: 120)
 
 ## Golden reference freshness
 ## ==========================
@@ -691,8 +698,10 @@ test('Parity rows are tracked', python,
 ## closed and moved, and Platterpus's TASKS.md rows new, changed and gone,
 ## between two commits. Our owner's word of 2026-12-16, that each side reports
 ## its opens and closes to the other and reads the other's.
+## 12 s in CI's Fedora job, and 17 on a slow machine (see `Rig tools`).
 test('Items delta', python,
-     args: [ files('items_delta.py') ])
+     args: [ files('items_delta.py') ],
+     timeout: 120)
 ## A lap is laid out as the shared lap format says, and the format's tables are
 ## the ones our statement checker refuses by (our owner, 2026-12-27).
 test('Lap form', python,
@@ -821,10 +830,12 @@ test('Lap commit list names its range', python,
 ## adds about 0.17 s here.
 test('Lap statements are well formed', python,
      args: [ files('lap_statements.py') ],
-     timeout: 240)
+     timeout: 600)
 
+## 10 s in CI's Fedora job, and 19 on a slow machine (see `Rig tools`).
 test('Handshake wire conformance', python,
-     args: [ files('handshake_wire.py'), meson.project_source_root() ])
+     args: [ files('handshake_wire.py'), meson.project_source_root() ],
+     timeout: 120)
 
 ## Release gate
 ## ============
@@ -842,9 +853,10 @@ test('Handshake wire conformance', python,
 ## accuraterip.com -- 80.2 s of its 136.8 s -- and raising a timeout over a
 ## network call inside a gate would keep an unpredictable verdict and only move
 ## where it misfires. This one is CPU-bound, deterministic, and growing with the
-## handshake record exactly as designed.
+## handshake record exactly as designed. 44 s in CI's Fedora job, and 100 on
+## a slow machine (see `Rig tools`).
 test('Release gate', python, args: [ files('release_gate.py') ],
-     timeout: 120)
+     timeout: 240)
 ## Each row of the shared table about one closing file, asked of both sides'
 ## files: ours was held to them and Platterpus's was not (round 48 lap 2 S6).
 test('Gate reads both sides alike', python,
@@ -919,17 +931,18 @@ test('Rip under memcheck', python,
 ## and was killed at 120 s twice the same day, 72 of 107 rows done. Elsewhere
 ## it takes 45 to 75 s; a hung row is stopped at 90 s by the tool itself.
 test('Settled facts', python, args: [ files('../tools/check-settled.py') ],
-     timeout: 240)
+     timeout: 900)
 
 ## docs/upstream/issues-to-file.md names the upstream commit its links were
 ## resolved against, and --check renders against that commit, so a clone
 ## whose `master` is stale gives CI's answer; on 2026-11-02 it did not, twice.
 ## Run on a view of this repository with refs of its own. The comments
 ## unfiled reports go in are held to GitHub's limit and to one each. 19 s alone,
-## so not meson's 30 s default in a parallel run.
+## so not meson's 30 s default in a parallel run. 36 s in CI's Fedora job, and
+## 65 on a slow machine (see `Rig tools`), over 45 reports.
 test('Upstream issues file is pinned to its master', python,
      args: [ files('upstream_issues.py') ],
-     timeout: 120)
+     timeout: 240)
 
 ## The black-box sweep
 ## ==================
@@ -1026,7 +1039,8 @@ test('Black-box sweep', python,
 ## on archives it builds itself -- a test that needs a delivered upload cannot
 ## run in a clone, and the states that matter (no verdict file at all, a
 ## passing one, a failing one) are states no single real bundle supplies.
-test('Bundle ingest', python, args: [ files('ingest_bundle.py') ])
+test('Bundle ingest', python, args: [ files('ingest_bundle.py') ],
+     timeout: 120)
 
 ## tools/take-in-lap.py takes in a peer lap and runs every check that exists
 ## on it; tools/read-run.py prints what a filed run shows. Both were written on
@@ -1270,6 +1284,9 @@ rip_scenarios = [
     'bad_sector',
     'bad_sector_byte_order',
     'bad_sector_places',
+    'place_kept_after_a_skip',
+    'silence_a_read_gave',
+    'stop_within_a_frame',
     'failed_reads',
     'lock_tray',
     'speed_put_back',
@@ -1343,6 +1360,7 @@ rip_scenarios = [
     'invalid_end_lsn_tears_down',
     'diagnostics_path_refused',
     'musicbrainz_exit_codes',
+    'musicbrainz_disc_number',
     'user_agent_names_this_fork',
     'ripping_errors_name_their_cause',
     'encoder_failure_counted_once',
@@ -1356,11 +1374,13 @@ rip_scenarios = [
     'offset_silence',
     'contract_cdtext_row',
     'cue_rem_keys',
+    'cue_names_its_files',
     'cover_files_saved',
     'accuraterip_lookup_failed',
     'offset_search_frame_edge',
     'overwrite_existing_accepted',
     'overwrite_refused',
+    'two_tracks_one_name',
     'preemphasis_on_images',
     'pregap_sample_peak',
     'pregap_sample_peak_unread',
@@ -1374,6 +1394,12 @@ rip_scenarios = [
 # existed. Derived from the option rather than sniffed from the binary.
 declared_env = 'CYANRIP_DECLARED_RELEASED=' + (get_option('declare_released') ? '1' : '0')
 
+# These rip a disc dozens of times over, and under the thread sanitizer on a
+# slow CI machine one met the 120 s that every other scenario has far more
+# than it needs of: 86 s one hour and over 120 the next (2026-12-29).
+rip_long = [ 'bad_sector_places', 'place_kept_after_a_skip', 'silence_a_read_gave',
+             'named_waits_after_the_open' ]
+
 foreach s : rip_scenarios
     test(s, python,
          args: [ files('rip_images.py'), cyanrip_exe,
@@ -1382,5 +1408,5 @@ foreach s : rip_scenarios
                 'CUE_TRACK_NUMBERS=' + (cue_track_numbers ? '1' : '0') ] + shim_env,
          depends: shim_deps,
          suite: 'images',
-         timeout: 120)
+         timeout: s in rip_long ? 480 : 120)
 endforeach

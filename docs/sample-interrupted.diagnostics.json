@@ -1,10 +1,10 @@
 {
-  "schema": "cyanrip-diagnostics/18",
+  "schema": "cyanrip-diagnostics/19",
   "cyanrip": {
-    "version": "0.9.4-rc3+platterpus.42",
+    "version": "0.9.4-rc3+platterpus.43",
     "fork_id": "platterpus-fork",
-    "vcs": "153d790",
-    "handshake": "round 48 lap 9 OPEN, verdict GO",
+    "vcs": "0308299",
+    "handshake": "round 48 lap 9 closed, verdict GO",
     "released_build_declared": false
   },
   "system": {
@@ -15,8 +15,8 @@
     "libcdio_paranoia": "10.2+2.0.0 x86_64-pc-linux-gnu"
   },
   "invocation": "/home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json",
-  "started_at": "2026-12-29T00:49:04+00:00",
-  "finished_at": "2026-12-29T00:49:04+00:00",
+  "started_at": "2026-12-29T08:20:19+00:00",
+  "finished_at": "2026-12-29T08:20:20+00:00",
   "exit_code": 143,
   "cache_probe": {
     "ran": false
@@ -44,9 +44,9 @@
     "interrupted": true,
     "interrupted_by": "SIGTERM",
     "track_state": [
-      {"number":1,"cd_track":1,"repeats":10,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":14811,"data_ripped":false,"preemphasis":"none","deemphasis_applied":false,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"the driver does not report reading ISRC","isrc_disc_read":null,"kept_read_began":null,"stopped_on_request":null,"stopped_read":null,"block_crcs":null,"reads":[{"eac_crc":"D36D9296","count":10,"last_read":10,"kept":false,"accurip_v1":"BAE96A9D","accurip_v2":"C0772401","block_crcs":["6457F1AA","214ABF76","A7F68480"],"file":null,"times":[{"read":1,"began":"2026-12-29T00:49:04Z","us":1502},{"read":2,"began":"2026-12-29T00:49:04Z","us":1413},{"read":3,"began":"2026-12-29T00:49:04Z","us":1317},{"read":4,"began":"2026-12-29T00:49:04Z","us":1352},{"read":5,"began":"2026-12-29T00:49:04Z","us":1304},{"read":6,"began":"2026-12-29T00:49:04Z","us":1287},{"read":7,"began":"2026-12-29T00:49:04Z","us":1330},{"read":8,"began":"2026-12-29T00:49:04Z","us":1308},{"read":9,"began":"2026-12-29T00:49:04Z","us":1270},{"read":10,"began":"2026-12-29T00:49:04Z","us":1344}]}],"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"c2_refusals":null,"paranoia_all_reads":{"READ":161,"VERIFY":0,"FIXUP_EDGE":0,"FIXUP_ATOM":0,"SCRATCH":0,"REPAIR":0,"SKIP":0,"DRIFT":0,"BACKOFF":0,"OVERLAP":0,"FIXUP_DROPPED":0,"FIXUP_DUPED":0,"READERR":0,"CACHEERR":0,"WROTE":0,"FINISHED":0},"error_positions":[],"error_positions_dropped":0,"failed_reads":[],"failed_reads_dropped":0},
-      {"number":2,"cd_track":2,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"stopped_on_request":null,"stopped_read":null,"block_crcs":null,"reads":null,"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"c2_refusals":null,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null},
-      {"number":3,"cd_track":3,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"stopped_on_request":null,"stopped_read":null,"block_crcs":null,"reads":null,"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"c2_refusals":null,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null}
+      {"number":1,"cd_track":1,"repeats":3,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":7695,"data_ripped":false,"preemphasis":"none","deemphasis_applied":false,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"the driver does not report reading ISRC","isrc_disc_read":null,"kept_read_began":null,"stopped_on_request":null,"stopped_read":null,"block_crcs":null,"reads":[{"eac_crc":"D36D9296","count":3,"last_read":3,"kept":false,"accurip_v1":"BAE96A9D","accurip_v2":"C0772401","block_crcs":["6457F1AA","214ABF76","A7F68480"],"file":null,"times":[{"read":1,"began":"2026-12-29T08:20:19Z","us":2084},{"read":2,"began":"2026-12-29T08:20:19Z","us":2065},{"read":3,"began":"2026-12-29T08:20:19Z","us":1955}]}],"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"c2_refusals":null,"paranoia_all_reads":{"READ":55,"VERIFY":0,"FIXUP_EDGE":0,"FIXUP_ATOM":0,"SCRATCH":0,"REPAIR":0,"SKIP":0,"DRIFT":0,"BACKOFF":0,"OVERLAP":0,"FIXUP_DROPPED":0,"FIXUP_DUPED":0,"READERR":0,"CACHEERR":0,"WROTE":0,"FINISHED":0},"error_positions":[],"error_positions_dropped":0,"failed_reads":[],"failed_reads_dropped":0,"filled_in_frames":{"frames":0,"not_filled":0}},
+      {"number":2,"cd_track":2,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"stopped_on_request":null,"stopped_read":null,"block_crcs":null,"reads":null,"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"c2_refusals":null,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null,"filled_in_frames":null},
+      {"number":3,"cd_track":3,"repeats":0,"audio_ripped":false,"crcs_computed":false,"eac_crc":null,"rip_time_us":0,"data_ripped":false,"preemphasis":null,"deemphasis_applied":null,"isrc_written":null,"isrc_disc":null,"isrc_disc_reason":"not read","isrc_disc_read":null,"kept_read_began":null,"stopped_on_request":null,"stopped_read":null,"block_crcs":null,"reads":null,"encode_failures":0,"c2_reads":null,"c2_reads_dropped":null,"c2_refused_reads":null,"c2_refusals":null,"paranoia_all_reads":null,"error_positions":null,"error_positions_dropped":null,"failed_reads":null,"failed_reads_dropped":null,"filled_in_frames":null}
     ]
   },
   "cdtext": {
@@ -61,8 +61,8 @@
   },
   "offset_search": null,
   "drive_declared": null,
-  "drive_opened_at": "2026-12-29T00:49:04.264Z",
-  "first_cdda_read": {"lsn":0,"ms_since_open":8,"utc":"2026-12-29T00:49:04.272Z"},
+  "drive_opened_at": "2026-12-29T08:20:19.985Z",
+  "first_cdda_read": {"lsn":0,"ms_since_open":9,"utc":"2026-12-29T08:20:19.994Z"},
   "stop_disc_at_exit": null,
   "messages_are_classified": false,
   "messages_note": "cyanrip_log() carries no severity, so no severity is asserted here. Progress lines that were overwritten on the terminal are collapsed to the final state of each line.",
@@ -73,9 +73,9 @@
     "Checking pregap.bin for cdrom...",
     "Opening drive...",
     "Cover art not looked up: no MusicBrainz release ID.",
-    "cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g153d790)",
+    "cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g0308299)",
     "Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json",
-    "Handshake:      round 48 lap 9 OPEN, verdict GO -- NOT a released build",
+    "Handshake:      round 48 lap 9 closed, verdict GO -- NOT a released build",
     "                (not declared at build time; whether this commit was published is not checked by cyanrip)",
     "Consumer:       platterpus/0.6.21",
     "                (reported by the caller, not verified by cyanrip)",
@@ -121,21 +121,7 @@
     "Repeating ripping (1 out of 199 matches for current checksum D36D9296)",
     "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
     "Repeating ripping (2 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (3 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (4 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (5 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (6 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (7 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (8 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 100.00%, rest of rip read once - 0s",
-    "Repeating ripping (9 out of 199 matches for current checksum D36D9296)",
-    "Ripping track 1, progress - 73.78%, rest of rip read once - 0s",
+    "Ripping track 1, progress - 66.67%, rest of rip read once - 0s",
     "Flushing encoders...",
     "Stopping, ripping incomplete!",
     "Album integrated loudness (R128): unknown (no audio track finished)",
@@ -143,7 +129,7 @@
     "Album sample peak level:          unknown (no audio track finished)",
     "Album true peak level:            unknown (no audio track finished)",
     "Paranoia status counts:",
-    "  READ:          161",
+    "  READ:          55",
     "Ripping errors: 0",
     "Encoder errors: not applicable; no whole track was encoded",
     "Partial files:  1 track (1), read not completed; encoder failures: none",
@@ -151,7 +137,7 @@
     "Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)",
     "Interrupted at: track 1, mid-read",
     "Output folder:  o",
-    "Ripping finished at 2026-12-29T00:49:04+00:00"
+    "Ripping finished at 2026-12-29T08:20:20+00:00"
   ],
   "messages_tail": []
 }

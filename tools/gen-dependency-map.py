@@ -666,7 +666,7 @@ def ci():
         r"uvx --python (\S+) --from \"?([^\"\s]+)", text) if "==" not in src})
     text = (wfdir / "ci.yml").read_text(encoding="utf-8")
     # The package list continues over lines ending in a backslash.
-    apt = re.search(r"apt-get install -y((?:[^\n]*\\\n)*[^\n]*)", text)
+    apt = re.search(r"apt-install\.sh((?: [^\n]*\\\n)*[^\n]*)", text)
     apt = sorted(set(apt.group(1).replace("\\", " ").split())) if apt else []
     # The macOS job is a workflow of its own (US-87)
     brew = re.search(r"brew install ([^\n]+)",

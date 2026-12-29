@@ -39,6 +39,13 @@
  * UTF-8 and no reader's fallback decoding can turn a stray 0x85 into a line
  * break.
  *
+ * SINCE `.43`, THE NINE THAT REORDER TEXT TOO: the embeddings and overrides
+ * U+202A to U+202E and the isolates U+2066 to U+2069. One in a title shows
+ * the rest of its line in another order than it is stored, so `Ripping errors: 0`
+ * can be read where the file says something else. The marks a Hebrew or Arabic
+ * title may carry, U+200E, U+200F and U+061C, and the joiners other scripts
+ * spell with, stay: they reorder nothing beside themselves.
+ *
  * WHY THE SINK AND NOT EACH CALL SITE. There are some two hundred calls that
  * print a string, and a list of the ones that carry outside text is the kind
  * of list that rots: the next call that echoes a title would be safe only if
@@ -134,7 +141,8 @@ void crip_bprint_escaped(AVBPrint *b, const char *s, size_t len)
         }
 
         const uint32_t cp = utf8_decode(p + i, n);
-        if (cp <= 0x9F || cp == 0x2028 || cp == 0x2029)
+        if (cp <= 0x9F || (cp >= 0x2028 && cp <= 0x202E) ||
+            (cp >= 0x2066 && cp <= 0x2069))
             av_bprintf(b, "<U+%04X>", (unsigned)cp);
         else
             av_bprint_append_data(b, s + i, n);

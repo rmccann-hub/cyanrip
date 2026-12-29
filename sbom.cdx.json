@@ -22,7 +22,7 @@
       "type": "application",
       "bom-ref": "cyanrip",
       "name": "cyanrip",
-      "version": "0.9.4-rc3+platterpus.42",
+      "version": "0.9.4-rc3+platterpus.43",
       "description": "CD ripper; the Platterpus fork of cyanreg/cyanrip",
       "licenses": [
         {
@@ -102,6 +102,10 @@
         {
           "name": "cyanrip-fork:shared-document",
           "value": "ownership: ours docs/OWNERSHIP.md, theirs docs/OWNERSHIP.md"
+        },
+        {
+          "name": "cyanrip-fork:shared-document",
+          "value": "lap-format: ours docs/lap-format.md, theirs docs/lap-format.md"
         },
         {
           "name": "cyanrip-fork:local-mitigation",
@@ -1824,5 +1828,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:81d4971e-1461-5f0b-81df-be7d73bb6bde"
+  "serialNumber": "urn:uuid:21ef4937-73ee-5e6e-83af-bd9dc03f27b9"
 }

@@ -1939,6 +1939,46 @@ def sc_cue_rem_keys():
              f"sheet unchanged: {rems}")
 
 
+def sc_cue_names_its_files():
+    """EVERY FILE LINE NAMES A FILE THAT EXISTS, WHATEVER THE TITLE HOLDS.
+
+    A CUE sheet has no way to write a `"` or a line break inside a quoted
+    name. Under -T os_simple and os_unicode a title's own went into the file's
+    name, which Linux allows, and so into the sheet: David Bowie's "Heroes"
+    gave `FILE "1 - "Heroes".flac" WAVE`, whose name ends before it began, and
+    a title with a line break put a line of its own choosing in the sheet.
+    Found by our owner's session that keeps the skills, 2026-12-28. Both are
+    now substituted in every mode, as the default always has.
+
+    The sheet is held to the files on the disk: as many TRACK lines as tracks
+    were ripped, and each name between the quotes a file beside the sheet.
+    """
+    titles = ('"Heroes"', 'two\n  TRACK 09 AUDIO\r\nREM "x"')
+    for mode in ("simple", "os_simple", "unicode", "os_unicode"):
+        for where, scheme in (("name", "{track} - {title}"), ("folder", "{title}/{track}")):
+            out = WORK / f"out_cue_names_{mode}_{where}"
+            ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
+                         "-o", "flac,mp3", "-D", out / "{format}", "-F", scheme, "-L", "log",
+                         "-M", "sheet", "-T", mode,
+                         *(a for i, t in enumerate(titles) for a in ("-t", f"{i + 1}=title={t}")))
+            sheets = sorted(out.rglob("*.cue"))
+            if ec or len(sheets) != 2:
+                fail(f"cue_names_its_files: {mode}, {where}: exit {ec}, sheets {sheets}")
+                continue
+            for sheet in sheets:
+                lines = sheet.read_bytes().decode("utf-8").split("\n")
+                named = [re.fullmatch(r'FILE "([^"\r]+)" (?:WAVE|MP3)', ln)
+                         for ln in lines if ln.startswith("FILE")]
+                if (len(named) != 2 or not all(named)
+                        or sum(ln.lstrip().startswith("TRACK") for ln in lines) != 2):
+                    fail(f"cue_names_its_files: {mode}, {where}: {sheet.name} is not two files "
+                         f"of a track each: {lines}")
+                elif not all((sheet.parent / m[1]).is_file() for m in named):
+                    fail(f"cue_names_its_files: {mode}, {where}: {sheet.name} names "
+                         f"{[m[1] for m in named]}, and the files are "
+                         f"{sorted(str(p.relative_to(out)) for p in out.rglob('*.*'))}")
+
+
 def sc_tag_keys_in_capitals():
     """Every tag key we write is in capitals, and DISCTOTAL and TOTALDISCS are
     written as a pair. Platterpus's operator's ruling, their round 28 lap 6
@@ -2501,69 +2541,94 @@ def sc_lost_writes():
 
 
 def sc_lost_log_line_is_not_signed():
-    # Review C 1.3. A log that lost one message and kept the rest was signed
-    # over what reached the disc, so -Y called it valid. The shim fails the
-    # one write that carries `Track 1 read with no error reported.` and lets
-    # every other through: the run names the loss and exits 1, the log has
-    # the lines on either side and no signature, and -Y says so (exit 3).
-    # Run again with the failure setting no errno after writes that left it
-    # at ENOENT: the reason given is EIO, not the stale value.
+    """A LINE THE LOG HAS NO ROOM FOR IS KEPT UNTIL IT HAS, AND NO LOG WITH A
+    HOLE IS SIGNED.
+
+    Review C 1.3: a log that lost one message and kept the rest was signed over
+    what reached the disc, so -Y called it valid. From then a lost line left it
+    unsigned; and from `.43` a line is lost only where the disc never has room
+    again. Under -K a track's file fills the disk while the log is written, and
+    is emptied a moment later: 23 of 48 such logs came out cut and unsigned
+    with 2 MB free (US-112, the reader of `.43`'s code, 2026-12-29).
+
+    The shim fails the log's writes from the one that carries `Track 1 read
+    with no error reported.`: that one, forty, and forty that each write half
+    their text first, and the log is whole, in order and signed; the same for
+    the CUE sheet from its second track on. Then every one after it: the run
+    names the loss and exits 1, the log ends where the room did, with no hole,
+    unsigned, and -Y says so (exit 3). Then that with a failure that sets no
+    errno, after writes that left it at ENOENT: the reason given is EIO, not
+    the stale value.
+    """
     needs_preload_shim("lost_log_line_is_not_signed")
     shim = os.environ.get("CYANRIP_LOSEWRITE_SHIM")
     if not shim or not Path(shim).exists():
         fail(f"lost_log_line_is_not_signed: the shim was not built or not "
              f"passed ({shim!r})")
         return
-    out = WORK / "out_lost_line"
-    marker = WORK / "lost_line.fired"
     lost = "Track 1 read with no error reported."
-    env = dict(os.environ, LD_PRELOAD=shim, CRIP_LOSE_PATH="/log.log",
-               CRIP_LOSE_ON=lost, CRIP_LOSE_OUT=str(marker),
-               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
-               + ":verify_asan_link_order=0")
-    ec, stdout = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                      "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
-                      "-L", "log", env=env)
-    if not marker.exists():
-        fail("lost_log_line_is_not_signed: the shim never failed a write, so "
-             "nothing below tests a log that lost one")
-        return
+
+    def rip_losing(name, path=None, on=None, **more):
+        out, marker = WORK / f"out_{name}", WORK / f"{name}.fired"
+        env = dict(os.environ, ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                   + ":verify_asan_link_order=0")
+        if path:
+            env.update(LD_PRELOAD=shim, CRIP_LOSE_PATH=path, CRIP_LOSE_ON=on,
+                       CRIP_LOSE_OUT=str(marker), **more)
+        ec, stdout = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
+                          "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
+                          "-L", "log", "-M", "sheet", env=env)
+        if path and not marker.exists():
+            fail(f"lost_log_line_is_not_signed: {name}: the shim never failed "
+                 "a write, so nothing below tests a file that lost one")
+        return (ec, stdout, (out / "log.log").read_text(encoding="utf-8").splitlines(),
+                (out / "sheet.cue").read_text(encoding="utf-8"), out)
+
+    def timeless(lines):
+        """The log's lines without what differs between two runs"""
+        return [re.sub(r"\d", "0", x) for x in lines
+                if not re.search(r"out_|Invoked as|Extraction speed|Elapsed|Log FUN512", x)]
+
+    _, _, whole, sheet, _ = rip_losing("lost_none")
+    for name, path, on, more in (
+            ("lost_one", "/log.log", lost, {}),
+            ("lost_forty", "/log.log", lost, {"CRIP_LOSE_FOR": "40"}),
+            ("lost_halves", "/log.log", lost, {"CRIP_LOSE_FOR": "40", "CRIP_LOSE_HALF": "1"}),
+            ("lost_cue", "/sheet.cue", "TRACK 02", {"CRIP_LOSE_FOR": "3", "CRIP_LOSE_HALF": "1"})):
+        ec, stdout, log, cue, out = rip_losing(name, path, on, **more)
+        if ec or "Unable to write" in stdout:
+            fail(f"lost_log_line_is_not_signed: {name}: exit {ec}: "
+                 f"{re.findall(r'Unable to write.*', stdout)}")
+        if timeless(log) != timeless(whole) or cue != sheet:
+            diff = list(difflib.unified_diff(timeless(whole), timeless(log), lineterm=""))[:12]
+            fail(f"lost_log_line_is_not_signed: {name}: the log or the sheet is not "
+                 f"what a run with room writes: {diff}, sheet alike: {cue == sheet}")
+        signed = crip("-Y", out / "log.log")
+        if signed[0] or "checksum valid" not in signed[1]:
+            fail(f"lost_log_line_is_not_signed: {name}: the log is not signed: {signed}")
+
+    ec, stdout, log, _, out = rip_losing("lost_line", "/log.log", lost, CRIP_LOSE_FOR="100000")
     if ec != 1:
         fail(f"lost_log_line_is_not_signed: exited {ec}, wanted 1")
     line = f'Unable to write the log "{out}/log.log": No space left on device!'
     if not re.search(rf"(?m)^{re.escape(line)}$", stdout):
         fail(f"lost_log_line_is_not_signed: no line {line!r}")
-    if not re.search(rf"(?m)^{re.escape(lost)}$", stdout):
-        fail("lost_log_line_is_not_signed: stdout lost the line too, so the "
-             "shim failed more than the log's write")
-    lines = (out / "log.log").read_text(encoding="utf-8").splitlines()
-    if lost in lines:
-        fail("lost_log_line_is_not_signed: the log has the line the shim "
-             "failed, so it lost nothing")
-    for kept in ("Tracks:", "Summary:"):
-        if kept not in lines:
-            fail(f"lost_log_line_is_not_signed: the log lacks {kept!r}, so "
-                 "more than one write was lost")
-    if not any(ln.startswith("Rip completed:") for ln in lines):
-        fail("lost_log_line_is_not_signed: the log has no footer, so the "
-             "writes after the lost one did not go through")
-    if any(ln.startswith("Log FUN512:") for ln in lines):
+    if not re.search(rf"(?m)^{re.escape(lost)}$", stdout) or "\nRip completed:" not in stdout:
+        fail("lost_log_line_is_not_signed: stdout lost lines too, so the "
+             "shim failed more than the log's writes")
+    if not log or timeless(log) != timeless(whole)[:len(timeless(log))] or lost in log:
+        fail(f"lost_log_line_is_not_signed: the log does not end where the room did: {log[-3:]}")
+    if any(ln.startswith("Log FUN512:") for ln in log):
         fail("lost_log_line_is_not_signed: a log that lost a line is signed")
     ec, text = crip("-Y", out / "log.log")
     if ec != 3 or "No FUN512 checksum found in" not in text:
         fail(f"lost_log_line_is_not_signed: -Y exited {ec} on the log, "
              f"wanted 3 (no checksum): {text.strip()[-200:]!r}")
 
-    out = WORK / "out_lost_line_stale"
-    marker.unlink()
-    ec, stdout = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
-                      "-P", "0", "-o", "flac", "-D", out, "-F", "{track}",
-                      "-L", "log", env=dict(env, CRIP_LOSE_STALE="1"))
+    ec, stdout, _, _, out = rip_losing("lost_line_stale", "/log.log", lost,
+                                       CRIP_LOSE_FOR="100000", CRIP_LOSE_STALE="1")
     line = f'Unable to write the log "{out}/log.log": Input/output error!'
-    if not marker.exists():
-        fail("lost_log_line_is_not_signed: with a stale errno the shim never "
-             "failed a write")
-    elif ec != 1 or not re.search(rf"(?m)^{re.escape(line)}$", stdout):
+    if ec != 1 or not re.search(rf"(?m)^{re.escape(line)}$", stdout):
         got = re.findall(r"(?m)^Unable to write the log .*$", stdout)
         fail(f"lost_log_line_is_not_signed: a failure that set no errno, "
              f"after writes that left it set, exited {ec} and said {got}, "
@@ -2831,6 +2896,73 @@ def sc_cue_only():
         fail("quotes: quotes and line breaks not replaced")
 
 
+def sc_two_tracks_one_name():
+    """TWO TRACKS WHOSE FILES HAVE ONE NAME ARE NOT WRITTEN OVER EACH OTHER.
+
+    US-114, Platterpus's round 48 lap 10 S18: with -F "{title}" and one title
+    for both, the second track was written over the first under a warning, and
+    the rip ended `Rip completed:  yes (2 of 2 tracks)` at exit 0 with one
+    track lost. Each such rip is refused at 64 before a track is read: with
+    one title, with none, with two that differ only past where a name is cut
+    to 255 bytes, for a data track, and with --overwrite-existing, which is
+    for what was there before. Where the name takes the ISRC, known only as
+    each track is read, the second track stops the rip and the first is whole.
+    A track that is not to be ripped takes no name, and the warning no longer
+    says it does.
+    """
+    def one(name, want, *args, image="basic.cue"):
+        out = WORK / f"out_{name}"
+        ec, text = crip("-d", WORK / image, "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", "flac",
+                        "-D", out, "-L", "log", "-M", "sheet", *args)
+        files = sorted(p.name for p in out.glob("*") if p.suffix not in (".log", ".cue"))
+        log = (out / "log.log").read_text(encoding="utf-8") if (out / "log.log").exists() else ""
+        if ec != want:
+            fail(f"two_tracks_one_name: {name}: exit {ec}, want {want}: {text[-600:]}")
+        if crip("-Y", out / "log.log")[0]:
+            fail(f"two_tracks_one_name: {name}: the log is not whole and signed")
+        if "WARNING" in log or (want and "\nRip completed:  yes" in log):
+            fail(f"two_tracks_one_name: {name}: the log warns, or calls the rip whole")
+        return out, files, log
+
+    def refused(name, *args, tracks=(1, 2), **kw):
+        out, files, log = one(name, 64, *args, **kw)
+        line = (rf"(?m)^Tracks {tracks[0]} and {tracks[1]} would both be written to "
+                rf"{re.escape(str(out))}/\S.*; no track was read\. Put \{{track\}} in the naming "
+                r"scheme with -F, so that each has a name of its own\.$")
+        if files or not re.search(line, log):
+            fail(f"two_tracks_one_name: {name}: files {files}, and no line for the two tracks: "
+                 f"{re.findall('(?m)^Tracks .*', log)}")
+
+    same = ("-t", "1=title=Intro", "-t", "2=title=Intro")
+    long = "x" * 260
+    refused("name_same", "-F", "{title}", *same)
+    refused("name_none", "-F", "{title}")
+    refused("name_cut", "-F", "{title}", "-t", f"1=title={long}A", "-t", f"2=title={long}B")
+    refused("name_forced", "-F", "{title}", *same, "--overwrite-existing")
+    refused("name_data", "-F", "all", image="mixed.cue", tracks=(2, 3))
+    _, files, _ = one("name_one_wanted", 0, "-F", "{title}", *same, "-l", "2")
+    if files != ["Intro.flac"]:
+        fail(f"two_tracks_one_name: one track to rip: {files}")
+    _, files, _ = one("name_differs", 0, "-F", "{title}", "-t", "1=title=Intro", "-t", "2=title=intro")
+    if files != ["Intro.flac", "intro.flac"]:
+        fail(f"two_tracks_one_name: names that differ: {files}")
+
+    code = ("1=isrc=GBAYE0000001", "2=isrc=GBAYE0000001")
+    out, files, log = one("name_isrc", 64, "-F", "{isrc}", "-t", code[0], "-t", code[1])
+    whole, _, _ = one("name_track", 0, "-F", "{track}")
+    line = (f"{out}/GBAYE0000001.flac is the file of a track ripped before this one; the rip stops at "
+            "this track. Put {track} in the naming scheme with -F, so that each has a name of its own.")
+    if files != ["GBAYE0000001.flac"] or line not in log.splitlines():
+        fail(f"two_tracks_one_name: by ISRC: files {files}, line said {line in log.splitlines()}")
+    else:
+        audio = [subprocess.run([FFMPEG, "-v", "error", "-i", f, "-map", "0:a", "-f", "md5", "-"],
+                                stdout=subprocess.PIPE, timeout=60).stdout
+                 for f in (out / "GBAYE0000001.flac", whole / "1.flac")]
+        if not audio[0] or audio[0] != audio[1]:
+            fail(f"two_tracks_one_name: by ISRC: track 1's file is not track 1: {audio}")
+    one("name_isrcs", 0, "-F", "{isrc}", "-t", code[0], "-t", "2=isrc=GBAYE0000002")
+
+
 def sc_errors():
     # Finding no offset is a failure, not a successful run
     if crip("-d", WORK / "basic.cue", "-f", "-N", "-A", "-U")[0] != 1:
@@ -2843,16 +2975,11 @@ def sc_errors():
        (WORK / "out_badscheme").exists():
         fail(f"badscheme: not refused up front (exit {ec})")
 
-    # Schemes sending multiple tracks to one file must be warned about
-    rip("collide", "basic.cue", "-F", "{album}")
-    if "resolve to the same file" not in (WORK / "collide.log").read_text(encoding="utf-8"):
-        fail("collide: expected a filename collision warning")
-
     # Encoder init failure (file name too long) must fail cleanly, not
     # crash in cleanup on the uninitialized encoder mutex/thread
     ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0",
                  "-P", "0", "-K", "-o", "flac", "-D", WORK / "out_longname",
-                 "-F", "x" * 300, "-L", "log", "-M", "sheet")
+                 "-F", "x" * 300 + "{track}", "-L", "log", "-M", "sheet")
     if ec != 1:
         fail(f"longname: expected clean failure (1), got exit {ec}")
 
@@ -4778,9 +4905,9 @@ def sc_encode_failure_reaches_the_log():
     except Exception as exc:
         fail(f"encfail: could not read the --diagnostics record: {exc}")
     else:
-        if rec["schema"] != "cyanrip-diagnostics/18":
+        if rec["schema"] != "cyanrip-diagnostics/19":
             fail(f"encfail: --diagnostics schema is {rec['schema']!r}, not "
-                 f"'cyanrip-diagnostics/18'; a schema move needs its own "
+                 f"'cyanrip-diagnostics/19'; a schema move needs its own "
                  f"announcement, as round 32's had")
         else:
             truncated = {int(Path(path).stem) for path in named
@@ -6261,6 +6388,29 @@ def sc_contract_build():
              "was generated from a different tree, so its line numbers cite "
              "source that is not this source. Regenerate.")
 
+    # And P8b names the fields the records carry, no fewer and no more. It is
+    # read from the golden reference's record and the interrupted sample's, so
+    # a contract made before those two has the last build's fields: `.43`'s
+    # first listed `filled_in_frames.silent`, renamed the same day, and passed
+    # everything here (its second reader, 2026-12-29).
+    here = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        records, missing = gpc.diag_records(CRIP)
+    finally:
+        os.chdir(here)
+    seen = {}
+    for _, _, record in records:
+        gpc.diag_walk(record, "", seen)
+    table = contract.partition("### P8b - Every field")[2].partition("\n### ")[0]
+    listed = set(re.findall(r"^\| `([^`]+)` \|", table, re.M))
+    if missing or len(listed) < 100:
+        fail(f"contract_build: {len(listed)} fields in P8b, {missing} not read, so nothing was compared")
+    elif listed != set(seen):
+        fail(f"contract_build: P8b lists {sorted(listed - set(seen))[:6]}, which no record has, and "
+             f"not {sorted(set(seen) - listed)[:6]}. Make the golden reference and the interrupted "
+             "sample first, and then the contract.")
+
 
 def sc_contract_json_current():
     """PROVIDER-CONTRACT.JSON IS WHAT THIS BINARY AND THIS TREE GIVE.
@@ -6502,7 +6652,7 @@ def sc_diagnostics():
     # on each read, announced in our round 45 lap 1 S20 (2) and accepted in
     # Platterpus's lap 2 S16: sc_drive_state_at_exit(), sc_read_c2(),
     # sc_failed_reads() and tests/diagrecord.c.
-    if d.get("schema") != "cyanrip-diagnostics/18":
+    if d.get("schema") != "cyanrip-diagnostics/19":
         fail(f"diagnostics: schema is {d.get('schema')!r}")
 
     # TWO INSTANTS, AND THEY MUST BE TWO. The record is written from atexit, so
@@ -10122,7 +10272,7 @@ def sc_failed_reads():
         n = int(asked.read_text(encoding="utf-8").strip()) if asked.exists() else 0
         return states, n
 
-    for tag, extra in (("once", []), ("z3", ["-Z", "3"])):
+    for tag, extra in (("once", []), ("z5", ["-Z", "5"])):
         states, asked = rip(tag, extra, True)
         if not states:
             continue
@@ -10140,8 +10290,8 @@ def sc_failed_reads():
                  f"and the shim was asked for sense {asked} time(s)")
         if len(fr) > 64:
             fail(f"failed_reads: {tag}: {len(fr)} entries, more than the cap of 64")
-        if tag == "z3" and (len(fr) != 64 or dropped < 1):
-            fail(f"failed_reads: z3: three reads of track 2 keep {len(fr)} with "
+        if tag == "z5" and (len(fr) != 64 or dropped < 1):
+            fail(f"failed_reads: z5: the reads of track 2 keep {len(fr)} with "
                  f"{dropped} dropped; they should pass the cap of 64")
         for e in fr:
             if not (e["lsn"] <= bad < e["lsn"] + e["sectors"]):
@@ -11284,13 +11434,15 @@ def sc_accurate_stream_measured():
     if got != want:
         fail(f"accurate_stream_measured: no room: {got!r}, want {want!r}")
 
-    got, _ = as_drive("cached", "noise.cue")
+    # With the clock still, since a busy machine took over 6 ms for one read of
+    # an image in CI on 2026-12-29, and the line rightly did not call it cached
+    got, _ = as_drive("cached", "noise.cue", {"CRIP_STILL_CLOCK": "1"})
     m = re.fullmatch(r"Accurate stream measured: not measured: all 4 re-reads took under "
                      r"6 ms, faster than a seek, so came from the drive's cache \(5 reads of "
                      r"25 sectors, starting 0 to 4 sectors before LSN (\d+), each after "
                      r"reading 1200 sectors from LSN (\d+)\)", got[0] if len(got) == 1 else "")
     if not m:
-        fail(f"accurate_stream_measured: reads at memory speed: {got!r}")
+        fail(f"accurate_stream_measured: reads that took no time: {got!r}")
         return
     span, flush = int(m.group(1)), int(m.group(2))
     if flush != span + 25 or span - 4 < 0 or flush + 1200 > sectors:
@@ -12234,7 +12386,7 @@ def sc_stop_track_file():
         fail(f"stop_track_file/between: the Done; line names a limit: {done}")
     whole_reads = block_reads(lines)
     rec, t = track_state(diag, 1)
-    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/18" or
+    if t is not None and (rec.get("schema") != "cyanrip-diagnostics/19" or
                           t.get("stopped_on_request") != "between_reads" or
                           t.get("stopped_read") is not None or
                           t.get("audio_ripped") is not True):
@@ -12572,7 +12724,7 @@ def sc_bad_sector_byte_order():
 
 
 def sc_bad_sector_places():
-    """ONE UNREADABLE SECTOR COSTS ITSELF AND ITS NEIGHBOURS, WHEREVER IT IS.
+    """ONE UNREADABLE SECTOR COSTS ITSELF AND NOTHING ELSE, WHEREVER IT IS.
 
     US-94 and US-96, 2026-12-28. sc_bad_sector() fails a sector in the middle
     of a track, and until our owner asked whether a fix's tests look for its
@@ -12584,12 +12736,22 @@ def sc_bad_sector_places():
 
     So each place a bad sector can have, against the ways a rip reads: the
     rip ends, with exit 1 and errors counted, and its audio is compared with
-    the image it came from, sector by sector. What differs is silence, at the
-    bad sector and beside it, the library's own skip: at most three sectors
-    after it with the block paranoia is given for an image, and with the
-    1,200 sectors it reads a drive by, which tests/imagecap.c reaches by
-    having the image taken for a drive, at most nine, or the one before. A
-    sector differing anywhere else, or one that is not silence, fails.
+    the image it came from, sector by sector. What differs is the bad sector
+    alone, which is silent. Until `.43` it was up to ten, the library's own
+    skip taking good ones with it, at both block sizes, an image's and a
+    drive's, which tests/imagecap.c reaches by having the image taken for a
+    drive: each frame paranoia did not deliver is now read once more without
+    it (US-97). `Filled in:` has to count as not filled exactly the sectors
+    that are not, and -P 0 asks paranoia for nothing, so it has none.
+
+    At -P 1, where nothing is verified, an image with a bad sector among its
+    first six had whole tracks out of place, and at the end of the disc the
+    sector was lost under `read with no error reported` and exit 0, until `.43`
+    (US-110 and US-111; `.42`'s second reader, 2026-12-28).
+
+    A sector that fails and then reads leaves the audio whole. And the disc's
+    own silence beside a bad sector is not counted as filled in: the drive
+    gives the same.
     """
     needs_preload_shim("bad_sector_places")
     shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
@@ -12607,20 +12769,23 @@ def sc_bad_sector_places():
                 "    INDEX 01 %02d:%02d:%02d" % (n * i // 4500, n * i // 75 % 60, n * i % 75))])
         + "\n", encoding="utf-8")
     whole = [("disc_first", 0), ("track_last", n - 1), ("first", n), ("second", n + 1),
-             ("third", n + 2), ("fifth", n + 4), ("twentieth", n + 19), ("middle", n + 300),
-             ("next_first", 2 * n), ("disc_last", 3 * n - 1)]
-    whole.append(("sixth", n + 5))
+             ("third", n + 2), ("fifth", n + 4), ("sixth", n + 5), ("twentieth", n + 19),
+             ("middle", n + 300), ("next_first", 2 * n), ("disc_last", 3 * n - 1)]
     cases = [(name, bad, []) for name, bad in whole]
     cases += [(f"drive_{name}", bad, []) for name, bad in whole]
     cases += [("first_alone", n, ["-l", "2"]), ("first_not_ripped", n, ["-l", "1"]),
               ("first_z", n, ["-Z", "2"]), ("first_p0", n, ["-P", "0"]),
-              ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"])]
+              ("first_p2", n, ["-P", "2"]), ("third_r3", n + 2, ["-r", "3"]),
+              ("middle_p1", n + 300, ["-P", "1"]), ("drive_p1", n + 300, ["-P", "1"]),
+              *((f"{d}p1_{name}", bad, ["-P", "1"]) for d in ("", "drive_") for name, bad in (
+                  ("first", 0), ("fourth", 3), ("sixth", 5), ("seventh", 6), ("track", n),
+                  ("near_end", 3 * n - 5), ("before_last", 3 * n - 2), ("last", 3 * n - 1))),
+              ("middle_z", n + 300, ["-Z", "2"]), ("drive_z", n + 300, ["-Z", "2"])]
 
     def one_case(case):
         name, bad, extra = case
         out, count = WORK / f"out_places_{name}", WORK / f"places_{name}.failed"
         drive = name.startswith("drive_")
-        near = range(-1, 10) if drive else range(4)
         env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="places.bin",
                    CRIP_BAD_SECTOR=str(bad), CRIP_BAD_OUT=str(count),
                    ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
@@ -12651,17 +12816,398 @@ def sc_bad_sector_places():
                       != want[i * 2352:(i + 1) * 2352]]
             here = [(t - 1) * n + i - bad for i in differ]
             loud = [i for i in differ if any(got[i * 2352:(i + 1) * 2352])]
-            if loud or any(d not in near for d in here):
+            if loud or any(here):
                 wrong.append(f"{name}: track {t}: {len(differ)} sector(s) are not the disc's, "
                              f"{len(loud)} of them not silence, at {here[:6]} from the bad one")
             if (t - 1) * n <= bad < t * n and 0 not in here:
                 wrong.append(f"{name}: track {t} claims the sector no read returned")
+        filled = [tuple(map(int, m)) for m in re.findall(
+            r"^    Filled in:   (\d+) frames? read without paranoia: (\d+) used, unverified; "
+            r"(\d+) not filled$", text, re.M)]
+        holds = any((t - 1) * n <= bad < t * n for t in tracks)
+        if (any(a != u + s for a, u, s in filled) or "Filled in:   0" in text
+                or sum(s for _, _, s in filled) != (holds and extra != ["-P", "0"])):
+            wrong.append(f"{name}: Filled in: {filled}")
+        if name in ("drive_middle", "drive_p1") and max(u for _, u, _ in filled) < 9:
+            wrong.append(f"{name}: nothing was filled in, so nothing was tested: {filled}")
         return wrong
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for wrong in pool.map(one_case, cases):
             for w in wrong:
                 fail(f"bad_sector_places: {w}")
+
+    # Sectors 880 to 930 silent on the disc and 900 of them bad, where nothing
+    # may be counted as given back; and 900 bad for its first reads alone, so
+    # many that paranoia gives up and the read after it does not. How many that
+    # is depends on the library's version, so each of several is tried: the
+    # audio is whole wherever nothing is left silent, and one has to have been
+    # given back whole.
+    quiet = bytearray(one * 3)
+    quiet[880 * 2352:930 * 2352] = bytes(50 * 2352)
+    (WORK / "quiet.bin").write_bytes(quiet)
+    (WORK / "quiet.cue").write_text((WORK / "places.cue").read_text(encoding="utf-8")
+                                    .replace("places.bin", "quiet.bin"), encoding="utf-8")
+
+    def late(case):
+        image, times = case
+        out = WORK / f"out_{image}_{times}"
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH=f"{image}.bin",
+                   CRIP_BAD_SECTOR=str(n + 300), CRIP_IMAGE_AS_DRIVE="1",
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        if times:
+            env["CRIP_BAD_TIMES"] = str(times)
+        _, text = crip("-d", WORK / f"{image}.cue", "-N", "-A", "-U", "-s", "0", "-l", "2",
+                       "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+        files = [f for f in out.glob("*2.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        filled = re.findall(r"^    Filled in:   \d+ .*: (\d+) used, unverified; (\d+) not filled$",
+                            text, re.M)
+        return (got == (WORK / f"{image}.bin").read_bytes()[n * 2352:2 * n * 2352],
+                *map(int, filled[0] if filled else (0, 0)))
+
+    whole, used, _ = late(("quiet", None))
+    if not whole or used:
+        fail(f"bad_sector_places: the disc's own silence: whole {whole}, {used} given back")
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        got = list(pool.map(late, (("places", k) for k in range(112, 176, 8))))
+    if any(not whole and not silent for whole, _, silent in got):
+        fail(f"bad_sector_places: a sector that reads late: audio is wrong and not said silent: {got}")
+    if not any(whole and used >= 9 and not silent for whole, used, silent in got):
+        fail(f"bad_sector_places: a sector that reads late was never given back: {got}")
+
+
+def sc_place_kept_after_a_skip():
+    """ONE BAD SECTOR IN A SILENCE DOES NOT MOVE THE MUSIC AFTER IT.
+
+    US-113, found 2026-12-29 by the fresh reader of `.43`'s code. Where a
+    sector will not read, libcdio-paranoia puts in silence of its own, and it
+    can take the difference between that and what the drive gives next for a
+    drift of the drive's. It adds each such drift to the place of every block
+    it reads from then on, a seek keeps it, and in a silence nothing
+    contradicts it. So the music after the silence came out of place: on an
+    image the rest of the track, and on what is taken for a drive the whole
+    of the next track, under `read with no error reported`. Every build before
+    did it, and so does upstream's.
+
+    So a disc of four tracks that each end in a silence, and the same disc as
+    one track, with a bad sector in a silence: every other sector is the
+    disc's, at every level at which paranoia verifies anything, and the bad
+    one is counted, which it was not where paranoia took it for silence with
+    no skip. At -P 1, where nothing is verified, a drive's audio
+    can still be out of place, damage or none, so there a track of this disc
+    that is has to say it was read with errors (another disc's can say
+    nothing, docs/KNOWN-ISSUES.md), and few sectors of it may be: until `.43` it
+    was 311 of 380 in track 3 of this disc with no bad sector at all. An
+    image's audio is whole there, two pure tones among it, which match
+    themselves at every period.
+
+    And a hundred bad sectors in a row cost no more failed reads than they
+    need: after eight that would not read, each more is asked for once, not
+    nine times.
+    """
+    needs_preload_shim("place_kept_after_a_skip")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"place_kept_after_a_skip: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    one = (FIX / "cdda.bin").read_bytes()
+    disc, starts, n = b"", [], 2352
+    # Each track: where in the fixture it starts, its frames of music, of fade
+    # and of silence. Of twelve layouts drawn at random this had the most
+    # places that moved the next track, four of the 48 tried.
+    for at, music, fade, quiet in ((237, 300, 20, 110), (70, 150, 40, 60),
+                                   (173, 300, 20, 60), (171, 300, 40, 60)):
+        starts.append(len(disc) // n)
+        out = array.array("h", one[(at + music) * n:(at + music + fade) * n])
+        for i, v in enumerate(out):
+            out[i] = int(v * (len(out) - i) / len(out))
+        disc += one[at * n:(at + music) * n] + out.tobytes() + bytes(quiet * n)
+    tones = array.array("h")
+    for period in (100, 147):
+        for i in range(100 * n // 4):
+            tones.extend([int(8000 * math.sin(2 * math.pi * i / period))] * 2)
+    for name, at, data in (("kept4", starts, disc), ("kept1", [0], disc),
+                           ("tones", [0], tones.tobytes())):
+        (WORK / f"{name}.bin").write_bytes(data)
+        (WORK / f"{name}.cue").write_text("\n".join(
+            [f'FILE "{name}.bin" BINARY'] + [
+                ln for i, s in enumerate(at) for ln in (
+                    f"  TRACK {i + 1:02d} AUDIO",
+                    "    INDEX 01 %02d:%02d:%02d" % (s // 4500, s // 75 % 60, s % 75))])
+            + "\n", encoding="utf-8")
+
+    cases = [("kept4", True, "3", bad, 1) for bad in (340, 382, 632, 1016, 1020, 1032, 1034)]
+    cases += [("kept1", True, "3", bad, 1) for bad in (340, 632, 1014)]
+    cases += [("kept1", False, p, bad, 1) for p, bad in (
+        ("3", 329), ("3", 374), ("3", 632), ("3", 641), ("2", 356), ("2", 392))]
+    cases += [("kept4", True, "2", 1016, 1), ("kept4", True, "2", 1034, 1),
+              ("kept4", False, "3", 356, 1), ("kept4", False, "1", 356, 1),
+              ("kept1", False, "1", 356, 1), ("kept4", True, "1", 356, 1),
+              ("kept4", True, "1", 1034, 1), ("kept4", True, "1", 31, 1),
+              ("kept4", True, "3", 700, 100), ("kept4", True, "1", -1, 0),
+              ("kept4", True, "3", -1, 0), ("tones", False, "1", -1, 0)]
+
+    def one_case(case):
+        name, drive, level, bad, run = case
+        tag = f"{name}_{'drive' if drive else 'image'}_p{level}_{bad}"
+        out, count = WORK / f"out_{tag}", WORK / f"{tag}.failed"
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH=f"{name}.bin",
+                   CRIP_BAD_OUT=str(count),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        if run:
+            env.update(CRIP_BAD_SECTOR=str(bad), CRIP_BAD_RUN=str(run))
+        if drive:
+            env["CRIP_IMAGE_AS_DRIVE"] = "1"
+        data = (WORK / f"{name}.bin").read_bytes()
+        try:
+            ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", "-P", level,
+                            "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
+        except subprocess.TimeoutExpired:
+            return [f"{tag}: the rip did not end"]
+        wrong = [] if ec == 1 or not run else [f"{tag}: exit {ec}, want 1"]
+        said = dict(re.findall(r"^Track (\d) (read .*)$", text, re.M))
+        ends = [*(starts if name == "kept4" else [0]), len(data) // n]
+        for t, (lo, hi) in enumerate(zip(ends, ends[1:]), 1):
+            files = [f for f in out.glob(f"*{t}.*") if f.suffix in (".pcm", ".raw")]
+            got = files[0].read_bytes() if len(files) == 1 else b""
+            if len(got) != (hi - lo) * n:
+                wrong.append(f"{tag}: track {t} is {len(got)} bytes, not {(hi - lo) * n}")
+                continue
+            moved = [s for s in range(lo, hi) if not bad <= s < bad + run
+                     and got[(s - lo) * n:(s - lo + 1) * n] != data[s * n:(s + 1) * n]]
+            if moved and (not (drive and level == "1") or len(moved) > 60
+                          or said.get(str(t)) != "read with errors."):
+                wrong.append(f"{tag}: {len(moved)} good sectors of track {t} are not the disc's, "
+                             f"from {moved[0]} on, and it is {said.get(str(t))!r}")
+        filled = [int(x) for x in re.findall(
+            r"^    Filled in:   \d+ frames? read without paranoia: \d+ used, unverified; "
+            r"(\d+) not filled$", text, re.M)]
+        if level != "1" and sum(filled) != run:
+            wrong.append(f"{tag}: {filled} not filled, want {run} in all")
+        failed = int(count.read_text(encoding="utf-8")) if count.exists() else 0
+        if bool(failed) != bool(run):
+            wrong.append(f"{tag}: the shim failed {failed} reads, so nothing was tested")
+        # Measured here: 1,750 failed reads, and 2,620 in the build that asked
+        # nine times for each frame it read alone
+        if run > 1 and failed > 2100:
+            wrong.append(f"{tag}: {failed} failed reads for {run} bad sectors")
+        return wrong
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for wrong in pool.map(one_case, cases):
+            for w in wrong:
+                fail(f"place_kept_after_a_skip: {w}")
+
+
+def sc_silence_a_read_gave():
+    """SILENCE THAT A READ GAVE STAYS, AND SOUND THAT NONE DID COMES BACK.
+
+    Found 2026-12-29 by the second reader of `.43`'s code, all three in the
+    repairs of that morning and none released. Where the drive fails a read,
+    libcdio-paranoia may take the place for silence with no skip, so a frame
+    with zeros there is read once more by itself (US-97, US-113). It was read
+    so whatever its zeros were:
+
+    - noise: a bad sector in a silence that comes back as noise when it comes
+      back at all. One such read replaced silence that was right. A drive gives
+      what its cache holds again, so there two reads agree on the noise unless
+      as much as the cache holds is read between them. And with a dead sector
+      earlier in the track, which had one read do for the rest of it.
+    - one_zero: music with single silent samples among it, at the edge of a
+      scratch, whose sectors read at one try in twelve. paranoia had them
+      right, and each frame that this one read did not get was `not filled`.
+    - beside_dead: a sector that never reads and twelve after it that read at
+      one try in four. After the first, each was asked for once and not nine
+      times, so up to ten that read came out silent.
+
+    And what the read is for still holds, in `sound`: three sectors of music
+    between two silences, the middle one dead. The two that read come back,
+    also where the drive gives silence for one of them once, which the third
+    reader found taken for the disc's: it is the disc's once two reads gave it.
+    """
+    needs_preload_shim("silence_a_read_gave")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"silence_a_read_gave: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+    one, n = (FIX / "cdda.bin").read_bytes(), 2352
+    sound = bytearray(one)
+    sound[280 * n:330 * n] = bytes(50 * n)
+    silence = bytearray(sound)
+    # Three times as long, so that it holds as much as a drive's cache does
+    cached = sound + one * 2
+    sound[300 * n:303 * n] = one[300 * n:303 * n]
+    dotted = bytearray(one)
+    for at in range(290 * n, 320 * n, 400):
+        dotted[at:at + 2] = bytes(2)
+    for name, data in (("noise", silence), ("cached", cached), ("sound", sound), ("one_zero", dotted),
+                       ("beside_dead", one)):
+        (WORK / f"{name}.bin").write_bytes(data)
+        (WORK / f"{name}.cue").write_text(
+            f'FILE "{name}.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n',
+            encoding="utf-8")
+
+    def rip(case):
+        name, at, more, extra = case
+        out = Path(tempfile.mkdtemp(prefix=f"{name}_", dir=WORK))
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH=f"{name}.bin",
+                   CRIP_BAD_SECTOR=str(at), CRIP_BAD_OUT=str(out / "failed"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0",
+                   **{f"CRIP_{k}": str(v) for k, v in more.items()})
+        ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", *extra,
+                        "-o", "pcm", "-D", out / "rip", "-F", "{track}", "-L", "log", env=env)
+        files = [f for f in (out / "rip").glob("*1.*") if f.suffix in (".pcm", ".raw")]
+        got = files[0].read_bytes() if len(files) == 1 else b""
+        want = (WORK / f"{name}.bin").read_bytes()
+        wrong = [i for i in range(len(want) // n) if got[i * n:(i + 1) * n] != want[i * n:(i + 1) * n]]
+        filled = re.findall(r"^    Filled in:   \d+ .*: (\d+) used, unverified; (\d+) not filled$",
+                            text, re.M)
+        failed = (out / "failed").read_text(encoding="utf-8") if (out / "failed").exists() else "0"
+        return (f"{name} at {at} {more} {extra}: exit {ec}", len(got) == len(want), wrong,
+                tuple(map(int, filled[0])) if filled else None, int(failed))
+
+    drive = {"IMAGE_AS_DRIVE": "1"}
+    cases = [("noise", 305, dict(more, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
+             for g in range(3, 13) for more in (drive, {})]
+    cases += [("noise", 305, dict(drive, BAD_ALONE=1, BAD_ALSO=a, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
+              for a in (100, 200, 270)]
+    cases += [("cached", 305, dict(drive, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200,
+                                   FLIP_CACHE=1200), ()) for g in range(7, 13)]
+    cases += [("one_zero", at, dict(drive, BAD_GIVES=g), extra)
+              for g in (10, 11, 12, 13) for at in (300, 311) for extra in ((), ("-P", "2"))]
+    cases += [("beside_dead", 300, dict(drive, BAD_GIVES=g, BAD_RUN=13, BAD_DEAD=1), ())
+              for g in (3, 4, 5)]
+    cases += [("sound", 301, more, extra)
+              for more in (drive, {}) for extra in ((), ("-P", "2"), ("-Z", "2"))]
+    # Not 302 for a drive: no longer read gets it there, so its first read is the
+    # one by itself, and silence is all that any read gave
+    cases += [("sound", 301, dict(more, MUTE_ONCE=m), ())
+              for more, m in ((drive, 300), ({}, 300), ({}, 302))]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        got = list(zip(cases, pool.map(rip, cases)))
+    for (name, at, more, _), (what, whole, wrong, filled, failed) in got:
+        if not whole or not failed:
+            fail(f"silence_a_read_gave: {what}: whole length {whole}, {failed} reads failed")
+        elif name in ("noise", "cached", "one_zero") and wrong != [
+                more[k] for k in ("BAD_ALSO",) if k in more]:
+            fail(f"silence_a_read_gave: {what}: sectors {wrong[:6]} are not the disc's")
+        elif name in ("sound", "beside_dead") and wrong != [at]:
+            fail(f"silence_a_read_gave: {what}: sectors {wrong[:12]} are not the disc's, "
+                 f"and {at} alone never read")
+        elif name == "one_zero" and filled:
+            fail(f"silence_a_read_gave: {what}: the audio is the disc's, and Filled in: {filled}")
+        elif name == "sound" and (not filled or filled[1] != 1):
+            fail(f"silence_a_read_gave: {what}: Filled in: {filled}, want 1 not filled")
+
+
+def sc_stop_within_a_frame():
+    """A STOP ENDS THE READ OF A FRAME THAT WILL NOT VERIFY, NOT THE NEXT ONE.
+
+    US-115, found 2026-12-29 by the second reader of `.43`'s code. The rip loop
+    looks for a stop between frames, and libcdio-paranoia retries the frame in
+    hand. Where a sector reads, and differently each time, that is minutes: on
+    a disc image a rip ended 280 seconds after its SIGTERM, on every build
+    before. So a sector is varied at each read of it, with reads slow enough
+    that its frame alone takes some 20 seconds; the stop comes once it has
+    been read a few times; and the rip has to end without reading it again
+    and again. By SIGTERM, plain and under -Z; and by --stop-track-file, which
+    ends the track the same way and the run goes on to its end.
+    """
+    needs_preload_shim("stop_within_a_frame")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"stop_within_a_frame: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+
+    def stop(case):
+        name, extra, by_file = case
+        out = WORK / f"midframe_{name}"
+        out.mkdir()
+        # Paranoia's read to empty a drive's cache is of sector 1,200, so the
+        # disc has to have one
+        (out / "midframe.bin").write_bytes((FIX / "cdda.bin").read_bytes() * 3)
+        (out / "midframe.cue").write_text(
+            'FILE "midframe.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n',
+            encoding="utf-8")
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="midframe.bin",
+                   CRIP_IMAGE_AS_DRIVE="1", CRIP_FLIP_SECTOR="2", CRIP_FLIP_CYCLE="200",
+                   CRIP_READ_DELAY_US="3000", CRIP_FLIP_OUT=str(out / "varied"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        args = [CRIP, "-d", out / "midframe.cue", "-N", "-A", "-U", "-s", "0", "-o", "pcm",
+                "-D", out / "rip", "-F", "{track}", "-L", "log", *extra]
+        if by_file:
+            args += ["--stop-track-file", out / "stop"]
+        with open(out / "text", "wb") as text:
+            p = subprocess.Popen([*map(str, args)], stdout=text, stderr=subprocess.STDOUT, env=env)
+            try:
+                time.sleep(6)
+                early = p.poll()
+                if by_file:
+                    (out / "stop").write_text("1\n", encoding="utf-8")
+                else:
+                    p.send_signal(signal.SIGTERM)
+                asked = time.monotonic()
+                ec = p.wait(timeout=45)
+                took = time.monotonic() - asked
+            except subprocess.TimeoutExpired:
+                return [f"{name}: the rip did not end"]
+            finally:
+                p.kill()
+                p.wait()
+        said = (out / "text").read_text(encoding="utf-8", errors="replace")
+        varied = int((out / "varied").read_text(encoding="utf-8")) if (out / "varied").exists() else 0
+        wrong = []
+        if early is not None or varied < 2:
+            return [f"{name}: ended before the stop ({early}) or sector 2 was read {varied} times, "
+                    "so nothing was tested"]
+        # A block is 1,200 sectors at most and two seconds here, and a frame that
+        # is read on takes eleven more. How long it took is the load's as well.
+        if varied > 6:
+            wrong.append(f"{name}: the frame was read on after the stop: its sector {varied} times, "
+                         f"{took:.0f} s")
+        errors = re.findall(r"^Ripping errors: (\d+)", said, re.M)
+        if errors != ["0"]:
+            wrong.append(f"{name}: Ripping errors: {errors}, and a stop is none")
+        if by_file:
+            if ec or ("\nTrack 1 not read whole: stopped on request before a whole read "
+                           "finished\n") not in said or "Rip completed:  yes" not in said:
+                wrong.append(f"{name}: exit {ec}, and the track is not said stopped: "
+                             f"{re.findall(r'^(?:Track 1|Rip completed).*', said, re.M)}")
+        elif ec != 143 or "Rip completed:  no (interrupted by SIGTERM" not in said:
+            wrong.append(f"{name}: exit {ec}: {re.findall(r'^Rip completed.*', said, re.M)}")
+        return wrong
+
+    # And a stop between the two reads that a frame between two silences takes,
+    # raised by the shim as the first returns: the frame is not one the drive
+    # did not give, which the record said until the third reader found it.
+    one = (FIX / "cdda.bin").read_bytes()
+    data = bytearray(one * 3)
+    data[280 * 2352:300 * 2352] = bytes(20 * 2352)
+    data[303 * 2352:330 * 2352] = bytes(27 * 2352)
+    out = WORK / "midframe_fill"
+    out.mkdir()
+    (out / "midframe.bin").write_bytes(data)
+    (out / "midframe.cue").write_text(
+        'FILE "midframe.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n', encoding="utf-8")
+    env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="midframe.bin",
+               CRIP_IMAGE_AS_DRIVE="1", CRIP_BAD_SECTOR="301", CRIP_TERM_ALONE="300",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    ec, said = crip("-d", out / "midframe.cue", "-N", "-A", "-U", "-s", "0", "-o", "pcm",
+                    "-D", out / "rip", "-F", "{track}", "-L", "log",
+                    "--diagnostics", out / "record.json", env=env)
+    track = json.loads((out / "record.json").read_text(encoding="utf-8"))["rip"]["track_state"][0]
+    if ec != 143:
+        fail(f"stop_within_a_frame: fill: exit {ec}: {said[-300:]}")
+    if track["filled_in_frames"] != {"frames": 0, "not_filled": 0}:
+        fail(f"stop_within_a_frame: fill: the record has {track['filled_in_frames']}")
+
+    cases = [("plain", (), False), ("p2", ("-P", "2"), False), ("z", ("-Z", "2"), False),
+             ("file", (), True)]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for wrong in pool.map(stop, cases):
+            for w in wrong:
+                fail(f"stop_within_a_frame: {w}")
 
 
 def sc_offset_search_lost_disc():
@@ -13539,17 +14085,17 @@ def sc_full_disk_keeps_the_log():
         fail("full_disk_keeps_the_log: the laststep shim was not built or not passed")
         return
 
-    def rip(name, fmt, size, want):
+    def rip(name, fmt, size, want, *extra):
         out = WORK / f"out_{name}"
         env = dict(os.environ, LD_PRELOAD=shim, CRIP_DISK=str(out), CRIP_DISK_SIZE=str(size),
                    ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
         ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
-                        "-D", out, "-F", "{track}", "-L", "log", env=env)
+                        "-D", out, "-F", "{track}", "-L", "log", *extra, env=env)
         log = (out / "log.log").read_text(encoding="utf-8", errors="replace")
         if ec != want:
             fail(f"full_disk_keeps_the_log: {name}: exit {ec}, want {want}: {text[-500:]}")
         signed = crip("-Y", out / "log.log")
-        if signed[0] or "checksum valid" not in signed[1] or "Rip completed:  yes" not in log:
+        if signed[0] or "checksum valid" not in signed[1] or "\nRip completed:  " not in log:
             fail(f"full_disk_keeps_the_log: {name}: the log is not whole and signed: "
                  f"{signed[1][-200:]}, {len(log)} characters, {log[-200:]}")
         return log, out
@@ -13567,6 +14113,16 @@ def sc_full_disk_keeps_the_log():
     left = {p.name: p.stat().st_size for p in out.glob("*.wav")}
     if left != {"1.wav": 0, "2.wav": 0}:
         fail(f"full_disk_keeps_the_log: half a file is left: {left}")
+
+    # Under -K the file is the one being read: the rip ends there, and until
+    # `.43` its log ended there too, unsigned (US-112)
+    log, out = rip("disk_k", "wav", 200000, 1, "-K", "-B")
+    lines = log.splitlines()
+    for line in ("Error writing packet: No space left on device!",
+                 f"Not written whole: {out}/1.wav (emptied, to leave room for the log)",
+                 "Ripping errors: 1 (1 encoder failed)"):
+        if line not in lines:
+            fail(f"full_disk_keeps_the_log: -K: no {line!r}: {log[-900:]}")
 
     _, whole = rip("disk_enough", "flac", 10 ** 9, 0)
     both = sum(p.stat().st_size for p in whole.glob("*.flac"))
@@ -13994,9 +14550,9 @@ def sc_every_read():
         except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
             fail(f"every_read: {tag}: no record of track 1 to read: {e}")
             continue
-        if record.get("schema") != "cyanrip-diagnostics/18":
+        if record.get("schema") != "cyanrip-diagnostics/19":
             fail(f"every_read: {tag}: the record is {record.get('schema')!r}, "
-                 f"not cyanrip-diagnostics/18")
+                 f"not cyanrip-diagnostics/19")
         reads = track.get("reads")
         if not isinstance(reads, list) or len(reads) != 3:
             fail(f"every_read: {tag}: track 1's reads are {reads!r}, not the "
@@ -15249,6 +15805,111 @@ def sc_musicbrainz_exit_codes():
         if not want_ec and made != ["1.flac", "2.flac", "log.log", "sheet.cue"]:
             fail(f"musicbrainz_exit_codes: {name}: the rip that goes on left "
                  f"{made}")
+
+
+def musicbrainz_answer(discid, nb_discs):
+    """What MusicBrainz answers for a DiscID on one release of so many discs,
+    two tracks on each, the DiscID attached to the first."""
+    media = "".join(
+        f"<medium><position>{d}</position><format>CD</format>"
+        + (f'<disc-list count="1"><disc id="{discid}"/></disc-list>' if d == 1 else "")
+        + '<track-list count="2" offset="0">' + "".join(
+            f'<track id="track-{d}-{t}"><position>{t}</position><title>Disc {d} song {t}</title>'
+            f'<recording id="recording-{d}-{t}"><title>unused</title></recording></track>'
+            for t in (1, 2))
+        + "</track-list></medium>" for d in range(1, nb_discs + 1))
+    release = ('<release id="release-1"><title>An album</title><artist-credit><name-credit>'
+               '<artist id="artist-1"><name>Somebody</name></artist></name-credit></artist-credit>'
+               f'<medium-list count="{nb_discs}">{media}</medium-list></release>')
+    return ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<metadata xmlns="http://musicbrainz.org/ns/mmd-2.0#">' + (
+                f'<disc id="{discid}"><release-list count="1">{release}</release-list></disc>'
+                if discid else release) + "</metadata>").encode("utf-8")
+
+
+def rip_with_musicbrainz(name, nb_discs, *extra):
+    """Rip basic.cue with its MusicBrainz lookup answered by a loopback server
+    of this file's own: libmusicbrainz5 asks through `http_proxy`, so the
+    library itself fetches and reads the answer, and nothing leaves the
+    machine. Returns (exit, output, the paths asked for, out folder)."""
+    import http.server
+    import threading
+    asked = []
+
+    class MusicBrainz(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            by_disc = re.search(r"/ws/2/discid/([^/?]+)", self.path)
+            body = musicbrainz_answer(by_disc and by_disc[1], nb_discs)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), MusicBrainz)
+    threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+    out = WORK / f"out_{name}"
+    shutil.rmtree(out, ignore_errors=True)
+    env = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
+    env["http_proxy"] = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        ec, log = crip("-d", WORK / "basic.cue", "-A", "-U", "-s", "0", "-o", "flac",
+                       *extra, "-D", out, "-F", "{track}", "-L", "log", env=env)
+    finally:
+        server.shutdown()
+        server.server_close()
+    return ec, log, asked, out
+
+
+def sc_musicbrainz_disc_number():
+    """-c PAST THE RELEASE'S DISCS IS REFUSED, HOWEVER THE RELEASE WAS FOUND.
+
+    A release found by the disc's own DiscID was given to the code that reads
+    its discs and tracks, and what that returned was dropped, so `-c 3` on a
+    release of two discs printed `Invalid disc number 3` and ripped the whole
+    disc with every track `Unknown track`, at exit 0. By -R's ID the same was
+    refused. Found by our owner's session that keeps the skills, 2026-12-28.
+
+    The answer comes from a server here through the library itself, so the
+    controls also prove what no scenario had: a found release's titles in the
+    files, of the disc the DiscID names and of the one -c does.
+    """
+    cases = (("found", 2, (), 0, "Disc 1 song"),
+             ("c1", 2, ("-c", "1"), 0, "Disc 1 song"),
+             ("c2", 2, ("-c", "2"), 0, "Disc 2 song"),
+             ("c3", 2, ("-c", "3"), 64, None),
+             ("c2_of_one", 1, ("-c", "2"), 64, None),
+             ("index_c3", 2, ("-R", "1", "-c", "3"), 64, None),
+             ("listed_id_c3", 2, ("-R", "release-1", "-c", "3"), 64, None),
+             ("other_id_c3", 2, ("-R", "release-2", "-c", "3"), 64, None),
+             ("album_given_c3", 2, ("-a", "album=Kept", "-c", "3"), 64, None))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        ripped = list(pool.map(lambda c: rip_with_musicbrainz(f"mb_{c[0]}", c[1], *c[2]), cases))
+    for (name, nb_discs, extra, want_ec, want_title), (ec, log, asked, out) in zip(
+            cases, ripped, strict=True):
+        if not asked or "Found MusicBrainz release: An album - Somebody" not in log:
+            fail(f"musicbrainz_disc_number: {name}: the server was asked {asked}, and the "
+                 f"release was not found, so nothing is tested")
+            continue
+        if ec != want_ec:
+            fail(f"musicbrainz_disc_number: {name}: exit {ec}, not {want_ec}")
+        made = sorted(p.name for p in out.iterdir()) if out.exists() else []
+        if want_title is None:
+            number = extra[-1]
+            refusal = f"Invalid disc number {number}, release only has {nb_discs} CDs"
+            if refusal not in log.splitlines():
+                fail(f"musicbrainz_disc_number: {name}: no line {refusal!r}")
+            if made:
+                fail(f"musicbrainz_disc_number: {name}: a refusal before any read left {made}")
+            continue
+        titles = [probe(out / f"{t}.flac", "-show_entries", "format_tags=title")
+                  for t in (1, 2)] if made else []
+        if titles != [f"{want_title} {t}" for t in (1, 2)]:
+            fail(f"musicbrainz_disc_number: {name}: the files' titles are {titles}")
 
 
 def sc_user_agent_names_this_fork():
