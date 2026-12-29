@@ -98,6 +98,16 @@ if not pin or not head:
     sys.exit(1)
 fork = git("merge-base", head, pin).stdout.strip()
 
+# A report that names another one: report 59 names report 46, which came out as
+# "the filter-graph issue (item 4 of this set)6" on 2026-12-29
+broken = re.findall(r".{0,40}of this set\)\d.*", have)
+if broken:
+    fail(f"a report's number was cut in two: {broken}")
+elif "report 46" not in (FILE.parent / "defect-reports.md").read_text(encoding="utf-8"):
+    print("UNPROBED: no report names report 46, whose number starts as report 4's does")
+else:
+    print("ok   a report that names report 46 is not taken for one that names report 4")
+
 common = pathlib.Path(git("rev-parse", "--git-common-dir").stdout.strip())
 if not common.is_absolute():
     common = ROOT / common
@@ -229,12 +239,12 @@ def variant(path, **values):
         encoding="utf-8")
 
 
-# The comments, from a copy told that 24 to 57 are not filed. GitHub's limit is
+# The comments, from a copy told that 24 to 59 are not filed. GitHub's limit is
 # written here and not read from the generator, so raising its constant cannot
 # pass.
 with tempfile.TemporaryDirectory(prefix="upstream-comments-") as tmp:
     tmp = pathlib.Path(tmp)
-    unfiled = {"FILED_COUNT": "23", "COMMENTS": "((24, 32), (33, 40), (41, 45), (46, 57))"}
+    unfiled = {"FILED_COUNT": "23", "COMMENTS": "((24, 32), (33, 40), (41, 45), (46, 59))"}
     run = variant(tmp / "unfiled.py", **unfiled)
     good = tmp / "good"
     good.mkdir()
@@ -243,9 +253,9 @@ with tempfile.TemporaryDirectory(prefix="upstream-comments-") as tmp:
     comments = sorted(good.glob("comment-items-*.md"))
     texts = [p.read_text(encoding="utf-8") for p in comments]
     want = claimed((good / FILE.name).read_text(encoding="utf-8"))
-    if len(comments) != 4 or want != list(range(24, 58)) or items(comments) != want:
+    if len(comments) != 4 or want != list(range(24, 60)) or items(comments) != want:
         fail(f"{[p.name for p in comments]} hold items {items(comments)}, and "
-             f"their list says {want} are not filed; want 24 to 57 in four")
+             f"their list says {want} are not filed; want 24 to 59 in four")
         sys.exit(1)
     for p, text in zip(comments, texts):
         if len(text) > 65536:
@@ -253,7 +263,7 @@ with tempfile.TemporaryDirectory(prefix="upstream-comments-") as tmp:
         if re.search(r"\breport \d", text):
             fail(f"{p.name} calls an item a report, a number upstream never saw")
     print(f"ok   4 comments, {' and '.join(f'{len(t):,}' for t in texts)} "
-          "characters, hold items 24 to 57 once each")
+          "characters, hold items 24 to 59 once each")
 
     edited, missing = tmp / "edited", tmp / "missing"
     shutil.copytree(good, edited)

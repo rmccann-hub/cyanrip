@@ -16,12 +16,12 @@
 # License along with cyanrip; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
-"""Generate docs/upstream/issues-to-file.md: the forty-five upstream bug
+"""Generate docs/upstream/issues-to-file.md: the fifty-nine upstream bug
 reports, rendered as issues ready to paste into cyanreg/cyanrip's tracker.
 
 The reports themselves are written in two files, and this renders them:
 
-  * `docs/upstream/defect-reports.md`, reports 1-7 and 9-57;
+  * `docs/upstream/defect-reports.md`, reports 1-7 and 9-59;
   * `docs/history/upstream-cachemodel-report.md`, report 8.
 
 It exists because filing is the maintainer's act, done in a browser, and a
@@ -74,7 +74,7 @@ FORK = "https://github.com/rmccann-hub/cyanrip"
 UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
 CACHEMODEL = "docs/history/upstream-cachemodel-report.md"
-COUNT = 57
+COUNT = 59
 # The operator filed the first FILED_COUNT: 1 to 23 as one issue on 2026-10-16,
 # and 24 to 40 as two comments on it on 2026-12-24. A report past it is drafted
 # and not filed, and the header says so.
@@ -82,7 +82,7 @@ FILED_COUNT = 40
 FILED = f"{UPSTREAM}/issues/167"
 # The comments the unfiled reports go in: first and last report of each. Empty
 # while every report is filed.
-COMMENTS = ((41, 45), (46, 57))
+COMMENTS = ((41, 45), (46, 59))
 # GitHub refuses a comment's body over 65,536 characters.
 COMMENT_LIMIT = 65536
 
@@ -198,8 +198,8 @@ def load():
         body = re.sub(r"\n---\s*$", "", body.strip())
         body = body.replace(
             "(Report 8 is `docs/history/upstream-cachemodel-report.md`.)\n\n", "")
-        body = body.replace("report 4",
-                            "the filter-graph issue (item 4 of this set)")
+        body = re.sub(r"\breport 4\b",
+                      "the filter-graph issue (item 4 of this set)", body)
         if n in issues:
             sys.exit(f"gen-upstream-issues: report {n} appears twice in "
                      f"{DEFECTS}")
