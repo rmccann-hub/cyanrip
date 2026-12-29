@@ -447,10 +447,12 @@ static void test_zero_confidence_entry_is_spelled_asymmetrically(void)
     /* And the 450 fallback is NOT reached: it is gated on both versions having
      * been compared and disagreed (`< 0`), which a confidence of 0 is not.
      * Asserting that it was not looked up is what pins the `< 0` -- the
-     * presence assertions above are satisfied by `<= 0` just as well. */
-    if (!strstr(out, "(not looked up: the whole track matched)\n"))
+     * presence assertions above are satisfied by `<= 0` just as well. And it
+     * does not say that the whole track matched, under a v1 line that says
+     * `not found`: it did until the fresh reader of `.43`'s code, 2026-12-29. */
+    if (!strstr(out, "(not looked up: AccurateRip lists the whole track at confidence 0)\n"))
         FAIL("accurip/zero-confidence: the 450 fallback was reached for "
-             "checksums that DID match the database");
+             "checksums that DID match the database, or its line calls them matched");
     free_ctx(ctx);
 }
 
@@ -720,7 +722,7 @@ static void test_accurip_450_gate_needs_both_compared_and_failed(void)
         cyanrip_log_track_end(ctx, &t);
         const char *out = drain(ctx);
 
-        if (!strstr(out, "    AccurateRip 450: 33334444 (not looked up: the whole track matched)\n"))
+        if (!strstr(out, "    AccurateRip 450: 33334444 (not looked up: AccurateRip lists the whole track at confidence 0)\n"))
             FAIL("accurip/450-gate: the fallback was reached with %s matched "
                  "at confidence 0 -- that is a match, not a disagreement",
                  zero_is_v1 ? "v1" : "v2");
@@ -2314,7 +2316,7 @@ static void test_disc_tally_matches_the_per_track_450_gate(void)
 
     cyanrip_log_track_end(ctx, t);
     const char *track = drain(ctx);
-    if (!strstr(track, "    AccurateRip 450: 44444444 (not looked up: the whole track matched)\n"))
+    if (!strstr(track, "    AccurateRip 450: 44444444 (not looked up: AccurateRip lists the whole track at confidence 0)\n"))
         FAIL("disc-tally/450-gate: the per-track 450 checksum was looked up, so "
              "this input no longer separates the two gates");
 
