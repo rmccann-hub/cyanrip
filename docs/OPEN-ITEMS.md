@@ -68,7 +68,7 @@ id.
 
 | Id | Item | Source | Next step |
 |---|---|---|---|
-| OW-15 | **Post upstream reports 41 to 45** | `docs/upstream/comment-items-41-to-45.md`, for upstream issue 167: a byte-reversed rip (US-96), a rip that never moves on (US-94), `-f` with the disc gone (US-95), a killed rip that loses its finished tracks (US-102), and an estimate that takes most of the processor time (US-103). Each was run on a build of upstream's `648b1dd`, with and without its fix | Our owner's: paste the whole file as one comment, any time. Then a session sets `FILED_COUNT` to 45, empties `COMMENTS` and deletes the file. Closes when our owner says it is posted |
+| OW-15 | **Post upstream reports 41 to 55** | Two files for upstream issue 167. `docs/upstream/comment-items-41-to-45.md`: a byte-reversed rip (US-96), a rip that never moves on (US-94), `-f` with the disc gone (US-95), a killed rip that loses its finished tracks (US-102), and an estimate that takes most of the processor time (US-103). `docs/upstream/comment-items-46-to-55.md`: ten smaller ones, a bad sector that takes nine good ones with it first among them. Each was run on a build of upstream's `648b1dd`, with and without its fix, but 46, whose fix was run on ours alone | Our owner's: paste each file whole as a comment of its own, any time, the first one first. Then a session sets `FILED_COUNT` to 55, empties `COMMENTS` and deletes the files. Closes when our owner says it is posted |
 
 ## On upstream
 

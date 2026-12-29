@@ -21,7 +21,7 @@ reports, rendered as issues ready to paste into cyanreg/cyanrip's tracker.
 
 The reports themselves are written in two files, and this renders them:
 
-  * `docs/upstream/defect-reports.md`, reports 1-7 and 9-45;
+  * `docs/upstream/defect-reports.md`, reports 1-7 and 9-55;
   * `docs/history/upstream-cachemodel-report.md`, report 8.
 
 It exists because filing is the maintainer's act, done in a browser, and a
@@ -74,7 +74,7 @@ FORK = "https://github.com/rmccann-hub/cyanrip"
 UPSTREAM = "https://github.com/cyanreg/cyanrip"
 DEFECTS = "docs/upstream/defect-reports.md"
 CACHEMODEL = "docs/history/upstream-cachemodel-report.md"
-COUNT = 45
+COUNT = 55
 # The operator filed the first FILED_COUNT: 1 to 23 as one issue on 2026-10-16,
 # and 24 to 40 as two comments on it on 2026-12-24. A report past it is drafted
 # and not filed, and the header says so.
@@ -82,7 +82,7 @@ FILED_COUNT = 40
 FILED = f"{UPSTREAM}/issues/167"
 # The comments the unfiled reports go in: first and last report of each. Empty
 # while every report is filed.
-COMMENTS = ((41, 45),)
+COMMENTS = ((41, 45), (46, 55))
 # GitHub refuses a comment's body over 65,536 characters.
 COMMENT_LIMIT = 65536
 

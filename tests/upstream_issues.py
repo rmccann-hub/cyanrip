@@ -229,12 +229,12 @@ def variant(path, **values):
         encoding="utf-8")
 
 
-# The comments, from a copy told that 24 to 45 are not filed. GitHub's limit is
+# The comments, from a copy told that 24 to 55 are not filed. GitHub's limit is
 # written here and not read from the generator, so raising its constant cannot
 # pass.
 with tempfile.TemporaryDirectory(prefix="upstream-comments-") as tmp:
     tmp = pathlib.Path(tmp)
-    unfiled = {"FILED_COUNT": "23", "COMMENTS": "((24, 32), (33, 40), (41, 45))"}
+    unfiled = {"FILED_COUNT": "23", "COMMENTS": "((24, 32), (33, 40), (41, 45), (46, 55))"}
     run = variant(tmp / "unfiled.py", **unfiled)
     good = tmp / "good"
     good.mkdir()
@@ -243,17 +243,17 @@ with tempfile.TemporaryDirectory(prefix="upstream-comments-") as tmp:
     comments = sorted(good.glob("comment-items-*.md"))
     texts = [p.read_text(encoding="utf-8") for p in comments]
     want = claimed((good / FILE.name).read_text(encoding="utf-8"))
-    if len(comments) != 3 or want != list(range(24, 46)) or items(comments) != want:
+    if len(comments) != 4 or want != list(range(24, 56)) or items(comments) != want:
         fail(f"{[p.name for p in comments]} hold items {items(comments)}, and "
-             f"their list says {want} are not filed; want 24 to 45 in three")
+             f"their list says {want} are not filed; want 24 to 55 in four")
         sys.exit(1)
     for p, text in zip(comments, texts):
         if len(text) > 65536:
             fail(f"{p.name} is {len(text)} characters; GitHub takes 65,536")
         if re.search(r"\breport \d", text):
             fail(f"{p.name} calls an item a report, a number upstream never saw")
-    print(f"ok   3 comments, {' and '.join(f'{len(t):,}' for t in texts)} "
-          "characters, hold items 24 to 45 once each")
+    print(f"ok   4 comments, {' and '.join(f'{len(t):,}' for t in texts)} "
+          "characters, hold items 24 to 55 once each")
 
     edited, missing = tmp / "edited", tmp / "missing"
     shutil.copytree(good, edited)
