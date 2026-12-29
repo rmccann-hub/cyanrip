@@ -2145,12 +2145,39 @@ static long crip_read_audio_c2(cdrom_drive_t *d, void *p, lsn_t begin, long sect
  * ASCQ, -1 until then, for the line the rip stops with. Not where sense is
  * not read. In every read made through the cdda layer, whether or not a track
  * is being ripped: until US-95 it was a track's reads alone, and -f's search,
- * which reads the same way, went on asking an empty drive. */
+ * which reads the same way, went on asking an empty drive.
+ *
+ * NOR IS A FRAME READ ON ONCE A STOP IS ASKED FOR (US-115, `.43`). The rip
+ * loop looks for a signal and at --stop-track-file between frames, and
+ * paranoia retries the frame in hand: where a sector reads, and differently
+ * each time, 280 seconds passed from a SIGTERM to the end of the rip on a
+ * disc image. So from then on each read of the frame is refused here, without
+ * asking the drive, as if there were no disc, and the loop stops as it did
+ * between frames. crip_frame_stopped says that a read was, and nothing it
+ * did not read counts as an error. */
 static int crip_no_disc = -1;
+static cyanrip_ctx *crip_frame_ctx; /* while cyanrip_read_frame() reads */
+static int crip_frame_stopped;
+
+static int crip_stop_requested(cyanrip_ctx *ctx, int number, int force);
+
+static int crip_stop_in_frame(void)
+{
+    if (crip_frame_ctx && !crip_frame_stopped)
+        crip_frame_stopped = quit_now || (crip_positions_track &&
+            crip_stop_requested(crip_frame_ctx, crip_positions_track->number, 0));
+    return crip_frame_ctx && crip_frame_stopped;
+}
 
 static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
                                       long sectors)
 {
+    if (crip_stop_in_frame()) {
+#ifdef ENOMEDIUM
+        errno = ENOMEDIUM;
+#endif
+        return -1;
+    }
     crip_diag_note_cdda_read(begin);
     const long got = crip_cdda_read_audio_lib(d, p, begin, sectors);
     if (p)
@@ -2383,7 +2410,7 @@ static const uint8_t *crip_fill_silence(cyanrip_ctx *ctx, lsn_t lsn, const uint8
     return fits ? (const uint8_t *)out : data;
 }
 
-static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
+static const uint8_t *crip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 {
     int err = 0;
     char *msg = NULL;
@@ -2427,6 +2454,10 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
         cdio_cddap_free_messages(msg);
         err = 1;
     }
+    if (crip_frame_stopped) {
+        crip_count_error(ctx, CRIP_ERR_FRAME_READ, err);
+        return silent_frame;
+    }
 
     if (unplaced) {
         data = crip_read_frame_unplaced(ctx, lsn, data);
@@ -2455,12 +2486,21 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
      * the disc, it says none, and the track was `read with no error reported`
      * over its silence (US-110). Only where this read has counted no other,
      * since a message for the same sector may have come with an earlier frame. */
-    if (crip_filled_in.not_filled != not_filled && !crip_read_counted)
+    if (crip_filled_in.not_filled != not_filled && !crip_read_counted && !crip_frame_stopped)
         err = 1;
     crip_read_counted |= err;
 
     crip_count_error(ctx, CRIP_ERR_FRAME_READ, err);
 
+    return data;
+}
+
+static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
+{
+    crip_frame_ctx = ctx;
+    crip_frame_stopped = 0;
+    const uint8_t *data = crip_read_frame(ctx, lsn);
+    crip_frame_ctx = NULL;
     return data;
 }
 
@@ -3866,7 +3906,7 @@ repeat_ripping:;
         /* --stop-track-file, read here at most once a second, so a single
          * read of hours can be stopped too (round 46 lap 1 S44). After a
          * whole -Z read the track keeps one; before any, it is not ripped. */
-        if (crip_stop_requested(ctx, t->number, 0)) {
+        if (crip_frame_stopped || crip_stop_requested(ctx, t->number, 0)) {
             crip_progress_stopped(&prog);
             stopped = nb_spools ? CRIP_STOPPED_DURING_READ
                                 : CRIP_STOPPED_NO_WHOLE_READ;

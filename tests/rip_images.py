@@ -13061,6 +13061,91 @@ def sc_silence_a_read_gave():
             fail(f"silence_a_read_gave: {what}: Filled in: {filled}, want 1 not filled")
 
 
+def sc_stop_within_a_frame():
+    """A STOP ENDS THE READ OF A FRAME THAT WILL NOT VERIFY, NOT THE NEXT ONE.
+
+    US-115, found 2026-12-29 by the second reader of `.43`'s code. The rip loop
+    looks for a stop between frames, and libcdio-paranoia retries the frame in
+    hand. Where a sector reads, and differently each time, that is minutes: on
+    a disc image a rip ended 280 seconds after its SIGTERM, on every build
+    before. So a sector is varied at each read of it, with reads slow enough
+    that its frame alone takes some 20 seconds; the stop comes once it has
+    been read a few times; and the rip has to end without reading it again
+    and again. By SIGTERM, plain and under -Z; and by --stop-track-file, which
+    ends the track the same way and the run goes on to its end.
+    """
+    needs_preload_shim("stop_within_a_frame")
+    shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
+    if not all(s and Path(s).exists() for s in (shim, cap)):
+        fail(f"stop_within_a_frame: a shim was not built or not passed ({shim!r}, {cap!r})")
+        return
+
+    def stop(case):
+        name, extra, by_file = case
+        out = WORK / f"midframe_{name}"
+        out.mkdir()
+        # Paranoia's read to empty a drive's cache is of sector 1,200, so the
+        # disc has to have one
+        (out / "midframe.bin").write_bytes((FIX / "cdda.bin").read_bytes() * 3)
+        (out / "midframe.cue").write_text(
+            'FILE "midframe.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n',
+            encoding="utf-8")
+        env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="midframe.bin",
+                   CRIP_IMAGE_AS_DRIVE="1", CRIP_FLIP_SECTOR="2", CRIP_FLIP_CYCLE="200",
+                   CRIP_READ_DELAY_US="3000", CRIP_FLIP_OUT=str(out / "varied"),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        args = [CRIP, "-d", out / "midframe.cue", "-N", "-A", "-U", "-s", "0", "-o", "pcm",
+                "-D", out / "rip", "-F", "{track}", "-L", "log", *extra]
+        if by_file:
+            args += ["--stop-track-file", out / "stop"]
+        with open(out / "text", "wb") as text:
+            p = subprocess.Popen([*map(str, args)], stdout=text, stderr=subprocess.STDOUT, env=env)
+            try:
+                time.sleep(6)
+                early = p.poll()
+                if by_file:
+                    (out / "stop").write_text("1\n", encoding="utf-8")
+                else:
+                    p.send_signal(signal.SIGTERM)
+                asked = time.monotonic()
+                ec = p.wait(timeout=45)
+                took = time.monotonic() - asked
+            except subprocess.TimeoutExpired:
+                return [f"{name}: the rip did not end"]
+            finally:
+                p.kill()
+                p.wait()
+        said = (out / "text").read_text(encoding="utf-8", errors="replace")
+        varied = int((out / "varied").read_text(encoding="utf-8")) if (out / "varied").exists() else 0
+        wrong = []
+        if early is not None or varied < 2:
+            return [f"{name}: ended before the stop ({early}) or sector 2 was read {varied} times, "
+                    "so nothing was tested"]
+        # A block is 1,200 sectors at most and two seconds here, and a frame that
+        # is read on takes eleven more. How long it took is the load's as well.
+        if varied > 6:
+            wrong.append(f"{name}: the frame was read on after the stop: its sector {varied} times, "
+                         f"{took:.0f} s")
+        errors = re.findall(r"^Ripping errors: (\d+)", said, re.M)
+        if errors != ["0"]:
+            wrong.append(f"{name}: Ripping errors: {errors}, and a stop is none")
+        if by_file:
+            if ec or ("\nTrack 1 not read whole: stopped on request before a whole read "
+                           "finished\n") not in said or "Rip completed:  yes" not in said:
+                wrong.append(f"{name}: exit {ec}, and the track is not said stopped: "
+                             f"{re.findall(r'^(?:Track 1|Rip completed).*', said, re.M)}")
+        elif ec != 143 or "Rip completed:  no (interrupted by SIGTERM" not in said:
+            wrong.append(f"{name}: exit {ec}: {re.findall(r'^Rip completed.*', said, re.M)}")
+        return wrong
+
+    cases = [("plain", (), False), ("p2", ("-P", "2"), False), ("z", ("-Z", "2"), False),
+             ("file", (), True)]
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for wrong in pool.map(stop, cases):
+            for w in wrong:
+                fail(f"stop_within_a_frame: {w}")
+
+
 def sc_offset_search_lost_disc():
     """-f STOPS WHERE A RIP DOES WHEN THE DISC IS GONE, AND CLAIMS NO OFFSET.
 

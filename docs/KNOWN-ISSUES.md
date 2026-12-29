@@ -215,6 +215,23 @@ taken for a drive: the bad sector alone is lost, and it is counted.
 This entry said until 2026-12-29 that what is left at a drive's settings is one or two good frames about 24 past the
 bad one. That was three sectors of one image. On others it was whole tracks, which US-113's fix ends.
 
+### A stop waits minutes for a frame that will not verify (US-115, fixed for `.43`, not released)
+
+**Found 2026-12-29 by `.43`'s second reader and measured again here the same day,** on disc images taken for a drive,
+and on no drive. A stop, whether a signal or `--stop-track-file`, was looked for between frames alone, and the
+library that verifies retries the frame in hand. Where a sector does not read, that ends within a second. Where it
+reads, and differently each time, as our owner's damaged disc does, it can take minutes: the rip ended about 280 s
+after its SIGTERM in the reader's run, on `.42` and on this branch, and 42 s after it in ours. Upstream's `648b1dd`
+takes 41 s from a Ctrl-C on the same disc.
+
+**The fix** (`crip_stop_in_frame()`, `src/cyanrip_main.c`): once a stop is asked for, each further read of the frame in
+hand is refused without asking the drive, the way a drive with no disc refuses it, which the library gives up on at
+once. The loop then stops as it did between frames, and what was not read counts as no error.
+- **Measured:** under a second, on the same disc, by SIGTERM at `-P 2` and `-P 3` and under `-Z 2`, by
+  `--stop-track-file`, and in `-f`'s search (`sc_stop_within_a_frame()`, all but the last).
+- **What it does not shorten:** the one command the drive is answering when the stop comes. No program can.
+- **Not tried on a drive.** The stops of the rips filed so far came between frames or in good audio.
+
 ### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
 
 **Found 2026-12-28 by our owner's session that keeps the skills, and measured again here the same day,

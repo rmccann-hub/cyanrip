@@ -1285,6 +1285,7 @@ rip_scenarios = [
     'bad_sector_places',
     'place_kept_after_a_skip',
     'silence_a_read_gave',
+    'stop_within_a_frame',
     'failed_reads',
     'lock_tray',
     'speed_put_back',
