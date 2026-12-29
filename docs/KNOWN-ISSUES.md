@@ -119,8 +119,13 @@ agrees with what the library had verified. A track that needed it says so, and n
 changes:
 
 ```text
-    Filled in:   10 frames paranoia did not deliver, each read once without it: 9 used, unverified; 1 silent
+    Filled in:   10 frames read without paranoia: 9 used, unverified; 1 not filled
 ```
+
+*Not filled* is a frame the drive did not give, or gave with audio that does not fit what the library had of
+it. It keeps the library's silence and can hold audio beside it, so the line does not call it silent: until
+2026-12-29 it did, and `.43`'s reader found frames counted so that held most of their audio, on an image whose
+reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eight such rips run again here.
 
 - **Measured on the same image:** one bad sector now costs that sector and nothing else, at eleven places in a
   disc, at both block sizes and at `-P 1`, `-P 2`, `-r 3` and `-Z 2` (`sc_bad_sector_places()`).

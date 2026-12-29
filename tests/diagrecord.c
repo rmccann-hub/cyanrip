@@ -925,7 +925,7 @@ static void test_error_positions(void)
                        "\"FIXUP_DROPPED\":0,\"FIXUP_DUPED\":0,\"READERR\":0,"
                        "\"CACHEERR\":0,\"WROTE\":0,\"FINISHED\":0},"
                        "\"error_positions\":[],\"error_positions_dropped\":0,"
-                       "\"failed_reads\":[],\"failed_reads_dropped\":0,\"filled_in_frames\":{\"frames\":0,\"silent\":0}}"),
+                       "\"failed_reads\":[],\"failed_reads_dropped\":0,\"filled_in_frames\":{\"frames\":0,\"not_filled\":0}}"),
           "track 1: a read with nothing reported is not every key, [] and 0");
 
     const char *t2 = "{\"number\":2,";
@@ -1060,7 +1060,7 @@ static void test_failed_reads(void)
           "\"sense_key\":null,\"asc\":null,\"ascq\":null},"
           "{\"lsn\":403,\"sectors\":2,\"ms_since_open\":null,\"utc\":null,\"sense\":null,\"sense_reason\":\"libcdio returned none\"},"
           "{\"lsn\":404,\"sectors\":3,\"ms_since_open\":null,\"utc\":null,\"sense\":null,\"sense_reason\":\"not read on this platform\"}"
-          "],\"failed_reads_dropped\":0,\"filled_in_frames\":{\"frames\":0,\"silent\":0}}"),
+          "],\"failed_reads_dropped\":0,\"filled_in_frames\":{\"frames\":0,\"not_filled\":0}}"),
           "track 1: the six sense forms are not written as given");
 
     const char *t2 = "{\"number\":2,";
@@ -1068,7 +1068,7 @@ static void test_failed_reads(void)
           "track 2: %i entries, want all 64", count_in_line(out, t2, "{\"lsn\":"));
     CHECK(find_in_line(out, t2, "\"failed_reads\":[{\"lsn\":1000,") &&
           find_in_line(out, t2, "{\"lsn\":1063,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":null,"
-                       "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":0,\"filled_in_frames\":{\"frames\":0,\"silent\":0}}"),
+                       "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":0,\"filled_in_frames\":{\"frames\":0,\"not_filled\":0}}"),
           "track 2: the list is not 1000 to 1063 with 0 dropped");
 
     const char *t3 = "{\"number\":3,";
@@ -1078,7 +1078,7 @@ static void test_failed_reads(void)
           find_in_line(out, t3, "{\"lsn\":33,"),
           "track 3: 32, the one dropped, is in the list, or 31 or 33 is not");
     CHECK(find_in_line(out, t3, "{\"lsn\":64,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":null,"
-                       "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":1,\"filled_in_frames\":{\"frames\":0,\"silent\":0}}"),
+                       "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":1,\"filled_in_frames\":{\"frames\":0,\"not_filled\":0}}"),
           "track 3: the list does not end at 64 with 1 dropped");
 
     const char *t4 = "{\"number\":4,";
@@ -1089,7 +1089,7 @@ static void test_failed_reads(void)
           !find_in_line(out, t4, "{\"lsn\":5067,"),
           "track 4: the head does not end at 5031 and the tail open at 5068");
     CHECK(find_in_line(out, t4, "{\"lsn\":5099,\"sectors\":1,\"ms_since_open\":null,\"utc\":null,\"sense\":null,"
-                       "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":36,\"filled_in_frames\":{\"frames\":0,\"silent\":0}}"),
+                       "\"sense_reason\":\"libcdio returned none\"}],\"failed_reads_dropped\":36,\"filled_in_frames\":{\"frames\":0,\"not_filled\":0}}"),
           "track 4: the list does not end at 5099 with 36 dropped");
     free(out);
 }

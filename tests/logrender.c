@@ -1413,13 +1413,10 @@ static void test_c2_from_the_feature(void)
  * none, which is every read of an undamaged disc. */
 static void test_filled_in(void)
 {
-    static const struct { int frames, silent; const char *want; } cases[] = {
-        { 10, 1, "    Filled in:   10 frames paranoia did not deliver, each read once without it: "
-                 "9 used, unverified; 1 silent" },
-        { 1, 1, "    Filled in:   1 frame paranoia did not deliver, each read once without it: "
-                "0 used, unverified; 1 silent" },
-        { 2, 0, "    Filled in:   2 frames paranoia did not deliver, each read once without it: "
-                "2 used, unverified; 0 silent" },
+    static const struct { int frames, not_filled; const char *want; } cases[] = {
+        { 10, 1, "    Filled in:   10 frames read without paranoia: 9 used, unverified; 1 not filled" },
+        { 1, 1, "    Filled in:   1 frame read without paranoia: 0 used, unverified; 1 not filled" },
+        { 2, 0, "    Filled in:   2 frames read without paranoia: 2 used, unverified; 0 not filled" },
         { 0, 0, NULL },
     };
     for (int i = 0; i < FF_ARRAY_ELEMS(cases); i++) {
@@ -1427,7 +1424,7 @@ static void test_filled_in(void)
         cyanrip_track t;
         base_track(&t);
         t.filled_in.frames = cases[i].frames;
-        t.filled_in.silent = cases[i].silent;
+        t.filled_in.not_filled = cases[i].not_filled;
         cyanrip_log_track_end(ctx, &t);
         const char *out = drain(ctx);
         if (cases[i].want)

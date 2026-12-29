@@ -990,12 +990,14 @@ static void print_offsets(cyanrip_ctx *ctx, cyanrip_track *t)
 
     /* Frames paranoia gave no audio for, silent until `.43`: with one bad
      * sector in them, nine in ten read when asked for by themselves (US-97;
-     * our round 49 lap 1). Not said to be right: nothing verified them. */
+     * our round 49 lap 1). Not said to be right: nothing verified them. Nor
+     * is the rest said to be silent: one that would not read, or did not fit
+     * what paranoia had of it, can hold audio in part. */
     if (t->filled_in.frames)
-        cyanrip_log(ctx, 0, "    Filled in:   %i %s paranoia did not deliver, "
-                            "each read once without it: %i used, unverified; %i silent\n",
+        cyanrip_log(ctx, 0, "    Filled in:   %i %s read without paranoia: "
+                            "%i used, unverified; %i not filled\n",
                     t->filled_in.frames, t->filled_in.frames == 1 ? "frame" : "frames",
-                    t->filled_in.frames - t->filled_in.silent, t->filled_in.silent);
+                    t->filled_in.frames - t->filled_in.not_filled, t->filled_in.not_filled);
 }
 
 void cyanrip_log_gap_not_found(cyanrip_ctx *ctx, const cyanrip_track *t)

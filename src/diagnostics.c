@@ -1232,9 +1232,9 @@ void crip_diag_snapshot(cyanrip_ctx *ctx)
                         diag_failed_read_entry(&b, &t->failed_reads[CRIP_FAILED_READS_HALF +
                                                (ffrom + k) % CRIP_FAILED_READS_HALF], !n++);
                     av_bprintf(&b, "],\"failed_reads_dropped\":%" PRIu64
-                                   ",\"filled_in_frames\":{\"frames\":%i,\"silent\":%i}}",
+                                   ",\"filled_in_frames\":{\"frames\":%i,\"not_filled\":%i}}",
                                t->failed_reads_dropped,
-                               t->filled_in.frames, t->filled_in.silent);
+                               t->filled_in.frames, t->filled_in.not_filled);
                 }
 
                 if (av_bprint_is_complete(&b))
@@ -1430,9 +1430,9 @@ void crip_diag_write(void)
      * where /17 said null, as for a drive never asked.
      *
      * /19 ADDS, for .43 (US-97), per track filled_in_frames: the frames of the
-     * read the track keeps that paranoia gave no audio for, each then read once
-     * without it, and how many of those are silent. An addition; the version moves for
-     * the same reason. */
+     * read the track keeps that were read without paranoia, which gave no
+     * verified audio for them, and how many of those that did not fill in. An
+     * addition; the version moves for the same reason. */
     av_bprintf(&b, "  \"schema\": \"cyanrip-diagnostics/19\",\n");
 
     av_bprintf(&b, "  \"cyanrip\": {\n");

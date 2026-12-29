@@ -408,11 +408,13 @@ typedef struct crip_read {
 } crip_read;
 
 /* Frames of one whole read of a track that paranoia gave no verified audio
- * for, each then read once without it, and those of them that read gave
- * nothing for, which are silent (crip_fill_silence(), cyanrip_main.c) */
+ * for, or not from where it was asked, so read without it, and those of them
+ * that read did not settle: the drive gave nothing, or audio that did not fit
+ * what paranoia had of the frame. They hold what paranoia gave, its silence
+ * among it, or silence (crip_fill_silence(), cyanrip_main.c) */
 typedef struct CRIPFilledIn {
     int frames;
-    int silent;
+    int not_filled;
 } CRIPFilledIn;
 
 typedef struct cyanrip_track {

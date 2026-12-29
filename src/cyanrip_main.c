@@ -2170,7 +2170,7 @@ static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
     const int got = crip_read_frame_alone(ctx, lsn, frame);
 
     crip_filled_in.frames += !got || !had || memcmp(frame, had, sizeof(frame));
-    crip_filled_in.silent += !got;
+    crip_filled_in.not_filled += !got;
     /* Paranoia did not move past the frame it gave up */
     ctx->overread_resync = 1;
     crip_paranoia_spent = ctx->settings.paranoia_level == 1;
@@ -2218,7 +2218,7 @@ static const uint8_t *crip_fill_silence(cyanrip_ctx *ctx, lsn_t lsn, const uint8
     if (fits && !differs)
         return data;
     crip_filled_in.frames++;
-    crip_filled_in.silent += !fits;
+    crip_filled_in.not_filled += !fits;
     return fits ? (const uint8_t *)out : data;
 }
 
@@ -2229,7 +2229,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
 
     const uint8_t *data;
     int unplaced = 0;
-    const int silent = crip_filled_in.silent;
+    const int not_filled = crip_filled_in.not_filled;
 
     if (ctx->settings.overread_leadinout &&
         (lsn < ctx->start_lsn || lsn > ctx->audio_end_lsn))
@@ -2291,7 +2291,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
      * the disc, it says none, and the track was `read with no error reported`
      * over its silence (US-110). Only where this read has counted no other,
      * since a message for the same sector may have come with an earlier frame. */
-    if (crip_filled_in.silent != silent && !crip_read_counted)
+    if (crip_filled_in.not_filled != not_filled && !crip_read_counted)
         err = 1;
     crip_read_counted |= err;
 
@@ -3833,7 +3833,7 @@ repeat_ripping:;
             spools[filed].last_read = total_repeats + 1;
             spools[filed].began = pass_began;
             spools[filed].filled_in = crip_filled_in.frames;
-            spools[filed].filled_silent = crip_filled_in.silent;
+            spools[filed].not_filled = crip_filled_in.not_filled;
             spools[filed].read_us = pass_us;
             fclose(pass_spool);
         } else {
@@ -3857,7 +3857,7 @@ repeat_ripping:;
                                               .read_us = pass_us,
                                               .ar_conf = ar_conf,
                                               .filled_in = crip_filled_in.frames,
-                                              .filled_silent = crip_filled_in.silent,
+                                              .not_filled = crip_filled_in.not_filled,
                                               .f = pass_spool,
                                               .ar_v1 = t->acurip_checksum_v1,
                                               .ar_v2 = t->acurip_checksum_v2 };
@@ -4190,7 +4190,7 @@ stop_requested: {
 spool_encode: {
         crip_spool *k = &spools[kept];
         t->kept_read_began = k->began;
-        t->filled_in = (CRIPFilledIn){ k->filled_in, k->filled_silent };
+        t->filled_in = (CRIPFilledIn){ k->filled_in, k->not_filled };
         t->kept_read_us = k->read_us;
         cyanrip_checksum_ctx kept_ctx;
         uint8_t buf[CDIO_CD_FRAMESIZE_RAW];

@@ -12631,8 +12631,8 @@ def sc_bad_sector_places():
     skip taking good ones with it, at both block sizes, an image's and a
     drive's, which tests/imagecap.c reaches by having the image taken for a
     drive: each frame paranoia did not deliver is now read once more without
-    it (US-97). `Filled in:` has to count as silent exactly the sectors that
-    are, and -P 0 asks paranoia for nothing, so it has none.
+    it (US-97). `Filled in:` has to count as not filled exactly the sectors
+    that are not, and -P 0 asks paranoia for nothing, so it has none.
 
     At -P 1, where nothing is verified, an image with a bad sector among its
     first six had whole tracks out of place, and at the end of the disc the
@@ -12712,8 +12712,8 @@ def sc_bad_sector_places():
             if (t - 1) * n <= bad < t * n and 0 not in here:
                 wrong.append(f"{name}: track {t} claims the sector no read returned")
         filled = [tuple(map(int, m)) for m in re.findall(
-            r"^    Filled in:   (\d+) frames? paranoia did not deliver, each read once "
-            r"without it: (\d+) used, unverified; (\d+) silent$", text, re.M)]
+            r"^    Filled in:   (\d+) frames? read without paranoia: (\d+) used, unverified; "
+            r"(\d+) not filled$", text, re.M)]
         holds = any((t - 1) * n <= bad < t * n for t in tracks)
         if (any(a != u + s for a, u, s in filled) or "Filled in:   0" in text
                 or sum(s for _, _, s in filled) != (holds and extra != ["-P", "0"])):
@@ -12751,7 +12751,7 @@ def sc_bad_sector_places():
                        "-o", "pcm", "-D", out, "-F", "{track}", "-L", "log", env=env)
         files = [f for f in out.glob("*2.*") if f.suffix in (".pcm", ".raw")]
         got = files[0].read_bytes() if len(files) == 1 else b""
-        filled = re.findall(r"^    Filled in:   \d+ .*: (\d+) used, unverified; (\d+) silent$",
+        filled = re.findall(r"^    Filled in:   \d+ .*: (\d+) used, unverified; (\d+) not filled$",
                             text, re.M)
         return (got == (WORK / f"{image}.bin").read_bytes()[n * 2352:2 * n * 2352],
                 *map(int, filled[0] if filled else (0, 0)))
