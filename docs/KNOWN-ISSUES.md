@@ -131,8 +131,11 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
   disc, at both block sizes and at `-P 1`, `-P 2`, `-r 3` and `-Z 2` (`sc_bad_sector_places()`).
 - **Not verified:** the audio it gives back was read once, and the line says so.
 - **What it costs where sectors stay bad:** the library that reads for it asks a drive nine times for a sector it
-  will not give. So a frame after one that stayed bad is asked for once: over a hundred bad sectors in a row that
-  makes 1,694 failed reads and not 2,486, where `.42` makes 1,720.
+  will not give. So after eight in a row that stayed bad, each more is asked for once, until one reads: over a
+  hundred bad sectors in a row that makes 1,750 failed reads and not 2,620, where `.42` makes 1,720 on the same
+  disc. And near the start of a disc, where every read of the library's begins at the same sector, one bad
+  sector costs more: 548 failed reads and 14 counted errors at sector 5, against 205 and 4 in `.42`, which
+  lost eight good sectors there where this loses none.
 - **What its first form did, in no release:** it read a frame again wherever a read had failed over a zero, and
   took what came. A bad sector in a silence, which reads as noise when it reads, put its noise there in 12 of 40
   imitated rips; and a frame of music with one silent sample, that the library had verified, was `not filled` when

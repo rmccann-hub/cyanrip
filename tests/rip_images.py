@@ -12879,8 +12879,8 @@ def sc_place_kept_after_a_skip():
     themselves at every period.
 
     And a hundred bad sectors in a row cost no more failed reads than they
-    need: a frame after one that would not read is asked for once, not nine
-    times.
+    need: after eight that would not read, each more is asked for once, not
+    nine times.
     """
     needs_preload_shim("place_kept_after_a_skip")
     shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
@@ -12964,7 +12964,7 @@ def sc_place_kept_after_a_skip():
         failed = int(count.read_text(encoding="utf-8")) if count.exists() else 0
         if bool(failed) != bool(run):
             wrong.append(f"{tag}: the shim failed {failed} reads, so nothing was tested")
-        # Measured here: 1,694 failed reads, and 2,620 in the build that asked
+        # Measured here: 1,750 failed reads, and 2,620 in the build that asked
         # nine times for each frame it read alone
         if run > 1 and failed > 2100:
             wrong.append(f"{tag}: {failed} failed reads for {run} bad sectors")
@@ -12979,7 +12979,7 @@ def sc_place_kept_after_a_skip():
 def sc_silence_a_read_gave():
     """SILENCE THAT A READ GAVE STAYS, AND SOUND THAT NONE DID COMES BACK.
 
-    Found 2026-12-29 by the second reader of `.43`'s code, both in the
+    Found 2026-12-29 by the second reader of `.43`'s code, all three in the
     repairs of that morning and none released. Where the drive fails a read,
     libcdio-paranoia may take the place for silence with no skip, so a frame
     with zeros there is read once more by itself (US-97, US-113). It was read
@@ -12990,6 +12990,9 @@ def sc_silence_a_read_gave():
     - one_zero: music with single silent samples among it, at the edge of a
       scratch, whose sectors read at one try in twelve. paranoia had them
       right, and each frame that this one read did not get was `not filled`.
+    - beside_dead: a sector that never reads and twelve after it that read at
+      one try in four. After the first, each was asked for once and not nine
+      times, so up to ten that read came out silent.
 
     And what the read is for still holds, in `sound`: three sectors of music
     between two silences, the middle one dead. The two that read come back.
@@ -13007,7 +13010,8 @@ def sc_silence_a_read_gave():
     dotted = bytearray(one)
     for at in range(290 * n, 320 * n, 400):
         dotted[at:at + 2] = bytes(2)
-    for name, data in (("noise", silence), ("sound", sound), ("one_zero", dotted)):
+    for name, data in (("noise", silence), ("sound", sound), ("one_zero", dotted),
+                       ("beside_dead", one)):
         (WORK / f"{name}.bin").write_bytes(data)
         (WORK / f"{name}.cue").write_text(
             f'FILE "{name}.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n',
@@ -13037,6 +13041,8 @@ def sc_silence_a_read_gave():
              for g in range(3, 13) for more in (drive, {})]
     cases += [("one_zero", at, dict(drive, BAD_GIVES=g), extra)
               for g in (10, 11, 12, 13) for at in (300, 311) for extra in ((), ("-P", "2"))]
+    cases += [("beside_dead", 300, dict(drive, BAD_GIVES=g, BAD_RUN=13, BAD_DEAD=1), ())
+              for g in (3, 4, 5)]
     cases += [("sound", 301, more, extra)
               for more in (drive, {}) for extra in ((), ("-P", "2"), ("-Z", "2"))]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
@@ -13046,7 +13052,7 @@ def sc_silence_a_read_gave():
             fail(f"silence_a_read_gave: {what}: whole length {whole}, {failed} reads failed")
         elif name in ("noise", "one_zero") and wrong:
             fail(f"silence_a_read_gave: {what}: sectors {wrong[:6]} are not the disc's")
-        elif name == "sound" and wrong != [at]:
+        elif name in ("sound", "beside_dead") and wrong != [at]:
             fail(f"silence_a_read_gave: {what}: sectors {wrong[:12]} are not the disc's, "
                  f"and {at} alone never read")
         elif name == "one_zero" and filled:
