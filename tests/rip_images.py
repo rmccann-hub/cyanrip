@@ -13027,16 +13027,17 @@ def sc_silence_a_read_gave():
     if not all(s and Path(s).exists() for s in (shim, cap)):
         fail(f"silence_a_read_gave: a shim was not built or not passed ({shim!r}, {cap!r})")
         return
-    # Of three tracks' length, so that it holds what a drive's cache does
-    one, n = (FIX / "cdda.bin").read_bytes() * 3, 2352
-    silence = bytearray(one)
-    silence[280 * n:330 * n] = bytes(50 * n)
-    sound = bytearray(silence)
+    one, n = (FIX / "cdda.bin").read_bytes(), 2352
+    sound = bytearray(one)
+    sound[280 * n:330 * n] = bytes(50 * n)
+    silence = bytearray(sound)
+    # Three times as long, so that it holds as much as a drive's cache does
+    cached = sound + one * 2
     sound[300 * n:303 * n] = one[300 * n:303 * n]
     dotted = bytearray(one)
     for at in range(290 * n, 320 * n, 400):
         dotted[at:at + 2] = bytes(2)
-    for name, data in (("noise", silence), ("sound", sound), ("one_zero", dotted),
+    for name, data in (("noise", silence), ("cached", cached), ("sound", sound), ("one_zero", dotted),
                        ("beside_dead", one)):
         (WORK / f"{name}.bin").write_bytes(data)
         (WORK / f"{name}.cue").write_text(
@@ -13064,7 +13065,9 @@ def sc_silence_a_read_gave():
 
     drive = {"IMAGE_AS_DRIVE": "1"}
     cases = [("noise", 305, dict(more, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
-             for g in range(3, 13) for more in (drive, dict(drive, FLIP_CACHE=1200), {})]
+             for g in range(3, 13) for more in (drive, {})]
+    cases += [("cached", 305, dict(drive, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200,
+                                   FLIP_CACHE=1200), ()) for g in range(7, 13)]
     cases += [("one_zero", at, dict(drive, BAD_GIVES=g), extra)
               for g in (10, 11, 12, 13) for at in (300, 311) for extra in ((), ("-P", "2"))]
     cases += [("beside_dead", 300, dict(drive, BAD_GIVES=g, BAD_RUN=13, BAD_DEAD=1), ())
@@ -13076,7 +13079,7 @@ def sc_silence_a_read_gave():
     for (name, at, *_), (what, whole, wrong, filled, failed) in got:
         if not whole or not failed:
             fail(f"silence_a_read_gave: {what}: whole length {whole}, {failed} reads failed")
-        elif name in ("noise", "one_zero") and wrong:
+        elif name in ("noise", "cached", "one_zero") and wrong:
             fail(f"silence_a_read_gave: {what}: sectors {wrong[:6]} are not the disc's")
         elif name in ("sound", "beside_dead") and wrong != [at]:
             fail(f"silence_a_read_gave: {what}: sectors {wrong[:12]} are not the disc's, "

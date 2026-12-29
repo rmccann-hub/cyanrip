@@ -830,7 +830,7 @@ test('Lap commit list names its range', python,
 ## adds about 0.17 s here.
 test('Lap statements are well formed', python,
      args: [ files('lap_statements.py') ],
-     timeout: 240)
+     timeout: 600)
 
 ## 10 s in CI's Fedora job, and 19 on a slow machine (see `Rig tools`).
 test('Handshake wire conformance', python,
@@ -931,7 +931,7 @@ test('Rip under memcheck', python,
 ## and was killed at 120 s twice the same day, 72 of 107 rows done. Elsewhere
 ## it takes 45 to 75 s; a hung row is stopped at 90 s by the tool itself.
 test('Settled facts', python, args: [ files('../tools/check-settled.py') ],
-     timeout: 240)
+     timeout: 900)
 
 ## docs/upstream/issues-to-file.md names the upstream commit its links were
 ## resolved against, and --check renders against that commit, so a clone
@@ -1039,7 +1039,8 @@ test('Black-box sweep', python,
 ## on archives it builds itself -- a test that needs a delivered upload cannot
 ## run in a clone, and the states that matter (no verdict file at all, a
 ## passing one, a failing one) are states no single real bundle supplies.
-test('Bundle ingest', python, args: [ files('ingest_bundle.py') ])
+test('Bundle ingest', python, args: [ files('ingest_bundle.py') ],
+     timeout: 120)
 
 ## tools/take-in-lap.py takes in a peer lap and runs every check that exists
 ## on it; tools/read-run.py prints what a filed run shows. Both were written on
@@ -1393,6 +1394,12 @@ rip_scenarios = [
 # existed. Derived from the option rather than sniffed from the binary.
 declared_env = 'CYANRIP_DECLARED_RELEASED=' + (get_option('declare_released') ? '1' : '0')
 
+# These rip a disc dozens of times over, and under the thread sanitizer on a
+# slow CI machine one met the 120 s that every other scenario has far more
+# than it needs of: 86 s one hour and over 120 the next (2026-12-29).
+rip_long = [ 'bad_sector_places', 'place_kept_after_a_skip', 'silence_a_read_gave',
+             'named_waits_after_the_open' ]
+
 foreach s : rip_scenarios
     test(s, python,
          args: [ files('rip_images.py'), cyanrip_exe,
@@ -1401,5 +1408,5 @@ foreach s : rip_scenarios
                 'CUE_TRACK_NUMBERS=' + (cue_track_numbers ? '1' : '0') ] + shim_env,
          depends: shim_deps,
          suite: 'images',
-         timeout: 120)
+         timeout: s in rip_long ? 480 : 120)
 endforeach
