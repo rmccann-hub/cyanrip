@@ -12,6 +12,7 @@ import importlib.util
 import json
 import math
 import os
+import random
 import re
 import shlex
 import shutil
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from pathlib import Path
 
 CRIP = str(Path(sys.argv[1]).resolve())
@@ -13212,7 +13214,7 @@ def sc_no_memory_ends_the_rip():
         return
     for call, nth, extra, says in (
             ("avfilter_graph_config", 1, (), "Unable to start the loudness measurement: "
-             "Cannot allocate memory; nothing was read"),
+             "Cannot allocate memory; no track was read"),
             ("swr_init", 1, ("-K",), None), ("swr_init", 2, (), None), ("swr_init", 3, (), None),
             ("av_buffer_create", 1, (), None), ("av_buffer_create", 2, (), None),
             ("av_buffer_create", 3, (), None), ("av_buffer_create", 1, ("-K", "-B"), None),
@@ -13383,6 +13385,14 @@ def sc_moved_or_changed_files():
         fail(f"moved_or_changed_files: a shim was not built or not passed ({slow!r}, {last!r})")
         return
 
+    # Noise does not compress, so the PNG is as large as its pixels
+    cover = WORK / "noise.png"
+    pixels = b"".join(b"\0" + random.Random(y).randbytes(3 * 260) for y in range(260))
+    cover.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(
+        struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d)) for k, d in (
+            (b"IHDR", struct.pack(">IIBBBBB", 260, 260, 8, 2, 0, 0, 0)),
+            (b"IDAT", zlib.compress(pixels, 0)), (b"IEND", b""))))
+
     def folder(out):
         os.rename(out, f"{out}_moved")
 
@@ -13400,6 +13410,14 @@ def sc_moved_or_changed_files():
             fail("moved_or_changed_files: the tag to change is not there")
         path.write_bytes(now)
 
+    def behind_cover(out):
+        """The same, in a file whose tags are behind a cover of 200 KB."""
+        was = (out / "FLAC" / "2.flac").read_bytes()
+        if not 100000 < was.find(b"REPLAYGAIN_TRACK_GAIN") < len(was) - 100000:
+            fail("moved_or_changed_files: the tags are not in the middle of the file, so a "
+                 f"sum of its ends would do: {was.find(b'REPLAYGAIN_TRACK_GAIN')} of {len(was)}")
+        retagged(out)
+
     def during(out):
         end = time.monotonic() + 30
         while not list(out.rglob("cyanrip-track02-*.part")) and time.monotonic() < end:
@@ -13407,14 +13425,16 @@ def sc_moved_or_changed_files():
         moved(out)
 
     reason = {"folder": "no longer there", "moved": "no longer there", "during": "no longer there",
-              "deleted": "no longer there", "retagged": "changed since it was written"}
+              "deleted": "no longer there", "retagged": "changed since it was written",
+              "behind_cover": "changed since it was written"}
 
     def one(act):
         what = act.__name__
         name = f"touched_{what}"
         env = dict(os.environ, LD_PRELOAD=f"{slow}:{last}", CRIP_BAD_PATH=f"{name}.bin",
                    CRIP_READ_DELAY_US="2500", CRIP_LAST_SLOW=".part")
-        _, text, out = three_tracks(name, env=env, kill_in=3, act=act)
+        extra = ("-C", f"Front={cover}") if what == "behind_cover" else ()
+        _, text, out = three_tracks(name, *extra, env=env, kill_in=3, act=act)
         files = (1, 2, 3) if what == "folder" else (2,)
         want = [f"Not written again with its final tags: {out}/FLAC/{i}.flac ({reason[what]})"
                 for i in files]
@@ -13431,7 +13451,7 @@ def sc_moved_or_changed_files():
             out = Path(f"{out}_moved")
             states = ["early"] * 3
         else:
-            states = ["final", {"retagged": "no track gain"}.get(what, "absent"), "final"]
+            states = ["final", "no track gain" if reason[what].startswith("changed") else "absent", "final"]
         got = [v for k, v in three_files(name, out).items() if k.startswith("FLAC")]
         if got != states or list(out.rglob("*.part")):
             fail(f"moved_or_changed_files: {what}: {got}, want {states}; "
@@ -13443,7 +13463,7 @@ def sc_moved_or_changed_files():
                 fail(f"moved_or_changed_files: {what}: the moved file is not whole")
 
     with concurrent.futures.ThreadPoolExecutor(3) as ex:
-        list(ex.map(one, (folder, moved, deleted, retagged, during)))
+        list(ex.map(one, (folder, moved, deleted, retagged, behind_cover, during)))
 
     # A file written over in place, a link's, is emptied by its open. Where
     # that open fails nothing was lost, and it is not `may not be whole`; where
@@ -13467,6 +13487,38 @@ def sc_moved_or_changed_files():
         if (got["FLAC/2.flac"] != state or line not in text.splitlines()
                 or f"Ripping errors: 1 ({count})" not in text.splitlines()):
             fail(f"moved_or_changed_files: a link, {call}: {got}: {text[-600:]}")
+
+
+def sc_slow_disk_is_not_the_drive():
+    """A SLOW DISK IS NOT COUNTED AS THE DRIVE'S SPEED.
+
+    2026-12-29, the second reader of `.42` again, of a repair of ours made the
+    same day and published in no build. A track's block waits for the files of
+    the tracks before it, and the wait went into that track's time: with track
+    1's file slow to write, track 2 read at 7.4x where it had read at 50x.
+    `Extraction speed:`, `Elapsed:` and the record's `rip_time_us` are what
+    the drive took, so each is held under half of what the disk did.
+    """
+    needs_preload_shim("slow_disk_is_not_the_drive")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("slow_disk_is_not_the_drive: the laststep shim was not built or not passed")
+        return
+    record = WORK / "slow_disk.json"
+    began = time.monotonic()
+    _, text, _ = three_tracks("slow_disk", "--diagnostics", record, env=dict(
+        os.environ, LD_PRELOAD=shim, CRIP_LAST_SLOW="/1.flac", CRIP_LAST_SLOW_MS="900"))
+    took = time.monotonic() - began
+    elapsed = [float(x) for x in re.findall(r"^    Elapsed: +([\d.]+) s$", text, re.M)]
+    speeds = [float(x) for x in re.findall(r"^    Extraction speed: +([\d.]+)x", text, re.M)]
+    record = [t["rip_time_us"] / 1e6 for t in json.loads(record.read_text(encoding="utf-8"))["rip"]["track_state"]]
+    seconds = (FIX / "cdda.bin").stat().st_size / 176400
+    if took < 3 or not len(elapsed) == len(speeds) == len(record) == 3:
+        fail(f"slow_disk_is_not_the_drive: the rip took {took:.1f} s, want 3 or more, and three "
+             f"tracks' figures: {elapsed}, {speeds}, {record}")
+    elif max(elapsed + record) > took / 2 or min(speeds) < seconds / (took / 2):
+        fail(f"slow_disk_is_not_the_drive: elapsed {elapsed} and {record} s, speeds {speeds}, in a "
+             f"rip of {took:.1f} s that waited for its disk")
 
 
 def sc_full_disk_keeps_the_log():

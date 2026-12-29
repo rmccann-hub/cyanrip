@@ -43,6 +43,11 @@
 #include <errno.h>
 #include <libavutil/dict.h>
 
+/* Over a disk's quota, which Windows calls a full disk */
+#ifndef EDQUOT
+#define EDQUOT ENOSPC
+#endif
+
 #ifdef _WIN32
 #include <direct.h>
 #include <fcntl.h>

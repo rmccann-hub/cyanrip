@@ -54,9 +54,9 @@
 #endif
 
 
-/* What a file is known again by: its size, and a sum of its first and last
- * 64 KiB. Every format here keeps its tags in one of the two. */
-#define CRIP_KNOWN_BYTES 65536
+/* What a file is known again by: its size, and a sum of all of it. Not of its
+ * ends alone, though that is where most formats keep their tags: FFmpeg
+ * writes a FLAC's cover before them, and a cover is as large as it is. */
 typedef struct crip_known {
     int64_t size;                   /* -1 where it could not be read */
     uint8_t sum[16];
@@ -1687,7 +1687,8 @@ static int crip_know_file(const char *path, crip_known *known)
     cyanrip_stat_t st;
     AVIOContext *pb = NULL;
     struct AVMD5 *md5 = av_md5_alloc();
-    uint8_t *buf = av_malloc(CRIP_KNOWN_BYTES);
+    const int size = 1 << 18;
+    uint8_t *buf = av_malloc(size);
     char *ffpath = NULL;
     int ret = 0;
 
@@ -1709,14 +1710,10 @@ static int crip_know_file(const char *path, crip_known *known)
         goto end;
 
     av_md5_init(md5);
-    for (int last = 0; last < 2; last++) {
-        const int64_t at = last ? FFMAX(0, st.st_size - CRIP_KNOWN_BYTES) : 0;
-        const int64_t pos = avio_seek(pb, at, SEEK_SET);
-        ret = pos < 0 ? (int)pos : avio_read(pb, buf, CRIP_KNOWN_BYTES);
-        if (ret < 0 && ret != AVERROR_EOF)
-            goto end;
-        av_md5_update(md5, buf, FFMAX(ret, 0));
-    }
+    while ((ret = avio_read(pb, buf, size)) > 0)
+        av_md5_update(md5, buf, ret);
+    if (ret < 0 && ret != AVERROR_EOF)
+        goto end;
     av_md5_final(md5, known->sum);
     known->size = st.st_size;
     ret = 0;

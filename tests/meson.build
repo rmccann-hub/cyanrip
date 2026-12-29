@@ -1314,6 +1314,7 @@ rip_scenarios = [
     'final_tags_by_format',
     'moved_or_changed_files',
     'full_disk_keeps_the_log',
+    'slow_disk_is_not_the_drive',
     'cdtext_isrc_checked',
     'toc_starts_increase',
     'z_extraction_speed',

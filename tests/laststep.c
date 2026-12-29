@@ -35,8 +35,8 @@
  *                   the call's failure with ENOSPC, or with the number
  *                   CRIP_LAST_ERRNO gives
  *   CRIP_LAST_SLOW  the end of a file's name, each write() to which takes
- *                   20 ms: the last track's own file, so that a step begun
- *                   before it was whole is killed before it is
+ *                   20 ms, or CRIP_LAST_SLOW_MS: the last track's own file, so
+ *                   that a step begun before it was whole is killed before it is
  *
  *   CRIP_SYNC_ERRNO  what every fsync() of a file of the rip fails with, as a
  *                   number, for a disk that failed and for a file system that
@@ -209,8 +209,10 @@ ssize_t write(int fd, const void *buf, size_t n)
     if (!real)
         *(void **)&real = dlsym(RTLD_NEXT, "write");
     const char *slow = getenv("CRIP_LAST_SLOW");
-    if (slow && fd_ends_in(fd, slow))
-        usleep(20000);
+    if (slow && fd_ends_in(fd, slow)) {
+        const char *ms = getenv("CRIP_LAST_SLOW_MS");
+        usleep(1000 * (ms ? atoi(ms) : 20));
+    }
     if (wanted("write") && fd_ends_in(fd, ".part") && act())
         return -1;
     const size_t room = disk_room(fd, n);

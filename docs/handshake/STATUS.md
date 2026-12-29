@@ -102,7 +102,7 @@ of the current round, by committer date in UTC.
     log)`. The two stand above the block of the next track to end, where every
     build before said nothing until the last block. The closing block's
     `    not written whole: PATH` is as it was.
-  - `Unable to start the loudness measurement: REASON; nothing was read`, exit
+  - `Unable to start the loudness measurement: REASON; no track was read`, exit
     1, where every build before crashed.
   - `Final tags:` counts only files that can hold those tags. A rip to `wav`,
     `pcm`, `aac`, `aac_mp4`, `alac`, `alac_mp4` or `opus_mp4` alone has no such

@@ -1641,27 +1641,38 @@ static int crip_replaygain_meta_track(cyanrip_ctx *ctx, cyanrip_track *t)
     return 0;
 }
 
+/* Wait for the files asked for so far, but `not`'s, and log what their
+ * encoders said: before a block of the log's, so that nothing is being written
+ * to the disk while it is. A disk that does not answer is named after the
+ * stall limit, as a drive is, where the rip would stand still unexplained. */
+static void crip_wait_files(cyanrip_ctx *ctx, const cyanrip_track *not)
+{
+    crip_stall_wait_begin("the writing of the tracks already read");
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        for (int j = 0; j < ctx->settings.outputs_num; j++)
+            if (&ctx->tracks[i] != not)
+                cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
+    crip_stall_wait_end();
+}
+
 /* Start the album's loudness measurement, which every frame goes through: 1,
- * or 0 where it cannot start and nothing is to be read. The answer was not
+ * or 0 where it cannot start and no track is to be read. The answer was not
  * looked at until 2026-12-29, and the first frame read ended in a crash. */
 static int crip_begin_album_loudness(cyanrip_ctx *ctx)
 {
     const int ret = cyanrip_initialize_ebur128(ctx);
     if (ret < 0)
-        cyanrip_log(ctx, 0, "Unable to start the loudness measurement: %s; nothing was read\n",
+        cyanrip_log(ctx, 0, "Unable to start the loudness measurement: %s; no track was read\n",
                     av_err2str(ret));
     return ret >= 0;
 }
 
-/* Every tag is known: ask for each file again with them, once every finished
- * track is whole on the disk, so nothing that ends the process in this step
- * costs one. An interrupted track's file is asked for here first. */
+/* Every tag is known: ask for each file again with them. Every finished track
+ * is whole on the disk by now (crip_wait_files(), before the album's lines),
+ * so nothing that ends the process in this step costs one. An interrupted
+ * track's file is asked for here first. */
 static void crip_ask_final_files(cyanrip_ctx *ctx)
 {
-    for (int i = 0; i < ctx->nb_tracks; i++)
-        for (int j = 0; j < ctx->settings.outputs_num; j++)
-            cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
-
     for (int i = 0; i < ctx->nb_tracks; i++)
         for (int j = 0; j < ctx->settings.outputs_num; j++)
             cyanrip_writeout_track(ctx, ctx->tracks[i].enc_ctx[j], 1);
@@ -4053,11 +4064,10 @@ finalize_ripping:
 fail:
     /* The files of the tracks before it, written while it was read: one that
      * failed is said here, above this track's block and not when the disc
-     * ends, and nothing is being written to the disk while the block is */
-    for (int i = 0; i < ctx->nb_tracks; i++)
-        for (int j = 0; j < ctx->settings.outputs_num; j++)
-            if (&ctx->tracks[i] != t)
-                cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
+     * ends. The track's time is taken first: it is the drive's, and a slow
+     * disk's is not (`Extraction speed:`, `Elapsed:` and the record). */
+    t->rip_time_us = av_gettime_relative() - track_start_time;
+    crip_wait_files(ctx, t);
 
     /* ONE PLACE FOR THE STOP MARKER, because every exit a signal can take
      * out of this track's read reaches this label with ret still 0: the frame
@@ -4154,7 +4164,8 @@ end:
     av_free(spools);
 
     t->total_repeats = total_repeats;
-    t->rip_time_us = av_gettime_relative() - track_start_time;
+    if (!t->rip_time_us) /* no memory: the two exits that pass `fail:` by */
+        t->rip_time_us = av_gettime_relative() - track_start_time;
     t->stopped_on_request = stopped;
     /* The last WHOLE read's counters, as the block's `Scope:` says, when a
      * read after it was stopped midway */
@@ -6381,8 +6392,10 @@ static int cyanrip_run(int argc, char **argv)
                 break;
         }
 
-        if (!ctx->settings.print_info_only)
+        if (!ctx->settings.print_info_only) {
+            crip_wait_files(ctx, NULL);
             cyanrip_finalize_ebur128(ctx, 1);
+        }
 
         if (ctx->separate_writeout &&
             !ctx->settings.print_info_only) {
@@ -6515,6 +6528,7 @@ static int cyanrip_run(int argc, char **argv)
                 break;
         }
 
+        crip_wait_files(ctx, NULL);
         cyanrip_finalize_ebur128(ctx, 1);
 
         if (ctx->separate_writeout) {

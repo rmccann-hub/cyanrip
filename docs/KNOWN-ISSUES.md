@@ -153,7 +153,8 @@ are chosen at random, and the file has the owner and mode of the one it replaces
 - **What is new:** the closing block's `Final tags:` line, which says how many files have the tags of the end, of
   those that can hold them; a failure of the last step alone, which leaves the file whole, is named, counted in
   `Ripping errors:` and exits 1; and the step writes the album a second time, so it needs room on the disk for one
-  more track and a moment: 0.5 s for 322 MB on one machine's disk, where the end took 0.2 s before. A format that
+  more track and a moment: 1.4 s for 277 MB on one machine's disk, two thirds of it asking whether each file is
+  still the one the rip wrote. A format that
   can hold no such tag, `wav`, `pcm` and the MP4 and AAC ones, is written once.
 - **A file moved or changed meanwhile** is left as it is. A track is on the disk while the rest of the disc is read,
   so its owner can rename the folder, move the file or add a tag. `Not written again with its final tags: PATH (no
