@@ -2992,8 +2992,10 @@ def sc_two_tracks_one_name():
         (WORK / "out_name_link" / "Outro.flac").symlink_to("Intro.flac")
         stopped("name_link", "Intro.flac", "Outro.flac", "-F", "{title}", "-t", "1=title=Intro",
                 "-t", "2=title=Outro", "--overwrite-existing")
-        # With the number in the name already, that is not what to advise
+        # With the number in the name already, that is not what to advise,
+        # and a scheme can have it inside a condition
         for how in ("symlink", "hard link"):
+            scheme = "{track}" if how == "symlink" else "{if #track# > #0#|track|}"
             out = WORK / f"out_name_joined_{how[0]}"
             out.mkdir()
             (out / "1.flac").write_bytes(b"")
@@ -3001,7 +3003,7 @@ def sc_two_tracks_one_name():
                 (out / "2.flac").symlink_to("1.flac")
             else:
                 os.link(out / "1.flac", out / "2.flac")
-            _, _, log = one(f"name_joined_{how[0]}", 64, "-F", "{track}", "--overwrite-existing")
+            _, _, log = one(f"name_joined_{how[0]}", 64, "-F", scheme, "--overwrite-existing")
             if (f"{out}/2.flac is the file of a track ripped before this one, by a link; the rip "
                     "stops at this track. Remove the link, or choose another folder with -D."
                     not in log.splitlines() or "Put {track}" in log):

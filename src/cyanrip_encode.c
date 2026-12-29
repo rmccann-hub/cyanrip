@@ -2024,11 +2024,15 @@ void cyanrip_wait_written(cyanrip_enc_ctx *s)
  * for this one (US-114). Said before it returns. */
 int crip_refuse_at_open(cyanrip_ctx *ctx, const char *path)
 {
-    int ours = 0;
-    for (const AVDictionaryEntry *e = NULL; !ours && (e = av_dict_get(ctx->files_written, "", e, AV_DICT_IGNORE_SUFFIX));)
-        ours = !strcmp(e->key, path) || cyanrip_same_file(e->key, path);
+    int ours = 0, one_name = 0;
+    for (const AVDictionaryEntry *e = NULL; !one_name && (e = av_dict_get(ctx->files_written, "", e, AV_DICT_IGNORE_SUFFIX));) {
+        one_name = !strcmp(e->key, path);
+        ours |= one_name || cyanrip_same_file(e->key, path);
+    }
 
-    if (ours && strstr(ctx->settings.track_name_scheme, "{track}"))
+    /* The number is in a scheme as {track}, or as |track| inside an {if} */
+    if (ours && !one_name && (strstr(ctx->settings.track_name_scheme, "{track}") ||
+                              strstr(ctx->settings.track_name_scheme, "|track|")))
         cyanrip_log(ctx, 0, "%s is the file of a track ripped before this one, by a link; "
                     "the rip stops at this track. Remove the link, or choose another "
                     "folder with -D.\n", path);
