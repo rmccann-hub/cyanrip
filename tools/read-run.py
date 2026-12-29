@@ -502,6 +502,49 @@ def disc_lost(run):
         print(f"  {n} record(s): Lock at exit: {lock or 'not printed'}")
 
 
+def filled_in(run):
+    """HW-37: each track with a frame that paranoia gave no audio for, by disc,
+    with the track's checksum beside it, so that two rips of it can be
+    compared: a frame filled in was read once or twice and verified by
+    nothing. `.43` is the first build whose record has the field."""
+    head("FILLED IN -- frames read without paranoia, by disc and track, from the records")
+    tracks, have = collections.defaultdict(list), 0
+    for when, name, r, said in records(run):
+        state = (r.get("rip") or {}).get("track_state") or []
+        have += any("filled_in_frames" in t for t in state)
+        disc = next((ln[len("DiscID:"):].strip() for ln in said
+                     if ln.startswith("DiscID:")), "with no DiscID line")
+        for t in state:
+            n = t.get("filled_in_frames") or {}
+            if n.get("frames"):
+                tracks[(disc, t.get("number"))].append(
+                    (name, when, n["frames"], n.get("not_filled"), t.get("eac_crc")))
+    for (disc, number), found in sorted(tracks.items(), key=lambda x: (x[0][0], x[0][1] or 0)):
+        print(f"  disc {disc}, track {number}: in {len(found)} rip(s), "
+              f"{len({x[4] for x in found if x[4]})} different checksum(s)")
+        for name, when, frames, left, crc in found:
+            print(f"    {name}, opened {when}: {frames} frame(s), {left} not filled, "
+                  f"EAC CRC32 {crc or 'not worked out'}")
+    if not tracks:
+        print("  none" if have else "  no record has the field, which `.43` is the first to write")
+    else:
+        print(f"  {have} record(s) have the field")
+
+
+def exit_speeds(run):
+    """HW-35: what each run said it asked the drive for as it ended, `.42`'s
+    line, printed by a rip with -S. Whether the drive then reads at its own best
+    is SPEED CAP's to show, by the run after it."""
+    head("SPEED AT EXIT -- what each run with -S said, from the records")
+    said_so = collections.Counter(
+        ln[len("Speed at exit:"):].strip()
+        for _, _, _, said in records(run) for ln in said if ln.startswith("Speed at exit:"))
+    for what, n in said_so.most_common():
+        print(f"  {n} record(s): {what}")
+    if not said_so:
+        print("  none")
+
+
 def stamp(s):
     """An ISO time with its zone, as a datetime; None if it is not one."""
     try:
@@ -860,6 +903,8 @@ def main():
     speed_caps(run)
     pregap_rereads(run)
     disc_lost(run)
+    filled_in(run)
+    exit_speeds(run)
 
     # ---- the transcript ---------------------------------------------------
     head("TRANSCRIPT -- -f, the cache probe and cd-paranoia -A")

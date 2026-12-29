@@ -359,6 +359,32 @@ def read_run(tmp):
           and "1 failed read(s) recorded, the first at 2026-12-28T04:00:02.000Z" in gone
           and "Lock at exit: NOT held (y)" in gone,
           f"a rip whose disc was taken out is named, with its refused reads (HW-34): {gone[:900]}")
+    # HW-37 and HW-35: a track with a frame filled in, in two rips of a disc
+    # that differ and one that filled nothing, and what -S said at exit
+    fmt_exit = re.search(r'"(Speed at exit:  )%s\\n"', log_c)
+    check(fmt_exit is not None and "filled_in_frames" in (ROOT / "src" / "diagnostics.c")
+          .read_text(encoding="utf-8"), "the program no longer writes what these two sections read")
+    check("the first to write" in o[o.find("FILLED IN"):o.find("SPEED AT EXIT")]
+          and re.match(r"[^\n]+\n[-=]+\n  none\n", o[o.find("SPEED AT EXIT"):]),
+          f"a run of builds before .43 with no -S says so: {o[o.find('FILLED IN'):][:400]}")
+    for k, (crc, frames, left) in enumerate((("AAAA0001", 10, 1), ("AAAA0002", 9, 0),
+                                             ("AAAA0003", 0, 0)), 1):
+        (lost / "ripperdiagnostics" / f"fill-{k}.json").write_text(json.dumps({
+            "invocation": f"cyanrip --diagnostics fill-{k}.json", "exit_code": 1,
+            "drive_opened_at": f"2026-12-28T05:0{k}:00.000Z",
+            "messages": ["DiscID:         FiLl-", *(["Speed at exit:  best asked for"] if k < 3 else [])],
+            "rip": {"track_state": [{"number": 5, "eac_crc": crc, "filled_in_frames": {
+                "frames": frames, "not_filled": left}}, {"number": 6, "filled_in_frames": None}]}}),
+            encoding="utf-8")
+    rc, o = run(ROOT / "tools" / "read-run.py", lost)
+    fill_in = o[o.find("FILLED IN"):o.find("SPEED AT EXIT")]
+    check(rc == 0 and "disc FiLl-, track 5: in 2 rip(s), 2 different checksum(s)" in fill_in
+          and "fill-1.json, opened 2026-12-28T05:01:00.000Z: 10 frame(s), 1 not filled, "
+              "EAC CRC32 AAAA0001" in fill_in and "fill-3" not in fill_in and "track 6" not in fill_in
+          and "3 record(s) have the field" in fill_in,
+          f"a track with a frame filled in is named with its checksum (HW-37): {fill_in}")
+    check("2 record(s): best asked for" in o[o.find("SPEED AT EXIT"):],
+          f"what Speed at exit: said is counted (HW-35): {o[o.find('SPEED AT EXIT'):][:300]}")
     check("3 record(s): Lock at exit: not printed" in gone,
           f"what Lock at exit: said is counted over the records: {gone[:900]}")
     rc, o = run(ROOT / "tools" / "read-run.py", run_dir,
