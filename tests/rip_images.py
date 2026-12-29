@@ -6388,6 +6388,29 @@ def sc_contract_build():
              "was generated from a different tree, so its line numbers cite "
              "source that is not this source. Regenerate.")
 
+    # And P8b names the fields the records carry, no fewer and no more. It is
+    # read from the golden reference's record and the interrupted sample's, so
+    # a contract made before those two has the last build's fields: `.43`'s
+    # first listed `filled_in_frames.silent`, renamed the same day, and passed
+    # everything here (its second reader, 2026-12-29).
+    here = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        records, missing = gpc.diag_records(CRIP)
+    finally:
+        os.chdir(here)
+    seen = {}
+    for _, _, record in records:
+        gpc.diag_walk(record, "", seen)
+    table = contract.partition("### P8b - Every field")[2].partition("\n### ")[0]
+    listed = set(re.findall(r"^\| `([^`]+)` \|", table, re.M))
+    if missing or len(listed) < 100:
+        fail(f"contract_build: {len(listed)} fields in P8b, {missing} not read, so nothing was compared")
+    elif listed != set(seen):
+        fail(f"contract_build: P8b lists {sorted(listed - set(seen))[:6]}, which no record has, and "
+             f"not {sorted(set(seen) - listed)[:6]}. Make the golden reference and the interrupted "
+             "sample first, and then the contract.")
+
 
 def sc_contract_json_current():
     """PROVIDER-CONTRACT.JSON IS WHAT THIS BINARY AND THIS TREE GIVE.

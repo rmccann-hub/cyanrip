@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**The contract's list of the record's fields is held to the records** (the second reader of `.43`'s code). `PROVIDER-CONTRACT.md` reads that list from the golden reference's record, and our own procedure made the contract first, so dumbass us published one on this branch with a field renamed an hour before, and every check passed it. The two samples come first now, and `contract_build` names any field the list has and no record does, or the other way round.
+
 **A log or a CUE sheet that is a pipe is written again** (for `.43`; the second reader of `.43`'s code). Keeping what a full disk has no room for (US-112) needs a place to go back to, and a pipe has none, so dumbass us lost every line of a log sent into one and ended a good rip at 1 with `Illegal seek!`. There each line now goes straight out as it did, and one that does not go is named. No release has had it.
 
 **A stop ends the read in hand, not only the one after it** (US-115, for `.43`; the second reader of `.43`'s code). Dumbass us looked for a Ctrl-C, a SIGTERM and `--stop-track-file` between frames, and the library that verifies retries one frame for as long as it likes: where a sector reads differently each time, as on a worn disc, the rip ended 280 seconds after it was told to, in every build so far. Once a stop is asked for, the frame's next read is refused without asking the drive, so it ends within a second, `-f`'s search too. Nothing the stop left unread counts as an error. Upstream's program waits the same way, 41 seconds from a Ctrl-C on our test disc.
