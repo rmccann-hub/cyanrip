@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**A twelfth report for upstream's second comment, number 57: a Ctrl-C waits for a frame that will not verify, 41 seconds on our test disc** (US-115). Run on a build of their `648b1dd`, before and after the change it quotes. `docs/upstream/comment-items-46-to-57.md` takes the place of `comment-items-46-to-56.md`, and nothing has been posted (OW-15). A row of `SETTLED.md` still counted fifty-five reports: dumbass us had counted fifty-six everywhere but there.
+
 **The contract's list of the record's fields is held to the records** (the second reader of `.43`'s code). `PROVIDER-CONTRACT.md` reads that list from the golden reference's record, and our own procedure made the contract first, so dumbass us published one on this branch with a field renamed an hour before, and every check passed it. The two samples come first now, and `contract_build` names any field the list has and no record does, or the other way round.
 
 **A log or a CUE sheet that is a pipe is written again** (for `.43`; the second reader of `.43`'s code). Keeping what a full disk has no room for (US-112) needs a place to go back to, and a pipe has none, so dumbass us lost every line of a log sent into one and ended a good rip at 1 with `Illegal seek!`. There each line now goes straight out as it did, and one that does not go is named. No release has had it.

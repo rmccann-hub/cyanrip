@@ -7,14 +7,14 @@ an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
 from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
-the operator's word again. **Reports 41 to 56, drafted on 2026-12-28 and
-29, are not filed yet.** All fifty-six are
+the operator's word again. **Reports 41 to 57, drafted on 2026-12-28 and
+29, are not filed yet.** All fifty-seven are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
 its own file, `docs/history/upstream-cachemodel-report.md`. There are
-fifty-six: fifty-five here, and that one. The thirteenth found, report 13, was found the
+fifty-seven: fifty-six here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -64,8 +64,8 @@ and run on the same build. Each one's change was built into `648b1dd` and run
 too; 44's and 45's are `report-44.diff` and `report-45.diff` beside this file.
 Reports 46 to 52 were drafted that day, and 53 to 55 on 2026-12-29, for ten more:
 most were found by a second reader of `.42`, before it was published, and one by
-our operator's session that keeps the skills. Report 56 was drafted on 2026-12-29 for
-one a fresh reader of `.43`'s code found that day. Each was run on the same build, and
+our operator's session that keeps the skills. Reports 56 and 57 were drafted on 2026-12-29
+for two that fresh readers of `.43`'s code found that day. Each was run on the same build, and
 each change quoted was built into it and run.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
@@ -3384,5 +3384,82 @@ index f118df84..ad4a8016 100644
 With it all four tracks but for the bad sector are the image's, with the same two
 sectors, and the errors counted are the same. It does nothing for the rest of the track
 that holds the bad sector.
+
+Not yet in a published release of the fork.
+
+## 57. Ctrl-C waits for a frame that will not verify, which can take minutes
+
+**Where:** `src/cyanrip_main.c:1105` at `648b1dd`, where the rip loop looks at `quit_now`
+between two frames, and `cyanrip_read_frame()` at `:480`, which hands the frame to
+`cdio_paranoia_read_limited()`.
+
+**What happens:** paranoia retries the frame in hand and does not look at `quit_now`.
+Where a sector does not read at all that ends soon. Where it reads, and differently each
+time, as on a worn disc, paranoia reads its whole block again at each try, so the stop
+waits for the retry limit. A second Ctrl-C ends the program at once, and leaves the
+track's file unfinished.
+
+**How to reproduce:** a disc image of 1,800 sectors, taken for a drive, whose third sector
+has its first byte changed at each read, with every read slowed to 3 ms a sector: the
+fork's `tests/badsector.c` and `tests/imagecap.c` preloaded, and the disc of
+`sc_stop_within_a_frame()` in its `tests/rip_images.py`. One SIGINT six seconds into the
+rip. Run on a build of `648b1dd` on 2026-12-29: `Stopping, ripping incomplete!` came 41.4 s
+later, and the sector was read 14 times. On no drive.
+
+**What the fork did:** `ba37c49f` ("End the read of a frame when a stop is asked for"). paranoia
+gives a frame up at once where a read fails with `ENOMEDIUM`, so once a stop is asked for,
+each further read fails with it, without asking the drive. The same in upstream's code:
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..b8a73996 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -63,6 +63,22 @@ static int genopt_nb_vals(GenOpt *opts_list, int n, const char *name)
+ 
+ int quit_now = 0;
+ 
++static long (*cdda_read_audio)(cdrom_drive_t *d, void *p, lsn_t begin, long sectors);
++
++/* paranoia retries the frame in hand for as long as it likes, and gives it up
++ * at once only where a read says there is no disc. So does each read once a
++ * stop is asked for. */
++static long read_audio_unless_quit(cdrom_drive_t *d, void *p, lsn_t begin, long sectors)
++{
++#ifdef ENOMEDIUM
++    if (quit_now) {
++        errno = ENOMEDIUM;
++        return -1;
++    }
++#endif
++    return cdda_read_audio(d, p, begin, sectors);
++}
++
+ const cyanrip_out_fmt crip_fmt_info[] = {
+     [CYANRIP_FORMAT_FLAC]     = { "flac",     "FLAC", "flac",  "flac",  1, 11, 1, AV_CODEC_ID_FLAC,      },
+     [CYANRIP_FORMAT_MP3]      = { "mp3",      "MP3",  "mp3",   "mp3",   1,  0, 0, AV_CODEC_ID_MP3,       },
+@@ -254,6 +270,9 @@ static int cyanrip_ctx_init(cyanrip_ctx **s, cyanrip_settings *settings)
+         }
+     }
+ 
++    cdda_read_audio = ctx->drive->read_audio;
++    ctx->drive->read_audio = read_audio_unless_quit;
++
+     ctx->paranoia = cdio_paranoia_init(ctx->drive);
+     if (!ctx->paranoia) {
+         cyanrip_log(ctx, 0, "Unable to init paranoia!\n");
+@@ -494,7 +513,7 @@ static const uint8_t *cyanrip_read_frame(cyanrip_ctx *ctx)
+     }
+ 
+     if (!data) {
+-        if (!msg) {
++        if (!msg && !quit_now) {
+             cyanrip_log(ctx, 0, "\nFrame read failed!\n");
+             err = 1;
+         }
+```
+
+With it the same rip stops 0.01 s after the SIGINT, and a rip that is not stopped gives
+the same audio. Where a platform has no `ENOMEDIUM` it changes nothing.
 
 Not yet in a published release of the fork.

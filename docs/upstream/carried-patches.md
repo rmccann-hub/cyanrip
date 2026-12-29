@@ -104,17 +104,17 @@ commit of ours added it; ours touch it only later (`81eedbf8`, `ed50558d`).
 ## 2. Fixes upstream could take
 
 The reports are in `docs/upstream/defect-reports.md`; report 8 is
-`docs/history/upstream-cachemodel-report.md`. Reports 1 to 56 are rendered for upstream's
+`docs/history/upstream-cachemodel-report.md`. Reports 1 to 57 are rendered for upstream's
 tracker in `docs/upstream/issues-to-file.md`. The operator says 1 to 23 were filed on
 2026-10-16 as upstream issue 167, and 24 to 40 on 2026-12-24 as two comments there;
-that is relayed, not read. 41 to 56, drafted on 2026-12-28 and 29, are not filed yet. Reports 1 to 28 had a check row in
+that is relayed, not read. 41 to 57, drafted on 2026-12-28 and 29, are not filed yet. Reports 1 to 28 had a check row in
 `docs/SETTLED.md`'s upstream section when this list was made, and all of that
 section's rows passed against `648b1dd` on 2026-11-16; 29 to 31 gained theirs
 the same day, each run against upstream's tree and ours, 32 its own
 the same day, 33 its own on 2026-11-17, and 34 and 35 theirs on 2026-11-26;
 36 to 39 theirs on 2026-12-24, the day they were filed, each run on a build of
 `648b1dd` when it was drafted; and 40 its own on 2026-12-19;
-and 41 to 56 theirs on 2026-12-28 and 29, run on a build of `648b1dd` those days.
+and 41 to 57 theirs on 2026-12-28 and 29, run on a build of `648b1dd` those days.
 
 **Retire when** a report's check fails against a synced `origin/master`: upstream
 has changed that code. At that sync, read upstream's fix, keep one, and delete
