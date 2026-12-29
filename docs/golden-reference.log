@@ -1,6 +1,6 @@
-cyanrip 0.9.4-rc3+platterpus.42 (platterpus-fork-g76e5a37)
+cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g40ffa35)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 2 -G -F {track} -L reference -M sheet -P 0 --consumer platterpus/0.6.4b12 -t 1=isrc=AAAAA0000001 -t 2=isrc=BBBBB0000002 -t 3=isrc=CCCCC0000003 -D o --diagnostics reference.diagnostics.json
-Handshake:      round 48 lap 9 OPEN, verdict GO -- NOT a released build
+Handshake:      round 48 lap 9 closed, verdict GO -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.4b12
                 (reported by the caller, not verified by cyanrip)
@@ -85,9 +85,9 @@ Summary:
     True peak level:   0.0 dBFS
     Integrated loudness (R128): -7.7 LUFS
     Loudness range (R128):      20.0 LU (-27.7 to -7.7 LUFS)
-    Extraction speed:  766.1x
-    Elapsed:            0.13 s
-    Kept read began:    2026-12-29T05:09:32Z
+    Extraction speed:  2059.0x
+    Elapsed:            0.03 s
+    Kept read began:    2026-12-29T05:26:26Z
     Pregap LSN:  0 (duration: 00:04.00)
     Pregap length: 300 frames
     Pregap source: TOC
@@ -108,11 +108,11 @@ Summary:
     MUSICBRAINZ_DISCID:            oMp2k.ixH0QqrdaZzsARoRS.p6c-
     CDDB:                          14000603
     MEDIA:                         CD
-    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.42
+    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.43
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          AAAAA0000001
-    CREATION_TIME:                 2026-12-29T05:09:32+00:00
+    CREATION_TIME:                 2026-12-29T05:26:26+00:00
     REPLAYGAIN_TRACK_GAIN:         -10.29 dB
     R128_TRACK_GAIN:               -1355
     REPLAYGAIN_TRACK_RANGE:        20.00 dB
@@ -162,9 +162,9 @@ Summary:
     True peak level:   0.3 dBFS
     Integrated loudness (R128): -6.8 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  1816.5x
-    Elapsed:            0.06 s
-    Kept read began:    2026-12-29T05:09:32Z
+    Extraction speed:  2207.5x
+    Elapsed:            0.03 s
+    Kept read began:    2026-12-29T05:26:26Z
     Pregap LSN:  300 (duration: 00:01.00)
     Pregap length: 75 frames
     Pregap source: TOC
@@ -184,11 +184,11 @@ Summary:
     MUSICBRAINZ_DISCID:            oMp2k.ixH0QqrdaZzsARoRS.p6c-
     CDDB:                          14000603
     MEDIA:                         CD
-    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.42
+    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.43
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          BBBBB0000002
-    CREATION_TIME:                 2026-12-29T05:09:32+00:00
+    CREATION_TIME:                 2026-12-29T05:26:26+00:00
     REPLAYGAIN_TRACK_GAIN:         -11.19 dB
     R128_TRACK_GAIN:               -1584
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -238,9 +238,9 @@ Summary:
     True peak level:   -11.3 dBFS
     Integrated loudness (R128): -22.6 LUFS
     Loudness range (R128):      0.0 LU (0.0 to 0.0 LUFS)
-    Extraction speed:  2272.7x
-    Elapsed:            0.04 s
-    Kept read began:    2026-12-29T05:09:32Z
+    Extraction speed:  1795.3x
+    Elapsed:            0.01 s
+    Kept read began:    2026-12-29T05:26:26Z
     Pregap LSN:  unknown (sub-channel unreadable)
     Pregap search: 1 sectors asked; 0 reads failed the CRC; 0 sectors gave no frame passing it; 0 frames were another sector's; 0 had no address; frames answer +0 sectors off; LSN 376 to 524 undecided
     Start LSN:   525
@@ -259,11 +259,11 @@ Summary:
     MUSICBRAINZ_DISCID:            oMp2k.ixH0QqrdaZzsARoRS.p6c-
     CDDB:                          14000603
     MEDIA:                         CD
-    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.42
+    COMMENT:                       cyanrip 0.9.4-rc3+platterpus.43
     ALBUM:                         Unknown disc (OMP2)
     TITLE:                         Unknown track
     ISRC:                          CCCCC0000003
-    CREATION_TIME:                 2026-12-29T05:09:32+00:00
+    CREATION_TIME:                 2026-12-29T05:26:26+00:00
     REPLAYGAIN_TRACK_GAIN:         4.63 dB
     R128_TRACK_GAIN:               2465
     REPLAYGAIN_TRACK_RANGE:        0.00 dB
@@ -309,5 +309,5 @@ Final tags:     given to 3 of 3 files
 Read stalls:    none (no read exceeded 10s)
 Rip completed:  yes (3 of 3 tracks)
 Output folder:  o
-Ripping finished at 2026-12-29T05:09:32+00:00
-Log FUN512: RUnq6WEcUNqHn1p8EQPBy.y.Y_XvBp_wS.9EiZyucOp7Ceejig9M6xZquTMxvi2xoOGBo.T0rPo.D75HSujRog
+Ripping finished at 2026-12-29T05:26:26+00:00
+Log FUN512: aQmn5WUBtv6Zz4s1CZwcMXjLYnjoQB.xSzz.fkPOrZNSGlbxtewrdzK4FDHwlUp55GUyrtW1Kykwvakxtd1HTQ

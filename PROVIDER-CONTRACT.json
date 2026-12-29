@@ -1,8 +1,8 @@
 {
   "contract": 1,
   "generated_from": {
-    "version": "0.9.4-rc3+platterpus.42",
-    "commit": "76e5a37"
+    "version": "0.9.4-rc3+platterpus.43",
+    "commit": "40ffa35"
   },
   "options": [
     {
