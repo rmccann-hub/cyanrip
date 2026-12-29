@@ -1977,6 +1977,21 @@ def sc_cue_names_its_files():
                     fail(f"cue_names_its_files: {mode}, {where}: {sheet.name} names "
                          f"{[m[1] for m in named]}, and the files are "
                          f"{sorted(str(p.relative_to(out)) for p in out.rglob('*.*'))}")
+    # What -D names itself is the folder the rip goes to, in the modes that keep
+    # what the system can: it was made beside the one that was there, `12' singles`,
+    # from the day titles lost their quotes until `.43`'s fourth reader saw it.
+    # -F's own words are in the sheet, and lose theirs.
+    for mode in ("os_simple", "os_unicode") if os.name == "posix" else ():
+        out = WORK / f"out_cue_folder_{mode}" / '12" singles'
+        ec, _ = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", "flac",
+                     "-D", out, "-F", 'The 12" {track}', "-L", "log", "-M", "sheet", "-T", mode)
+        beside = sorted(p.name for p in out.parent.iterdir())
+        names = re.findall(r'(?m)^FILE "(.*)" WAVE$', (out / "sheet.cue").read_text(encoding="utf-8")
+                           if (out / "sheet.cue").exists() else "")
+        if ec or beside != ['12" singles'] or len(names) != 2 or '"' in "".join(names) or \
+                not all((out / n).is_file() for n in names):
+            fail(f"cue_names_its_files: {mode}, a quote in -D: exit {ec}, folders {beside}, "
+                 f"the sheet names {names}")
 
 
 def sc_tag_keys_in_capitals():
@@ -2977,6 +2992,20 @@ def sc_two_tracks_one_name():
         (WORK / "out_name_link" / "Outro.flac").symlink_to("Intro.flac")
         stopped("name_link", "Intro.flac", "Outro.flac", "-F", "{title}", "-t", "1=title=Intro",
                 "-t", "2=title=Outro", "--overwrite-existing")
+        # With the number in the name already, that is not what to advise
+        for how in ("symlink", "hard link"):
+            out = WORK / f"out_name_joined_{how[0]}"
+            out.mkdir()
+            (out / "1.flac").write_bytes(b"")
+            if how == "symlink":
+                (out / "2.flac").symlink_to("1.flac")
+            else:
+                os.link(out / "1.flac", out / "2.flac")
+            _, _, log = one(f"name_joined_{how[0]}", 64, "-F", "{track}", "--overwrite-existing")
+            if (f"{out}/2.flac is the file of a track ripped before this one, by a link; the rip "
+                    "stops at this track. Remove the link, or choose another folder with -D."
+                    not in log.splitlines() or "Put {track}" in log):
+                fail(f"two_tracks_one_name: joined by a {how}: {log[-900:]}")
 
     code = ("1=isrc=GBAYE0000001", "2=isrc=GBAYE0000001")
     stopped("name_isrc", "GBAYE0000001.flac", "GBAYE0000001.flac",

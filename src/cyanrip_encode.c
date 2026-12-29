@@ -2028,7 +2028,11 @@ int crip_refuse_at_open(cyanrip_ctx *ctx, const char *path)
     for (const AVDictionaryEntry *e = NULL; !ours && (e = av_dict_get(ctx->files_written, "", e, AV_DICT_IGNORE_SUFFIX));)
         ours = !strcmp(e->key, path) || cyanrip_same_file(e->key, path);
 
-    if (ours)
+    if (ours && strstr(ctx->settings.track_name_scheme, "{track}"))
+        cyanrip_log(ctx, 0, "%s is the file of a track ripped before this one, by a link; "
+                    "the rip stops at this track. Remove the link, or choose another "
+                    "folder with -D.\n", path);
+    else if (ours)
         cyanrip_log(ctx, 0, "%s is the file of a track ripped before this one; "
                     "the rip stops at this track. Put {track} in the naming scheme "
                     "with -F, so that each has a name of its own.\n", path);

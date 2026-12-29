@@ -303,6 +303,7 @@ static inline void cyanrip_note_written(AVDictionary **written, const char *path
 #define HAS_CH_ANY 0
 #define HAS_CH_FWDSLASH 0
 #define HAS_CH_BWDSLASH 0
+#define HAS_CH_FOLDER_QUOTES 0
 #define HAS_NAME_DEVICES 0
 #endif
 
@@ -335,6 +336,11 @@ static inline void cyanrip_note_written(AVDictionary **written, const char *path
  * break in a title began a line of the sheet's own */
 #ifndef HAS_CH_QUOTES
 #define HAS_CH_QUOTES 0
+#endif
+/* But in what -D itself says: a sheet names no folder of -D's, and with one in
+ * it, `/music/12" singles`, the rip has to go there and not beside it */
+#ifndef HAS_CH_FOLDER_QUOTES
+#define HAS_CH_FOLDER_QUOTES 1
 #endif
 #ifndef HAS_CH_CONTROL
 #define HAS_CH_CONTROL 0 // U+0001 to U+001F
