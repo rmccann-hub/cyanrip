@@ -230,7 +230,8 @@ once. The loop then stops as it did between frames, and what was not read counts
 - **Measured:** under a second, on the same disc, by SIGTERM at `-P 2` and `-P 3` and under `-Z 2`, by
   `--stop-track-file`, and in `-f`'s search (`sc_stop_within_a_frame()`, all but the last).
 - **What it does not shorten:** the one command the drive is answering when the stop comes. No program can.
-- **Not tried on a drive.** The stops of the rips filed so far came between frames or in good audio.
+- **Not tried on a drive.** On ours, on 2026-12-19, `--stop-track-file` ended a read of the damaged disc 5.7 s after it
+  was asked, when a frame it had held for 20 s came back (`docs/rig-2026-12-19-b01dfff/`, point 3).
 
 ### A sudden kill loses every track already ripped (US-102, fixed for `.42`, not released)
 
