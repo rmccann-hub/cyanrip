@@ -66,7 +66,9 @@ how Platterpus compares one test's read-speed cap with the last.
 7. Open the test's bundle folder: in Platterpus, **Help → Report a problem →
    Open the folder of files to send** opens `~/Downloads/output-platterpus/bundles/`. The
    newest file there, named for the test and the time it started (for example
-   `platterpusFull20261219t130318z.tar.gz`), is this test's bundle.
+   `platterpusFull20261219t130318z.tar.gz`), is this test's bundle. After a closed
+   window, a crash or a power cut, start Platterpus again: from 0.7.144 it packs what
+   the test had, and says at the bottom of the window when the file is there.
 8. Upload that one file to the cyanrip session and to the Platterpus session.
    If the test left no bundle, run
    `~/Downloads/output-platterpus/platterpus-gather.sh` instead: it prints
@@ -76,9 +78,10 @@ how Platterpus compares one test's read-speed cap with the last.
    did by hand, and anything odd you saw or heard. A session cannot know what
    happened at the PC unless you say.
 
-**Never move or delete** `~/Downloads/output-platterpus/logs/`: the app's log and its
-drive-speed history are there from 0.7.143, which moves them the first time it
-starts. The bundle copies them.
+**Nothing in `~/Downloads/output-platterpus/` has to be kept once it is uploaded,** from
+Platterpus 0.7.144: the app keeps its log and its drive-speed history in
+`~/.local/state/platterpus/`, and `logs/` holds copies. Leave that second folder alone.
+Until you have 0.7.144, leave `logs/` alone too, since 0.7.143 keeps the only ones there.
 
 **A session may also ask you to run one read-only command** and paste what it
 prints, such as `cdrdao disk-info --device /dev/sr0` to read a disc's ATIP. It
@@ -100,14 +103,14 @@ without one.** Your one-disc run of 2026-12-27 and your short test of 2026-12-28
 (`docs/rig-2026-12-28-178ed48/`) showed on your drive everything cyanrip `.41`
 changed, and both sides took them in its place.
 
-**What comes next, in order.** First a short test, about 20 minutes, of cyanrip
-`.42` with Platterpus 0.7.144, once that is out: it stops a rip by force, rips
-again, and asks for the drive's button. Then the long run, once, for round 49. It
-waits for the last releases of both programs, cyanrip `.43` and a Platterpus that
-reads it, so that everything is in it, as you asked on 2026-12-28. A session asks
-for each when it is ready, so do not start the long one on `.42`.
+**What comes next: nothing to run until both next releases are out,** cyanrip
+`.43` and then Platterpus 0.7.145, which reads it. Then the long run, once, for
+round 49, with everything in it, as you asked on 2026-12-28. **`.42` with 0.7.144
+needs no test of its own,** though 0.7.144 has a short one for it: `.43` has all of
+`.42` and cures more, and you asked on 2026-12-29 whether testing it was worth your
+time. A session says when the pair is ready.
 
-0.7.143's in-app help puts it at about **5 to 17 hours** at this rig's recorded
+0.7.144's in-app help puts it at about **5 to 17 hours** at this rig's recorded
 speed with every kind of disc, says the rig's last four runs on one disc
 alone took 11½ to 12½ hours, and adds about an hour while a newer cyanrip build is
 being tested, plus the time you take to change discs and the damaged disc's
@@ -128,9 +131,11 @@ reads. Start it first thing in the day, after the drive has sat idle overnight.
    wanted is declined, not failed.
 5. Put the reference disc back when the run asks for it. That is your last disc
    change.
-6. A few minutes later it may ask you to press the drive's eject button once.
-   Press it, then click **I pressed the eject button**. **If the tray opens,
-   leave it open:** the test looks for that, and closes it itself. Nothing in the
+6. A few minutes later it may ask you twice to press the drive's eject button once:
+   while cyanrip searches for the drive's offset, and while a rip holds the tray
+   locked. Press it, then click **I pressed the eject button**. **If the tray opens,
+   leave the same disc in it and leave it open:** the test looks for that, closes it
+   itself and reads the disc again. Nothing in the
    run is lost if nobody presses it. The tray did open on 2026-12-26, and the log
    said the lock was not held (`docs/rig-2026-12-26-9559c6f/`).
 
@@ -172,34 +177,34 @@ Downloads.
 
 ## Sources
 
-What this guide says about Platterpus is read from their release 0.7.143,
-`platterpus@fee762fc986fe38054a10224326b6022cd7c4564`:
-- **Getting the right pair:** `src/platterpus/rig_scripts/fullacceptance.txt:103`
-  to `:114`,
-  and the stop on an older pair, `src/platterpus/rig_scripts/fullacceptance.txt:402`
-  to `:414`.
+What this guide says about Platterpus is read from their release 0.7.144,
+`platterpus@4adb74a11f411de77921b086e965eea43ffabb56`:
+- **Getting the right pair:** `src/platterpus/rig_scripts/fullacceptance.txt:104`
+  to `:115`,
+  and the stop on an older pair, `src/platterpus/rig_scripts/fullacceptance.txt:403`
+  to `:415`.
 - **Tools → Run tests…, the sleep hold, the test's own folder and the one bundle:**
-  their in-app help, `src/platterpus/help_content.py:831`
-  to `:842`, and
-  the folders, `src/platterpus/paths.py:170` and `:171`.
+  their in-app help, `src/platterpus/help_content.py:885`
+  to `:907`, a test cut short among it, and
+  the folders, `src/platterpus/paths.py:185` and `:186`.
 - **Help → Report a problem → Open the folder of files to send, and each bundle
-  carrying the app log:** `src/platterpus/help_content.py:794`
-  to `:799`.
-- **The one folder, and Tools → Clean up old files…:** `src/platterpus/help_content.py:659`
-  to `:677`.
+  carrying the app log, and where the app keeps its own:** `src/platterpus/help_content.py:845`
+  to `:854`.
+- **The one folder, and Tools → Clean up old files…:** `src/platterpus/help_content.py:687`
+  to `:711`.
 - **The Full acceptance run's length, its disc needs and the order of your
-  turns, and what the one-disc run is:** `src/platterpus/help_content.py:853`
-  to `:889`.
+  turns, and what the one-disc run is:** `src/platterpus/help_content.py:913`
+  to `:951`.
 - **Close the console mid-rip:** `src/platterpus/rig_scripts/blocks/closeconsolestart.txt:5`
   to `:11`.
 - **The album window, *Pick a MusicBrainz release*:** its title,
   `src/platterpus/ui/release_picker.py:95`, and *Pick this release*, from a
   picture of it in the bundle of 2026-12-25. That a test now waits for the disc:
-  `src/platterpus/rig_scripts/fullacceptance.txt:600`
-  to `:609`.
+  `src/platterpus/rig_scripts/fullacceptance.txt:601`
+  to `:610`.
 - **The eject-button step and its *I pressed the eject button*:**
-  `src/platterpus/uiscript/locked_eject.py:124`, and a tray that opened
-  being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:986`
-  to `:988`.
+  `src/platterpus/uiscript/locked_eject.py:120` to `:129`, and a tray that opened
+  being closed by the test, `src/platterpus/rig_scripts/fullacceptance.txt:1020`
+  to `:1022`.
 - **The `>>>` lines:** the steps a test asks of you by hand, as in
   `src/platterpus/rig_scripts/drivecap.txt`.
