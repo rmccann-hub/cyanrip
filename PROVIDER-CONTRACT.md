@@ -4,7 +4,7 @@
 built binary. Do not edit by hand -- regenerate. A hand-written contract goes
 stale silently, which is the failure this file exists to prevent.
 
-Build: `cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g2aab5ce)`
+Build: `cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g997d0ce)`
 
 That is the build that GENERATED this file, which is always the commit
 *before* the one containing it -- a generated artifact cannot carry the hash

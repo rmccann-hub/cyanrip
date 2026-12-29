@@ -19,9 +19,9 @@ line and it does.
 
 Companion record: docs/sample-interrupted.diagnostics.json
 === END OF HEADER -- THE LOG ITSELF STARTS ON THE NEXT LINE ===
-cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g2aab5ce)
+cyanrip 0.9.4-rc3+platterpus.43 (platterpus-fork-g997d0ce)
 Invoked as:     /home/user/cyanrip/build/src/cyanrip -d pregap.cue -N -A -Q -s 0 -o flac -Z 199 -r 200 -G -F {track} -L sample -M sheet -P 0 --consumer platterpus/0.6.21 -D o --diagnostics sample.diagnostics.json
-Handshake:      round 49 lap 1 OPEN, verdict OPEN (draft — lap not released for reading) -- NOT a released build
+Handshake:      round 49 lap 1 OPEN, verdict OPEN -- NOT a released build
                 (not declared at build time; whether this commit was published is not checked by cyanrip)
 Consumer:       platterpus/0.6.21
                 (reported by the caller, not verified by cyanrip)
@@ -94,5 +94,5 @@ Read stalls:    none (no read exceeded 10s)
 Rip completed:  no (interrupted by SIGTERM, 0 of 3 tracks)
 Interrupted at: track 1, mid-read
 Output folder:  o
-Ripping finished at 2026-12-29T16:36:12+00:00
-Log FUN512: dWedsN0mZMB_875o3wMuP.s_539sOf2hFM1IypIZpKQheLI8I.lMc2V0xnXudsDkbJ74mYcrNAQbkLpI6LaEiw
+Ripping finished at 2026-12-29T16:55:58+00:00
+Log FUN512: KmzDujeKO8_6SdHKGGX_ygpsjTeUXQ.3quBoQaVZ3DgwaFFAL3mJlB3iJi8B3Jj0gCHZduuIafj9fzQ1ryyrtw
