@@ -1,8 +1,8 @@
 # EAC parity: the fork's rows
 
-**Read against the code for round 48**, 2026-12-27: each row's claim beside the
+**Read against the code for round 49**, 2026-12-29: each row's claim beside the
 lines it is about, not beside the last thing said of it. Our owner's word of
-that day, *"well enforce all on our end"*, after read speed had stood as equal
+2026-12-27, *"well enforce all on our end"*, after read speed had stood as equal
 while, from November, its slower passes ran on no drive. The test fails when a
 round opens before this line names it, when a row's *In the code* names text its
 file does not hold, and when its *Left* is neither `none` nor items still open.

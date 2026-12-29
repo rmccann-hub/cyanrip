@@ -14,9 +14,10 @@ who owns it, and the next step.
   word of 2026-11-16), **and every lap lists it whole, with Platterpus's, for the
   other side to agree** (the owner's words of 2026-12-26 and 27; `tools/items-delta.py`
   refuses a lap that leaves one out, in the suite and in CI).
-  Last full review: 2026-12-26, for round 48's opening lap, whose S17 to S34 give
-  every row and Platterpus's 62. It found US-82's *not seen on any other run*
-  false. An earlier review is in the opening lap it was made for.
+  Last full review: 2026-12-29, for round 49's opening lap, whose *Pending* and
+  *Open* give every row and Platterpus's 56. It found `docs/OWNER-GUIDE.md` sending
+  our owner into the long run on `.42`, and US-99 and US-100 not saying that their
+  drafts were written. An earlier review is in the opening lap it was made for.
 - **Gaps in the documentation and in what a user meets are rows too**
   (our owner's word of 2026-12-05: *"if you have gaps, ui, ux, help files,
   documentation, procedures, readme, anything, get this done and on a list to
