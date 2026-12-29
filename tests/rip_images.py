@@ -13011,7 +13011,8 @@ def sc_silence_a_read_gave():
     - noise: a bad sector in a silence that comes back as noise when it comes
       back at all. One such read replaced silence that was right. A drive gives
       what its cache holds again, so there two reads agree on the noise unless
-      as much as the cache holds is read between them.
+      as much as the cache holds is read between them. And with a dead sector
+      earlier in the track, which had one read do for the rest of it.
     - one_zero: music with single silent samples among it, at the edge of a
       scratch, whose sectors read at one try in twelve. paranoia had them
       right, and each frame that this one read did not get was `not filled`.
@@ -13020,7 +13021,9 @@ def sc_silence_a_read_gave():
       times, so up to ten that read came out silent.
 
     And what the read is for still holds, in `sound`: three sectors of music
-    between two silences, the middle one dead. The two that read come back.
+    between two silences, the middle one dead. The two that read come back,
+    also where the drive gives silence for one of them once, which the third
+    reader found taken for the disc's: it is the disc's once two reads gave it.
     """
     needs_preload_shim("silence_a_read_gave")
     shim, cap = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "IMAGECAP"))
@@ -13066,6 +13069,8 @@ def sc_silence_a_read_gave():
     drive = {"IMAGE_AS_DRIVE": "1"}
     cases = [("noise", 305, dict(more, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
              for g in range(3, 13) for more in (drive, {})]
+    cases += [("noise", 305, dict(drive, BAD_ALONE=1, BAD_ALSO=a, FLIP_SECTOR=305, FLIP_CYCLE=200), ())
+              for a in (100, 200, 270)]
     cases += [("cached", 305, dict(drive, BAD_GIVES=g, FLIP_SECTOR=305, FLIP_CYCLE=200,
                                    FLIP_CACHE=1200), ()) for g in range(7, 13)]
     cases += [("one_zero", at, dict(drive, BAD_GIVES=g), extra)
@@ -13074,12 +13079,17 @@ def sc_silence_a_read_gave():
               for g in (3, 4, 5)]
     cases += [("sound", 301, more, extra)
               for more in (drive, {}) for extra in ((), ("-P", "2"), ("-Z", "2"))]
+    # Not 302 for a drive: no longer read gets it there, so its first read is the
+    # one by itself, and silence is all that any read gave
+    cases += [("sound", 301, dict(more, MUTE_ONCE=m), ())
+              for more, m in ((drive, 300), ({}, 300), ({}, 302))]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         got = list(zip(cases, pool.map(rip, cases)))
-    for (name, at, *_), (what, whole, wrong, filled, failed) in got:
+    for (name, at, more, _), (what, whole, wrong, filled, failed) in got:
         if not whole or not failed:
             fail(f"silence_a_read_gave: {what}: whole length {whole}, {failed} reads failed")
-        elif name in ("noise", "cached", "one_zero") and wrong:
+        elif name in ("noise", "cached", "one_zero") and wrong != [
+                more[k] for k in ("BAD_ALSO",) if k in more]:
             fail(f"silence_a_read_gave: {what}: sectors {wrong[:6]} are not the disc's")
         elif name in ("sound", "beside_dead") and wrong != [at]:
             fail(f"silence_a_read_gave: {what}: sectors {wrong[:12]} are not the disc's, "

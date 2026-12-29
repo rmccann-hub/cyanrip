@@ -114,7 +114,7 @@ sectors by themselves. US-94's fix does, for the one frame it steps out for.
 
 **The fix:** the library tells its caller where it skips and which of its reads failed, so the places whose
 silence may be its own are known. Each such frame is read once more by itself, without the library
-(`crip_fill_silence()`, `src/cyanrip_main.c`). Only zeros that no read of the disc gave are replaced, and only
+(`crip_fill_silence()`, `src/cyanrip_main.c`). Only zeros that no two reads of the disc gave are replaced, and only
 where the rest of the frame agrees with what the library had. A track that needed it says so, and nothing
 else about the errors changes:
 
@@ -140,11 +140,18 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
   took what came. A bad sector in a silence, which reads as noise when it reads, put its noise there in 12 of 40
   imitated rips; and a frame of music with one silent sample, that the library had verified, was `not filled` when
   the one read more failed. `.43`'s second reader found both on 2026-12-29. Each read that succeeds is now
-  remembered by where it was silent, and what a silence between two verified ones is replaced with has to come
-  twice, with the drive's cache emptied between (`sc_silence_a_read_gave()`). With a cache of 800 sectors
+  remembered by where it was silent, a zero is the disc's once two of them gave it, and where the disc has been
+  silent for 1,024 words before, what replaces the library's silence has to come twice, with the drive's cache
+  emptied between (`sc_silence_a_read_gave()`). The third reader found the cure's own first form, in no release
+  either, content with one read for both: a sector of sound that a drive once gave as silence and then refused was
+  lost under `read with no error reported`, and after one bad spot in a track, noise got into its later silences. With a cache of 800 sectors
   imitated, nine bad sectors in a silence left noise in 36 of 40 rips without the emptying read and in none
   with it. With one of 1,200, as large as the library takes it to be, a single bad sector left noise in 2 of 40, and
   in as many with `.42`: there the library's own two reads agree on what the cache gives. No drive's was tried.
+- **What is left:** where the only read of a sector that succeeds gives silence for sound, it is believed, and not
+  counted. With one dead sector beside another whose first read is muted, 21 of 56 pairs lost the second so, taken for
+  a drive, and 49 in `.42`. And noise that the library itself takes after a second skip in a track, from a read it did
+  not verify, stays: the same sector has it in `.42`.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
 ### One bad sector in a silence moves the music after it (US-113, fixed for `.43`, not released)

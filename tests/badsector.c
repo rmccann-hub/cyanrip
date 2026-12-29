@@ -40,6 +40,11 @@
  *                    several rarely gets them all: a sector at the edge of a
  *                    scratch, which one read more may get
  *   CRIP_BAD_DEAD    how many of the first of them are never given even so
+ *   CRIP_BAD_ALONE   set to anything, each is given when it is asked for by
+ *                    itself, and refused in a longer read
+ *   CRIP_BAD_ALSO    one more sector that is never given, elsewhere
+ *   CRIP_MUTE_ONCE   a sector whose first read gives silence and no error, as
+ *                    some drives do for what they could not read
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
  *                    test can prove the shim was active and not vacuous
  *   CRIP_DISC_GONE   set to anything, the first read of CRIP_BAD_SECTOR is the
@@ -164,6 +169,8 @@ static int is_victim(const FILE *f)
 static long bad_sector = -1;
 static long bad_run = 1;
 static long bad_gives, bad_dead;
+static int bad_alone;
+static long bad_also = -1, mute_once = -1;
 static long bad_asked[256];
 static int disc_leaves, disc_gone;
 static long failed_reads;
@@ -183,7 +190,9 @@ static int refuses(long lo, long hi)
 {
     int no = 0;
 
-    if (failed_reads >= bad_times)
+    if (bad_also >= 0 && lo < (bad_also + 1) * 2352 && hi > bad_also * 2352)
+        return 1;
+    if (failed_reads >= bad_times || (bad_alone && hi - lo == 2352))
         return 0;
     for (long s = bad_sector; s < bad_sector + bad_run; s++) {
         if (lo >= (s + 1) * 2352 || hi <= s * 2352)
@@ -478,6 +487,11 @@ FILE *fopen(const char *path, const char *mode)
             bad_times = atol(s);
         if ((s = getenv("CRIP_BAD_GIVES")))
             bad_gives = atol(s);
+        bad_alone = getenv("CRIP_BAD_ALONE") != NULL;
+        if ((s = getenv("CRIP_BAD_ALSO")))
+            bad_also = atol(s);
+        if ((s = getenv("CRIP_MUTE_ONCE")))
+            mute_once = atol(s);
         if ((s = getenv("CRIP_BAD_DEAD")))
             bad_dead = atol(s);
         disc_leaves = getenv("CRIP_DISC_GONE") != NULL;
@@ -575,6 +589,15 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
             errno = EIO;
             return 0;
         }
+    }
+    if (is_victim(f) && mute_once >= 0) {
+        long a = ftell(f), b = a + (long)(size * n);
+        size_t got = real(ptr, size, n, f);
+        if (a >= 0 && mute_once * 2352 >= a && (mute_once + 1) * 2352 <= b) {
+            memset((char *)ptr + (mute_once * 2352 - a), 0, 2352);
+            mute_once = -1;
+        }
+        return got;
     }
     if (is_victim(f) && flip_sector >= 0) {
         long a = ftell(f);
