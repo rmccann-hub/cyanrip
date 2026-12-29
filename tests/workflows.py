@@ -495,7 +495,9 @@ if bash is not None:
 apt_install = ROOT / ".github" / "apt-install.sh"
 APT_CASES = (("fast", 0, True, True), ("slow once", 1, True, False),
              ("slow every time", 99, False, False))
-if bash is not None:
+if not sys.platform.startswith("linux"):
+    print("not run here: apt-install.sh, for Ubuntu's runners and its sed alone")
+elif bash is not None:
     with tempfile.TemporaryDirectory(prefix="cyanrip-wf-") as d:
         tmp = pathlib.Path(d)
         stubs, sources = tmp / "bin", tmp / "sources"
