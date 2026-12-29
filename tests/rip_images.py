@@ -13172,6 +13172,41 @@ def sc_close_reports_a_lost_write():
             fail(f"close_reports_a_lost_write: {name}: the reason is not given")
 
 
+def sc_no_memory_ends_the_rip():
+    """NO MEMORY FOR WHAT A RIP NEEDS IS A MESSAGE AND EXIT 1, NOT A CRASH.
+
+    Found 2026-12-28 by the second reader of `.42`, and older than it. Where
+    an encoder's queues or its resampler could not be made, its setup ended
+    with the last good answer it had had, so the rip went on with no encoder
+    and crashed on the first frame. The album's loudness measurement was the
+    same. Each call is failed from its first time on, and from a later one, so
+    that track 2 meets it with track 1 written whole.
+    """
+    needs_preload_shim("no_memory_ends_the_rip")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("no_memory_ends_the_rip: the laststep shim was not built or not passed")
+        return
+    for call, nth, extra, says in (
+            ("avfilter_graph_config", 1, (), "Unable to start the loudness measurement: "
+             "Cannot allocate memory; nothing was read"),
+            ("swr_init", 1, ("-K",), None), ("swr_init", 2, (), None), ("swr_init", 3, (), None),
+            ("av_buffer_create", 1, (), None), ("av_buffer_create", 2, (), None),
+            ("av_buffer_create", 3, (), None), ("av_buffer_create", 1, ("-K", "-B"), None),
+            ("av_buffer_create", 4, (), None)):
+        name = f"nomem_{call}{nth}{''.join(extra)}"
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", *extra,
+                        "-o", "flac", "-D", WORK / f"out_{name}", "-F", "{track}", "-L", "log",
+                        env=dict(os.environ, LD_PRELOAD=shim, CRIP_NO_MEMORY=call,
+                                 CRIP_LAST_NTH=str(nth),
+                                 ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                                 + ":verify_asan_link_order=0"))
+        if ec != 1 or "Cannot allocate memory" not in text or "Rip completed:  no" not in text:
+            fail(f"no_memory_ends_the_rip: {name}: exit {ec}: {text[-500:]}")
+        if says and says not in text.splitlines():
+            fail(f"no_memory_ends_the_rip: {name}: no {says!r}")
+
+
 def sc_final_tags_line():
     """`Final tags:` SAYS WHICH FILES HAVE THE TAGS ONLY THE END KNOWS.
 

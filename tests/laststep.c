@@ -47,6 +47,9 @@
  *                   which the test holds open, or one that is not open
  *   CRIP_NO_EOF     set, a filter graph asked for its end answers `nothing
  *                   yet`, as one that holds a frame back would
+ *   CRIP_NO_MEMORY  a call that fails as with no memory left, from its
+ *                   CRIP_LAST_NTH time on: `swr_init`, `avfilter_graph_config`
+ *                   or `av_buffer_create`, which makes a queue
  *
  * A run it kills ends by SIGKILL, which nothing else in a test sends, so its
  * exit status is the proof that it fired. A descriptor's path is read through
@@ -65,6 +68,7 @@
 #include <signal.h>
 #include <stdarg.h>
 #include <stdatomic.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -232,4 +236,42 @@ int av_buffersink_get_frame_flags(void *sink, void *frame, int flags)
     *(void **)&real = dlsym(RTLD_NEXT, "av_buffersink_get_frame_flags");
     const int ret = real(sink, frame, flags);
     return ret == AV_EOF && getenv("CRIP_NO_EOF") ? -EAGAIN : ret;
+}
+
+/* 1 where CRIP_NO_MEMORY names this call, from its CRIP_LAST_NTH time on */
+static int no_memory(const char *call)
+{
+    static atomic_int nth;
+    const char *want = getenv("CRIP_NO_MEMORY"), *from = getenv("CRIP_LAST_NTH");
+    return want && !strcmp(want, call) &&
+           atomic_fetch_add(&nth, 1) + 1 >= atoi(from ? from : "1");
+}
+
+int swr_init(void *swr);
+int swr_init(void *swr)
+{
+    int (*real)(void *);
+
+    *(void **)&real = dlsym(RTLD_NEXT, "swr_init");
+    return no_memory("swr_init") ? -ENOMEM : real(swr);
+}
+
+int avfilter_graph_config(void *graph, void *log);
+int avfilter_graph_config(void *graph, void *log)
+{
+    int (*real)(void *, void *);
+
+    *(void **)&real = dlsym(RTLD_NEXT, "avfilter_graph_config");
+    return no_memory("avfilter_graph_config") ? -ENOMEM : real(graph, log);
+}
+
+void *av_buffer_create(uint8_t *data, size_t size, void (*free_it)(void *, uint8_t *),
+                       void *opaque, int flags);
+void *av_buffer_create(uint8_t *data, size_t size, void (*free_it)(void *, uint8_t *),
+                       void *opaque, int flags)
+{
+    void *(*real)(uint8_t *, size_t, void (*)(void *, uint8_t *), void *, int);
+
+    *(void **)&real = dlsym(RTLD_NEXT, "av_buffer_create");
+    return no_memory("av_buffer_create") ? NULL : real(data, size, free_it, opaque, flags);
 }

@@ -1641,6 +1641,18 @@ static int crip_replaygain_meta_track(cyanrip_ctx *ctx, cyanrip_track *t)
     return 0;
 }
 
+/* Start the album's loudness measurement, which every frame goes through: 1,
+ * or 0 where it cannot start and nothing is to be read. The answer was not
+ * looked at until 2026-12-29, and the first frame read ended in a crash. */
+static int crip_begin_album_loudness(cyanrip_ctx *ctx)
+{
+    const int ret = cyanrip_initialize_ebur128(ctx);
+    if (ret < 0)
+        cyanrip_log(ctx, 0, "Unable to start the loudness measurement: %s; nothing was read\n",
+                    av_err2str(ret));
+    return ret >= 0;
+}
+
 /* Every tag is known: ask for each file again with them, once every finished
  * track is whole on the disk, so nothing that ends the process in this step
  * costs one. An interrupted track's file is asked for here first. */
@@ -6284,8 +6296,10 @@ static int cyanrip_run(int argc, char **argv)
                 if (ctx->tracks[i].track_is_data)
                     ctx->frames_to_read -= ctx->tracks[i].frames;
 
-        if (!ctx->settings.print_info_only)
-            cyanrip_initialize_ebur128(ctx);
+        if (!ctx->settings.print_info_only && !crip_begin_album_loudness(ctx)) {
+            fatal_abort = 1;
+            goto end;
+        }
 
         for (int i = 0; i < ctx->nb_tracks; i++) {
             cyanrip_track *t = &ctx->tracks[i];
@@ -6426,7 +6440,10 @@ static int cyanrip_run(int argc, char **argv)
             goto end;
         }
 
-        cyanrip_initialize_ebur128(ctx);
+        if (!crip_begin_album_loudness(ctx)) {
+            fatal_abort = 1;
+            goto end;
+        }
 
         /**
          * Rip tracks.

@@ -1105,7 +1105,7 @@ int cyanrip_finalize_ebur128(cyanrip_ctx *ctx, int log)
     if (ret < 0) {
         cyanrip_log(ctx, 0, "Error filtering frame: %s!\n", av_err2str(ret));
         cyanrip_free_filt_ctx(ctx, &dec_ctx->peak, 0);
-        av_freep(ctx->peak_ctx);
+        av_freep(&ctx->peak_ctx);
         return ret;
     }
 
@@ -1898,6 +1898,7 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
                                    ctx->settings.decode_hdcd, deemphasis);
     if (!s->out_avctx) {
         cyanrip_log(ctx, 0, "Unable to init output avctx!\n");
+        ret = AVERROR(ENOMEM);
         goto fail;
     }
 
@@ -1955,13 +1956,17 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
     /* SWR */
     s->swr = setup_init_swr(ctx, s->out_avctx,
                             ctx->settings.decode_hdcd, deemphasis);
-    if (!s->swr)
+    if (!s->swr) {
+        ret = AVERROR(ENOMEM);
         goto fail;
+    }
 
     /* FIFO */
     s->fifo = cr_frame_fifo_create(-1, FRAME_FIFO_BLOCK_NO_INPUT);
-    if (!s->fifo)
+    if (!s->fifo) {
+        ret = AVERROR(ENOMEM);
         goto fail;
+    }
 
     if (s->separate_writeout) {
         /* The packets, and the asking for a write */
@@ -1976,8 +1981,10 @@ int cyanrip_init_track_encoding(cyanrip_ctx *ctx, cyanrip_enc_ctx **enc_ctx,
 
         s->packet_fifo = cr_packet_fifo_create(-1, 0);
         s->packets_kept = cr_packet_fifo_create(-1, 0);
-        if (!s->packet_fifo || !s->packets_kept)
+        if (!s->packet_fifo || !s->packets_kept) {
+            ret = AVERROR(ENOMEM);
             goto fail;
+        }
     } else {
         ret = open_output(ctx, s, t->meta);
         if (ret < 0)

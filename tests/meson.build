@@ -1309,6 +1309,7 @@ rip_scenarios = [
     'closes_only_its_own_files',
     'track_ends_without_eof',
     'close_reports_a_lost_write',
+    'no_memory_ends_the_rip',
     'final_tags_line',
     'cdtext_isrc_checked',
     'toc_starts_increase',
