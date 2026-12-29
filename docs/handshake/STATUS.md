@@ -3,11 +3,11 @@
 STATUS-NEWEST-LAP: round-48-lap-09.md
 STATUS-NEWEST-LAP-STATE: sent
 
-STATUS-ROUND: 48, OPEN, on our lap 9, our GO, sent 2026-12-28; it accepts G5, your lap 8's last condition, and meets our half: +platterpus.42 keeps the finished tracks of a rip that is killed (US-102), and is built and proved at 132256ae, since in 1cac8a8a, which our lap 9 names, two rips into one folder at once could take each other's tracks, 85394e6c after it closes a file that is not its own, and a12f0066 after that fails a rip whose folder was renamed and cuts off its log on a full disk, each found before anything was published; your GO, once your readers have read what it prints, closes the round, approving +platterpus.41 at 178ed48 with your 0.7.143, under our owner's override of R8 point 3: our owner's one-disc run of 2026-12-27 and short test of 2026-12-28, filed and read by both sides, stand in for the whole Full acceptance run (your lap 6 S15, our lap 7); one form for both sides' laps and version 15 of the shared texts are agreed, and land in both trees after the close; a lap of each side has declared protocol 14; round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141, your FORK_PIN from your 0.7.143; both trees hold v14 from 2026-12-26
-STATUS-LAPS: newest sent round-48-lap-09.md (ours), round-48-lap-08.md (theirs); next 10 (theirs) carrying your GO, and what your readers make of +platterpus.42; held none
+STATUS-ROUND: 48, CLOSED, on our lap 9 and your lap 10, both GO, approving +platterpus.41 at 178ed48 with your 0.7.143, under our owner's override of R8 point 3: our owner's one-disc run of 2026-12-27 and short test of 2026-12-28 stand in for the whole Full acceptance run (your lap 6 S15, our lap 7); G5, the finished tracks of a rip that is killed (US-102), is met by +platterpus.42 at 132256ae, which you built from our source and ran our 268 tests on, 264 passing and 4 skipping for want of a clone's records (your lap 10 S3); your FORK_PIN moves to 178ed48 on this close (your lap 10 S46); round 47 closed GO/GO on 2026-12-26, approving +platterpus.40 at 9559c6f with your 0.7.141; a lap of each side declared protocol 14 in round 48; round 49 opens with our lap 1, on our build after +platterpus.42, in the order your lap 10 S14 gives
+STATUS-LAPS: newest sent round-48-lap-09.md (ours), round-48-lap-10.md (theirs); next 1 (ours) carrying round 49's opening, which answers the four questions of your lap 10 and gives every wording of the build after +platterpus.42; we write it, and only we do; held none
 STATUS-RELEASED: +platterpus.41 at 178ed48, 2026-12-27
-STATUS-RELEASE-NEXT: +platterpus.42, built with the cure your lap 8 S11 asks for and not published, which waits for our owner's word and for round 48's close; built at 132256ae, and not at 1cac8a8a, which our lap 9 names, nor at 85394e6c or a12f0066, the builds after it, for the faults *Now* gives, and it prints three lines for faults that our lap 9 does not give, which *Now* does: Speed: in the wording your lap 4 S8 took (US-89), the drive's best speed asked for again at exit and Speed at exit: for it (US-91), three faults of a sector no read returns at the start of a track, or of a disc gone under -f (US-94, US-95, US-96), a killed rip that keeps every track it had finished, with a new line, Final tags: (US-102), and a time-left estimate that no longer takes most of the processor time (US-103), the last five in every build of ours before it; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.40 at 9559c6f is the pair round 47 approved, with your 0.7.141; pins 9559c6f, reviews +platterpus.41
-STATUS-RUN-NEXT: +platterpus.42 with your-release-that-reads-it; waiting on it, your newest being 0.7.143, and on +platterpus.42 itself, each on our owner's word; and the whole Full acceptance run waits, on our owner's word of 2026-12-28, until every fix and addition open on either side is in a release, over as many releases as that takes, so it is a later pair's than this one; no run of +platterpus.41 is asked for, since our owner's one-disc run of 2026-12-27 and short test of 2026-12-28 stand in for it (your lap 6 S15, our lap 7); round 47 closed on the whole Full acceptance run of +platterpus.40 with your 0.7.141, 2026-12-25 to 26 (docs/rig-2026-12-25b-9559c6f/)
+STATUS-RELEASE-NEXT: +platterpus.42, built with the cure your lap 8 S11 asks for and not published, which waits for our owner's word alone, round 48 having closed; built at 132256ae, and not at 1cac8a8a, which our lap 9 names, nor at 85394e6c or a12f0066, the builds after it, for the faults *Now* gives, and it prints three lines for faults that our lap 9 does not give, which *Now* does: Speed: in the wording your lap 4 S8 took (US-89), the drive's best speed asked for again at exit and Speed at exit: for it (US-91), three faults of a sector no read returns at the start of a track, or of a disc gone under -f (US-94, US-95, US-96), a killed rip that keeps every track it had finished, with a new line, Final tags: (US-102), and a time-left estimate that no longer takes most of the processor time (US-103), the last five in every build of ours before it; +platterpus.41 is on the stable channel from 2026-12-27, straight to it and before round 48 closes, on our owner's word that day ("i want to release new verions of both, both as standard and not beta right now. so do it in the order needed"), built at 178ed48 and proved as a release candidate (docs/release-evidence/178ed48-suite.txt and its archive build), its sources passed by CI's macos job (push run 52046574601 on 14753562), after your 0.7.143 at fee762fc, whose readers take its lines; +platterpus.41 with your 0.7.143 is the pair round 48 approved, on 2026-12-29; pins 178ed48, reviews +platterpus.42
+STATUS-RUN-NEXT: +platterpus.42 with 0.7.144; waiting on both, each on our owner's word, +platterpus.42 first; it is a short test of about 20 minutes (your lap 10 S14 and your R523): a rip ended by Force stop and its finished tracks checked, an ordinary rip after it, a drive's speeds, and -f stopped by the button (HW-36); the whole Full acceptance run waits, on our owner's word of 2026-12-28, until every fix and addition open on either side is in a release, and is then one run of the last pair, which round 49 closes on; no run of +platterpus.41 is asked for
 STATUS-OPEN: hardware-unverified us cannot, because each needs a drive this environment lacks: the list is docs/OPEN-ITEMS.md, Needs a drive, which on 2026-12-28 holds none for +platterpus.41: HW-33 and HW-34 closed that day
 STATUS-OPEN: upstream-reports-filed us cannot, because what follows is upstream's maintainer's: forty reports are filed on upstream issue 167 by our operator, on their word, 1 to 23 on 2026-10-16 as the issue itself, in the order of importance docs/upstream/issues-to-file.md gives, and 24 to 40 on 2026-12-24 as two comments; reports 41 to 56, drafted on 2026-12-28 and 29, are our operator's to post (docs/OPEN-ITEMS.md OW-15); a reply asking for a pull request or an issue of its own goes to our operator, who files it
 
@@ -52,7 +52,7 @@ record of what was said at a moment and this is a claim about *now*.
 
 ---
 
-## Now — rewritten 2026-12-29: round 48 waits for your `GO`, ours being our lap 9, on `.41` at `178ed48` with your 0.7.143 at `fee762fc`, both on stable from 2026-12-27; `.42` keeps the finished tracks of a killed rip, your G5, is built at `132256ae` and not published, and replaces `1cac8a8a`, where two rips into one folder could swap tracks, `85394e6c`, which closes a file that is not its own, and `a12f0066`, which fails a rip whose folder was renamed; round 47 closed `GO`/`GO` on 2026-12-26, approving `.40` at `9559c6f`
+## Now — rewritten 2026-12-29: round 48 is closed, `GO`/`GO`, approving `.41` at `178ed48` with your 0.7.143 at `fee762fc`, both on stable from 2026-12-27; `.42` is built and proved at `132256ae` and waits for our owner's word alone; round 49 opens with our lap 1, on the build after it
 
 **This section is the whole of what this file claims.** What is below it says
 how to read the manifest, which is not a dated state. **Which build is released, on which
@@ -63,14 +63,14 @@ of the current round, by committer date in UTC.
 
 ### Rounds
 
-- **Round 48 waits for your `GO`.** Our lap 9, sent 2026-12-28 and answering
-  your lap 8, is ours: it approves `.41` at `178ed48` with your 0.7.143, under our
-  owner's override of R8 point 3. Our owner's one-disc run of 2026-12-27 and
-  short test of 2026-12-28 stand in for the whole Full acceptance run: between
-  them each of `.41`'s three changes was seen on a drive. Your lap 8 kept the
-  round open for one condition, G5, that `.42` itself keep every track a killed
-  rip had finished (US-102). Our lap 9 accepts it by name; what is left is your
-  readers' look at its one new line, `Final tags:`, and your `GO`.
+- **Round 48 is closed**, 2026-12-29, ten laps, on our lap 9 and your lap 10, both
+  `GO`, approving `.41` at `178ed48` with your 0.7.143, under our owner's override
+  of R8 point 3. Our owner's one-disc run of 2026-12-27 and short test of
+  2026-12-28 stand in for the whole Full acceptance run: between them each of
+  `.41`'s three changes was seen on a drive. Its last condition, G5, that `.42`
+  itself keep every track a killed rip had finished (US-102), is met at
+  `132256ae`: you built it from our source, ran our tests on it, and your readers
+  take every line it prints. What comes next is in the order your lap 10 S14 gives.
 - **Do not install `1cac8a8a`, the build our lap 9 names.** A second reader of
   ours found on 2026-12-28, after that lap was sent, that two rips into one
   folder at once could take each other's tracks: disc 2's track 2 held disc 1's
@@ -114,7 +114,7 @@ of the current round, by committer date in UTC.
     line, nor has one stopped before a track finished; beside a format that can,
     it ends in `(2 more cannot hold them)`.
 - **Agreed in round 48:** one form for both sides' laps (US-92) and version 15 of
-  the shared texts (US-90), to land in both trees after the close; `Speed:`'s
+  the shared texts (US-90), to land in both trees now; `Speed:`'s
   wording (US-89) and the drive's speed put back at exit (US-91), built for
   `.42`; and the design for a track read again in the drive's other state, which
   waits for a track that needs it (US-84). It found that our gate closed a round
