@@ -190,8 +190,9 @@ places and settings.
 - **A drive whose reads move about** was imitated by up to 30 and 100 samples, 60 rips each with the same damage: 675
   and 607 changes of place inside a track, where the build before had 789 and 737.
 - **What is left:** at `-P 1`, where nothing is verified, a drive's audio can still be out of place with or without
-  damage, 9 sectors of the same undamaged disc, and up to 18 of a track with a bad one. Every such track found says
-  `read with errors`. An image's is right.
+  damage, 9 sectors of the same undamaged disc, and up to 18 of a track with a bad one. An image's is right. **Such a
+  track can say `read with no error reported`:** three frames of another undamaged disc do, on `.42` too. This entry
+  said until the third reader ran that disc that every such track says `read with errors`.
 - **And a pure tone, at any level,** can still be put out of place by a bad sector with no skip and no drift reported,
   since it matches itself at each period. No music was found to do it.
 - **Not tried on a drive.** Our owner's drive has refused no read inside a disc in 2,440 filed records; its damaged
