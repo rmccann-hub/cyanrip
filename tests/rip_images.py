@@ -7694,10 +7694,16 @@ def sc_interrupt():
     full rip if the signal is lost: it is killed and reported instead.
     """
     # SIGHUP from round 30 (their lap 2 S22): measured leaving a 54-line log
-    # with no footer and no --diagnostics record before it was handled.
-    for signo, name in ((signal.SIGINT, "SIGINT"),
-                        (signal.SIGTERM, "SIGTERM"),
-                        (signal.SIGHUP, "SIGHUP")):
+    # with no footer and no --diagnostics record before it was handled. One that
+    # a program inherits ignored is left alone, which is what nohup asks for, so
+    # the suite failed here when it was itself started under nohup, until
+    # 2026-12-29. Each of the three starts as it would from a terminal now, and
+    # the fourth as nohup starts one: it rips to its end.
+    for signo, name, hup in ((signal.SIGINT, "SIGINT", signal.SIG_DFL),
+                             (signal.SIGTERM, "SIGTERM", signal.SIG_DFL),
+                             (signal.SIGHUP, "SIGHUP", signal.SIG_DFL),
+                             (signal.SIGHUP, "SIGHUP_IGNORED", signal.SIG_IGN)):
+        signal.signal(signal.SIGHUP, hup)
         out = WORK / f"out_int_{name}"
         diag = WORK / f"int_{name}.json"
         stdout = WORK / f"int_{name}.out"
@@ -7732,6 +7738,12 @@ def sc_interrupt():
         except subprocess.TimeoutExpired:
             p.kill(), p.wait()
             fail(f"interrupt/{name}: still running 60s after the signal")
+            continue
+
+        if hup == signal.SIG_IGN:
+            if ec or b"\nRip completed:  yes (2 of 2 tracks)" not in stdout.read_bytes():
+                fail(f"interrupt/{name}: exited {ec}, and a hangup it was started to "
+                     f"ignore is to stop nothing: {stdout.read_bytes()[-300:]!r}")
             continue
 
         # 128 plus the signal, as a shell reports one, after the footer
