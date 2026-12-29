@@ -2390,7 +2390,8 @@ static int crip_read_frame_again(cyanrip_ctx *ctx, lsn_t lsn, const uint8_t *fra
 /* The frame paranoia could not start from (status_cb()), or has lost its
  * place at, or `had`, which it may have taken from another place: the drive's
  * audio if it gives any, twice where silence is the likelier, else silence. One
- * that paranoia had right is not counted. Paranoia goes on after the first frame the drive gives. */
+ * that paranoia had right is not counted, nor one that a stop kept from being
+ * read. Paranoia goes on after the first frame the drive gives. */
 static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
                                                const uint8_t *had)
 {
@@ -2400,8 +2401,10 @@ static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
 
     if (got && likely && memcmp(frame, silent_frame, sizeof(frame)))
         got = crip_read_frame_again(ctx, lsn, frame);
-    crip_filled_in.frames += !got || !had || memcmp(frame, had, sizeof(frame));
-    crip_filled_in.not_filled += !got;
+    if (!crip_frame_stopped) {
+        crip_filled_in.frames += !got || !had || memcmp(frame, had, sizeof(frame));
+        crip_filled_in.not_filled += !got;
+    }
     ctx->overread_resync = got;
     crip_place_lost = !got;
     crip_first_skip = FFMIN(crip_first_skip, (long)lsn * CD_FRAMEWORDS);
@@ -2466,6 +2469,8 @@ static const uint8_t *crip_fill_silence(cyanrip_ctx *ctx, lsn_t lsn, const uint8
         return data;
     if (fits && likely)
         fits = crip_read_frame_again(ctx, lsn, (const uint8_t *)out);
+    if (crip_frame_stopped)
+        return data;
     crip_filled_in.frames++;
     crip_filled_in.not_filled += !fits;
     return fits ? (const uint8_t *)out : data;
@@ -2547,7 +2552,7 @@ static const uint8_t *crip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
      * the disc, it says none, and the track was `read with no error reported`
      * over its silence (US-110). Only where this read has counted no other,
      * since a message for the same sector may have come with an earlier frame. */
-    if (crip_filled_in.not_filled != not_filled && !crip_read_counted && !crip_frame_stopped)
+    if (crip_filled_in.not_filled != not_filled && !crip_read_counted)
         err = 1;
     crip_read_counted |= err;
 

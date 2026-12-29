@@ -12895,8 +12895,9 @@ def sc_place_kept_after_a_skip():
     disc's, at every level at which paranoia verifies anything, and the bad
     one is counted, which it was not where paranoia took it for silence with
     no skip. At -P 1, where nothing is verified, a drive's audio
-    can still be out of place, damage or none, so there a track that is has to
-    say it was read with errors, and few sectors of it may be: until `.43` it
+    can still be out of place, damage or none, so there a track of this disc
+    that is has to say it was read with errors (another disc's can say
+    nothing, docs/KNOWN-ISSUES.md), and few sectors of it may be: until `.43` it
     was 311 of 380 in track 3 of this disc with no bad sector at all. An
     image's audio is whole there, two pure tones among it, which match
     themselves at every period.
@@ -13176,6 +13177,30 @@ def sc_stop_within_a_frame():
         elif ec != 143 or "Rip completed:  no (interrupted by SIGTERM" not in said:
             wrong.append(f"{name}: exit {ec}: {re.findall(r'^Rip completed.*', said, re.M)}")
         return wrong
+
+    # And a stop between the two reads that a frame between two silences takes,
+    # raised by the shim as the first returns: the frame is not one the drive
+    # did not give, which the record said until the third reader found it.
+    one = (FIX / "cdda.bin").read_bytes()
+    data = bytearray(one * 3)
+    data[280 * 2352:300 * 2352] = bytes(20 * 2352)
+    data[303 * 2352:330 * 2352] = bytes(27 * 2352)
+    out = WORK / "midframe_fill"
+    out.mkdir()
+    (out / "midframe.bin").write_bytes(data)
+    (out / "midframe.cue").write_text(
+        'FILE "midframe.bin" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n', encoding="utf-8")
+    env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_BAD_PATH="midframe.bin",
+               CRIP_IMAGE_AS_DRIVE="1", CRIP_BAD_SECTOR="301", CRIP_TERM_ALONE="300",
+               ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+    ec, said = crip("-d", out / "midframe.cue", "-N", "-A", "-U", "-s", "0", "-o", "pcm",
+                    "-D", out / "rip", "-F", "{track}", "-L", "log",
+                    "--diagnostics", out / "record.json", env=env)
+    track = json.loads((out / "record.json").read_text(encoding="utf-8"))["rip"]["track_state"][0]
+    if ec != 143:
+        fail(f"stop_within_a_frame: fill: exit {ec}: {said[-300:]}")
+    if track["filled_in_frames"] != {"frames": 0, "not_filled": 0}:
+        fail(f"stop_within_a_frame: fill: the record has {track['filled_in_frames']}")
 
     cases = [("plain", (), False), ("p2", ("-P", "2"), False), ("z", ("-Z", "2"), False),
              ("file", (), True)]

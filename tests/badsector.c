@@ -45,6 +45,8 @@
  *   CRIP_BAD_ALSO    one more sector that is never given, elsewhere
  *   CRIP_MUTE_ONCE   a sector whose first read gives silence and no error, as
  *                    some drives do for what they could not read
+ *   CRIP_TERM_ALONE  a sector whose first read by itself is followed by a
+ *                    SIGTERM, before the read returns
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
  *                    test can prove the shim was active and not vacuous
  *   CRIP_DISC_GONE   set to anything, the first read of CRIP_BAD_SECTOR is the
@@ -147,6 +149,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -170,7 +173,7 @@ static long bad_sector = -1;
 static long bad_run = 1;
 static long bad_gives, bad_dead;
 static int bad_alone;
-static long bad_also = -1, mute_once = -1;
+static long bad_also = -1, mute_once = -1, term_alone = -1;
 static long bad_asked[256];
 static int disc_leaves, disc_gone;
 static long failed_reads;
@@ -492,6 +495,8 @@ FILE *fopen(const char *path, const char *mode)
             bad_also = atol(s);
         if ((s = getenv("CRIP_MUTE_ONCE")))
             mute_once = atol(s);
+        if ((s = getenv("CRIP_TERM_ALONE")))
+            term_alone = atol(s);
         if ((s = getenv("CRIP_BAD_DEAD")))
             bad_dead = atol(s);
         disc_leaves = getenv("CRIP_DISC_GONE") != NULL;
@@ -590,12 +595,16 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
             return 0;
         }
     }
-    if (is_victim(f) && mute_once >= 0) {
+    if (is_victim(f) && (mute_once >= 0 || term_alone >= 0)) {
         long a = ftell(f), b = a + (long)(size * n);
         size_t got = real(ptr, size, n, f);
         if (a >= 0 && mute_once * 2352 >= a && (mute_once + 1) * 2352 <= b) {
             memset((char *)ptr + (mute_once * 2352 - a), 0, 2352);
             mute_once = -1;
+        }
+        if (term_alone >= 0 && a == term_alone * 2352 && b == a + 2352) {
+            term_alone = -1;
+            raise(SIGTERM);
         }
         return got;
     }
