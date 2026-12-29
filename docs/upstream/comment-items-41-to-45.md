@@ -55,8 +55,8 @@ takes a sector the drive refuses outright; most damage a drive reads through.
 **What the fork did:** [`5db2b41a`](https://github.com/rmccann-hub/cyanrip/commit/5db2b41a) ("Take an unknown byte order as the
 standard's", 2026-12-28) sets an unknown order to 0, low byte first, which is
 how `READ CD` returns a sample. An order the library did guess is left alone.
-Its test, `sc_bad_sector_byte_order`, compares the audio with the image. Not
-yet in a published release of the fork.
+Its test, `sc_bad_sector_byte_order`, compares the audio with the image. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code the change goes after the drive is opened, for instance
 after `cdio_cddap_verbose_set()` at `:240`:
@@ -127,8 +127,8 @@ changes anything, and with position 0 only where the root is empty. So the
 callback jumps out of the read there, and the frame is read once by itself,
 counted as an error, and followed by a seek to the next. Its test,
 `sc_bad_sector_places`, rips with one bad sector at each of eleven places and
-compares the audio with the image. Not yet in a published release of the
-fork.
+compares the audio with the image. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, with `<setjmp.h>`:
 
@@ -226,8 +226,8 @@ on disc images only.
 
 **What the fork did:** [`310d81ba`](https://github.com/rmccann-hub/cyanrip/commit/310d81ba) ("Stop -f when its disc is gone",
 2026-12-28) asks after every frame, stops on the line a rip gives, and claims
-no offset. Its test is `sc_offset_search_lost_disc`. Not yet in a published
-release of the fork.
+no offset. Its test is `sc_offset_search_lost_disc`. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, after the `quit_now` check:
 
@@ -293,7 +293,8 @@ not at the end", 2026-12-28). A track's file is written when the track is
 ripped, with the tags known by then, its own ReplayGain among them. Once the
 album's are known it is written again beside the first, under a temporary
 name, and put in its place by one rename. The packets are in memory already,
-so it costs the writing alone. Not yet in a published release of the fork.
+so it costs the writing alone. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, a change of 123 lines in and 31 out does the same:
 <https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-44.diff>,
@@ -345,7 +346,8 @@ image of one eight-minute track. Run on 2026-12-28, on disc images only.
 
 **What the fork did:** [`5a07fdf3`](https://github.com/rmccann-hub/cyanrip/commit/5a07fdf3) ("Keep a running sum for the time-left
 estimate", 2026-12-28) makes the window a ring that keeps its sum. Its test, `tests/slidingwin.c`, compares every answer with one worked out from a list of
-all that was added. Not yet in a published release of the fork.
+all that was added. In the fork's
+`+platterpus.42`, released 2026-12-29.
 
 In upstream's code, the whole change
 (<https://github.com/rmccann-hub/cyanrip/blob/platterpus-fork/docs/upstream/report-45.diff>):
