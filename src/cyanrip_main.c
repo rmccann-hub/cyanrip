@@ -168,19 +168,19 @@ volatile sig_atomic_t quit_now = 0;
 volatile sig_atomic_t quit_signal = 0;
 
 const cyanrip_out_fmt crip_fmt_info[] = {
-    [CYANRIP_FORMAT_FLAC]     = { "flac",     "FLAC", "flac",  "flac",  1, 11, 1, AV_CODEC_ID_FLAC,      },
-    [CYANRIP_FORMAT_MP3]      = { "mp3",      "MP3",  "mp3",   "mp3",   1,  0, 0, AV_CODEC_ID_MP3,       },
-    [CYANRIP_FORMAT_TTA]      = { "tta",      "TTA",  "tta",   "tta",   0,  0, 1, AV_CODEC_ID_TTA,       },
-    [CYANRIP_FORMAT_OPUS]     = { "opus",     "OPUS", "opus",  "ogg",   0, 10, 0, AV_CODEC_ID_OPUS,      },
-    [CYANRIP_FORMAT_AAC]      = { "aac",      "AAC",  "m4a",   "adts",  0,  0, 0, AV_CODEC_ID_AAC,       },
-    [CYANRIP_FORMAT_AAC_MP4]  = { "aac_mp4",  "AAC",  "mp4",   "mp4",   1,  0, 0, AV_CODEC_ID_AAC,       },
-    [CYANRIP_FORMAT_WAVPACK]  = { "wavpack",  "WV",   "wv",    "wv",    0,  3, 1, AV_CODEC_ID_WAVPACK,   },
-    [CYANRIP_FORMAT_VORBIS]   = { "vorbis",   "OGG",  "ogg",   "ogg",   0,  0, 0, AV_CODEC_ID_VORBIS,    },
-    [CYANRIP_FORMAT_ALAC]     = { "alac",     "ALAC", "m4a",   "ipod",  0,  2, 1, AV_CODEC_ID_ALAC,      },
-    [CYANRIP_FORMAT_ALAC_MP4] = { "alac_mp4", "ALAC", "mp4",   "mp4",   1,  2, 1, AV_CODEC_ID_ALAC,      },
-    [CYANRIP_FORMAT_WAV]      = { "wav",      "WAV",  "wav",   "wav",   0,  0, 1, AV_CODEC_ID_NONE,      },
-    [CYANRIP_FORMAT_OPUS_MP4] = { "opus_mp4", "OPUS", "mp4",   "mp4",   1, 10, 0, AV_CODEC_ID_OPUS,      },
-    [CYANRIP_FORMAT_PCM]      = { "pcm",      "PCM",  "pcm",   "s16le", 0,  0, 1, AV_CODEC_ID_NONE,      },
+    [CYANRIP_FORMAT_FLAC]     = { "flac",     "FLAC", "flac",  "flac",  1, 11, 1, 1, AV_CODEC_ID_FLAC,      },
+    [CYANRIP_FORMAT_MP3]      = { "mp3",      "MP3",  "mp3",   "mp3",   1,  0, 0, 1, AV_CODEC_ID_MP3,       },
+    [CYANRIP_FORMAT_TTA]      = { "tta",      "TTA",  "tta",   "tta",   0,  0, 1, 1, AV_CODEC_ID_TTA,       },
+    [CYANRIP_FORMAT_OPUS]     = { "opus",     "OPUS", "opus",  "ogg",   0, 10, 0, 1, AV_CODEC_ID_OPUS,      },
+    [CYANRIP_FORMAT_AAC]      = { "aac",      "AAC",  "m4a",   "adts",  0,  0, 0, 0, AV_CODEC_ID_AAC,       },
+    [CYANRIP_FORMAT_AAC_MP4]  = { "aac_mp4",  "AAC",  "mp4",   "mp4",   1,  0, 0, 0, AV_CODEC_ID_AAC,       },
+    [CYANRIP_FORMAT_WAVPACK]  = { "wavpack",  "WV",   "wv",    "wv",    0,  3, 1, 1, AV_CODEC_ID_WAVPACK,   },
+    [CYANRIP_FORMAT_VORBIS]   = { "vorbis",   "OGG",  "ogg",   "ogg",   0,  0, 0, 1, AV_CODEC_ID_VORBIS,    },
+    [CYANRIP_FORMAT_ALAC]     = { "alac",     "ALAC", "m4a",   "ipod",  0,  2, 1, 0, AV_CODEC_ID_ALAC,      },
+    [CYANRIP_FORMAT_ALAC_MP4] = { "alac_mp4", "ALAC", "mp4",   "mp4",   1,  2, 1, 0, AV_CODEC_ID_ALAC,      },
+    [CYANRIP_FORMAT_WAV]      = { "wav",      "WAV",  "wav",   "wav",   0,  0, 1, 0, AV_CODEC_ID_NONE,      },
+    [CYANRIP_FORMAT_OPUS_MP4] = { "opus_mp4", "OPUS", "mp4",   "mp4",   1, 10, 0, 0, AV_CODEC_ID_OPUS,      },
+    [CYANRIP_FORMAT_PCM]      = { "pcm",      "PCM",  "pcm",   "s16le", 0,  0, 1, 0, AV_CODEC_ID_NONE,      },
 };
 
 static int crip_is_image_driver(cyanrip_ctx *ctx);
@@ -1641,15 +1641,38 @@ static int crip_replaygain_meta_track(cyanrip_ctx *ctx, cyanrip_track *t)
     return 0;
 }
 
-/* Every tag is known: ask for each file again with them, once every finished
- * track is whole on the disk, so nothing that ends the process in this step
- * costs one. An interrupted track's file is asked for here first. */
-static void crip_ask_final_files(cyanrip_ctx *ctx)
+/* Wait for the files asked for so far, but `not`'s, and log what their
+ * encoders said: before a block of the log's, so that nothing is being written
+ * to the disk while it is. A disk that does not answer is named after the
+ * stall limit, as a drive is, where the rip would stand still unexplained. */
+static void crip_wait_files(cyanrip_ctx *ctx, const cyanrip_track *not)
 {
+    crip_stall_wait_begin("the writing of the tracks already read");
     for (int i = 0; i < ctx->nb_tracks; i++)
         for (int j = 0; j < ctx->settings.outputs_num; j++)
-            cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
+            if (&ctx->tracks[i] != not)
+                cyanrip_wait_written(ctx->tracks[i].enc_ctx[j]);
+    crip_stall_wait_end();
+}
 
+/* Start the album's loudness measurement, which every frame goes through: 1,
+ * or 0 where it cannot start and no track is to be read. The answer was not
+ * looked at until 2026-12-29, and the first frame read ended in a crash. */
+static int crip_begin_album_loudness(cyanrip_ctx *ctx)
+{
+    const int ret = cyanrip_initialize_ebur128(ctx);
+    if (ret < 0)
+        cyanrip_log(ctx, 0, "Unable to start the loudness measurement: %s; no track was read\n",
+                    av_err2str(ret));
+    return ret >= 0;
+}
+
+/* Every tag is known: ask for each file again with them. Every finished track
+ * is whole on the disk by now (crip_wait_files(), before the album's lines),
+ * so nothing that ends the process in this step costs one. An interrupted
+ * track's file is asked for here first. */
+static void crip_ask_final_files(cyanrip_ctx *ctx)
+{
     for (int i = 0; i < ctx->nb_tracks; i++)
         for (int j = 0; j < ctx->settings.outputs_num; j++)
             cyanrip_writeout_track(ctx, ctx->tracks[i].enc_ctx[j], 1);
@@ -4039,6 +4062,13 @@ finalize_ripping:
     }
 
 fail:
+    /* The files of the tracks before it, written while it was read: one that
+     * failed is said here, above this track's block and not when the disc
+     * ends. The track's time is taken first: it is the drive's, and a slow
+     * disk's is not (`Extraction speed:`, `Elapsed:` and the record). */
+    t->rip_time_us = av_gettime_relative() - track_start_time;
+    crip_wait_files(ctx, t);
+
     /* ONE PLACE FOR THE STOP MARKER, because every exit a signal can take
      * out of this track's read reaches this label with ret still 0: the frame
      * loop's break, the -Z repeat check above, and the end of a pass, where a
@@ -4134,7 +4164,8 @@ end:
     av_free(spools);
 
     t->total_repeats = total_repeats;
-    t->rip_time_us = av_gettime_relative() - track_start_time;
+    if (!t->rip_time_us) /* no memory: the two exits that pass `fail:` by */
+        t->rip_time_us = av_gettime_relative() - track_start_time;
     t->stopped_on_request = stopped;
     /* The last WHOLE read's counters, as the block's `Scope:` says, when a
      * read after it was stopped midway */
@@ -6284,8 +6315,10 @@ static int cyanrip_run(int argc, char **argv)
                 if (ctx->tracks[i].track_is_data)
                     ctx->frames_to_read -= ctx->tracks[i].frames;
 
-        if (!ctx->settings.print_info_only)
-            cyanrip_initialize_ebur128(ctx);
+        if (!ctx->settings.print_info_only && !crip_begin_album_loudness(ctx)) {
+            fatal_abort = 1;
+            goto end;
+        }
 
         for (int i = 0; i < ctx->nb_tracks; i++) {
             cyanrip_track *t = &ctx->tracks[i];
@@ -6359,8 +6392,10 @@ static int cyanrip_run(int argc, char **argv)
                 break;
         }
 
-        if (!ctx->settings.print_info_only)
+        if (!ctx->settings.print_info_only) {
+            crip_wait_files(ctx, NULL);
             cyanrip_finalize_ebur128(ctx, 1);
+        }
 
         if (ctx->separate_writeout &&
             !ctx->settings.print_info_only) {
@@ -6426,7 +6461,10 @@ static int cyanrip_run(int argc, char **argv)
             goto end;
         }
 
-        cyanrip_initialize_ebur128(ctx);
+        if (!crip_begin_album_loudness(ctx)) {
+            fatal_abort = 1;
+            goto end;
+        }
 
         /**
          * Rip tracks.
@@ -6490,6 +6528,7 @@ static int cyanrip_run(int argc, char **argv)
                 break;
         }
 
+        crip_wait_files(ctx, NULL);
         cyanrip_finalize_ebur128(ctx, 1);
 
         if (ctx->separate_writeout) {
@@ -6528,6 +6567,9 @@ end:
      * Placed AFTER the watchdog join for the reason the comment above gives. */
 
     /* Wait for the encoders to finish and collect their status */
+    for (int i = 0; i < ctx->nb_tracks; i++)
+        for (int j = 0; j < ctx->settings.outputs_num; j++)
+            cyanrip_wait_track_encoding(ctx->tracks[i].enc_ctx[j]);
     for (int i = 0; i < ctx->nb_tracks; i++) {
         cyanrip_track *t = &ctx->tracks[i];
         int had_encoder = 0;

@@ -12,6 +12,7 @@ import importlib.util
 import json
 import math
 import os
+import random
 import re
 import shlex
 import shutil
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from pathlib import Path
 
 CRIP = str(Path(sys.argv[1]).resolve())
@@ -4597,13 +4599,17 @@ def sc_encode_failure_reaches_the_log():
         fail(f"encfail: the footer names {named} as not written whole, and "
              f"the files the cap cut off are {capped}")
     # Since `.42` a file is written while the next track is ripped (US-102),
-    # and what its encoder says of it waits for the end, as it did when every
-    # file was: a line of an encoder's own could land inside a track's.
+    # and what its encoder says of it waits for that track's block or for the
+    # end: a line of an encoder's own could land inside a block. Each is below
+    # its own track's and above the next one's, which starts at `Track N read`.
     errors = [i for i, ln in enumerate(lines) if "Error writing" in ln]
-    blocks = [i for i, ln in enumerate(lines) if ln == "  File(s):"]
-    if not errors or len(blocks) < 2 or min(errors) < max(blocks):
-        fail(f"encfail: the encoders' errors, at lines {errors}, are not all "
-             f"below the last track's block, at {blocks}")
+    starts = [i for i, ln in enumerate(lines) if re.match(r"Track \d+ read ", ln)]
+    ends = [i for i, ln in enumerate(lines) if ln == "  File(s):"]
+    inside = [i for i in errors
+              if max((s for s in starts if s < i), default=-1) >= max((e for e in ends if e < i), default=-1)]
+    if len(errors) < 2 or len(ends) < 2 or len(starts) != len(ends) or inside:
+        fail(f"encfail: the encoders' errors are at lines {errors}, and {inside} inside a "
+             f"track's block, which start at {starts} and end at {ends}")
     enc = next((i for i, ln in enumerate(lines)
                 if ln.startswith("Encoder errors:")), None)
     if enc is None or any(not ln.startswith(prefix)
@@ -12735,10 +12741,12 @@ def sc_offset_search_lost_disc():
             fail(f"offset_search_lost_disc: {name}: the record says {said}")
 
 
-def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL):
+def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKILL, act=None,
+                 umask=-1):
     """Rip a disc of three tracks, each cdda.bin's audio, to FLAC and to MP4,
     whose index is at its end, with ReplayGain on; (exit, text, folder).
-    `kill_in` sends `sig` once that track's progress is at half or more."""
+    `kill_in` sends `sig` once that track's progress is at half or more, or
+    calls `act` then with the folder, and the rip goes on."""
     one = (FIX / "cdda.bin").read_bytes()
     n = len(one) // 2352
     disc = WORK / f"{name}.bin"
@@ -12756,13 +12764,16 @@ def three_tracks(name, *extra, want=0, env=None, kill_in=None, sig=signal.SIGKIL
         p = subprocess.Popen(
             [CRIP, "-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", "-P", "0",
              "-o", "flac,alac_mp4", "-D", out / "{format}", "-F", "{track}", "-L", "log",
-             *map(str, extra)], stdout=f, stderr=subprocess.STDOUT, env=env)
+             *map(str, extra)], stdout=f, stderr=subprocess.STDOUT, env=env, umask=umask)
         end = time.monotonic() + 60
         while p.poll() is None and time.monotonic() < end:
             if kill_in and any(int(m) >= 50 for m in re.findall(
                     rb"track %d, progress - (\d+)\." % kill_in, said.read_bytes())):
-                p.send_signal(sig)
-                break
+                if not act:
+                    p.send_signal(sig)
+                    break
+                act(out)
+                kill_in = None
             time.sleep(0.01)
         if p.poll() is None and not kill_in:
             p.kill()
@@ -12898,7 +12909,7 @@ def sc_killed_last_step_keeps_tracks():
             fail(f"killed_last_step_keeps_tracks: {name}: {got}; the log names {said}")
         for line in ("Ripping errors: 1 (1 final tag write failed)",
                      "Encoder errors: none; 3 tracks encoded",
-                     f"Final tags:     given to {len(got) - 1} of {len(got)} files"):
+                     "Final tags:     given to 2 of 3 files (3 more cannot hold them)"):
             if line not in text.splitlines():
                 fail(f"killed_last_step_keeps_tracks: {name}: no {line!r}")
         if list(out.rglob("*.part")) or "not written whole" in text:
@@ -13002,18 +13013,32 @@ def sc_final_step_replaces_alike():
                CRIP_LAST_DO="fail", CRIP_LAST_ERRNO=str(errno.EACCES))
     _, text, _ = three_tracks(name, "--overwrite-existing", env=env)
     got = three_files(name, out)
-    kept = [p for p in files if p.stat().st_ino == inode[p]]
+    kept = [p for p in files if p.suffix == ".flac" and p.stat().st_ino == inode[p]]
     if (set(got.values()) != {"final", "whole"} or len(kept) != 1
-            or "Final tags:     given to 6 of 6 files" not in text or list(out.rglob("*.part"))):
+            or "Final tags:     given to 3 of 3 files (3 more cannot hold them)" not in text
+            or list(out.rglob("*.part"))):
         fail(f"final_step_replaces_alike: a folder that took no new file once: {got}, "
              f"{len(kept)} written in place, want 1: {text[-500:]}")
+
+    # Under a umask that makes every file read-only, the new one was too, and
+    # could not be opened to be written: `2 final tag writes failed`, exit 1,
+    # where `.41` ripped the disc. Only root was spared.
+    out = WORK / "out_readonly"
+    for d in ("FLAC", "ALAC"):
+        (out / d).mkdir(parents=True)
+    _, text, _ = three_tracks("readonly", umask=0o222, env=dict(os.environ, LD_PRELOAD=shim,
+                                                                CRIP_NOT_ROOT="1"))
+    got = three_files("readonly", out)
+    modes = {oct(p.stat().st_mode & 0o777) for p in [*out.rglob("*.flac"), *out.rglob("*.mp4")]}
+    if set(got.values()) != {"final", "whole"} or modes != {"0o444"} or list(out.rglob("*.part")):
+        fail(f"final_step_replaces_alike: read-only files: {got}, of mode {modes}: {text[-500:]}")
 
 
 def sc_album_tags_are_measured():
     """THE ALBUM'S GAIN IS ON EVERY TRACK, AND ONLY WHERE THE ALBUM HAS ONE.
 
     Found 2026-12-28 by a second reader of `.42`, under a line that said each
-    file had its final tags; both are older than the fork. A track split off a
+    file had its final tags; the first is older than the fork. A track split off a
     pregap (-p N=track) went without the album's gain, since the tracks were
     counted without it. And a rip stopped before any track finished, whose log
     says the album's loudness is `unknown`, tagged its part of a track with
@@ -13049,6 +13074,64 @@ def sc_album_tags_are_measured():
         fail(f"album_tags_are_measured: the stop did not come in track 1: {text[-500:]}")
     if any(album(p) for p in parts):
         fail(f"album_tags_are_measured: no track finished: {[album(p) for p in parts]}")
+
+
+def sc_closes_only_its_own_files():
+    """NO FILE IS CLOSED THAT IS NOT OPEN, NOR ONE THAT IS THE CALLER'S.
+
+    2026-12-28. The last step listed the album's folder with FFmpeg's
+    avio_open_dir(), whose close also closes descriptor 0, the caller's stdin
+    and then whatever next has that number. Where the main thread opened a
+    file in between, each closed the other's: about one rip in three hundred on a
+    busy machine ended `Bad file descriptor`, `1 final tag write failed` and
+    exit 1, its audio whole. Fedora's CI met it once.
+
+    So every close() of a rip is watched by tests/laststep.c, with stdin held
+    open for it, and none may be of 0 or of a number that is not open. A
+    double close is the same fault wherever it is, so these are rips of each
+    kind that opens other files, and not the one that was found.
+    """
+    needs_preload_shim("closes_only_its_own_files")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("closes_only_its_own_files: the laststep shim was not built or not passed")
+        return
+    stop = WORK / "closes_stop.txt"
+    stop.write_text("1\n", encoding="utf-8")
+    cases = (("plain", "basic.cue", ()),
+             ("all_kinds", "basic.cue", ("-o", "flac,mp3,alac_mp4,wavpack", "-D", "{format}")),
+             ("cover", "basic.cue", ("-C", f"Front={FIX / 'art.png'}")),
+             ("k", "basic.cue", ("-K",)),
+             ("z", "basic.cue", ("-Z", "2")),
+             ("stopped_track", "basic.cue", ("--stop-track-file", stop)),
+             ("pregap", "pregap.cue", ("-p", "1=track")),
+             ("data", "mixed.cue", ()),
+             ("nrg", FIX / "cdda.nrg", ()),
+             ("info", "basic.cue", ("-I",)),
+             ("no_place", "basic.cue", ("-D", "/proc/none")))
+    for name, disc, extra in cases:
+        out, noted = WORK / f"out_closes_{name}", WORK / f"closes_{name}.txt"
+        noted.unlink(missing_ok=True)
+        args = [str(a) for a in extra]
+        folder = out / args.pop(args.index("-D") + 1) if "-D" in args else out
+        if "-D" in args:
+            args.remove("-D")
+        fmt = [] if "-o" in args or "-I" in args else ["-o", "flac"]
+        r = subprocess.run(
+            [CRIP, "-d", str(WORK / disc), "-N", "-A", "-U", "-s", "0", "-P", "0", *fmt, *args,
+             *([] if "-I" in args else ["-D", str(folder), "-F", "{track}", "-L", "log"]),
+             "--diagnostics", str(WORK / f"closes_{name}.json")],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60,
+            env=dict(os.environ, LD_PRELOAD=shim, CRIP_CLOSE_OUT=str(noted),
+                     ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0"))
+        if (r.returncode != 0) != (name == "no_place"):
+            fail(f"closes_only_its_own_files: {name}: exit {r.returncode}: "
+                 f"{r.stdout.decode(errors='replace')[-300:]}")
+        if not noted.exists():
+            fail(f"closes_only_its_own_files: {name}: no close() was seen, so nothing is tested")
+        elif noted.read_text(encoding="utf-8"):
+            fail(f"closes_only_its_own_files: {name}: "
+                 f"{noted.read_text(encoding='utf-8').splitlines()[:6]}")
 
 
 def sc_track_ends_without_eof():
@@ -13114,6 +13197,41 @@ def sc_close_reports_a_lost_write():
             fail(f"close_reports_a_lost_write: {name}: the reason is not given")
 
 
+def sc_no_memory_ends_the_rip():
+    """NO MEMORY FOR WHAT A RIP NEEDS IS A MESSAGE AND EXIT 1, NOT A CRASH.
+
+    Found 2026-12-28 by the second reader of `.42`, and older than it. Where
+    an encoder's queues or its resampler could not be made, its setup ended
+    with the last good answer it had had, so the rip went on with no encoder
+    and crashed on the first frame. The album's loudness measurement was the
+    same. Each call is failed from its first time on, and from a later one, so
+    that track 2 meets it with track 1 written whole.
+    """
+    needs_preload_shim("no_memory_ends_the_rip")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("no_memory_ends_the_rip: the laststep shim was not built or not passed")
+        return
+    for call, nth, extra, says in (
+            ("avfilter_graph_config", 1, (), "Unable to start the loudness measurement: "
+             "Cannot allocate memory; no track was read"),
+            ("swr_init", 1, ("-K",), None), ("swr_init", 2, (), None), ("swr_init", 3, (), None),
+            ("av_buffer_create", 1, (), None), ("av_buffer_create", 2, (), None),
+            ("av_buffer_create", 3, (), None), ("av_buffer_create", 1, ("-K", "-B"), None),
+            ("av_buffer_create", 4, (), None)):
+        name = f"nomem_{call}{nth}{''.join(extra)}"
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", *extra,
+                        "-o", "flac", "-D", WORK / f"out_{name}", "-F", "{track}", "-L", "log",
+                        env=dict(os.environ, LD_PRELOAD=shim, CRIP_NO_MEMORY=call,
+                                 CRIP_LAST_NTH=str(nth),
+                                 ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                                 + ":verify_asan_link_order=0"))
+        if ec != 1 or "Cannot allocate memory" not in text or "Rip completed:  no" not in text:
+            fail(f"no_memory_ends_the_rip: {name}: exit {ec}: {text[-500:]}")
+        if says and says not in text.splitlines():
+            fail(f"no_memory_ends_the_rip: {name}: no {says!r}")
+
+
 def sc_final_tags_line():
     """`Final tags:` SAYS WHICH FILES HAVE THE TAGS ONLY THE END KNOWS.
 
@@ -13137,7 +13255,7 @@ def sc_final_tags_line():
 
     _, text, out = three_tracks("tags_all")
     got = three_files("tags_all", out)
-    if (line.findall(text) != ["Final tags:     given to 6 of 6 files"]
+    if (line.findall(text) != ["Final tags:     given to 3 of 3 files (3 more cannot hold them)"]
             or set(got.values()) != {"final", "whole"}):
         fail(f"final_tags_line: a whole rip: {line.findall(text)}, {got}")
     log = (out / "FLAC" / "log.log").read_text(encoding="utf-8")
@@ -13157,7 +13275,7 @@ def sc_final_tags_line():
         _, text, out = three_tracks("tags_gone", want=74, env=env)
         got = three_files("tags_gone", out)
         first = {k: v for k, v in got.items() if "/3." not in k}
-        if (line.findall(text) != ["Final tags:     given to 0 of 6 files"]
+        if (line.findall(text) != ["Final tags:     given to 0 of 3 files (3 more cannot hold them)"]
                 or set(first.values()) != {"early", "whole"}):
             fail(f"final_tags_line: the disc gone: {line.findall(text)}, {got}")
 
@@ -13169,7 +13287,7 @@ def sc_final_tags_line():
                           ("eio", errno.EIO, 1)):
         env = dict(os.environ, LD_PRELOAD=last, CRIP_SYNC_ERRNO=str(err))
         _, text, out = three_tracks(f"tags_{name}", want=ec, env=env)
-        want = [] if ec else ["Final tags:     given to 6 of 6 files"]
+        want = [] if ec else ["Final tags:     given to 3 of 3 files (3 more cannot hold them)"]
         if (line.findall(text) != want or ("Error writing to file: Input/output error!"
                                            in text) != bool(ec)):
             fail(f"final_tags_line: fsync() failing with {name}: {line.findall(text)}")
@@ -13184,6 +13302,285 @@ def sc_final_tags_line():
     if (not (out / "FLAC" / "2.flac").is_symlink() or set(got.values()) != {"final", "whole"}
             or list(out.rglob("*.part"))):
         fail(f"final_tags_line: a link to a file was replaced or not written: {got}")
+
+
+def sc_final_tags_by_format():
+    """A FORMAT THAT CANNOT HOLD THE FINAL TAGS IS NOT SAID TO HAVE THEM.
+
+    Found 2026-12-28 by the second reader of `.42`: seven of the thirteen
+    formats keep no tag of ReplayGain's name, and each file of theirs was
+    still kept in memory and written again at the end, where a full disk
+    failed the rip over nothing, under a line that said the tags were given.
+    Each format is ripped alone, and FFmpeg is asked what the file holds: a
+    line where the album's gain is in it, and none where it is not, nor the
+    `.part` file that writing it again makes. So an FFmpeg whose muxer comes
+    to keep more fails this rather than passing unsaid.
+    """
+    needs_preload_shim("final_tags_by_format")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("final_tags_by_format: the laststep shim was not built or not passed")
+        return
+    ec, text = crip("-o", "help")
+    formats = re.findall(r"^\s+(\w+)\s", text, re.M)
+    if not {"flac", "wav", "aac", "alac_mp4", "wavpack"} <= set(formats):
+        fail(f"final_tags_by_format: the formats read from -o help are {formats}: {text}")
+    line = re.compile(r"^Final tags:.*$", re.M)
+    both = {True: [], False: []}
+    for fmt in formats:
+        out = WORK / f"out_byfmt_{fmt}"
+        # A file made beside a track's is refused, so a second write shows
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
+                        "-l", "1", "-D", out, "-F", "{track}", "-L", "log",
+                        env=dict(os.environ, LD_PRELOAD=shim, CRIP_LAST_CALL="open", CRIP_LAST_NTH="1",
+                                 CRIP_LAST_DO="fail", CRIP_LAST_ERRNO=str(errno.ENOSPC),
+                                 ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "")
+                                 + ":verify_asan_link_order=0"))
+        again = "Unable to write" in text
+        if ec != int(again) or line.findall(text) != ["Final tags:     given to 0 of 1 file"] * again:
+            fail(f"final_tags_by_format: {fmt}: exit {ec}, {line.findall(text)}: {text[-400:]}")
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
+                        "-l", "1", "-D", out, "-F", "{track}", "-L", "log", "--overwrite-existing")
+        track = [p for p in out.glob("1.*")]
+        has = len(track) == 1 and "REPLAYGAIN_ALBUM_GAIN" in subprocess.run(
+            [FFPROBE, "-v", "error", *(["-f", "s16le"] if fmt == "pcm" else []), "-show_entries",
+             "format_tags:stream_tags", "-of", "flat", track[0]],
+            stdout=subprocess.PIPE, timeout=60).stdout.decode(errors="replace").upper()
+        both[has].append(fmt)
+        if ec or len(track) != 1 or has != again or (
+                line.findall(text) != ["Final tags:     given to 1 of 1 file"] * has):
+            fail(f"final_tags_by_format: {fmt}: exit {ec}, the album's gain in the file: {has}, "
+                 f"written again: {again}, {line.findall(text)}")
+    if not both[True] or not both[False]:
+        fail(f"final_tags_by_format: only one kind of format was tried: {both}")
+
+    # And none where a stop came before a track finished: there are none to give
+    raisesig = os.environ.get("CYANRIP_RAISESIG_SHIM")
+    if not raisesig or not Path(raisesig).exists():
+        fail("final_tags_by_format: the raisesig shim was not built or not passed")
+        return
+    _, text, _ = three_tracks("tags_none", want=143, env=dict(
+        os.environ, LD_PRELOAD=raisesig, CRIP_RAISE_ON="track 1, progress - "))
+    if line.findall(text):
+        fail(f"final_tags_by_format: stopped in track 1: {line.findall(text)}")
+
+
+def sc_moved_or_changed_files():
+    """A FILE MOVED OR CHANGED DURING THE RIP IS LEFT AS IT IS.
+
+    Found 2026-12-28 by the second reader of `.42`. A finished track is on the
+    disk while the rest of the disc is read, and the step at the end wrote it
+    again whatever had become of it: a renamed folder was `3 encoders failed`
+    and `not written whole` over three whole files, a renamed file came back
+    beside itself, and a tag its owner had added was lost, exit 0. A file
+    that is not there, or not what the rip wrote, is left alone now, with a
+    line that names it, and is no error. One tag is changed for another as
+    long, so the size is the same, and a file is moved while the step is
+    writing the one to go in its place. Every audio is checked, and that no
+    file came back.
+    """
+    needs_preload_shim("moved_or_changed_files")
+    slow, last = (os.environ.get(f"CYANRIP_{s}_SHIM") for s in ("BADSECTOR", "LASTSTEP"))
+    if not all(s and Path(s).exists() for s in (slow, last)):
+        fail(f"moved_or_changed_files: a shim was not built or not passed ({slow!r}, {last!r})")
+        return
+
+    # Noise does not compress, so the PNG is as large as its pixels
+    cover = WORK / "noise.png"
+    pixels = b"".join(b"\0" + random.Random(y).randbytes(3 * 260) for y in range(260))
+    cover.write_bytes(b"\x89PNG\r\n\x1a\n" + b"".join(
+        struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d)) for k, d in (
+            (b"IHDR", struct.pack(">IIBBBBB", 260, 260, 8, 2, 0, 0, 0)),
+            (b"IDAT", zlib.compress(pixels, 0)), (b"IEND", b""))))
+
+    def folder(out):
+        os.rename(out, f"{out}_moved")
+
+    def moved(out):
+        os.rename(out / "FLAC" / "2.flac", out / "FLAC" / "mine.flac")
+
+    def deleted(out):
+        (out / "FLAC" / "2.flac").unlink()
+
+    def retagged(out):
+        path = out / "FLAC" / "2.flac"
+        was = path.read_bytes()
+        now = was.replace(b"REPLAYGAIN_TRACK_GAIN", b"MY_OWN_PRIVATE_THINGS", 1)
+        if now == was or len(now) != len(was):
+            fail("moved_or_changed_files: the tag to change is not there")
+        path.write_bytes(now)
+
+    def behind_cover(out):
+        """The same, in a file whose tags are behind a cover of 200 KB."""
+        was = (out / "FLAC" / "2.flac").read_bytes()
+        if not 100000 < was.find(b"REPLAYGAIN_TRACK_GAIN") < len(was) - 100000:
+            fail("moved_or_changed_files: the tags are not in the middle of the file, so a "
+                 f"sum of its ends would do: {was.find(b'REPLAYGAIN_TRACK_GAIN')} of {len(was)}")
+        retagged(out)
+
+    def during(out):
+        end = time.monotonic() + 30
+        while not list(out.rglob("cyanrip-track02-*.part")) and time.monotonic() < end:
+            time.sleep(0.002)
+        moved(out)
+
+    reason = {"folder": "no longer there", "moved": "no longer there", "during": "no longer there",
+              "deleted": "no longer there", "retagged": "changed since it was written",
+              "behind_cover": "changed since it was written"}
+
+    def one(act):
+        what = act.__name__
+        name = f"touched_{what}"
+        env = dict(os.environ, LD_PRELOAD=f"{slow}:{last}", CRIP_BAD_PATH=f"{name}.bin",
+                   CRIP_READ_DELAY_US="2500", CRIP_LAST_SLOW=".part")
+        extra = ("-C", f"Front={cover}") if what == "behind_cover" else ()
+        _, text, out = three_tracks(name, *extra, env=env, kill_in=3, act=act)
+        files = (1, 2, 3) if what == "folder" else (2,)
+        want = [f"Not written again with its final tags: {out}/FLAC/{i}.flac ({reason[what]})"
+                for i in files]
+        said = re.findall(r"^Not written again .*$", text, re.M)
+        if said != want:
+            fail(f"moved_or_changed_files: {what}: {said}, want {want}")
+        for line in ("Ripping errors: 0", "Encoder errors: none; 3 tracks encoded",
+                     f"Final tags:     given to {3 - len(files)} of 3 files (3 more cannot hold them)"):
+            if line not in text.splitlines():
+                fail(f"moved_or_changed_files: {what}: no {line!r}: {text[-700:]}")
+        if what == "folder":
+            if out.exists():
+                fail("moved_or_changed_files: the folder came back under its old name")
+            out = Path(f"{out}_moved")
+            states = ["early"] * 3
+        else:
+            states = ["final", "no track gain" if reason[what].startswith("changed") else "absent", "final"]
+        got = [v for k, v in three_files(name, out).items() if k.startswith("FLAC")]
+        if got != states or list(out.rglob("*.part")):
+            fail(f"moved_or_changed_files: {what}: {got}, want {states}; "
+                 f"{list(out.rglob('*.part'))}")
+        mine = out / "FLAC" / "mine.flac"
+        if what in ("moved", "during"):
+            os.rename(mine, out / "FLAC" / "2.flac")
+            if three_files(name, out)["FLAC/2.flac"] != "early":
+                fail(f"moved_or_changed_files: {what}: the moved file is not whole")
+
+    with concurrent.futures.ThreadPoolExecutor(3) as ex:
+        list(ex.map(one, (folder, moved, deleted, retagged, behind_cover, during)))
+
+    # A file written over in place, a link's, is emptied by its open. Where
+    # that open fails nothing was lost, and it is not `may not be whole`; where
+    # the disk then says that it did not take the new one, it is. Each is the
+    # fourth of its kind: every track's own file came before.
+    for call, state, says, count in (
+            ("empty", "early", "it is whole without them", "1 final tag write failed"),
+            ("sync", "final", "it may not be whole", "1 encoder failed")):
+        name = f"touched_link_{call}"
+        out = WORK / f"out_{name}"
+        (out / "FLAC").mkdir(parents=True, exist_ok=True)
+        away = WORK / f"{name}.flac"
+        away.write_bytes(b"")
+        (out / "FLAC" / "2.flac").symlink_to(away)
+        env = dict(os.environ, LD_PRELOAD=last, CRIP_LAST_CALL=call, CRIP_LAST_DO="fail",
+                   CRIP_LAST_NTH="4", CRIP_LAST_ERRNO=str(errno.EIO))
+        _, text, _ = three_tracks(name, "--overwrite-existing", want=1, env=env)
+        got = three_files(name, out)
+        line = (f"Unable to write {out}/FLAC/2.flac again with its final tags: "
+                f"Input/output error; {says}")
+        if (got["FLAC/2.flac"] != state or line not in text.splitlines()
+                or f"Ripping errors: 1 ({count})" not in text.splitlines()):
+            fail(f"moved_or_changed_files: a link, {call}: {got}: {text[-600:]}")
+
+
+def sc_slow_disk_is_not_the_drive():
+    """A SLOW DISK IS NOT COUNTED AS THE DRIVE'S SPEED.
+
+    2026-12-29, the second reader of `.42` again, of a repair of ours made the
+    same day and published in no build. A track's block waits for the files of
+    the tracks before it, and the wait went into that track's time: with track
+    1's file slow to write, track 2 read at 7.4x where it had read at 50x.
+    `Extraction speed:`, `Elapsed:` and the record's `rip_time_us` are what
+    the drive took, so each is held under half of what the disk did.
+    """
+    needs_preload_shim("slow_disk_is_not_the_drive")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("slow_disk_is_not_the_drive: the laststep shim was not built or not passed")
+        return
+    record = WORK / "slow_disk.json"
+    began = time.monotonic()
+    _, text, _ = three_tracks("slow_disk", "--diagnostics", record, env=dict(
+        os.environ, LD_PRELOAD=shim, CRIP_LAST_SLOW="/1.flac", CRIP_LAST_SLOW_MS="900"))
+    took = time.monotonic() - began
+    elapsed = [float(x) for x in re.findall(r"^    Elapsed: +([\d.]+) s$", text, re.M)]
+    speeds = [float(x) for x in re.findall(r"^    Extraction speed: +([\d.]+)x", text, re.M)]
+    record = [t["rip_time_us"] / 1e6 for t in json.loads(record.read_text(encoding="utf-8"))["rip"]["track_state"]]
+    seconds = (FIX / "cdda.bin").stat().st_size / 176400
+    if took < 3 or not len(elapsed) == len(speeds) == len(record) == 3:
+        fail(f"slow_disk_is_not_the_drive: the rip took {took:.1f} s, want 3 or more, and three "
+             f"tracks' figures: {elapsed}, {speeds}, {record}")
+    elif max(elapsed + record) > took / 2 or min(speeds) < seconds / (took / 2):
+        fail(f"slow_disk_is_not_the_drive: elapsed {elapsed} and {record} s, speeds {speeds}, in a "
+             f"rip of {took:.1f} s that waited for its disk")
+
+
+def sc_full_disk_keeps_the_log():
+    """A FULL DISK COSTS THE TRACKS IT HAS NO ROOM FOR, AND NOT THE LOG.
+
+    Found 2026-12-28 by the second reader of `.42`. Once each track was
+    written as it ended, the first one to fill the disk left no room for the
+    log, which was cut off there and unsigned, and nothing said why until the
+    disc was done. A file that cannot be whole is emptied now, its failure is
+    said above the next track's block, and the last block waits until nothing
+    is being written. The disk is a folder whose writes tests/laststep.c
+    counts: smaller than one track, then with room for both and not for a
+    second copy of either.
+    """
+    needs_preload_shim("full_disk_keeps_the_log")
+    shim = os.environ.get("CYANRIP_LASTSTEP_SHIM")
+    if not shim or not Path(shim).exists():
+        fail("full_disk_keeps_the_log: the laststep shim was not built or not passed")
+        return
+
+    def rip(name, fmt, size, want):
+        out = WORK / f"out_{name}"
+        env = dict(os.environ, LD_PRELOAD=shim, CRIP_DISK=str(out), CRIP_DISK_SIZE=str(size),
+                   ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0")
+        ec, text = crip("-d", WORK / "basic.cue", "-N", "-A", "-U", "-s", "0", "-P", "0", "-o", fmt,
+                        "-D", out, "-F", "{track}", "-L", "log", env=env)
+        log = (out / "log.log").read_text(encoding="utf-8", errors="replace")
+        if ec != want:
+            fail(f"full_disk_keeps_the_log: {name}: exit {ec}, want {want}: {text[-500:]}")
+        signed = crip("-Y", out / "log.log")
+        if signed[0] or "checksum valid" not in signed[1] or "Rip completed:  yes" not in log:
+            fail(f"full_disk_keeps_the_log: {name}: the log is not whole and signed: "
+                 f"{signed[1][-200:]}, {len(log)} characters, {log[-200:]}")
+        return log, out
+
+    log, out = rip("disk_small", "wav", 200000, 1)
+    lines = log.splitlines()
+    named = [f"Not written whole: {out}/{i}.wav (emptied, to leave room for the log)" for i in (1, 2)]
+    at = [lines.index(n) if n in lines else -1 for n in named]
+    block = [i for i, x in enumerate(lines) if re.match(r"Track 2 (?:ripped|read) ", x)]
+    if -1 in at or not block or not at[0] < block[0] < at[1]:
+        fail(f"full_disk_keeps_the_log: the lines are at {at}, track 2's block at {block}")
+    for line in ("Ripping errors: 2 (2 encoders failed)", f"    not written whole: {out}/1.wav"):
+        if line not in lines:
+            fail(f"full_disk_keeps_the_log: no {line!r}: {log[-900:]}")
+    left = {p.name: p.stat().st_size for p in out.glob("*.wav")}
+    if left != {"1.wav": 0, "2.wav": 0}:
+        fail(f"full_disk_keeps_the_log: half a file is left: {left}")
+
+    _, whole = rip("disk_enough", "flac", 10 ** 9, 0)
+    both = sum(p.stat().st_size for p in whole.glob("*.flac"))
+    log, out = rip("disk_last", "flac", both + 100000, 1)
+    lines = log.splitlines()
+    want = [f"Unable to write {out}/{i}.flac again with its final tags: No space left on device; "
+            "it is whole without them" for i in (1, 2)]
+    if not set(want) <= set(lines) or "Ripping errors: 2 (2 final tag writes failed)" not in lines:
+        fail(f"full_disk_keeps_the_log: the last step: {log[-900:]}")
+    for p in sorted(whole.glob("*.flac")):
+        got = [subprocess.run([FFMPEG, "-v", "error", "-i", f, "-map", "0:a", "-f", "md5", "-"],
+                              stdout=subprocess.PIPE, timeout=60).stdout for f in (p, out / p.name)]
+        if not got[0] or got[0] != got[1]:
+            fail(f"full_disk_keeps_the_log: {p.name} is not whole: {got}")
 
 
 def sc_offset_search_frame_edge():

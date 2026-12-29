@@ -138,6 +138,10 @@ VERDICT_FILES = ("report.json", "transcript.txt")
 # each filing from the census of 2026-12-04 on renamed it `.jsonl.txt` by hand.
 TEXT_SUFFIXES = (".log", ".cue", ".txt", ".toc", ".md", ".jsonl")
 
+# Platterpus's warnings, errors and crashes alone, from 0.7.144 (its R462), and
+# the older parts it rotates to, whose names end in a number and not in .txt.
+PROBLEMS_FILE = re.compile(r"problems\.txt(\.\d+)?")
+
 # CYANRIP'S OWN --diagnostics RECORDS ARE FILED, whatever their name or folder.
 # Until 2026-11-11 a record was a .json, so it was named as not filed and
 # dropped: all 83 of round 39's five-rip run, under `ripperdiagnostics/`, the
@@ -811,6 +815,7 @@ def files_in_full(name, data):
     defect the tool exists to prevent, reproduced in the act of writing it,
     and tests/ingest_bundle.py is what found it."""
     return (os.path.basename(name) in VERDICT_FILES
+            or PROBLEMS_FILE.fullmatch(os.path.basename(name)) is not None
             or is_cyanrip_record(name, data)
             or pathlib.PurePosixPath(name).suffix.lower() in TEXT_SUFFIXES)
 

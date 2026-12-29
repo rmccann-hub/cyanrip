@@ -55,5 +55,8 @@ int crip_audio_track_finished(const cyanrip_ctx *ctx);
 void cyanrip_writeout_track(cyanrip_ctx *ctx, cyanrip_enc_ctx *enc_ctx, int final);
 void cyanrip_wait_written(cyanrip_enc_ctx *enc_ctx);
 
+/* cyanrip_end_track_encoding() waits as well; the first is for waiting for
+ * every encoder before any of them is ended and its messages are logged */
+void cyanrip_wait_track_encoding(cyanrip_enc_ctx *enc_ctx);
 int cyanrip_end_track_encoding(cyanrip_enc_ctx **s);
 void cyanrip_free_dec_ctx(cyanrip_ctx *ctx, cyanrip_dec_ctx **s);

@@ -123,6 +123,7 @@ Each is a liability with a removal condition, not a fix. The details and what wo
 - libcdio CDRDAO driver, relative `FILE` paths.
 - libcdio-paranoia sniffs sample data to guess byte order.
 - Paranoia's cache model doubles as its read chunk size.
+- FFmpeg's `avio_close_dir()` closes descriptor 0.
 - `cdio_get_device_fd()` is not in libcdio 2.1.0.
 - libcdio does not distinguish "no CD-TEXT on disc" from "driver cannot read CD-TEXT".
 - EAC's `Pre-gap length` field is hundredths of a second, not CD frames.

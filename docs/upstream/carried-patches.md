@@ -184,7 +184,7 @@ an automatic retirement trigger.
 | `-s` accepts the full `int32` range, and `INT32_MIN` reaches undefined behaviour (`src/cyanrip_main.c:1529`, `src/cyanrip_log.c:261-262`) | `14bb6a2d` |
 | `dev_path` is `strdup()`ed (`src/cyanrip_main.c:1653-1654`), and then 20 `return 1;` refusals come before `cyanrip_ctx_init()` (`:1921`). It is freed only in `cyanrip_ctx_end()` (`:137`), so every refusal leaks it | `830fc59a` |
 | A cover packet's `av_packet_clone()` is never checked. `crip_save_art()` also writes the packet a second time after freeing it: a flush whose result replaces the first write's (`src/coverart.c:86-94`, `src/cyanrip_encode.c:955-957`) | `f0dd9637` |
-| The album's ReplayGain goes to `nb_cd_tracks` tracks, so one split off a pregap has none, and to a rip that no track finished, as -18.00 dB with a peak of 1.000000 (`src/cyanrip_main.c:412`) | `01607c7b` |
+| The album's ReplayGain goes to `nb_cd_tracks` tracks, so one split off a pregap has none, as run on a build of `648b1dd` on 2026-12-28 (`src/cyanrip_main.c:412`) | `01607c7b` |
 | `cyanrip_end_track_encoding()` drops what `avio_closep()` returns, so a write that a network drive reports lost at `close()` is a file called encoded (`src/cyanrip_encode.c:917`) | `01607c7b` |
 | `crip_acoustid_finish()` returns at once in a rip told to stop, so its finished tracks lose their fingerprints (`src/acoustid.c:320`) | `01607c7b` |
 | The log and the CUE sheet are fully buffered: `fopen()` at `src/cyanrip_log.c:418` and no `setvbuf()` in `src/`. A killed rip loses their tails, which compounds report 2 | `6bbd29d1` |

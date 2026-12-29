@@ -708,6 +708,27 @@ def send_file(files, sums=None):
                  f"{SEND}/SHA256SUMS": sums})
 
 
+def test_a_send_files_problems_are_filed():
+    """US-93: Platterpus's problems.txt, its warnings, errors and crashes
+    alone, is filed with every older part of it, whose names end in a number.
+    A file whose name only begins so is not."""
+    files = {"app/problems.txt": b"2026-12-28 WARNING one\n",
+             "app/problems.txt.1": b"2026-12-27 ERROR two\n",
+             "app/problems.txt.12": b"2026-12-20 CRASH three\n",
+             "app/problems.txt.bak": b"not one of theirs\n",
+             "app/myproblems.txt.1": b"nor this\n"}
+    into = pathlib.Path(tempfile.mkdtemp()) / "staging"
+    rc, out = run(send_file(files), "--into", str(into))
+    got = {p.name for p in into.rglob("*problems*")}
+    check(rc == 0 and got == {"problems.txt", "problems.txt.1", "problems.txt.12"},
+          f"the three parts of problems.txt are filed and nothing like them: "
+          f"{rc} {sorted(got)} {out[-600:]}")
+    sums = (into / "SHA256SUMS").read_text(encoding="utf-8")
+    check(all(f"  (not filed) {SEND}/app/{n}\n" in sums
+              for n in ("problems.txt.bak", "myproblems.txt.1")),
+          f"what is not filed is named with its hash: {sums}")
+
+
 def test_a_send_files_sha256sums_is_checked():
     """US-60: a send file's own hashes went unchecked.
 

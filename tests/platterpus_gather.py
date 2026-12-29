@@ -238,7 +238,8 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
     env = dict(os.environ, HOME=str(home), TMPDIR=str(tmp),
                PATH=f"{stub}{os.pathsep}{os.environ.get('PATH', '')}",
                XDG_OPEN_LOG=str(opened))
-    env.pop("XDG_CONFIG_HOME", None)  # the desktop's folders, from HOME alone
+    for moved_by in ("XDG_CONFIG_HOME", "XDG_STATE_HOME"):
+        env.pop(moved_by, None)  # the desktop's folders, from HOME alone
     send = home / "Downloads" / "output-platterpus" / "bundles"
 
     # --- a mark from either place this script wrote before is carried over, so
@@ -284,6 +285,44 @@ with tempfile.TemporaryDirectory(prefix="cyanrip-gather-") as d:
           f"{err.strip()[-200:]} {sorted(files)}")
     check(folder_opened(opened) == f"{new}\n" and not (late / "Downloads").exists(),
           "in the Downloads folder the desktop names, and makes no other")
+
+    # --- a home where 0.7.144 has run: its logs are in the state folder, with
+    # every older part and problems.txt, and Downloads has copies; a script run
+    # by hand has a folder in tests/ and a bundle of that script's name
+    later = d / "later"
+    ONE = "Downloads/output-platterpus"
+    ran, unsent = f"scriptrun{stamp(ago[1])}", f"scriptrun{stamp(ago[2])}"
+    logs = {"log.txt": b"state log\n", "log.txt.1": b"older\n", "log.txt.2": b"oldest\n",
+            "problems.txt": b"WARNING one\n", "problems.txt.1": b"ERROR before\n",
+            "drive-speed-history.jsonl": b"state history\n"}
+    build(later, {
+        **{f".local/state/platterpus/{n}": v for n, v in logs.items()},
+        f"{ONE}/logs/log.txt": b"a copy\n", f"{ONE}/logs/problems.txt": b"a copy\n",
+        ".local/state/platterpus/drivesetupx.json": b"{}\n",
+        f"{ONE}/tests/{ran}/transcript.txt": b"in the bundle\n",
+        f"{ONE}/bundles/platterpusRoundshort{stamp(ago[1])}.tar.gz": b"a script's\n",
+        f"{ONE}/tests/{unsent}/transcript.txt": b"stopped before its bundle\n",
+        f"{ONE}/tests/scriptrun{stamp(ago[30])}/transcript.txt": b"too old\n"})
+    for elsewhere in (False, True):
+        env_later = dict(env, HOME=str(later))
+        if elsewhere:  # the state folder moved, as the desktop may say
+            (later / ".local/state").rename(later / "state")
+            env_later["XDG_STATE_HOME"] = str(later / "state")
+            (later / ONE / "bundles/.last-gather").unlink()
+            for f in (later / ONE / "bundles").glob("send-*.tar.gz"):
+                f.unlink()
+        rc, out, err = gather(later, tmp, env_later)
+        sent = sorted((later / ONE / "bundles").glob("send-*.tar.gz"))
+        files, _ = packed(sent[0]) if len(sent) == 1 else ({}, set())
+        files.pop("SHA256SUMS", None)
+        check(rc == 0 and files == {
+            **{f"app/{n}": v for n, v in logs.items()},
+            f"sessions/{ran}/platterpusRoundshort{stamp(ago[1])}.tar.gz": b"a script's\n",
+            f"sessions/{unsent}/transcript.txt": b"stopped before its bundle\n"},
+              f"after 0.7.144 it reads the state folder, moved: {elsewhere}, and takes "
+              f"problems.txt and a script's own bundle: exit {rc} {err.strip()[-200:]} "
+              f"{sorted(files)}")
+        folder_opened(opened)
 
     # --- the first run: no mark, so it looks back 24 hours
     rc, out, err = gather(home, tmp, env)
