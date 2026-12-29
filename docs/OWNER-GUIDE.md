@@ -95,12 +95,17 @@ evidence, so no round closes on it. It is still filed and read, as the runs of
 2026-12-10, 12-18, 12-22, 12-23 and 12-27 were. Run it only when a session asks for it.
 
 Round 47's was the run of 2026-12-25 to 26, which took 18 h 40 min on Platterpus
-0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 needs
-no long run.** Your one-disc run of 2026-12-27 and your short test of 2026-12-28
+0.7.141, over five discs (`docs/rig-2026-12-25b-9559c6f/`). **Round 48 closed
+without one.** Your one-disc run of 2026-12-27 and your short test of 2026-12-28
 (`docs/rig-2026-12-28-178ed48/`) showed on your drive everything cyanrip `.41`
-changed, and both sides take them in its place. **The next long run is round 49's,**
-of cyanrip `.42` with the Platterpus release after 0.7.143, once both are out. A
-session will ask for it.
+changed, and both sides took them in its place.
+
+**What comes next, in order.** First a short test, about 20 minutes, of cyanrip
+`.42` with Platterpus 0.7.144, once that is out: it stops a rip by force, rips
+again, and asks for the drive's button. Then the long run, once, for round 49. It
+waits for the last releases of both programs, cyanrip `.43` and a Platterpus that
+reads it, so that everything is in it, as you asked on 2026-12-28. A session asks
+for each when it is ready, so do not start the long one on `.42`.
 
 0.7.143's in-app help puts it at about **5 to 17 hours** at this rig's recorded
 speed with every kind of disc, says the rig's last four runs on one disc
