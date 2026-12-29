@@ -1362,6 +1362,11 @@ bullet's bold lead into `docs/DEPENDENCIES.md` and `sbom.cdx.json`.
 
 Record these rather than rediscovering them:
 
+- **libcdio 2.4.0 opens no cdrdao `.toc` with an `ISRC` in the disc's own `CD_TEXT` block**, and gives no reason
+  (`lib/driver/image/cdrdao.c:684` there, `not_in_global_section`); one in a track's block is fine. 2.1.0 takes it
+  and, as we read `:670` there, stores it before the first of its tracks, in memory that is not the table's. Found
+  2026-12-29, when CI's first macOS run of `.43` made `PROVIDER-CONTRACT.md` from an image of ours that had one. The
+  image has none now. A person with such a `.toc` can delete the line. 2.2 and 2.3 were not looked at.
 - **libcdio CDRDAO driver, relative `FILE` paths.** `lib/driver/image/cdrdao.c`
   computes the absolute path of a `.toc`'s `FILE` and then opens the *raw
   relative* one (`cdio_stdio_new(psz_field)` where it should pass

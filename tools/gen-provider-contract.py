@@ -2184,14 +2184,17 @@ CDTEXT_TOC_FIELDS = ("TITLE", "PERFORMER", "SONGWRITER", "COMPOSER",
 
 def write_cdtext_image(td):
     """A two-track cdrdao image whose CD-TEXT sets every field at disc level
-    and on track 1, and none on track 2, over 8 seconds of silence. ISRC is
-    written too: libcdio's TOC parser does not read it into CD-TEXT, and the
-    table then says so by typing it from nulls alone."""
+    and on track 1, and none on track 2, over 8 seconds of silence. ISRC on
+    the track too: libcdio's TOC parser does not read it into CD-TEXT, and the
+    table then says so by typing it from nulls alone. Not at disc level, where
+    libcdio 2.4.0 refuses the whole image for it, and 2.1.0 writes it before
+    the first of its tracks (docs/KNOWN-ISSUES.md)."""
     with open(os.path.join(td, "cdtext.bin"), "wb") as f:
         f.write(bytes(600 * 2352))
 
     def block(prefix):
-        return "\n".join(f'    {k} "{prefix} {k.lower()}"' for k in CDTEXT_TOC_FIELDS)
+        return "\n".join(f'    {k} "{prefix} {k.lower()}"' for k in CDTEXT_TOC_FIELDS
+                         if (prefix, k) != ("Disc", "ISRC"))
 
     toc = ("CD_DA\n\nCD_TEXT {\n  LANGUAGE_MAP { 0 : EN }\n  LANGUAGE 0 {\n"
            + block("Disc") + "\n  }\n}\n\nTRACK AUDIO\nCD_TEXT {\n  LANGUAGE 0 {\n"
