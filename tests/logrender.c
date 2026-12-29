@@ -1432,6 +1432,42 @@ static void expect_file(FILE *f, const char *want, const CRIPOwed *o, int err, c
         FAIL("owed text: %s: err %i, not %i", what, o->err, err);
 }
 
+/* A pipe has no place to go back to, where ftell() fails, so what is put there
+ * goes straight out, and what does not is lost: `.43`'s first code lost all of
+ * a log written to one (its second reader, 2026-12-29) */
+static void test_owed_pipe(void)
+{
+    CRIPOwed o = { 0 };
+    char got[32] = "";
+    int fd[2];
+    FILE *f = pipe(fd) ? NULL : fdopen(fd[1], "w");
+    if (!f) {
+        FAIL("owed text: no pipe to test with");
+        return;
+    }
+    setvbuf(f, NULL, _IONBF, 0);
+    errno = EDOM;
+    crip_owed_put(f, &o, "one\n", 4);
+    crip_owed_put(f, &o, "tw", 2);
+    crip_owed_put(f, &o, "o\n", 2);
+    if (errno != EDOM)
+        FAIL("owed text: a pipe: errno is %i after a write that went", errno);
+    /* Empty, it would wait for a writer that is this test */
+    fcntl(fd[0], F_SETFL, O_NONBLOCK);
+    if (read(fd[0], got, sizeof(got) - 1) < 0 || strcmp(got, "one\ntwo\n"))
+        FAIL("owed text: a pipe holds \"%s\", not two lines", got);
+    if (o.err || o.lost || o.len)
+        FAIL("owed text: a pipe that took it all: err %i, lost %i", o.err, o.lost);
+
+    void (*was)(int) = signal(SIGPIPE, SIG_IGN);
+    close(fd[0]);
+    crip_owed_put(f, &o, "three\n", 6);
+    crip_owed_put(f, &o, "four\n", 5);
+    if (crip_owed_close(f, &o) != EPIPE || !o.lost || o.text)
+        FAIL("owed text: a pipe nobody reads: err %i, lost %i", o.err, o.lost);
+    signal(SIGPIPE, was);
+}
+
 static void test_owed_text(void)
 {
     struct rlimit had, small;
@@ -3077,6 +3113,7 @@ int main(void)
     test_filled_in();
 #ifndef _WIN32
     test_owed_text();
+    test_owed_pipe();
 #endif
     test_pregap_searches();
     test_cue_undecided_pregap();

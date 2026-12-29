@@ -69,13 +69,16 @@ void crip_owed_put(FILE *f, CRIPOwed *o, const char *str, size_t len)
     const int ends_line = str[len - 1] == '\n';
     if (!o->len) {
         o->at = ftell(f);
-        if (o->at >= 0 && ends_line && fwrite(str, 1, len, f) == len) {
+        const int lands = (ends_line || o->at < 0) && fwrite(str, 1, len, f) == len;
+        if (!lands && o->at < 0)
+            crip_owed_lost(o, errno);
+        if (lands || o->at < 0) {
             errno = saved_errno;
             return;
         }
     }
 
-    char *grown = o->at >= 0 ? av_realloc(o->text, o->len + len) : NULL;
+    char *grown = av_realloc(o->text, o->len + len);
     if (grown) {
         memcpy(grown + o->len, str, len);
         o->text = grown;

@@ -35,7 +35,10 @@
  * loses what is owed, as it lost it before.
  *
  * A line put in pieces waits here too until its end comes, so a run that is
- * killed leaves whole lines. */
+ * killed leaves whole lines.
+ *
+ * A pipe or a terminal has no place to go back to: there each piece is written
+ * as it is put, and one that did not go is lost. */
 typedef struct CRIPOwed {
     char  *text;
     size_t len;
