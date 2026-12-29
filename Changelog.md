@@ -1,5 +1,7 @@
 Unreleased
 ==========
+**An eleventh report for upstream's second comment, number 56: one bad sector in a silence moves the whole next track, under `ripped and encoded successfully!`** (US-113). Run on a build of their `648b1dd`, before and after a change of theirs built for it. `docs/upstream/comment-items-46-to-56.md` takes the place of `comment-items-46-to-55.md`, and nothing has been posted (OW-15).
+
 **The new `AccurateRip 450:` line no longer says that a track matched under a line that says it did not** (US-101, for `.43`; the fresh reader of `.43`'s code). For an entry of confidence 0, which only a broken answer from the database holds, dumbass us printed `not found` and, two lines down, `not looked up: the whole track matched`. It reads `(not looked up: AccurateRip lists the whole track at confidence 0)` there.
 
 **`-c` past a release's discs was not the only refusal that change brought** (US-106, for `.43`). Four other answers about a release found by the disc's ID now end the rip at exit 64 as they always did for one named with `-R`, and dumbass us did not say so: a release that lists no discs, one whose list is empty, one with several discs this could be, and one with none of its length. Each already printed why, and then ripped the disc with every track untitled.

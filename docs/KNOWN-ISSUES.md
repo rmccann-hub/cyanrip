@@ -141,8 +141,9 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
 an image and taken for a drive, and on no drive. It needs a sector the drive will not give, in or near a silence.
 Every build so far does it at the default `-P 3`, and so does a build of upstream's `648b1dd`.
 - **Taken for a drive, the next track is out of place from its first sample to its last, and the log calls it
-  clean.** One bad sector in the silence that ends track 3: track 4, which has no bad sector, came out 256 samples off
-  under `Track 4 read with no error reported.` The exit is 1, for track 3. Of 576 bad sectors tried in the
+  clean.** One bad sector in the silence that ends track 3: track 4, which has no bad sector, came out 128 samples off
+  under `Track 4 read with no error reported.`, and 256 on another disc. The exit is 1, for the track with the bad
+  sector. Of 576 bad sectors tried in the
   silences of twelve discs laid out at random, 17 did it, on 8 of the 12.
 - **As an image, the rest of the same track moves,** by 3,840 samples in one case. Of 60 bad sectors tried on a disc
   of one track, 46 did it. The track says `read with errors`, and its paranoia counts show skips and drifts.

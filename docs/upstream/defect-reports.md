@@ -7,14 +7,14 @@ an issue of its own, goes to the operator, who files it. Filing on upstream's
 tracker is outside this repository, so it is the maintainer's act; what this
 file does is make each one a copy-and-paste. **Reports 24 to 40, drafted
 from 2026-10-19 to 2026-12-19, were filed there on 2026-12-24 as two comments,**
-the operator's word again. **Reports 41 to 55, drafted on 2026-12-28 and
-29, are not filed yet.** All fifty-five are
+the operator's word again. **Reports 41 to 56, drafted on 2026-12-28 and
+29, are not filed yet.** All fifty-six are
 rendered for upstream's tracker in `issues-to-file.md`, generated from this
 file and the cache-model one by `tools/gen-upstream-issues.py`. The rule
 (`docs/history/CLAUDE-2026-10-21.md`) is that *"not filed is not fixed"*, and until 2026-09-27 only one of the defects this
 fork found in upstream had a report written: the cache-model one, which stays in
 its own file, `docs/history/upstream-cachemodel-report.md`. There are
-fifty-five: fifty-four here, and that one. The thirteenth found, report 13, was found the
+fifty-six: fifty-five here, and that one. The thirteenth found, report 13, was found the
 day this file was written. Reports 14 to 18 were drafted on 2026-10-05, when
 `master` was still `f8ebf48` (`git ls-remote` again): 14 and 18 found that
 day, and 15 to 17 found earlier in round 30 and fixed for the fork's `.20`
@@ -64,7 +64,8 @@ and run on the same build. Each one's change was built into `648b1dd` and run
 too; 44's and 45's are `report-44.diff` and `report-45.diff` beside this file.
 Reports 46 to 52 were drafted that day, and 53 to 55 on 2026-12-29, for ten more:
 most were found by a second reader of `.42`, before it was published, and one by
-our operator's session that keeps the skills. Each was run on the same build, and
+our operator's session that keeps the skills. Report 56 was drafted on 2026-12-29 for
+one a fresh reader of `.43`'s code found that day. Each was run on the same build, and
 each change quoted was built into it and run.
 
 **Checked against upstream `master` at `7dbe56a` on 2026-10-16** (`git ls-remote
@@ -3305,5 +3306,83 @@ index f118df84..2240bfde 100644
 
 With it each of the four exits 1 under `ripped and encoded with errors`, and a disc
 with no bad sector still counts none.
+
+Not yet in a published release of the fork.
+
+## 56. One bad sector in the silence that ends a track moves the whole next track, under `successfully`
+
+**Where:** `src/cyanrip_main.c:1028` at `648b1dd`, where a track's read starts with
+`cdio_paranoia_seek()` on the paranoia the track before it used, and libcdio-paranoia,
+which a seek empties without clearing the drift it has learned
+(`dyndrift`, `lib/paranoia/overlap.c:150` and `paranoia.c:2887` in 10.2+2.0.1).
+
+**What happens:** where audio will not verify, paranoia skips: it puts in silence and
+goes on after it. It can take the difference between that and what the drive gives next
+for a drift of the drive's, and it adds the drift to the place of every block it reads
+from then on. In a silence nothing contradicts it. So with one unreadable sector in the
+silence at the end of track 3, track 4, which has no bad sector, came out 128 samples out
+of place from its first sample to its last, under `Track 4 ripped and encoded
+successfully!`, at the default level. The errors counted are given to tracks 2 and 3.
+
+**How to reproduce:** a disc image of four tracks that each end in 0.8 to 1.5 s of
+silence, taken for a drive, with one sector of track 3's silence made to fail: the
+fork's `tests/badsector.c` and `tests/imagecap.c` preloaded, and the disc and sectors of
+`sc_place_kept_after_a_skip()` in its `tests/rip_images.py`. All 400 sectors of track 4
+differ from the image. Run on a build of `648b1dd` on 2026-12-29, with sectors 1016 and
+1034; on no drive. In the fork, before its fix, 17 of 576 sectors tried in the silences
+of twelve such discs did it, on 8 of the 12.
+
+**What the fork did:** `4d65b8cb` ("Keep the place of the audio after paranoia skips"), which
+also stops the audio moving inside a track, where one read of a disc image as a single
+track lost its place for the rest of the disc. In upstream's code a smaller change keeps
+the next track in place: it starts a new paranoia for a track read after a skip.
+
+```diff
+diff --git a/src/cyanrip_main.c b/src/cyanrip_main.c
+index f118df84..ad4a8016 100644
+--- a/src/cyanrip_main.c
++++ b/src/cyanrip_main.c
+@@ -471,8 +471,27 @@ static const uint8_t silent_frame[CDIO_CD_FRAMESIZE_RAW] = { 0 };
+ 
+ uint64_t paranoia_status[PARANOIA_CB_FINISHED + 1] = { 0 };
+ 
++/* After a skip paranoia can take its own silence for a drift of the drive's,
++ * and a seek keeps what it has learned. So a track read after one starts with
++ * a new paranoia. */
++static int paranoia_skipped;
++
++static void seek_afresh(cyanrip_ctx *ctx, lsn_t lsn)
++{
++    cdrom_paranoia_t *p = paranoia_skipped ? cdio_paranoia_init(ctx->drive) : NULL;
++    if (p) {
++        cdio_paranoia_modeset(p, paranoia_level_map[ctx->settings.paranoia_level]);
++        cdio_paranoia_cachemodel_size(p, cdio_paranoia_cachemodel_size(ctx->paranoia, -1));
++        cdio_paranoia_free(ctx->paranoia);
++        ctx->paranoia = p;
++        paranoia_skipped = 0;
++    }
++    cdio_paranoia_seek(ctx->paranoia, lsn, SEEK_SET);
++}
++
+ static void status_cb(long int n, paranoia_cb_mode_t status)
+ {
++    paranoia_skipped |= status == PARANOIA_CB_SKIP;
+     if (status >= PARANOIA_CB_READ && status <= PARANOIA_CB_FINISHED)
+         paranoia_status[status]++;
+ }
+@@ -1025,7 +1044,7 @@ repeat_ripping:;
+     const ptrdiff_t offs = t->partial_frame_byte_offs;
+     start_frames_read = ctx->frames_read;
+ 
+-    cdio_paranoia_seek(ctx->paranoia, t->start_lsn, SEEK_SET);
++    seek_afresh(ctx, t->start_lsn);
+ 
+     int start_err = ctx->total_error_count;
+ 
+```
+
+With it all four tracks but for the bad sector are the image's, with the same two
+sectors, and the errors counted are the same. It does nothing for the rest of the track
+that holds the bad sector.
 
 Not yet in a published release of the fork.
