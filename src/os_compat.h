@@ -155,6 +155,30 @@ static inline int cyanrip_lone_file(const char *filename_utf8)
     cyanrip_stat_t st;
     return !cyanrip_stat(filename_utf8, &st) && S_ISREG(st.st_mode);
 }
+
+/* What stat() calls a file's number is 0 for every file here */
+static inline int win32_file_id(const char *filename_utf8, BY_HANDLE_FILE_INFORMATION *id)
+{
+    wchar_t *filename_w;
+    utf8towchar(filename_utf8, &filename_w);
+    const HANDLE file = CreateFileW(filename_w, 0,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                    NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    av_free(filename_w);
+    if (file == INVALID_HANDLE_VALUE)
+        return -1;
+    const int ok = GetFileInformationByHandle(file, id);
+    CloseHandle(file);
+    return ok ? 0 : -1;
+}
+
+static inline int cyanrip_same_file(const char *a_utf8, const char *b_utf8)
+{
+    BY_HANDLE_FILE_INFORMATION a, b;
+    return !win32_file_id(a_utf8, &a) && !win32_file_id(b_utf8, &b) &&
+           a.dwVolumeSerialNumber == b.dwVolumeSerialNumber &&
+           a.nFileIndexHigh == b.nFileIndexHigh && a.nFileIndexLow == b.nFileIndexLow;
+}
 #else
 #include <fcntl.h>
 #include <stdio.h>
@@ -228,6 +252,15 @@ static inline int cyanrip_lone_file(const char *path)
 {
     struct stat st;
     return !lstat(path, &st) && S_ISREG(st.st_mode) && st.st_nlink == 1;
+}
+
+/* Two names of one file that is there: what no comparison of the names can
+ * tell, since a file system may take Intro.flac and intro.flac for one, as
+ * those of macOS and Windows do, or a letter with its accent apart from it */
+static inline int cyanrip_same_file(const char *a, const char *b)
+{
+    struct stat sa, sb;
+    return !stat(a, &sa) && !stat(b, &sb) && sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
 }
 #endif
 

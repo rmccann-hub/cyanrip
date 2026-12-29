@@ -2907,6 +2907,10 @@ def sc_two_tracks_one_name():
     to 255 bytes, for a data track, and with --overwrite-existing, which is
     for what was there before. Where the name takes the ISRC, known only as
     each track is read, the second track stops the rip and the first is whole.
+    So it does where two names are one file and only the file system knows:
+    Intro.flac and intro.flac on macOS and Windows, which CI's first macOS run
+    of `.43` found, and a link to the first track's file anywhere else. With
+    --overwrite-existing the second was still written over the first.
     A track that is not to be ripped takes no name, and the warning no longer
     says it does.
     """
@@ -2943,23 +2947,40 @@ def sc_two_tracks_one_name():
     _, files, _ = one("name_one_wanted", 0, "-F", "{title}", *same, "-l", "2")
     if files != ["Intro.flac"]:
         fail(f"two_tracks_one_name: one track to rip: {files}")
-    _, files, _ = one("name_differs", 0, "-F", "{title}", "-t", "1=title=Intro", "-t", "2=title=intro")
-    if files != ["Intro.flac", "intro.flac"]:
-        fail(f"two_tracks_one_name: names that differ: {files}")
-
-    code = ("1=isrc=GBAYE0000001", "2=isrc=GBAYE0000001")
-    out, files, log = one("name_isrc", 64, "-F", "{isrc}", "-t", code[0], "-t", code[1])
     whole, _, _ = one("name_track", 0, "-F", "{track}")
-    line = (f"{out}/GBAYE0000001.flac is the file of a track ripped before this one; the rip stops at "
-            "this track. Put {track} in the naming scheme with -F, so that each has a name of its own.")
-    if files != ["GBAYE0000001.flac"] or line not in log.splitlines():
-        fail(f"two_tracks_one_name: by ISRC: files {files}, line said {line in log.splitlines()}")
-    else:
+
+    def stopped(name, first, second, *args):
+        out, files, log = one(name, 64, *args)
+        line = (f"{out}/{second} is the file of a track ripped before this one; the rip stops at "
+                "this track. Put {track} in the naming scheme with -F, so that each has a name of "
+                "its own.")
+        if set(files) - {second} != {first} - {second} or line not in log.splitlines():
+            fail(f"two_tracks_one_name: {name}: files {files}, line said {line in log.splitlines()}")
+            return
         audio = [subprocess.run([FFMPEG, "-v", "error", "-i", f, "-map", "0:a", "-f", "md5", "-"],
                                 stdout=subprocess.PIPE, timeout=60).stdout
-                 for f in (out / "GBAYE0000001.flac", whole / "1.flac")]
+                 for f in (out / first, whole / "1.flac")]
         if not audio[0] or audio[0] != audio[1]:
-            fail(f"two_tracks_one_name: by ISRC: track 1's file is not track 1: {audio}")
+            fail(f"two_tracks_one_name: {name}: track 1's file is not track 1: {audio}")
+
+    case = ("-F", "{title}", "-t", "1=title=Intro", "-t", "2=title=intro")
+    (WORK / "Folds").mkdir()
+    if (WORK / "folds").exists():
+        stopped("name_case", "Intro.flac", "intro.flac", *case)
+        stopped("name_case_forced", "Intro.flac", "intro.flac", *case, "--overwrite-existing")
+    else:
+        _, files, _ = one("name_differs", 0, *case)
+        if files != ["Intro.flac", "intro.flac"]:
+            fail(f"two_tracks_one_name: names that differ: {files}")
+    if os.name == "posix":
+        (WORK / "out_name_link").mkdir()
+        (WORK / "out_name_link" / "Outro.flac").symlink_to("Intro.flac")
+        stopped("name_link", "Intro.flac", "Outro.flac", "-F", "{title}", "-t", "1=title=Intro",
+                "-t", "2=title=Outro", "--overwrite-existing")
+
+    code = ("1=isrc=GBAYE0000001", "2=isrc=GBAYE0000001")
+    stopped("name_isrc", "GBAYE0000001.flac", "GBAYE0000001.flac",
+            "-F", "{isrc}", "-t", code[0], "-t", code[1])
     one("name_isrcs", 0, "-F", "{isrc}", "-t", code[0], "-t", "2=isrc=GBAYE0000002")
 
 

@@ -2020,10 +2020,15 @@ void cyanrip_wait_written(cyanrip_enc_ctx *s)
 
 /* Whether a track's file is not to be opened, which stops the rip: a file is
  * there already, or this run has written it for another track, whose name the
- * same ISRC or the lack of one gave it (US-114). Said before it returns. */
+ * same ISRC or the lack of one gave it, or a name that the file system takes
+ * for this one (US-114). Said before it returns. */
 int crip_refuse_at_open(cyanrip_ctx *ctx, const char *path)
 {
-    if (av_dict_get(ctx->files_written, path, NULL, AV_DICT_MATCH_CASE))
+    int ours = 0;
+    for (const AVDictionaryEntry *e = NULL; !ours && (e = av_dict_get(ctx->files_written, "", e, AV_DICT_IGNORE_SUFFIX));)
+        ours = !strcmp(e->key, path) || cyanrip_same_file(e->key, path);
+
+    if (ours)
         cyanrip_log(ctx, 0, "%s is the file of a track ripped before this one; "
                     "the rip stops at this track. Put {track} in the naming scheme "
                     "with -F, so that each has a name of its own.\n", path);

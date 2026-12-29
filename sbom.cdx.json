@@ -109,6 +109,10 @@
         },
         {
           "name": "cyanrip-fork:local-mitigation",
+          "value": "libcdio 2.4.0 opens no cdrdao `.toc` with an `ISRC` in the disc's own `CD_TEXT` block"
+        },
+        {
+          "name": "cyanrip-fork:local-mitigation",
           "value": "libcdio CDRDAO driver, relative `FILE` paths."
         },
         {
@@ -1828,5 +1832,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:21ef4937-73ee-5e6e-83af-bd9dc03f27b9"
+  "serialNumber": "urn:uuid:b41e2685-fee0-5477-ae77-83593e890da1"
 }
