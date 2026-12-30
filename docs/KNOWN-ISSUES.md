@@ -275,8 +275,8 @@ a stretch of six hundred worn sectors cost 116,248 sectors read, where `.42` rea
   work of putting back what `.42` gets wrong.
 - **What is left:** a drive that gives silence for what it cannot read, and says nothing, can still lose sectors under `read
   with no error reported`. And at `-P 1` on what is taken for a drive nothing verifies the place, as before.
-- **Two faults of the library's own are as they were,** and any build can meet them on a damaged disc (*Known external
-  bugs worked around here*, its first two): a read outside its buffers, which about once in a hundred rips of music that
+- **Three faults of the library's own are as they were,** and any build can meet them on a damaged disc (*Known external
+  bugs worked around here*, its first three): a null pointer within the first sectors of a disc; a read outside its buffers, which about once in a hundred rips of music that
   repeats itself exactly ends the program, `.42` and `.43` alike; and at `-P 1` a loop that no stop ends but a kill.
 - **Not tried on a drive.** Our owner's has refused no read inside a disc in 2,440 filed records.
 
@@ -1452,6 +1452,13 @@ Record these rather than rediscovering them:
   rips of looped music with `.42` and 30 of 120 with `.43`, and 1 and 0 of 72 rips of music that does not repeat. Without
   the checker 2 of 183 crashed. With the comparison ended where the buffer ends, 0 of 110 and 1 of 89, that one at a
   second place (`paranoia.c:732`). The finished tracks of such a rip are kept from `.42` on (US-102).
+- **libcdio-paranoia can crash within the first sectors of a disc.** When it corrects for a drift it drops each stretch that
+  begins too near the disc's start, *"with a hammer"* by its own comment (`offset_adjust_settings()`,
+  `lib/paranoia/overlap.c:160` in 10.2+2.0.1), and among them can be the one it is in the middle of joining, which it then
+  reads through a null pointer (`i_stage2_each()`, `paranoia.c:1516`). Found 2026-12-30 and traced in one rip of
+  `.42` and one of `.43`: with the first sectors of a disc coming back as other music at some reads, 3 of 123 imitated rips
+  with `.43` crashed, and 2 with `.42`, one of those on US-117, which `.43` has not. Not worked around: the library says that
+  it corrects before it does so, but leaving it there would count an error in each rip of a drive whose reads move about.
 - **libcdio-paranoia can loop for ever in one call,** seen at `-P 1` alone. It takes a place 5,454 words before the start
   of its buffer (`i_stage2_each()`, `lib/paranoia/paranoia.c:1787` in 10.2+2.0.1) and goes round on what it finds there,
   reading nothing, so neither a stop nor SIGTERM reaches it: `Still reading track 2 - the read for LSN 182 has not returned

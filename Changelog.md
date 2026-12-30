@@ -1,6 +1,6 @@
 Unreleased
 ==========
-**Two faults of libcdio-paranoia's own are written down** (US-120): it reads outside its buffers where music repeats itself exactly, which its source calls *"not fixed yet"* and which ends about one such damaged rip in a hundred, and at `-P 1` it can loop for ever. Every build has both. A report for its authors, with a change that stops the first, is ours to draft.
+**Three faults of libcdio-paranoia's own are written down** (US-120): it can read through a null pointer where a disc's first sectors are bad, it reads outside its buffers where music repeats itself exactly, which its source calls *"not fixed yet"* and which ends about one such damaged rip in a hundred, and at `-P 1` it can loop for ever. Every build of ours can meet each. A report for its authors is ours to draft.
 
 **The advice about a link knows a number inside a condition** (US-114, for `.43`, the same reader). With `-F '{if #track# > #0#|track|}'` and a link in the folder, the line told people to add the number that was there already.
 

@@ -113,6 +113,10 @@
         },
         {
           "name": "cyanrip-fork:local-mitigation",
+          "value": "libcdio-paranoia can crash within the first sectors of a disc."
+        },
+        {
+          "name": "cyanrip-fork:local-mitigation",
           "value": "libcdio-paranoia can loop for ever in one call,"
         },
         {
@@ -1840,5 +1844,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:8daca77e-fe9d-52b1-af42-7f9c43c26770"
+  "serialNumber": "urn:uuid:e8e0ae46-5339-5151-89a6-7bdc0fd24e01"
 }
