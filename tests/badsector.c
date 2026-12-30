@@ -48,10 +48,15 @@
  *   CRIP_MUTE_ONCE   a sector whose first read gives silence and no error, as
  *                    some drives do for what they could not read
  *   CRIP_MUTE_ALWAYS set to anything, so does every other read of it
+ *   CRIP_MUTE_CHANCE or so does each of its reads at so many in a hundred, by
+ *                    the same die
+ *   CRIP_MUTE_RUN    for how many sectors from it on, 1 without this, each on a
+ *                    throw of its own
  *   CRIP_TERM_ALONE  a sector whose first read by itself is followed by a
  *                    SIGTERM, before the read returns
  *   CRIP_BAD_OUT     where to write the number of reads failed, at exit, so a
  *                    test can prove the shim was active and not vacuous
+ *   CRIP_READS_OUT   where to write how many sectors of it were read, at exit
  *   CRIP_DISC_GONE   set to anything, the first read of CRIP_BAD_SECTOR is the
  *                    moment the tray opens: it fails, and so does every read
  *                    after it, wherever it is
@@ -71,7 +76,12 @@
  *   CRIP_FLIP_CYCLE  how many distinct versions of it to cycle through
  *   CRIP_FLIP_RUN    how many reads in a row get each version (default 1)
  *   CRIP_FLIP_CACHE  the drive's cache: a version is given again until this
- *                    many sectors have been read since (none without it)
+ *                    many sectors have been read since (none without it), so
+ *                    with 1 each sector of one read has the same
+ *   CRIP_FLIP_SOUND  set to anything, the whole sector comes back as one made-up
+ *                    sound, begun up to 250 samples on by the version
+ *   CRIP_FLIP_WORN   or at one version in three, four stretches of 300 samples'
+ *                    words changed, elsewhere each time: a worn sector
  *   CRIP_FLIP_OUT    where to write the number of reads varied, at exit
  *
  * AND READS THAT MOVE ABOUT, as a drive's do that cannot say where it reads.
@@ -190,6 +200,7 @@ static long failed_reads;
 static long flip_sector = -1;
 static long flip_sectors = 1;
 static int mute_always;
+static long mute_chance = -1, mute_run = 1;
 static long flip_cycle = 1;
 static long flip_run = 1;
 static long flipped_reads;
@@ -200,6 +211,13 @@ static long reads_move;
 static long bad_times = LONG_MAX;
 static const char *read_hold, *read_hold_out;
 static long sense_asked;
+
+/* Whether the die falls so, at `chance` in a hundred */
+static int falls(long chance)
+{
+    bad_die = bad_die * 1103515245u + 12345u;
+    return (long)(bad_die >> 16) % 100 < chance;
+}
 
 /* Whether one of the sectors from `lo` to `hi`, in bytes, refuses this read */
 static int refuses(long lo, long hi)
@@ -214,8 +232,7 @@ static int refuses(long lo, long hi)
         if (lo >= (s + 1) * 2352 || hi <= s * 2352)
             continue;
         if (bad_chance > 0) {
-            bad_die = bad_die * 1103515245u + 12345u;
-            no |= (long)(bad_die >> 16) % 100 < bad_chance;
+            no |= falls(bad_chance);
         } else if (bad_gives <= 0 || s < bad_sector + bad_dead)
             no = 1;
         else if ((++bad_asked[(s - bad_sector) & 255] + s) % bad_gives)
@@ -232,6 +249,17 @@ static void report(void)
     if (!out || !real_fopen || !(f = real_fopen(out, "w")))
         return;
     fprintf(f, "%ld\n", failed_reads);
+    fclose(f);
+}
+
+static void report_reads(void)
+{
+    const char *out = getenv("CRIP_READS_OUT");
+    FILE *(*real_fopen)(const char *, const char *) = dlsym(RTLD_NEXT, "fopen");
+    FILE *f;
+    if (!out || !real_fopen || !(f = real_fopen(out, "w")))
+        return;
+    fprintf(f, "%ld\n", sectors_read);
     fclose(f);
 }
 
@@ -523,6 +551,10 @@ FILE *fopen(const char *path, const char *mode)
         if ((s = getenv("CRIP_FLIP_SECTOR")))
             flip_sector = atol(s);
         mute_always = getenv("CRIP_MUTE_ALWAYS") != NULL;
+        if ((s = getenv("CRIP_MUTE_CHANCE")))
+            mute_chance = atol(s);
+        if ((s = getenv("CRIP_MUTE_RUN")) && atol(s) > 0)
+            mute_run = atol(s);
         if ((s = getenv("CRIP_FLIP_SECTORS")) && atol(s) > 0)
             flip_sectors = atol(s);
         if ((s = getenv("CRIP_FLIP_CYCLE")) && atol(s) > 0)
@@ -539,6 +571,7 @@ FILE *fopen(const char *path, const char *mode)
         read_hold_out = getenv("CRIP_READ_HOLD_OUT");
         atexit(report);
         atexit(report_flips);
+        atexit(report_reads);
     }
     f = real(path, mode);
     if (f && want && strstr(path, want))
@@ -637,9 +670,12 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
     if (is_victim(f) && (mute_once >= 0 || term_alone >= 0)) {
         long a = ftell(f), b = a + (long)(size * n);
         size_t got = real(ptr, size, n, f);
-        if (a >= 0 && mute_once * 2352 >= a && (mute_once + 1) * 2352 <= b) {
-            memset((char *)ptr + (mute_once * 2352 - a), 0, 2352);
-            if (!mute_always)
+        for (long s = mute_once, end = s + mute_run; a >= 0 && s >= 0 && s < end; s++) {
+            if (s * 2352 < a || (s + 1) * 2352 > b)
+                continue;
+            if (mute_chance < 0 || falls(mute_chance))
+                memset((char *)ptr + (s * 2352 - a), 0, 2352);
+            if (!mute_always && mute_chance < 0)
                 mute_once = -1;
         }
         if (term_alone >= 0 && a == term_alone * 2352 && b == a + 2352) {
@@ -659,6 +695,30 @@ size_t fread(void *ptr, size_t size, size_t n, FILE *f)
                 flip_last = (unsigned char)(flipped_reads / flip_run % flip_cycle + 1);
                 flipped_reads++;
                 flip_read_at = sectors_read;
+            }
+            if (getenv("CRIP_FLIP_SOUND") && lo + 2352 <= b) {
+                int16_t sound[1176];
+                uint32_t x = 1;
+                for (int i = 2 * (int)((flip_last * 2654435761u >> 16) % 250); i > 0; i--)
+                    x = x * 1664525 + 1013904223;
+                for (int i = 0; i < 1176; i++) {
+                    x = x * 1664525 + 1013904223;
+                    sound[i] = (int16_t)(x >> 18) * (i & 1 ? 1 : -1);
+                }
+                memcpy((unsigned char *)ptr + (lo - a), sound, sizeof(sound));
+                continue;
+            }
+            if (getenv("CRIP_FLIP_WORN") && lo + 2352 <= b) {
+                uint32_t x = (uint32_t)(flipped_reads * 7919 + lo);
+                for (int k = 0; k < 4 && flipped_reads % 3 == 0; k++) {
+                    x = x * 1664525 + 1013904223;
+                    unsigned char *at = (unsigned char *)ptr + (lo - a) + 4 * (x >> 16) % 1752;
+                    for (int i = 0; i < 300; i++) {
+                        x = x * 1664525 + 1013904223;
+                        at[2 * i] = (unsigned char)(x >> 20);
+                    }
+                }
+                continue;
             }
             ((unsigned char *)ptr)[lo - a] ^= flip_last;
         }

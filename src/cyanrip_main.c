@@ -1922,12 +1922,14 @@ static void crip_fill_status(long n, paranoia_cb_mode_t status)
     }
 }
 
-/* THE SILENCE THE DISC GAVE. For each sector, which of its words were zero in a
- * read of it that succeeded, whichever read, and which in two: what tells the
- * disc's silence from paranoia's. Two, since that is what paranoia takes to
+/* WHAT THE DRIVE GAVE, for the last sectors read, more than one of paranoia's
+ * blocks holds. Of each word, which values: a bit for one in sixteen of them,
+ * set by every read that succeeded. What paranoia hands over for a sector is
+ * made of those, however much its reads differ, or it is not from there
+ * (crip_given_denies()). And which words were zero in a read, whichever read,
+ * and which in two: what tells the disc's silence from paranoia's. Two, since that is what paranoia takes to
  * verify anything, and a drive can give zeros once for audio it did not read;
- * one at -P 1, where nothing is read twice. Kept for the last sectors read,
- * more than one of paranoia's blocks holds, and by each read of -Z anew, or one
+ * one at -P 1, where nothing is read twice. By each read of -Z anew, or one
  * silence in each of two came to the two that make it the disc's. */
 #define CRIP_GIVEN_SECTORS 4096 /* a power of two */
 static struct CRIPGiven {
@@ -1935,7 +1937,14 @@ static struct CRIPGiven {
     int     read;
     uint8_t zero[2][CD_FRAMEWORDS / 8]; /* in one read, and in two */
     uint8_t audio[CD_FRAMEWORDS / 8];   /* in a read, anything else */
+    uint16_t seen[CD_FRAMEWORDS];       /* crip_word_bit() of each it had */
+    int16_t last[CD_FRAMEWORDS];        /* as the cdda layer hands it over */
 } crip_given[CRIP_GIVEN_SECTORS];
+
+static unsigned crip_word_bit(int16_t word)
+{
+    return 1u << ((uint16_t)((uint16_t)word * 0x9E37u) >> 12);
+}
 
 /* What was noted of this sector, or NULL where no read of it succeeded */
 static const struct CRIPGiven *crip_given_of(lsn_t lsn)
@@ -1944,12 +1953,83 @@ static const struct CRIPGiven *crip_given_of(lsn_t lsn)
     return g->read && g->lsn == lsn ? g : NULL;
 }
 
-static void crip_given_note(lsn_t lsn, long sectors, const int16_t *words)
+/* WHETHER THIS DRIVE'S READS MOVE ABOUT: whether more of its reads of sectors
+ * read before gave them moved than where they were. Moved is one of them whole,
+ * up to CRIP_MOVED_WORDS off, and none in that read as it was. One read does not
+ * tell: bad sectors in a row can come back as one sound begun elsewhere each
+ * time, and taken for such a drive's, audio 4 samples off went into 98 good
+ * sectors after them. */
+#define CRIP_MOVED_WORDS (CD_FRAMEWORDS / 2)
+static int crip_reads_move, crip_reads_moved, crip_reads_still;
+
+/* Whether `a` is `b` moved. Not where the audio is the same as itself that far
+ * on, as a steady tone is. */
+static int crip_frame_moved(const int16_t *a, const int16_t *b)
 {
+    for (int by = 2; by <= CRIP_MOVED_WORDS; by += 2) {
+        const size_t len = (CD_FRAMEWORDS - by) * sizeof(*a);
+        if ((!memcmp(a + by, b, len) || !memcmp(a, b + by, len)) && memcmp(a, a + by, len))
+            return 1;
+    }
+    return 0;
+}
+
+/* How far two frames are one audio. 1: half their words are the same, of those
+ * that are not zero in both. A worn sector reads with some changed; noise, or
+ * the audio of another place, has few in common. 2: and no CRIP_DENIED_WORDS in
+ * a row differ, as they do where a frame goes over to another place: that can
+ * be 32 words before its end.
+ * Where this drive's reads move about, that far apart at most. Zeros of `a`
+ * where paranoia may have made them up (`lsn`, or -1) are not looked at. */
+#define CRIP_ALIKE_WORDS 64
+#define CRIP_DENIED_WORDS 8
+static int crip_fill_covers(long word);
+
+static int crip_frame_alike(const int16_t *a, const int16_t *b, long lsn)
+{
+    const int far = crip_reads_move ? CRIP_MOVED_WORDS : 0;
+    int found = 0;
+
+    if (!memcmp(a, b, CD_FRAMEWORDS * sizeof(*a)))
+        return 2;
+    for (int i = 0; i <= far && found < 2; i++) { /* 0, 2, -2, 4, -4 */
+        const int by = i & 1 ? i + 1 : -i;
+        int alike = 0, words = 0, run = 0, longest = 0;
+        for (int w = FFMAX(0, -by); w < FFMIN(CD_FRAMEWORDS, CD_FRAMEWORDS - by); w++) {
+            if (!a[w] && (!b[w + by] || (lsn >= 0 && crip_fill_covers(lsn * CD_FRAMEWORDS + w))))
+                continue;
+            words++;
+            alike += a[w] == b[w + by];
+            run = a[w] == b[w + by] ? 0 : run + 1;
+            longest = FFMAX(longest, run);
+        }
+        /* So few at the edge of a silence are like any others some way off */
+        if (2 * alike >= words && (!by || alike >= CRIP_ALIKE_WORDS))
+            found = FFMAX(found, 1 + (longest < CRIP_DENIED_WORDS));
+    }
+    return found;
+}
+
+/* The words as the drive gave them, `swap` where the cdda layer swaps their
+ * bytes after this */
+static void crip_given_note(lsn_t lsn, long sectors, const int16_t *words, int swap)
+{
+    int moved = 0, still = 0;
+
     for (; sectors > 0; sectors--, lsn++) {
         struct CRIPGiven *g = &crip_given[lsn & (CRIP_GIVEN_SECTORS - 1)];
+        int16_t now[CD_FRAMEWORDS];
+        for (int w = 0; w < CD_FRAMEWORDS; w++)
+            now[w] = swap ? (int16_t)av_bswap16(words[w]) : words[w];
         if (!crip_given_of(lsn))
             *g = (struct CRIPGiven){ .lsn = lsn, .read = 1 };
+        else if (memcmp(now, g->last, sizeof(now)))
+            moved |= crip_frame_moved(now, g->last);
+        else /* and neither silent nor a steady level, which moved is the same */
+            still |= !!memcmp(now, now + 2, sizeof(now) - 2 * sizeof(*now));
+        memcpy(g->last, now, sizeof(now));
+        for (int w = 0; w < CD_FRAMEWORDS; w++)
+            g->seen[w] |= crip_word_bit(now[w]);
         for (int i = 0; i < CD_FRAMEWORDS / 8; i++, words += 8) {
             uint8_t zero = 0;
             for (int w = 0; w < 8; w++)
@@ -1959,6 +2039,9 @@ static void crip_given_note(lsn_t lsn, long sectors, const int16_t *words)
             g->audio[i] |= ~zero;
         }
     }
+    crip_reads_moved += moved && !still;
+    crip_reads_still += still;
+    crip_reads_move = crip_reads_moved > crip_reads_still;
 }
 
 static int crip_given_silent(lsn_t lsn, int w)
@@ -1968,13 +2051,23 @@ static int crip_given_silent(lsn_t lsn, int w)
 }
 
 /* Whether `in` cannot be this sector, by the drive's own reads of it: audio
- * where none that succeeded gave any, or silence where each gave audio, for so
- * many words in a row. What paranoia hands over came from a read, so where one
- * has failed a few tell; where none has, more than the reads of a drive that
- * moves about differ by at the edges of a silence. Silence where paranoia may
- * have made it up is crip_fill_silence()'s to look at. */
-#define CRIP_DENIED_WORDS 8
-#define CRIP_MOVED_WORDS (CD_FRAMEWORDS / 2)
+ * where none that succeeded gave any, or silence where each gave audio, for
+ * some words in a row; or CRIP_DENIED_WORDS in a row that none gave there. What
+ * paranoia hands over came from a read, so where one has failed as many tell of
+ * the first kind too. Where none has and paranoia matched two reads (`matched`)
+ * it takes more than the reads of a drive that moves about differ by at the
+ * edges of a silence.
+ *
+ * It needs no read that fails: after a sector that reads two ways, or is silent
+ * at some reads, paranoia went on from another place for 152 sectors. And a
+ * worn sector is never denied for being worn, or a disc with many costs twelve
+ * times the reads: what it was compared with was the last read alone, once.
+ *
+ * A drive whose reads move about gives a word at more than one place. There the
+ * last read has to be other audio too, some words off or not
+ * (crip_frame_alike()), and at the edge of a silence as few words tell as few
+ * zeros do. Silence where paranoia may have made it up is
+ * crip_fill_silence()'s to look at. */
 static int crip_fill_covers(long word)
 {
     for (int i = 0; i < crip_nb_fills; i++)
@@ -1983,10 +2076,13 @@ static int crip_fill_covers(long word)
     return 0;
 }
 
-static int crip_given_denies(lsn_t lsn, const int16_t *in, int words)
+static int crip_given_denies(lsn_t lsn, const int16_t *in, int matched)
 {
     const struct CRIPGiven *g = crip_given_of(lsn);
+    const int words = matched ? CRIP_MOVED_WORDS : CRIP_DENIED_WORDS;
 
+    if (g && !memcmp(in, g->last, sizeof(g->last)))
+        return 0;
     for (int w = 0, run = 0; w < CD_FRAMEWORDS; w++) {
         int denied = !g ? in[w] != 0 :
                      !((in[w] ? g->audio : g->zero[0])[w / 8] >> w % 8 & 1);
@@ -1996,7 +2092,20 @@ static int crip_given_denies(lsn_t lsn, const int16_t *in, int words)
         if (run == words)
             return 1;
     }
-    return 0;
+    int unseen = 0, longest = 0;
+    for (int w = 0, run = 0; g && w < CD_FRAMEWORDS; w++) {
+        if (!in[w] && crip_fill_covers((long)lsn * CD_FRAMEWORDS + w))
+            continue;
+        run = g->seen[w] & crip_word_bit(in[w]) ? 0 : run + 1;
+        unseen += !!run;
+        longest = FFMAX(longest, run);
+    }
+    if (longest < CRIP_DENIED_WORDS)
+        return 0;
+    if (!crip_reads_move)
+        return 1;
+    return (!matched || unseen >= CRIP_MOVED_WORDS) &&
+           crip_frame_alike(in, g->last, lsn) < (matched ? 1 : 2);
 }
 
 /* WHERE SILENCE IS THE LIKELIER. The zeros handed over up to `next`, where that
@@ -2005,11 +2114,11 @@ static int crip_given_denies(lsn_t lsn, const int16_t *in, int words)
  * that many. A disc that was silent so long is taken to go on so, and audio
  * the drive then gives in place of silence paranoia made up has to come twice,
  * from two reads of the disc: a bad sector can come back as noise. Audio that
- * nothing verified, filled in or from where paranoia made something up, does
- * not end such a silence: it can be that noise, and one frame of it that got
- * by let in 55 more, each read once. */
+ * nothing verified, from where paranoia made something up, does not end such a
+ * silence unless it came twice: it can be that noise, and one frame of it that
+ * got by let in 55 more, each read once. */
 static struct { lsn_t next; int words, cut; } crip_silence;
-static int crip_frame_doubtful; /* nothing verified the frame just read */
+static int crip_frame_doubtful; /* the frame just read was not verified, nor given twice */
 
 /* The zeros of `in` from word `w` on, `words` of them before it */
 static int crip_silence_count(lsn_t lsn, const int16_t *in, int w, int words, int *cut)
@@ -2036,6 +2145,8 @@ static void crip_silence_note(lsn_t lsn, const int16_t *in)
 {
     int w = CD_FRAMEWORDS;
     if (crip_frame_doubtful && crip_silence_likely(lsn, (const int16_t *)silent_frame, 0)) {
+        crip_silence.words = CRIP_BRIDGE_WORDS;
+        crip_silence.cut = 0;
         crip_silence.next = lsn + 1;
         return;
     }
@@ -2068,8 +2179,12 @@ static int crip_read_counted;
  * to the first skip. From there each frame is read by itself until the drive
  * gives one, and a new paranoia with the same settings goes on after it, from
  * where the drive says it is, as every rip starts. A drift with no skip
- * before it can be the drive's, and is left alone. Where there is no memory
- * for a new one the old goes on.
+ * before it can be the drive's, and is left alone. So is a skip with no drift,
+ * which can be a sector that reads differently each time: one disc has had
+ * 13,966 in a rip, and each new start costs some 1,150 sectors read again, with
+ * the bad ones among them. What such a skip does put out of place
+ * crip_given_denies() sees. Where there is no memory for a new one the old goes
+ * on.
  *
  * AND A NEW ONE STARTS AT A SEEK, where the old has anything to carry over. A
  * seek empties the root alone. The blocks paranoia has read stay, the zeros of
@@ -2295,7 +2410,7 @@ static long crip_read_audio_recording(cdrom_drive_t *d, void *p, lsn_t begin,
     crip_diag_note_cdda_read(begin);
     const long got = crip_cdda_read_audio_lib(d, p, begin, sectors);
     if (p)
-        crip_given_note(begin, got, p);
+        crip_given_note(begin, got, p, d->b_swap_bytes && d->bigendianp == !AV_HAVE_BIGENDIAN);
     if (got >= 0)
         return got;
 
@@ -2446,24 +2561,19 @@ static void crip_empty_drive_cache(cyanrip_ctx *ctx, lsn_t lsn)
     av_free(buf);
 }
 
-/* Whether the drive gives `frame` for `lsn` once more */
-static int crip_read_frame_again(cyanrip_ctx *ctx, lsn_t lsn, const uint8_t *frame)
+/* Whether the drive gives `frame` for `lsn` once more, the same or, where
+ * `heard` is set, the same audio (crip_frame_alike()). A drive whose reads move
+ * about never gives a frame twice the same, nor does a worn sector, and while
+ * nothing else ended a silence, one bad sector at the end of one had the music
+ * after it written as silence, 267 frames of it to the end of a disc. */
+static int crip_read_frame_again(cyanrip_ctx *ctx, lsn_t lsn, const uint8_t *frame, int heard)
 {
-    static uint8_t again[CDIO_CD_FRAMESIZE_RAW];
-    crip_empty_drive_cache(ctx, lsn);
-    return crip_read_frame_alone(ctx, lsn, again) && !memcmp(frame, again, sizeof(again));
-}
+    static int16_t again[CD_FRAMEWORDS];
 
-/* Whether one frame is the other some samples off, as two reads by a drive
- * whose reads move about are */
-static int crip_frame_moved(const uint8_t *a, const uint8_t *b)
-{
-    for (int w = 2; w <= CRIP_MOVED_WORDS; w += 2) {
-        const size_t off = w * sizeof(int16_t), len = CDIO_CD_FRAMESIZE_RAW - off;
-        if (!memcmp(a + off, b, len) || !memcmp(a, b + off, len))
-            return 1;
-    }
-    return 0;
+    crip_empty_drive_cache(ctx, lsn);
+    return crip_read_frame_alone(ctx, lsn, (uint8_t *)again) &&
+           (!memcmp(frame, again, sizeof(again)) ||
+            (heard && crip_frame_alike((const int16_t *)frame, again, -1)));
 }
 
 /* The frame paranoia could not start from (status_cb()), or has lost its
@@ -2482,7 +2592,7 @@ static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
         got = crip_read_frame_alone(ctx, lsn, alone);
 
     if (got && likely && memcmp(alone, silent_frame, CDIO_CD_FRAMESIZE_RAW))
-        got = crip_read_frame_again(ctx, lsn, alone);
+        crip_frame_doubtful = !(got = crip_read_frame_again(ctx, lsn, alone, 1));
     if (!crip_frame_stopped) {
         crip_filled_in.frames += !got || !had || memcmp(alone, had, CDIO_CD_FRAMESIZE_RAW);
         crip_filled_in.not_filled += !got;
@@ -2494,37 +2604,54 @@ static const uint8_t *crip_read_frame_unplaced(cyanrip_ctx *ctx, lsn_t lsn,
     return got ? alone : silent_frame;
 }
 
-/* PARANOIA CAN LOSE ITS PLACE IN A SILENCE AND SAY NOTHING (US-118). Where a
- * read has failed beside one, it can take the zeros it put in for the failed
- * read for that silence, and go on with the audio after them: 208 frames, to the
- * end of a track, came 14,481 samples early on what was taken for a drive, with
- * no skip, no drift and no error, and every read of -Z agreed on them. What the
- * drive gave tells (crip_given_denies()), at no read more, and then the frame
- * read by itself. But a drive whose reads move about gives that some samples
- * off, and not the same twice. So there, and where no read has failed,
- * paranoia, which matched two reads, is let be unless the drive gives the frame
- * twice alike. At -P 1 it matched nothing.
+/* PARANOIA CAN LOSE ITS PLACE AND SAY NOTHING (US-118). Where a read has failed
+ * beside a silence, it can take the zeros it put in for the failed read for that
+ * silence, and go on with the audio after them: 208 frames, to the end of a
+ * track, came 14,481 samples early on what was taken for a drive, with no skip,
+ * no drift and no error, and every read of -Z agreed on them. Music that repeats
+ * itself is matched with its own next bar as well. What the drive gave tells
+ * (crip_given_denies()), at no read more, and then the frame read by itself.
+ *
+ * Where that is as unlike paranoia's, the drive's is taken: a frame of it is
+ * where the drive says it is. But where no read has failed paranoia matched two
+ * reads, and where half of the two is the same it can be a worn sector. There
+ * paranoia is let be unless the drive gives its own twice the same. At -P 1 it
+ * matched nothing. Where the drive will not give the frame it is silence.
+ *
+ * To ask twice empties the drive's cache, some 1,150 sectors read each time. So
+ * once CRIP_DENIED_IN_VAIN frames in a row did not come twice, a frame whose
+ * last two reads differ is not asked for again: a drive whose reads move
+ * further than crip_frame_alike() looks had each frame of a disc cost so.
  *
  * `data` where it is right, else what crip_read_frame_unplaced() makes of it,
  * and *unplaced set. */
+#define CRIP_DENIED_IN_VAIN 4
+static int crip_denied_in_vain;
+
 static const uint8_t *crip_read_frame_denied(cyanrip_ctx *ctx, lsn_t lsn,
                                              const uint8_t *data, int matched, int *unplaced)
 {
     static uint8_t frame[CDIO_CD_FRAMESIZE_RAW];
-    static int reads_move;
-    const int got = crip_read_frame_alone(ctx, lsn, frame);
+    int16_t before[CD_FRAMEWORDS] = { 0 };
+    const struct CRIPGiven *g = crip_given_of(lsn);
 
-    if (crip_frame_stopped || (got && !memcmp(frame, data, sizeof(frame))))
+    if (g)
+        memcpy(before, g->last, sizeof(before));
+    const int got = crip_read_frame_alone(ctx, lsn, frame);
+    const int alike = got ? crip_frame_alike((const int16_t *)data, (const int16_t *)frame, -1) : 0;
+
+    if (crip_frame_stopped || alike == 2)
         return data;
-    if (got) {
-        const int moved = crip_frame_moved(frame, data);
-        if (moved && (reads_move || matched))
+    if (got && (matched || (alike && !crip_nothing_verified))) {
+        if (crip_denied_in_vain >= CRIP_DENIED_IN_VAIN &&
+            memcmp(before, frame, sizeof(before)))
             return data;
-        if ((moved || matched) && !crip_read_frame_again(ctx, lsn, frame)) {
-            reads_move |= moved;
+        if (!crip_read_frame_again(ctx, lsn, frame, 0)) {
+            crip_denied_in_vain++;
             return data;
         }
     }
+    crip_denied_in_vain = 0;
     *unplaced = 1;
     return crip_read_frame_unplaced(ctx, lsn, data, frame, got);
 }
@@ -2539,7 +2666,8 @@ static const uint8_t *crip_read_frame_denied(cyanrip_ctx *ctx, lsn_t lsn,
  * After a skip, and at -P 1, any such zero may be paranoia's. With no skip it
  * is only one between two silences paranoia did verify, so a run of zeros
  * shorter than those is audio. There, and wherever else silence is the
- * likelier, what the drive gives in its place has to come twice.
+ * likelier, what the drive gives in its place has to come twice
+ * (crip_read_frame_again()).
  *
  * Else read once, since paranoia has asked for it at least five times already
  * and the cdda layer asks up to eight times more for each. Nothing verifies
@@ -2585,7 +2713,7 @@ static const uint8_t *crip_fill_silence(cyanrip_ctx *ctx, lsn_t lsn, const uint8
     if (fits && !differs)
         return data;
     if (fits && likely)
-        fits = crip_read_frame_again(ctx, lsn, (const uint8_t *)out);
+        crip_frame_doubtful = !(fits = crip_read_frame_again(ctx, lsn, (const uint8_t *)out, 1));
     if (crip_frame_stopped)
         return data;
     crip_filled_in.frames++;
@@ -2649,15 +2777,17 @@ static const uint8_t *crip_read_frame(cyanrip_ctx *ctx, lsn_t lsn)
     const int matched = !crip_read_failed && !crip_nothing_verified;
     if (unplaced) {
         data = crip_read_frame_unplaced(ctx, lsn, data, alone, -1);
-        err = 1;
+        /* A frame of an image is where it says it is: at -P 1 what paranoia
+         * could not place there is no error of the disc's, where no read failed */
+        err |= !ctx->is_image || !crip_nothing_verified || crip_read_failed ||
+               crip_filled_in.not_filled != not_filled;
     } else if (ctx->is_image && crip_nothing_verified && data &&
                (!crip_read_frame_alone(ctx, lsn, image) || memcmp(image, data, sizeof(image)))) {
         /* A frame of an image is where it says it is, and what paranoia gives
          * at -P 1 need not be, with or without a skip (US-111) */
         data = crip_read_frame_unplaced(ctx, lsn, data, alone, -1);
         unplaced = 1;
-    } else if (data && crip_given_denies(lsn, (const int16_t *)data,
-                                         matched ? CRIP_MOVED_WORDS : CRIP_DENIED_WORDS)) {
+    } else if (data && crip_given_denies(lsn, (const int16_t *)data, matched)) {
         data = crip_read_frame_denied(ctx, lsn, data, matched, &unplaced);
         /* At -P 1 it is no error of the disc's, where no read failed */
         err |= unplaced && (crip_read_failed || !crip_nothing_verified);

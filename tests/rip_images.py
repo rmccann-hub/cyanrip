@@ -2992,8 +2992,10 @@ def sc_two_tracks_one_name():
         (WORK / "out_name_link" / "Outro.flac").symlink_to("Intro.flac")
         stopped("name_link", "Intro.flac", "Outro.flac", "-F", "{title}", "-t", "1=title=Intro",
                 "-t", "2=title=Outro", "--overwrite-existing")
-        # With the number in the name already, that is not what to advise
+        # With the number in the name already, that is not what to advise,
+        # and a scheme can have it inside a condition
         for how in ("symlink", "hard link"):
+            scheme = "{track}" if how == "symlink" else "{if #track# > #0#|track|}"
             out = WORK / f"out_name_joined_{how[0]}"
             out.mkdir()
             (out / "1.flac").write_bytes(b"")
@@ -3001,7 +3003,7 @@ def sc_two_tracks_one_name():
                 (out / "2.flac").symlink_to("1.flac")
             else:
                 os.link(out / "1.flac", out / "2.flac")
-            _, _, log = one(f"name_joined_{how[0]}", 64, "-F", "{track}", "--overwrite-existing")
+            _, _, log = one(f"name_joined_{how[0]}", 64, "-F", scheme, "--overwrite-existing")
             if (f"{out}/2.flac is the file of a track ripped before this one, by a link; the rip "
                     "stops at this track. Remove the link, or choose another folder with -D."
                     not in log.splitlines() or "Put {track}" in log):
@@ -13091,6 +13093,63 @@ def sc_place_over_seeks_and_silences():
       first's blocks and not with the disc. A drive's cache of 2,500 sectors is
       imitated, more than paranoia allows for, so each reads it anew just once.
 
+    And found the same day by its fifth reader, in the fixes of those above and
+    beside them:
+
+    - early, off: a dead sector in a silence, on what is taken for a drive and on
+      an image. 122 to 126 frames after it were those of 1,408 samples before,
+      and 113 of 15 samples off: paranoia had reported its drift before the skip,
+      or none.
+    - after: one bad sector at the end of a silence, in a drive whose reads move
+      about. The music after it had to come twice the same, never did, and was
+      written as silence, up to 267 frames of it. New in `.43`.
+    - within: bad sectors that come back as noise, from the fourth sector of a
+      silence on. The noise was let by after one read each. New in `.43`.
+    - rough: a scratch from the end of a silence into music. A frame that did come
+      twice still did not end the silence, so each later one had to as well, and 13
+      frames were lost for 2. New in `.43`.
+    - spared: an image with nothing wrong, at -P 1. It ended at exit 1 with an
+      error counted, for a frame that paranoia did not place and the image gave.
+
+    And found by the same reader in the first cures of these, in no release:
+
+    - scratch: 250 sectors refused at every other read. To take each skip after a
+      failed read for a lost place cost 87,412 failed reads, for 1,520.
+    - shifted: bad sectors in a silence that come back as one sound, begun
+      somewhere else each time. It passed for a drive whose reads move about, and
+      nine sectors of it got into the silence.
+    - bars: one bar of music, repeated sample for sample, and one bad sector in it.
+      The library matches one bar with another; `.42` has 151 sectors wrong.
+    - edge: nothing wrong, at -P 1, taken for a drive. The library can lose its
+      place 32 words before the end of a frame, and the track was called clean.
+
+    And found in the last measurements of those cures, with no read refused:
+
+    - ways: sectors at the end of a silence that read two ways, in turns, on what
+      is taken for a drive and on an image. The 151 or 152 sectors after them were
+      those of another place, and the image's track was called clean.
+    - few: one such sector in a silence. It has one word of audio, and none in
+      common with a silent frame. That may not tell, or the disc's silence is lost.
+    - mutes, kept: four sectors of music, each silent at half its reads. `.42` has
+      249 sectors out of place after one such four. Nor may a silent read tell
+      where another gave paranoia's audio, or two that were right are lost.
+
+    And by the fifth reader and our own measurements, in the comparison that cured
+    those, in no release:
+
+    - worn: six hundred sectors of music that come back with most of their words
+      changed at one read in three. Compared with the last read alone they cost
+      116,248 sectors read, for `.42`'s 6,773; with every read's words, none more.
+    - far: a drive whose reads move by up to 800 samples. Each frame was asked for
+      twice, with the drive's cache emptied between.
+    - calm: nothing wrong, silences, and a drive whose reads move by up to 60. The
+      last frame of a silence was doubted for its few words, for 1,203 sectors.
+    - stretch: twelve sectors in a row that come back as one sound, begun elsewhere
+      each time. They passed for a drive whose reads move about, and what follows
+      them went in 4 samples off, or from another place, to the end of the disc.
+    - edge2: one sector that reads two ways, on an image. A good one near it came
+      with a part of another place's, under half of it.
+
     Each layout, in 16-bit words, and each die was found by trying many: the
     build before has every one wrong.
     """
@@ -13117,6 +13176,9 @@ def sc_place_over_seeks_and_silences():
         for i, k in enumerate(lengths):
             data += bytes(2 * k) if i & 1 else sound[2 * at:2 * (at + k)]
             at += k
+        return image(name, tracks, data)
+
+    def image(name, tracks, data):
         data += bytes(-len(data) % n)
         (WORK / f"{name}.bin").write_bytes(data)
         (WORK / f"{name}.cue").write_text(f'FILE "{name}.bin" BINARY\n' + "".join(
@@ -13133,6 +13195,32 @@ def sc_place_over_seeks_and_silences():
         "noise": disc("noise", [0], 300 * words, 300 * words, 1500 * words),
         "counted": disc("counted", [0], 300 * words),
         "reread": disc("reread", [0, 150, 1000], 2100 * words),
+        "early": disc("early", [0, 1300], 1609866, 55303, 138269, 48766, 6915, 26850, 153792,
+                      62667, 120212),
+        "off": disc("off", [0, 1300], 1536034, 12728, 156782, 5072, 103314, 22108, 110869,
+                    11933, 72112),
+        "after": disc("after", [0], 280 * words, 50 * words, 270 * words),
+        "within": disc("within", [0], 280 * words, 50 * words, 270 * words),
+        "rough": disc("rough", [0], 60 * words, 40 * words + 500, 300 * words - 500),
+        "spared": disc("spared", [0], 8568, 14477, 20533, 15343, 5835),
+        "scratch": disc("scratch", [0], 1200 * words),
+        "shifted": disc("shifted", [0], 280 * words, 50 * words, 270 * words),
+        "bars": image("bars", [0], sound[:60 * n + 124] + sound[91728:145808] * 5 +
+                      sound[1500 * n:1650 * n]),
+        "edge": disc("edge", [0], 2435, 26940, 357, 1190, 33306, 28637, 1968, 25349, 214456),
+        "ways": disc("ways", [0], 117035, 3487, 2819, 7060, 176400),
+        "ways2": disc("ways2", [0], 96289, 6342, 2882, 18018, 176400),
+        "ways_image": disc("ways_image", [0], 125701, 3069, 1908, 17811, 176400),
+        "few": disc("few", [0], 89065, 4056, 4946, 6050, 176400),
+        "mutes": disc("mutes", [0], 300 * words),
+        "kept": disc("kept", [0], 300 * words),
+        "worn": disc("worn", [0], 900 * words),
+        "far": disc("far", [0], 900 * words),
+        "calm": disc("calm", [0], 300 * words, 60 * words + 200, 300 * words, 40 * words - 300,
+                     200 * words),
+        "stretch": disc("stretch", [0], 58185, 21014, 23668, 24338, 88317, 10995, 120199),
+        "stretch2": disc("stretch2", [0], 79758, 15819, 33166, 23044, 165219),
+        "edge2": disc("edge2", [0], 107041, 4113, 4650, 17576, 176400),
     }
     many = {"BAD_SECTOR": 350, "BAD_RUN": 100, "FLIP_SECTOR": 350, "FLIP_SECTORS": 100,
             "FLIP_CYCLE": 200}
@@ -13146,30 +13234,69 @@ def sc_place_over_seeks_and_silences():
                            "MUTE_ALWAYS": 1}, ("-Z", "2")) for s in (32, 50)]
     cases += [("reread", {"FLIP_SECTOR": 10, "FLIP_CYCLE": 200, "FLIP_CACHE": 2500},
                ("-l", "1", "-Z", "2", "-r", "4"))]
+    cases += [("early", {"BAD_SECTOR": 1556, "BAD_CHANCE": 90, "BAD_ALSO": 1598, "BAD_SEED": s},
+               ("-l", "2")) for s in (4, 9)]
+    cases += [("off", {"BAD_SECTOR": 1427, "BAD_RUN": 7, "BAD_CHANCE": 60, "BAD_ALSO": 1310,
+                       "BAD_SEED": 1}, ("-l", "2", "-P", level)) for level in ("2", "3")]
+    cases += [("after", {"BAD_SECTOR": x, "READS_MOVE": m}, ()) for x, m in ((332, 60), (333, 30))]
+    cases += [("within", {"BAD_SECTOR": 283, "BAD_RUN": 12, "BAD_CHANCE": 90, "BAD_SEED": s,
+                          "FLIP_SECTOR": 283, "FLIP_SECTORS": 12, "FLIP_CYCLE": 200}, ())
+              for s in (10, 12)]
+    cases += [("rough", {"BAD_SECTOR": 98, "BAD_RUN": 30, "BAD_CHANCE": 85, "BAD_SEED": 21}, ())]
+    cases += [("spared", {}, ("-P", "1")), ("edge", {}, ("-P", "1"))]
+    cases += [("scratch", {"BAD_SECTOR": 100, "BAD_RUN": 250, "BAD_CHANCE": 50, "BAD_SEED": 0}, ())]
+    cases += [("shifted", {"BAD_SECTOR": 284, "BAD_RUN": 12, "BAD_CHANCE": 90, "BAD_SEED": s,
+                           "FLIP_SECTOR": 284, "FLIP_SECTORS": 12, "FLIP_CYCLE": 200,
+                           "FLIP_SOUND": 1}, ()) for s in (2, 3)]
+    cases += [("bars", {"BAD_SECTOR": 65}, ())]
+    cases += [(name, {"FLIP_SECTOR": x, "FLIP_SECTORS": k, "FLIP_CYCLE": 2, "FLIP_RUN": run},
+               ("-P", level, "-r", "5")) for name, x, k, run, level in
+              (("ways", 101, 3, 2, "3"), ("ways2", 86, 3, 2, "2"), ("ways_image", 109, 1, 2, "3"),
+               ("few", 77, 1, 1, "3"))]
+    cases += [(name, {"MUTE_ONCE": x, "MUTE_RUN": 4, "MUTE_CHANCE": 50, "BAD_SEED": s}, ())
+              for name, x, s in (("mutes", 47, 1007), ("kept", 72, 3032))]
+    cases += [("worn", {"FLIP_SECTOR": 200, "FLIP_SECTORS": 600, "FLIP_CYCLE": 200,
+                        "FLIP_WORN": 1}, ("-r", "5")), ("far", {"READS_MOVE": 800}, ()),
+              ("calm", {"READS_MOVE": 60}, ())]
+    cases += [(name, {"FLIP_SECTOR": x, "FLIP_SECTORS": 12, "FLIP_CYCLE": k, "FLIP_RUN": run,
+                      "FLIP_CACHE": 1, "FLIP_SOUND": 1}, ("-r", "5")) for name, x, k, run in
+              (("stretch", 185, 3, 1), ("stretch2", 123, 5, 2))]
+    cases += [("edge2", {"FLIP_SECTOR": 94, "FLIP_CYCLE": 2, "FLIP_RUN": 2}, ("-r", "5"))]
+    # Where no read is refused: the sectors that need not be the disc's, and how
+    # many may be read
+    own = {"ways": range(101, 104), "ways2": range(86, 89), "ways_image": range(109, 110),
+           "few": (), "mutes": range(47, 51), "kept": (), "worn": range(200, 800), "far": (), "calm": range(900),
+           "stretch": range(185, 197), "stretch2": range(123, 135), "edge2": range(94, 95)}
+    most = {"worn": 8000, "far": 12000, "calm": 3600}
 
     def rip(case):
         name, more, extra = case
         out = Path(tempfile.mkdtemp(prefix=f"{name}_", dir=WORK))
         env = dict(os.environ, LD_PRELOAD=f"{shim}:{cap}", CRIP_IMAGE_AS_DRIVE="1",
                    CRIP_BAD_PATH=f"{name}.bin", CRIP_BAD_OUT=str(out / "failed"),
+                   CRIP_READS_OUT=str(out / "reads"),
                    ASAN_OPTIONS=os.environ.get("ASAN_OPTIONS", "") + ":verify_asan_link_order=0",
                    **{f"CRIP_{k}": str(v) for k, v in more.items()})
+        if name in ("off", "spared", "ways_image", "edge2"):
+            del env["CRIP_IMAGE_AS_DRIVE"]
         ec, text = crip("-d", WORK / f"{name}.cue", "-N", "-A", "-U", "-s", "0", *extra,
                         "-o", "pcm", "-D", out / "rip", "-F", "{track}", "-L", "log", env=env)
         data, ends = discs[name]
-        wrong = {}
+        wrong, muted = {}, []
         for number, (a, z) in enumerate(zip(ends, ends[1:]), 1):
             files = [f for f in (out / "rip").glob(f"*{number}.*") if f.suffix in (".pcm", ".raw")]
             got = files[0].read_bytes() if len(files) == 1 else b""
             if len(got) == (z - a) * n:
                 wrong[number] = [i for i in range(a, z)
                                  if got[(i - a) * n:(i - a + 1) * n] != data[i * n:(i + 1) * n]]
+                muted += [i for i in wrong[number] if not any(got[(i - a) * n:(i - a + 1) * n])]
         failed = (out / "failed").read_text(encoding="utf-8") if (out / "failed").exists() else "0"
-        return ec, text, wrong, int(failed)
+        reads = int((out / "reads").read_text(encoding="utf-8")) if (out / "reads").exists() else 0
+        return ec, text, wrong, muted, int(failed), reads
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         got = list(zip(cases, pool.map(rip, cases)))
-    for (name, more, extra), (ec, text, wrong, failed) in got:
+    for (name, more, extra), (ec, text, wrong, muted, failed, reads) in got:
         what = f"place_over_seeks_and_silences: {name} {more} {extra}: exit {ec}"
         if name == "moving":
             if ec not in (0, 1) or len(wrong) != 3 or "\nRip completed:  yes" not in text:
@@ -13180,6 +13307,21 @@ def sc_place_over_seeks_and_silences():
                 fail(f"{what}: {re.findall(r'(?m)^(?:Done;|Repeating).*', text)}, and no two "
                      "reads of the disc were alike")
             continue
+        if name == "spared":
+            if ec or wrong != {1: []} or "Filled in:   1 frame read" not in text:
+                fail(f"{what}: {wrong} on an image with nothing wrong: {text[-300:]}")
+            continue
+        if name == "edge":
+            if wrong != {1: []}:
+                fail(f"{what}: {wrong} on a disc with nothing wrong")
+            continue
+        if name in own:
+            off = [i for i in wrong.get(1, [0]) if i not in own[name]]
+            if ec != 1 or failed or off:
+                fail(f"{what}: {len(off)} sectors from {off[:1]} on are not the disc's: {text[-300:]}")
+            if not reads or reads > most.get(name, reads):
+                fail(f"{what}: {reads} sectors read, for {most.get(name)} at most")
+            continue
         if ec != 1 or not failed or not wrong:
             fail(f"{what}: {failed} reads failed, tracks {sorted(wrong)}: {text[-300:]}")
         elif name == "carried" and (wrong != {2: [], 3: []} and wrong != {2: [more["BAD_SECTOR"]], 3: []}
@@ -13187,6 +13329,18 @@ def sc_place_over_seeks_and_silences():
             fail(f"{what}: sectors that are not the disc's: {wrong}")
         elif name == "unsaid" and wrong[1]:
             fail(f"{what}: {len(wrong[1])} sectors from {wrong[1][0]} on are not the disc's")
+        elif name in ("early", "off") and [i for i in wrong[2] if name == "early" or not 1427 <= i < 1434]:
+            fail(f"{what}: {len(wrong[2])} sectors from {wrong[2][0]} on are not the disc's")
+        elif name == "after" and [i for i in muted if i != more["BAD_SECTOR"]]:
+            fail(f"{what}: {len(muted)} sectors of music are silent, for one bad one")
+        elif name in ("within", "shifted") and wrong[1]:
+            fail(f"{what}: {len(wrong[1])} sectors of a silence are noise")
+        elif name == "scratch" and (failed > 5000 or wrong[1] != muted or len(muted) > 6):
+            fail(f"{what}: {failed} reads failed, {len(wrong[1])} sectors of 250 are wrong")
+        elif name == "bars" and wrong[1] != [65]:
+            fail(f"{what}: sectors that are not the disc's: {len(wrong[1])} from {wrong[1][:1]}")
+        elif name == "rough" and (len(muted) > 6 or wrong[1] != muted):
+            fail(f"{what}: {len(muted)} of 30 bad sectors are silent, {len(wrong[1])} wrong")
         elif name == "noise" and len(wrong[1]) > 2:
             fail(f"{what}: {len(wrong[1])} sectors of a silence are noise")
         elif name == "counted" and wrong[1] and not re.search(
