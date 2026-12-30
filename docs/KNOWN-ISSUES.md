@@ -151,11 +151,23 @@ reads were moved about by up to 150 samples: 1,048 words of 1,176 in one of eigh
   more: one frame of noise that the library let by was taken for the end of the silence, so of a hundred bad sectors
   after it up to 67 came in as noise on one read each, where `.42` has one; and under `-Z` a sector that gave silence
   for its sound once in each of two reads was believed, under `0 not filled`. Audio that nothing verified no longer ends
-  a silence, and each read of `-Z` starts its count anew.
+  a silence, and each read of `-Z` starts its count anew. **The fifth reader found four faults in these cures,** in no
+  release and fixed the same day:
+  - Audio had to come twice *the same* to end a silence. A drive whose reads move about never gives that, so one bad
+    sector at the end of a silence had the music after it written as silence, up to 267 frames; `.42` loses nine there.
+    Now the same audio some samples off will do, or most of it in a worn sector. In 86 such rips 2 good frames were
+    lost, for 659 in `.42`.
+  - Bad sectors that begin less than 1,024 words into a silence had their noise taken on one read: 107 frames of it in
+    fifteen rips, for 2 in `.42`. Now it gets in no oftener than in `.42`: 24 frames in 116 rips, for 245.
+  - A frame that did come twice still did not end the silence, so the next had to as well: of thirty sectors that refuse
+    85 reads in a hundred, from the end of a silence on, 826 frames were lost in 73 rips, where `.42` loses 2,335. Now it
+    is 801 in 120 rips, where `.42` loses 3,855.
+  - At `-P 1` an undamaged disc image could end at exit 1, for a frame that the library did not place and the image gave.
 - **What is left:** where the only read of a sector that succeeds gives silence for sound, it is believed, and not
   counted. With one dead sector beside another whose first read is muted, 21 of 56 pairs lost the second so, taken for
   a drive, and 49 in `.42`. And noise that the library itself takes after a second skip in a track, from a read it did
-  not verify, stays: the same sector has it in `.42`.
+  not verify, stays: the same sector has it in `.42`. A bad sector in a silence that comes back twice as the same steady
+  level is believed, oftener than in `.42`: 720 frames in 132 imitated rips, for 429.
 - **Not tried on a drive:** a scratched disc is the test, `docs/OPEN-ITEMS.md`'s *Needs a drive*.
 
 ### One bad sector in a silence moves the music after it (US-113, fixed for `.43`, not released)
@@ -194,13 +206,13 @@ places and settings.
 - **A drive whose reads move about** was imitated by up to 30 and 100 samples, 60 rips each with the same damage: 675
   and 607 changes of place inside a track, where the build before had 789 and 737.
 - **What is left:** at `-P 1`, where nothing is verified, a drive's audio can still be out of place with or without
-  damage. Since US-118's fix it is seldom so: of 57 undamaged discs drawn at random, 5 had good sectors out of place,
-  91 in all, where the build before had 39 and 3,184. An image's is right. A track with one can say `read with no
-  error reported`, as nothing at that level could tell.
+  damage. Since US-118's fix it is seldom so: on 24 undamaged discs drawn at random one good sector was wrong, in a track
+  `read with errors`, where `.42` had 2,897. An image's is right.
 - **And a pure tone, at any level,** can still be put out of place by a bad sector with no skip and no drift reported,
   since it matches itself at each period. No music was found to do it.
 - **Not tried on a drive.** Our owner's drive has refused no read inside a disc in 2,440 filed records; its damaged
-  disc comes back different at each read instead, and that was imitated without finding a sector out of place.
+  disc comes back different at each read instead. That was imitated here without finding a sector out of place, until the
+  same evening, when it was found (US-118, sectors that read two ways).
 
 ### A track pays for the one before it, and a silence can hide a lost place (US-116, US-117, US-118, fixed for `.43`, not released)
 
@@ -227,20 +239,45 @@ of its `648b1dd` that day (upstream reports 58 and 59).
 (`crip_seek()`), and always for the next read of `-Z`: until then two reads of a short track could agree because the second
 had been compared with the first, and not with the disc. And what the library hands over is compared with what the
 drive itself gave for that sector (`crip_given_denies()`): audio where each read that succeeded gave silence, or the
-other way round, is not from there, and the frame is read by itself. `sc_place_over_seeks_and_silences()` holds fourteen
-cases.
+other way round, is not from there, and the frame is read by itself. **That was not enough** (the fifth reader): it cannot
+tell one stretch of music from another. With a dead sector in a silence, 123 frames after it came 1,408 samples early, and
+113 came 15 samples off, at the default level too, in `.42` as well and in the build before this fix.
+
+**And it needs no refused read.** Three sectors at the end of a silence that read two ways, in turns, had the 152 sectors
+after them out of place; so had four sectors of music that are silent at half their reads, and so, oftenest, do sectors that
+come back as other music at some reads. Taken for a drive, `.42` did the first in 3 of 168 imitated discs, the second in 6 of
+168 and the third in 192 of 307, 32,637 good sectors in all, and the log counted errors without a word that the rest was
+wrong.
+
+So what the drive gave is now remembered for the last 4,096 sectors read, for each word a mark for every value that any
+read of it had. What the library hands over is made of those, however worn the sector is and however much its reads differ, or
+it is not from there, and then the frame is read by itself (`crip_given_denies()`). A drive whose reads move about gives a word
+at more than one place, and is told by the majority of its re-reads; there the frame has to be other audio some samples off
+too (`crip_frame_alike()`). `sc_place_over_seeks_and_silences()` holds forty-one cases, each found by trying many, and `.42` fails
+twenty-nine of them.
+
+**The first forms of this comparison cost too much** (the fifth reader again, before any release). Against the last read alone,
+a stretch of six hundred worn sectors cost 116,248 sectors read, where `.42` reads 6,773. Now it is 6,773 too.
+
 - **Measured:** none of 240 discs like the first, none of 40 rips like the second and none of 202 like the third is wrong
   now.
-- **What it costs:** on a clean disc nothing, read once. Under `-Z` a track of 20 seconds is read half as much again,
-  and one of a minute or more no more than before. In a drive whose reads move about, on damaged discs, 1.2 times the
-  sectors, with about as many changes of place inside a track, 249 against 229.
-- **What is left:** a refused sector in music with a silence soon after it, once in some 650 imitated discs: ten sectors
-  of its track were those from after the silence. The track says `read with errors`, and `Filled in:` does not count
-  them. And a drive that gives silence for what it cannot read, and says nothing, can still lose sectors under `read
-  with no error reported`.
-- **Two faults of the library's are as they were,** each seen once: with sectors that read as zeros at random it read past
-  the end of a block and the program crashed, on `.42` too; and at `-P 1`, on an image whose reads move about, which none
-  does, a rip did not end within 30 s of a SIGTERM.
+- **Measured again on the last build,** each set of discs new: of 667 small ones made round short silences with a sector in
+  or beside one that never reads, and of 256 with sectors that refuse most reads there, none has a sample from another
+  place. Music of loops that repeat sample for sample, damaged: 1 good sector wrong in 199 rips, where `.42` has 17,355. And
+  in the 307 rips with sectors that come back as other music, 3 good sectors.
+- **What it costs:** on a clean disc in a drive that reads where it is asked, nothing, read once. Under `-Z` a track of 20
+  seconds is read half as much again, and one of a minute or more no more than before. In a drive whose reads move about a
+  whole disc in one track costs none more, one of many short tracks 1.6 times the sectors of `.42`, and damaged ones some
+  1.3 times. A worn stretch costs exactly the reads it did, and so do sectors that are silent at some of theirs: our owner's
+  damaged disc had 13,966 skips in a rip and no failed read. Scratches in music that the drive refuses in part, 255 rips of
+  them, took 5 in a hundred more sectors and a third more refused reads, 49,485 for 36,796; 925 sectors of music were lost in
+  them, where `.42` lost or misplaced 2,789. Sectors that come back as other music cost twice the reads, and that is the
+  work of putting back what `.42` gets wrong.
+- **What is left:** a drive that gives silence for what it cannot read, and says nothing, can still lose sectors under `read
+  with no error reported`. And at `-P 1` on what is taken for a drive nothing verifies the place, as before.
+- **Two faults of the library's own are as they were,** and any build can meet them on a damaged disc (*Known external
+  bugs worked around here*, its first two): a read outside its buffers, which about once in a hundred rips of music that
+  repeats itself exactly ends the program, `.42` and `.43` alike; and at `-P 1` a loop that no stop ends but a kill.
 - **Not tried on a drive.** Our owner's has refused no read inside a disc in 2,440 filed records.
 
 
